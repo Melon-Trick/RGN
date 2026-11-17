@@ -17,30 +17,11 @@ import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRotationInput;
 import rgn.internal.ffm.RgnPlacementRotation;
-import rgn.internal.ffm.RgnVolumeSourceLimits;
-import rgn.internal.ffm.RgnGroundSamplingProvider;
-import rgn.internal.ffm.RgnGroundMeshSource;
-import rgn.internal.ffm.RgnVolumeGeometryInput;
-import rgn.internal.ffm.RgnVolumeGeometrySource;
-import rgn.internal.ffm.RgnNavigationGroundDomain;
-import rgn.internal.ffm.RgnNavigationVolumeDomain;
-import rgn.internal.ffm.RgnNavigationSourcePort;
-import rgn.internal.ffm.RgnNavigationSourceTransfer;
-import rgn.internal.ffm.RgnNavigationSourceCompositionLimits;
-import rgn.internal.ffm.RgnNavigationSourceComposition;
 import rgn.internal.ffm.RgnNavigationProfileAssembly;
-import rgn.internal.ffm.RgnNavigationStopInfo;
-import rgn.internal.ffm.RgnNavigationStopConnector;
-import rgn.internal.ffm.RgnNavigationStopSetupLimits;
-import rgn.internal.ffm.RgnNavigationStopSetupReport;
 import rgn.internal.ffm.RgnNavigationRecovery;
 import rgn.internal.ffm.RgnNavigationExecution;
 import rgn.internal.ffm.RgnExecutionRecoveryReport;
 import rgn.internal.ffm.RgnExecutionReport;
-import rgn.internal.ffm.RgnNavigationContextLimits;
-import rgn.internal.ffm.RgnGroundGeometryInput;
-import rgn.internal.ffm.RgnNavigationContextReport;
-import rgn.internal.ffm.RgnAgentWorldInput;
 import rgn.internal.ffm.RgnNavigationCaptureLimits;
 import rgn.internal.ffm.RgnNavigationCompositionLimits;
 import rgn.internal.ffm.RgnNavigationSearchSelection;
@@ -100,37 +81,18 @@ public final class NativeAbiContract {
                           "RgnNavigationSmoothingSelection",
                           "RgnNavigationProfileComposition",
                           "RgnNavigationCompositionReport",
-                          "RgnNavigationContextLimits",
-                          "RgnGroundGeometryInput",
-                          "RgnNavigationContextReport",
-                          "RgnAgentWorldInput",
                           "RgnNavigationRecovery",
                           "RgnNavigationExecution",
                           "RgnExecutionRecoveryReport",
                           "RgnExecutionReport",
-                          "RgnNavigationStopInfo",
-                          "RgnNavigationStopConnector",
-                          "RgnNavigationStopSetupLimits",
-                          "RgnNavigationStopSetupReport",
                           "RgnNavigationProfileAssembly",
-                          "RgnGroundSamplingProvider",
-                          "RgnNavigationGroundDomain",
-                          "RgnNavigationVolumeDomain",
-                          "RgnNavigationSourcePort",
-                          "RgnNavigationSourceTransfer",
-                          "RgnNavigationSourceCompositionLimits",
-                          "RgnNavigationSourceComposition",
                           "RgnVelocityInterval",
                           "RgnProfileGravityTransfer",
                           "RgnPhase",
                           "RgnExecutionCommand",
                           "RgnProfileGravityTable",
                           "RgnRotationInput",
-                          "RgnPlacementRotation",
-                          "RgnVolumeSourceLimits",
-                          "RgnGroundMeshSource",
-                          "RgnVolumeGeometryInput",
-                          "RgnVolumeGeometrySource"};
+                          "RgnPlacementRotation"};
         long[] expected = {RgnNative.rgnAbiCurrent(),
                            RgnNavigationProfileOptions.sizeof(),
                            RgnNavigationProfileOptions.layout().byteAlignment(),
@@ -165,16 +127,6 @@ public final class NativeAbiContract {
             {RgnNavigationCompositionReport.sizeof(),
              RgnNavigationCompositionReport.layout().byteAlignment(),
              RgnNavigationCompositionReport.status$offset()},
-            {RgnNavigationContextLimits.sizeof(),
-             RgnNavigationContextLimits.layout().byteAlignment(),
-             RgnNavigationContextLimits.inputBytes$offset()},
-            {RgnGroundGeometryInput.sizeof(), RgnGroundGeometryInput.layout().byteAlignment(),
-             RgnGroundGeometryInput.cells$offset()},
-            {RgnNavigationContextReport.sizeof(),
-             RgnNavigationContextReport.layout().byteAlignment(),
-             RgnNavigationContextReport.status$offset()},
-            {RgnAgentWorldInput.sizeof(), RgnAgentWorldInput.layout().byteAlignment(),
-             RgnAgentWorldInput.user$offset()},
             {RgnNavigationRecovery.sizeof(), RgnNavigationRecovery.layout().byteAlignment(),
              RgnNavigationRecovery.maximumVelocityError$offset()},
             {RgnNavigationExecution.sizeof(), RgnNavigationExecution.layout().byteAlignment(),
@@ -184,46 +136,9 @@ public final class NativeAbiContract {
              RgnExecutionRecoveryReport.stopObserved$offset()},
             {RgnExecutionReport.sizeof(), RgnExecutionReport.layout().byteAlignment(),
              RgnExecutionReport.recovery$offset()},
-            {RgnNavigationStopInfo.sizeof(), RgnNavigationStopInfo.layout().byteAlignment(),
-             RgnNavigationStopInfo.retainedBytes$offset()},
-            {RgnNavigationStopConnector.sizeof(),
-             RgnNavigationStopConnector.layout().byteAlignment(),
-             RgnNavigationStopConnector.duration$offset()},
-            {RgnNavigationStopSetupLimits.sizeof(),
-             RgnNavigationStopSetupLimits.layout().byteAlignment(),
-             RgnNavigationStopSetupLimits.maximumKeyBytes$offset()},
-            {RgnNavigationStopSetupReport.sizeof(),
-             RgnNavigationStopSetupReport.layout().byteAlignment(),
-             RgnNavigationStopSetupReport.status$offset()},
             {RgnNavigationProfileAssembly.sizeof(),
              RgnNavigationProfileAssembly.layout().byteAlignment(),
              RgnNavigationProfileAssembly.maximumFollowingBytes$offset()},
-            {RgnGroundSamplingProvider.sizeof(), RgnGroundSamplingProvider.layout().byteAlignment(),
-             RgnGroundSamplingProvider.maximumConversionBytes$offset()},
-            {RgnNavigationGroundDomain.sizeof(), RgnNavigationGroundDomain.layout().byteAlignment(),
-             RgnNavigationGroundDomain.geometry$offset(), RgnNavigationGroundDomain.source$offset(),
-             RgnNavigationGroundDomain.sampling$offset(),
-             RgnNavigationGroundDomain.movements$offset(),
-             RgnNavigationGroundDomain.movementCount$offset()},
-            {RgnNavigationVolumeDomain.sizeof(), RgnNavigationVolumeDomain.layout().byteAlignment(),
-             RgnNavigationVolumeDomain.geometry$offset(), RgnNavigationVolumeDomain.source$offset(),
-             RgnNavigationVolumeDomain.variants$offset(),
-             RgnNavigationVolumeDomain.variantCount$offset(),
-             RgnNavigationVolumeDomain.movements$offset(),
-             RgnNavigationVolumeDomain.movementCount$offset(),
-             RgnNavigationVolumeDomain.translation$offset(),
-             RgnNavigationVolumeDomain.frame$offset()},
-            {RgnNavigationSourcePort.sizeof(), RgnNavigationSourcePort.layout().byteAlignment(),
-             RgnNavigationSourcePort.state$offset()},
-            {RgnNavigationSourceTransfer.sizeof(),
-             RgnNavigationSourceTransfer.layout().byteAlignment(),
-             RgnNavigationSourceTransfer.duration$offset()},
-            {RgnNavigationSourceCompositionLimits.sizeof(),
-             RgnNavigationSourceCompositionLimits.layout().byteAlignment(),
-             RgnNavigationSourceCompositionLimits.maximumScratchBytes$offset()},
-            {RgnNavigationSourceComposition.sizeof(),
-             RgnNavigationSourceComposition.layout().byteAlignment(),
-             RgnNavigationSourceComposition.limits$offset()},
             {RgnVelocityInterval.sizeof(), RgnVelocityInterval.layout().byteAlignment(),
              RgnVelocityInterval.maximum$offset()},
             {RgnProfileGravityTransfer.sizeof(), RgnProfileGravityTransfer.layout().byteAlignment(),
@@ -240,22 +155,7 @@ public final class NativeAbiContract {
             {RgnPlacementRotation.sizeof(), RgnPlacementRotation.layout().byteAlignment(),
              RgnPlacementRotation.rotation$offset(),
              RgnPlacementRotation.maximumPositionError$offset(),
-             RgnPlacementRotation.maximumVelocityError$offset()},
-            {RgnVolumeSourceLimits.sizeof(), RgnVolumeSourceLimits.layout().byteAlignment(),
-             RgnVolumeSourceLimits.bytes$offset(), RgnVolumeSourceLimits.scratchBytes$offset(),
-             RgnVolumeSourceLimits.proposalsPerState$offset()},
-            {RgnGroundMeshSource.sizeof(), RgnGroundMeshSource.layout().byteAlignment(),
-             RgnGroundMeshSource.build$offset(), RgnGroundMeshSource.triangles$offset(),
-             RgnGroundMeshSource.triangleCount$offset()},
-            {RgnVolumeGeometryInput.sizeof(), RgnVolumeGeometryInput.layout().byteAlignment(),
-             RgnVolumeGeometryInput.revision$offset(), RgnVolumeGeometryInput.origin$offset(),
-             RgnVolumeGeometryInput.localBounds$offset(),
-             RgnVolumeGeometryInput.maximumDepth$offset(), RgnVolumeGeometryInput.reserved$offset(),
-             RgnVolumeGeometryInput.temporaryBytes$offset(),
-             RgnVolumeGeometryInput.retainedBytes$offset(), RgnVolumeGeometryInput.cells$offset()},
-            {RgnVolumeGeometrySource.sizeof(), RgnVolumeGeometrySource.layout().byteAlignment(),
-             RgnVolumeGeometrySource.build$offset(), RgnVolumeGeometrySource.classify$offset(),
-             RgnVolumeGeometrySource.user$offset()}};
+             RgnPlacementRotation.maximumVelocityError$offset()}};
         // N known records/F numeric fields: O(N+F) size calculation, bounded ASCII
         // payload only. uint64 decimal width and each platform newline derive the
         // structural maximum; no runtime quota or unbounded diagnostic stream.

@@ -154,12 +154,6 @@ MovementWorld& executionWorld(RgnPlan& plan) noexcept {
 }
 } // namespace
 
-std::optional<NavigationStop> rgn_java::executionStop(const RgnPlan& plan) noexcept {
-    if (const auto* owner = session(plan))
-        return owner->stopped();
-    return plan.execution ? NavigationStop::capture(*plan.execution) : std::nullopt;
-}
-
 void rgn_java::executionReport(RgnExecutionReport& output,
                                const RgnPlan& plan,
                                ExecutionUpdate update) noexcept {

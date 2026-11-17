@@ -6,7 +6,6 @@
 #include <rgn/navigation/navigation.h>
 #include <array>
 #include <thread>
-#include <variant>
 #include <vector>
 
 namespace rgn_java {
@@ -39,7 +38,6 @@ RgnStatus access(const RgnPlan* plan) noexcept;
 rgn::SourceRevision revision(RgnRevision value) noexcept;
 bool valid(RgnState value) noexcept;
 bool valid(const RgnObservation&) noexcept;
-std::optional<rgn::NavigationStop> executionStop(const RgnPlan&) noexcept;
 rgn::MovementState state(RgnState value) noexcept;
 rgn::MovementObservation observation(const RgnObservation&) noexcept;
 RgnObservation wireObservation(const rgn::MovementObservation&) noexcept;
@@ -167,14 +165,8 @@ struct RgnPlan {
     // Direct inputs share their preparation/execution tolerances.
     RgnPlan(RgnGroundHost host, const RgnGroundInput& input);
     RgnPlan(RgnVolumeHost host, const RgnVolumeInput& input);
-    // A context copies its resolved checks and execution settings.
-    RgnPlan(std::shared_ptr<rgn_java::HostWorld>,
-            uint64_t work,
-            const rgn::NavigationConfiguration&);
     const std::thread::id owner = std::this_thread::get_id();
-    // Retired last, after native plans/executions/worlds that borrow setup callbacks.
-    std::shared_ptr<const void> navigationInputs;
-    std::variant<rgn_java::HostWorld, std::shared_ptr<rgn_java::HostWorld>> worldStorage;
+    rgn_java::HostWorld ownedWorld;
     rgn::WorkBudget work;
     const rgn::MovementExecutionSettings executionSettings;
     const rgn::MovementChecks checks;
@@ -186,13 +178,9 @@ struct RgnPlan {
 
     const rgn::MovementSequence* prepared() const noexcept;
     rgn_java::HostWorld& world() noexcept {
-        if (auto* shared = std::get_if<std::shared_ptr<rgn_java::HostWorld>>(&worldStorage))
-            return **shared;
-        return std::get<rgn_java::HostWorld>(worldStorage);
+        return ownedWorld;
     }
     const rgn_java::HostWorld& world() const noexcept {
-        if (const auto* shared = std::get_if<std::shared_ptr<rgn_java::HostWorld>>(&worldStorage))
-            return **shared;
-        return std::get<rgn_java::HostWorld>(worldStorage);
+        return ownedWorld;
     }
 };

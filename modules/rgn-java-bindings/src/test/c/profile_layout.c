@@ -27,43 +27,11 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnNavigationSmoothingSelection, passCount);
     COMPOSITION_LAYOUT(RgnNavigationProfileComposition, search);
     COMPOSITION_LAYOUT(RgnNavigationCompositionReport, status);
-    COMPOSITION_LAYOUT(RgnNavigationContextLimits, inputBytes);
-    COMPOSITION_LAYOUT(RgnGroundGeometryInput, cells);
-    COMPOSITION_LAYOUT(RgnNavigationContextReport, status);
-    COMPOSITION_LAYOUT(RgnAgentWorldInput, user);
     COMPOSITION_LAYOUT(RgnNavigationRecovery, maximumVelocityError);
     COMPOSITION_LAYOUT(RgnNavigationExecution, recovery);
     COMPOSITION_LAYOUT(RgnExecutionRecoveryReport, stopObserved);
     COMPOSITION_LAYOUT(RgnExecutionReport, recovery);
-    COMPOSITION_LAYOUT(RgnNavigationStopInfo, retainedBytes);
-    COMPOSITION_LAYOUT(RgnNavigationStopConnector, duration);
-    COMPOSITION_LAYOUT(RgnNavigationStopSetupLimits, maximumKeyBytes);
-    COMPOSITION_LAYOUT(RgnNavigationStopSetupReport, status);
     COMPOSITION_LAYOUT(RgnNavigationProfileAssembly, maximumFollowingBytes);
-    COMPOSITION_LAYOUT(RgnGroundSamplingProvider, maximumConversionBytes);
-    printf("RgnNavigationGroundDomain %zu %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnNavigationGroundDomain),
-           _Alignof(RgnNavigationGroundDomain),
-           offsetof(RgnNavigationGroundDomain, geometry),
-           offsetof(RgnNavigationGroundDomain, source),
-           offsetof(RgnNavigationGroundDomain, sampling),
-           offsetof(RgnNavigationGroundDomain, movements),
-           offsetof(RgnNavigationGroundDomain, movementCount));
-    printf("RgnNavigationVolumeDomain %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnNavigationVolumeDomain),
-           _Alignof(RgnNavigationVolumeDomain),
-           offsetof(RgnNavigationVolumeDomain, geometry),
-           offsetof(RgnNavigationVolumeDomain, source),
-           offsetof(RgnNavigationVolumeDomain, variants),
-           offsetof(RgnNavigationVolumeDomain, variantCount),
-           offsetof(RgnNavigationVolumeDomain, movements),
-           offsetof(RgnNavigationVolumeDomain, movementCount),
-           offsetof(RgnNavigationVolumeDomain, translation),
-           offsetof(RgnNavigationVolumeDomain, frame));
-    COMPOSITION_LAYOUT(RgnNavigationSourcePort, state);
-    COMPOSITION_LAYOUT(RgnNavigationSourceTransfer, duration);
-    COMPOSITION_LAYOUT(RgnNavigationSourceCompositionLimits, maximumScratchBytes);
-    COMPOSITION_LAYOUT(RgnNavigationSourceComposition, limits);
     COMPOSITION_LAYOUT(RgnVelocityInterval, maximum);
     COMPOSITION_LAYOUT(RgnProfileGravityTransfer, terminalChange);
     COMPOSITION_LAYOUT(RgnPhase, extension);
@@ -84,35 +52,6 @@ int main(void) {
            offsetof(RgnPlacementRotation, rotation),
            offsetof(RgnPlacementRotation, maximumPositionError),
            offsetof(RgnPlacementRotation, maximumVelocityError));
-    printf("RgnVolumeSourceLimits %zu %zu %zu %zu %zu\n",
-           sizeof(RgnVolumeSourceLimits),
-           _Alignof(RgnVolumeSourceLimits),
-           offsetof(RgnVolumeSourceLimits, bytes),
-           offsetof(RgnVolumeSourceLimits, scratchBytes),
-           offsetof(RgnVolumeSourceLimits, proposalsPerState));
-    printf("RgnGroundMeshSource %zu %zu %zu %zu %zu\n",
-           sizeof(RgnGroundMeshSource),
-           _Alignof(RgnGroundMeshSource),
-           offsetof(RgnGroundMeshSource, build),
-           offsetof(RgnGroundMeshSource, triangles),
-           offsetof(RgnGroundMeshSource, triangleCount));
-    printf("RgnVolumeGeometryInput %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnVolumeGeometryInput),
-           _Alignof(RgnVolumeGeometryInput),
-           offsetof(RgnVolumeGeometryInput, revision),
-           offsetof(RgnVolumeGeometryInput, origin),
-           offsetof(RgnVolumeGeometryInput, localBounds),
-           offsetof(RgnVolumeGeometryInput, maximumDepth),
-           offsetof(RgnVolumeGeometryInput, reserved),
-           offsetof(RgnVolumeGeometryInput, temporaryBytes),
-           offsetof(RgnVolumeGeometryInput, retainedBytes),
-           offsetof(RgnVolumeGeometryInput, cells));
-    printf("RgnVolumeGeometrySource %zu %zu %zu %zu %zu\n",
-           sizeof(RgnVolumeGeometrySource),
-           _Alignof(RgnVolumeGeometrySource),
-           offsetof(RgnVolumeGeometrySource, build),
-           offsetof(RgnVolumeGeometrySource, classify),
-           offsetof(RgnVolumeGeometrySource, user));
 #undef COMPOSITION_LAYOUT
     return 0;
 }

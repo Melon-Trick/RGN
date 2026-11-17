@@ -291,9 +291,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/navigation.cpp
         src/main/cpp/transport/execution.cpp
         src/main/cpp/transport/navigation_profile.cpp
-        src/main/cpp/transport/navigation_context.cpp
-        src/main/cpp/transport/navigation_stop.cpp
-        src/main/cpp/transport/source_composition.cpp
         src/main/cpp/transport/navigation_sections.cpp
         src/main/cpp/transport/rotation.cpp
         src/main/cpp/transport/following.cpp
@@ -356,28 +353,6 @@ if(BUILD_TESTING)
     target_compile_features(rgn_java_dimension_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-dimension-contract COMMAND rgn_java_dimension_contract)
-    find_package(Threads REQUIRED)
-    add_executable(rgn_java_source_composition_contract src/test/c/source_composition_contract.c)
-    target_compile_features(rgn_java_source_composition_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_source_composition_contract PRIVATE RGN::Kernel rgn_java_c_contract)
-    foreach(category journeys ownership resources frames domains gravity-table)
-        add_test(NAME "rgn.java-composition-${category}" COMMAND rgn_java_source_composition_contract "${category}")
-        set_tests_properties("rgn.java-composition-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
-    add_executable(rgn_java_navigation_context_contract src/test/c/navigation_context_contract.c)
-    target_compile_features(rgn_java_navigation_context_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_navigation_context_contract PRIVATE RGN::Kernel rgn_java_c_contract Threads::Threads)
-    if(UNIX)
-        target_link_libraries(rgn_java_navigation_context_contract PRIVATE m)
-    endif()
-    foreach(category values ownership journeys resources epochs)
-        add_test(NAME "rgn.java-context-${category}" COMMAND rgn_java_navigation_context_contract "${category}")
-        set_tests_properties("rgn.java-context-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
-    foreach(category proof ownership journeys resources epochs)
-        add_test(NAME "rgn.java-stop-${category}" COMMAND rgn_java_navigation_context_contract "stop-${category}")
-        set_tests_properties("rgn.java-stop-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
     if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         # C++ contract fixtures need the configured runtime, including direct
         # CTest/IDE runs. Keep this scoped to tests, with no DLL copies or user

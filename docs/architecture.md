@@ -10496,6 +10496,31 @@ autres contrats C. Linux reste à qualifier.
 [Oracle JNI, types et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+<a id="legacy-context-opening-retirement-design"></a>
+### Propriété de l'ouverture et de l'arrêt après le retrait du banc C
+
+T172/P46, U25. Le contexte JNI configure une demande d'agent et ouvre
+les propriétaires C++ de plan ou de session. Après publication, ce
+propriétaire garde les captures nécessaires et porte l'autorité. Il refuse
+la fermeture si l'effet de l'interruption reste inconnu. La demande peut
+fermer séparément, y compris avant le reçu appliqué. Une preuve scellée
+copie des faits de taille fixe. Le raccord d'une nouvelle demande débite
+son propre crédit de conversion et de recherche du modèle avant de publier
+la reprise.
+[C++ et propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust, contrats FFI et durées de vie](https://doc.rust-lang.org/nomicon/ffi.html).
+
+Garder les anciens propriétaires C de contexte aurait imposé de conserver
+leur capture empruntée et leur règle de fermeture dépendante pour un banc
+privé. Les terminaux C directs restants possèdent leur monde dans le plan
+de test. Les layouts des contextes et preuves retirés quittent la projection
+FFM du banc. Le paquet C installé conserve sa reprise et sa réparation, qui
+ont leur preuve indépendante en Rust. La couverture complète des terminaux
+directs garde son lot de qualification.
+[Projection de C avec jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[validation](build.md#legacy-context-opening-retirement).
+
 <a id="legacy-context-registry-retirement-design"></a>
 ### Capture des registres personnalisés sur le produit JNI
 

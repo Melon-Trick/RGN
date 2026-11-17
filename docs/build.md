@@ -9482,6 +9482,8 @@ global 17/22 inchangé, aucune qualification générale du produit déduite ici.
 <a id="native-agent-request"></a>
 ## Composition de la requête native — T172 P36a
 
+> La surface historique du banc C est [retirée en P46](#legacy-context-opening-retirement).
+
 Qualification du 10 novembre 2026 : **19/19 tests natifs ciblés passent par OS**,
 Windows/Linux x64. Cinq nouvelles catégories navigation-agent dans le banc
 navigation-session existant, avec ses providers, contacts et intégrateur physique :
@@ -10217,6 +10219,8 @@ restent ouverts. Cette unité ne clôt ni T172 ni les cinq obligations globales.
 <a id="owned-stop-restart-binding"></a>
 ## Preuve d'arrêt et afterStop C/Java — P36e2
 
+> La surface historique du banc C est [retirée en P46](#legacy-context-opening-retirement).
+
 Le 10 novembre 2026, les trois opérations C additives rgnExecutionCaptureStop,
 rgnNavigationStopDestroy et rgnAgentRequestAfterStop raccordent les valeurs et
 builders C++ existants. Les layouts antérieurs ABI 6 sont conservés ; quatre
@@ -10645,6 +10649,8 @@ utilisateur préservés ; aucun ancien runtime, stub ou nouveau fichier par situ
 
 <a id="native-source-composition"></a>
 ## Composition native sous profil résolu — T172 P36f2b
+
+> La surface historique du banc C est [retirée en P46](#legacy-context-opening-retirement).
 
 Le 10 novembre 2026, NavigationBuilder::composition prépare les domaines et
 transferts par un seul service natif, commun aux plans et sessions. Les branches
@@ -27596,3 +27602,32 @@ cinq unités, couvre 52 fichiers avec leurs dépendances et signale
 682 fichiers hors portée, sans diagnostic. Le nettoyage libère
 5 210 342 octets d'objets obsolètes dans l'arbre Windows. Linux reste à
 qualifier. [Périmètre de test](../tools/test/DEVELOPMENT.md).
+
+<a id="legacy-context-opening-retirement"></a>
+## Retrait des contextes, demandes et preuves d'arrêt C de test
+
+T172/P46, U25. Sous Windows, vingt-deux cas JNI avec JDK 25 et
+`-Xcheck:jni` couvrent les contextes, demandes d'agent, compositions
+mixtes et reprises. Le plan et la session refusent de fermer tant
+que l'effet de l'arrêt est inconnu. La demande ferme et le propriétaire
+reçoit ensuite le reçu. Les huit combinaisons Ground/Volume,
+plan/session et avec/sans raccord reprennent jusqu'à l'arrivée.
+La capture touche 152 octets natifs avec zéro octet de buffer wire.
+Le raccord vérifie les seuils exacts mesurés et les refus sous quota,
+dont la préparation sans crédit. Le contexte Volume applique les
+plafonds de plan et de session à l'ouverture.
+[Décision et sources](architecture.md#legacy-context-opening-retirement-design).
+
+Les huit CTest ciblés passent sur les sections, les plans directs
+Ground/Volume/mixte, les dimensions et les exports JNI. Les deux cas
+Rust du paquet C installé vérifient réparation et départ arrêté.
+Le banc FFM régénéré vérifie ses dispositions restantes, le chargement
+et le rejet d'une ABI incompatible. L'ABI C de test passe de 72 à 73,
+de 43 à 25 exports. JNI et le paquet C installé comptent respectivement
+404 et 86 exports.
+
+Clang-format 22.1.8 vérifie 726 fichiers. Le contrôle de nommage analyse
+quatre unités et couvre 45 fichiers avec leurs dépendances, 681 hors
+portée, sans diagnostic. Le nettoyage libère 7 936 103 octets dans
+l'arbre Windows. Linux reste à qualifier.
+[Périmètre de test](../tools/test/DEVELOPMENT.md).

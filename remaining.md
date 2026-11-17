@@ -230,7 +230,7 @@ appartient au kernel ; aucune nouvelle interprétation Java n'est introduite.
 La migration complète et la parité restent ouvertes : le total reste **17/22**.
 
 Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings),
-[afterStop possédé](docs/build.md#owned-stop-restart-binding) et
+[afterStop JNI](docs/build.md#legacy-context-opening-retirement) et
 l'[assemblage commun typé](docs/build.md#common-profile-assembly) sont qualifiés
 dans leur périmètre, ainsi que les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds).
 ABI **25** explicite ; la migration du callback RgnValidatePhase date de l'ABI 18. La
@@ -392,6 +392,9 @@ Les [requêtes incrémentales et lots C/FFM de test](docs/build.md#legacy-increm
 sont retirés après qualification Windows des requêtes et registres JNI et
 rejeu des consommateurs Rust du paquet C. Le [retrait des registres injectés](docs/build.md#legacy-context-registry-retirement)
 qualifie ensuite les contextes et leurs parcours sur JNI.
+Les [ouvertures de contexte, demandes d'agent et preuves d'arrêt C](docs/build.md#legacy-context-opening-retirement)
+sont retirées après qualification des propriétaires JNI. Le paquet C installé
+garde ses opérations de session et sa reprise exercée par Rust.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

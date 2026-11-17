@@ -20,12 +20,11 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 72
+    rgnAbiCurrent = 73
 };
 
 typedef struct RgnPlan RgnPlan;
 
-typedef struct RgnNavigationStop RgnNavigationStop;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
 
 enum {
@@ -82,10 +81,6 @@ enum {
     rgnSupportForbidden = 2
 };
 
-typedef struct RgnGroundProfileSource {
-    double edgeSpacing, projectionDistance;
-    uint64_t sourceStates, sourceBytes;
-} RgnGroundProfileSource;
 typedef struct RgnNamedNavigationMove {
     RgnSteeringKey key;
     RgnMove movement;
@@ -755,198 +750,6 @@ RGN_JAVA_API RgnStatus rgnExecutionSample(RgnPlan* plan,
                                           uint64_t maximumWork,
                                           RgnExecutionSamples* samples);
 
-/* Captured native setup. Geometry is built once; profiles supply movements.
- * All handles are owner-thread confined and reject reentrant calls. */
-typedef struct RgnNavigationContext RgnNavigationContext;
-typedef struct RgnAgentRequest RgnAgentRequest;
-typedef struct RgnNavigationContextLimits {
-    uint64_t maximumChoices, maximumDurations, maximumVariants, maximumBytes;
-    uint64_t work, inputBytes;
-} RgnNavigationContextLimits;
-typedef struct RgnGroundGeometryInput {
-    RgnRevision revision;
-    RgnVec3 origin;
-    RgnBounds localBounds;
-    uint32_t up, reserved;
-    double cellSize, cellHeight, bodyHeight, bodyRadius, climb, inputError;
-    float slopeDegrees, contourErrorCells;
-    int32_t edgeLengthCells, minimumRegionCells, mergeRegionCells, verticesPerPolygon;
-    uint64_t temporaryBytes, retainedBytes, cells;
-} RgnGroundGeometryInput;
-typedef struct RgnNavigationContextReport {
-    uint64_t work, captureWork, residentBytes, peakBytes, quotaControlBytes;
-    uint64_t geometryRetainedBytes, geometryControlBytes, transportControlBytes;
-    uint32_t status, reserved;
-} RgnNavigationContextReport;
-typedef struct RgnAgentWorldInput {
-    RgnRevision revision;
-    RgnVec3 gravity;
-    RgnValidatePhase validate;
-    void* user;
-} RgnAgentWorldInput;
-/* ABI 8: native source composition. All setup arrays are borrowed through
- * creation; capture owns their native copies once. Geometry is shared. */
-enum {
-    rgnSourceGround = 0,
-    rgnSourceVolume = 1
-};
-/* Acquire an immutable sampling-policy revision for this body. No foreign
- * resource/graph handle is acquired. Both callbacks and user outlive all
- * dependent requests/plans. All work is cumulative, with no IO/actuation. */
-typedef RgnStatus (*RgnAcquireGroundSampling)(
-    void* user, uint64_t body, RgnRevision* policy, uint64_t available, uint64_t* work);
-/* READY promises complete output. Never truncate to capacity. Each emitted
- * record must be fully initialized (reserved=0). Zero states are allowed.
- * The point is in the Ground/common world frame; policy is the acquired token. */
-typedef RgnStatus (*RgnSampleGroundStates)(void* user,
-                                           uint64_t body,
-                                           const RgnRevision* policy,
-                                           uint32_t polygon,
-                                           const RgnVec3* point,
-                                           RgnState* states,
-                                           uint64_t capacity,
-                                           uint64_t* count,
-                                           uint64_t available,
-                                           uint64_t* work);
-typedef struct RgnGroundSamplingProvider {
-    RgnAcquireGroundSampling acquirePolicy;
-    RgnSampleGroundStates sample;
-    void* user;
-    uint64_t maximumStatesPerSample, maximumConversionBytes;
-} RgnGroundSamplingProvider;
-typedef struct RgnVolumeSourceLimits RgnVolumeSourceLimits;
-/* Geometry construction uses the context's cumulative work/input grant. */
-typedef struct RgnGroundMeshSource {
-    const RgnGroundGeometryInput* build;
-    const RgnTriangle* triangles;
-    uint64_t triangleCount;
-} RgnGroundMeshSource;
-typedef struct RgnVolumeGeometryInput {
-    RgnRevision revision;
-    RgnVec3 origin;
-    RgnBounds localBounds;
-    uint32_t maximumDepth, reserved;
-    uint64_t temporaryBytes, retainedBytes, cells;
-} RgnVolumeGeometryInput;
-typedef struct RgnVolumeGeometrySource {
-    const RgnVolumeGeometryInput* build;
-    RgnVolumeClassify classify;
-    void* user;
-} RgnVolumeGeometrySource;
-typedef struct RgnNavigationGroundDomain {
-    const RgnGroundMeshSource* geometry;
-    const RgnGroundProfileSource* source;
-    const RgnGroundSamplingProvider* sampling;
-    const RgnSteeringKey* movements;
-    uint64_t movementCount;
-} RgnNavigationGroundDomain;
-typedef struct RgnNavigationVolumeDomain {
-    const RgnVolumeGeometrySource* geometry;
-    const RgnVolumeSourceLimits* source;
-    const RgnVolumeVariant* variants;
-    uint64_t variantCount;
-    const RgnSteeringKey* movements;
-    uint64_t movementCount;
-    RgnVec3 translation;
-    const RgnPlacementRotation* frame;
-} RgnNavigationVolumeDomain;
-typedef struct RgnNavigationSourcePort {
-    uint32_t domain, reserved;
-    RgnState state;
-} RgnNavigationSourcePort;
-typedef struct RgnNavigationSourceTransfer {
-    uint64_t from, target;
-    RgnSteeringKey movement;
-    double duration;
-} RgnNavigationSourceTransfer;
-typedef struct RgnNavigationSourceCompositionLimits {
-    uint64_t maximumPorts, maximumTransfers, maximumMovementKeys, maximumKeyBytes;
-    uint64_t maximumRetainedBytes, maximumScratchBytes;
-} RgnNavigationSourceCompositionLimits;
-typedef struct RgnNavigationSourceComposition {
-    const RgnNavigationGroundDomain* ground;
-    const RgnNavigationVolumeDomain* volume;
-    const RgnNavigationSourcePort* ports;
-    const RgnNavigationSourceTransfer* transfers;
-    uint64_t portCount, transferCount;
-    uint32_t initialDomain, terminalDomain;
-    RgnNavigationSourceCompositionLimits limits;
-} RgnNavigationSourceComposition;
-/* Destroy refuses with authorityUnresolved while a dependent request exists. */
-RGN_JAVA_API RgnStatus rgnNavigationContextDestroy(RgnNavigationContext*);
-RGN_JAVA_API RgnStatus rgnNavigationContextAgent(const RgnNavigationContext*,
-                                                 uint64_t body,
-                                                 RgnAgentRequest**);
-/* Setters publish native request values atomically. World callbacks/user remain
- * borrowed until request destruction. Mutations/destruction refuse while a plan
- * depends on the request; independent repeated opens are allowed. Profiles are
- * copied native snapshots and can be closed after usingProfile returns. */
-/* Additive ABI 6. Only an applied interruption can produce this opaque proof.
- * It owns fixed facts, never the old plan/session/world or a movement grant.
- * ABSENT publishes no handle. maximumBytes bounds the owner payload (allocator
- * metadata excluded). All operations are confined to the capturing OS thread.
- * Reentrant refusals leave output buffers untouched, as other C entries. */
-typedef struct RgnNavigationStopInfo {
-    RgnObservation observation;
-    RgnRevision execution;
-    uint64_t retainedBytes;
-} RgnNavigationStopInfo;
-RGN_JAVA_API RgnStatus rgnExecutionCaptureStop(const RgnPlan*,
-                                               uint64_t maximumBytes,
-                                               RgnNavigationStop**,
-                                               RgnNavigationStopInfo*);
-RGN_JAVA_API RgnStatus rgnNavigationStopDestroy(RgnNavigationStop*);
-/* One selected model from the explicit profile, shared without keeping its
- * catalogue. duration is caller supplied, not its generation table's lifetime. */
-typedef struct RgnNavigationStopConnector {
-    const RgnNavigationProfile* profile;
-    RgnSteeringKey movement;
-    double duration;
-} RgnNavigationStopConnector;
-typedef struct RgnNavigationStopSetupLimits {
-    uint64_t work, maximumKeyBytes;
-} RgnNavigationStopSetupLimits;
-typedef struct RgnNavigationStopSetupReport {
-    uint64_t work;
-    RgnStatus status;
-    uint32_t reserved;
-} RgnNavigationStopSetupReport;
-/* Copies proof/model into the native request; their handles may close on return.
- * Null proof explicitly stages native nullopt: subsequent opening refuses,
- * never silently opens an ordinary request. Physical checks remain at open /
- * admission. Invalid data or exhausted setup grants publish no new value. */
-RGN_JAVA_API RgnStatus rgnAgentRequestAfterStop(RgnAgentRequest*,
-                                                const RgnNavigationStop*,
-                                                const RgnObservation*,
-                                                const RgnNavigationStopConnector*,
-                                                const RgnNavigationStopSetupLimits*,
-                                                RgnNavigationStopSetupReport*);
-RGN_JAVA_API RgnStatus rgnAgentRequestUsingProfile(RgnAgentRequest*, const RgnNavigationProfile*);
-RGN_JAVA_API RgnStatus rgnAgentRequestIn(RgnAgentRequest*, const RgnAgentWorldInput*);
-RGN_JAVA_API RgnStatus rgnAgentRequestPlanning(RgnAgentRequest*, const RgnAgentWorldInput*);
-RGN_JAVA_API RgnStatus rgnAgentRequestFrom(RgnAgentRequest*, const RgnState*);
-RGN_JAVA_API RgnStatus rgnAgentRequestGoal(RgnAgentRequest*, const RgnState*);
-/* Domain is rgnSourceGround or rgnSourceVolume. States use their provider's frame.
-   The untagged setters restore the context default for the corresponding endpoint. */
-RGN_JAVA_API RgnStatus rgnAgentRequestFromDomain(RgnAgentRequest*,
-                                                 uint32_t domain,
-                                                 const RgnState*);
-RGN_JAVA_API RgnStatus rgnAgentRequestGoalDomain(RgnAgentRequest*,
-                                                 uint32_t domain,
-                                                 const RgnState*);
-RGN_JAVA_API RgnStatus rgnAgentRequestOpen(
-    const RgnAgentRequest*, const RgnRevision*, uint64_t work, RgnPlan**, RgnPlanReport*);
-RGN_JAVA_API RgnStatus rgnAgentRequestOpenSession(const RgnAgentRequest*,
-                                                  const RgnSessionRevisions*,
-                                                  const RgnRevision* request,
-                                                  uint64_t work,
-                                                  RgnPlan**,
-                                                  RgnSessionReport*);
-RGN_JAVA_API RgnStatus rgnAgentRequestDestroy(RgnAgentRequest*);
-
-/* Owned, thread-confined native registry. Limits and work cover custom
- * registrations; integrated modes and standard allocator overhead are separate.
- * Callback/user storage outlives the registry and every retained consumer. */
 typedef struct RgnSearchKey {
     const char* data;
     uint64_t bytes;
@@ -968,32 +771,6 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
                                            const RgnNavigationProfileSearchKeys* searchKeys,
                                            RgnNavigationProfile** profile,
                                            RgnNavigationCompositionReport* report);
-/* Ground sampler/user remain borrowed through all requests/plans using the
- * context. Triangle/input pointers are consumed synchronously. Volume classify
- * and user are borrowed only during creation. Geometry has its own quotas. */
-RGN_JAVA_API RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput*,
-                                                  const RgnGroundProfileSource*,
-                                                  const RgnTriangle*,
-                                                  uint64_t triangleCount,
-                                                  RgnGroundSample,
-                                                  void*,
-                                                  const RgnNavigationContextLimits*,
-                                                  RgnNavigationContext**,
-                                                  RgnNavigationContextReport*);
-RGN_JAVA_API RgnStatus rgnNavigationContextVolume(const RgnRevision*,
-                                                  const RgnVolumeRegionInput*,
-                                                  const RgnVolumeVariant*,
-                                                  uint64_t variantCount,
-                                                  RgnVolumeClassify,
-                                                  void*,
-                                                  const RgnNavigationContextLimits*,
-                                                  RgnNavigationContext**,
-                                                  RgnNavigationContextReport*);
-RGN_JAVA_API RgnStatus rgnNavigationContextComposition(const RgnNavigationSourceComposition*,
-                                                       const RgnNavigationContextLimits*,
-                                                       RgnNavigationContext**,
-                                                       RgnNavigationContextReport*);
-
 /* Immutable movement availability. Native PMR quotas bound NEW version payload;
  * conversionBytes bounds temporary descriptors. Shared inherited/host storage,
  * the fixed C handle and allocator metadata are separate, never a heap/RSS cap.
@@ -1011,9 +788,6 @@ enum {
     rgnGeometryMixed = 2,
     rgnGeometryUnknown = 3,
     rgnGeometryMixedUnknown = 4
-};
-struct RgnVolumeSourceLimits {
-    uint64_t bytes, scratchBytes, proposalsPerState;
 };
 #ifdef __cplusplus
 }

@@ -383,19 +383,13 @@ using namespace rgn;
 using namespace rgn_java;
 
 RgnPlan::RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
-    : worldStorage(std::in_place_type<rgn_java::HostWorld>, host, input.world, input.gravity),
-      work(input.work), executionSettings{input.positionError,
-                                          input.velocityError,
-                                          input.timeError,
-                                          input.maximumStep,
-                                          input.samplingBytes},
+    : ownedWorld(host, input.world, input.gravity), work(input.work),
+      executionSettings{input.positionError,
+                        input.velocityError,
+                        input.timeError,
+                        input.maximumStep,
+                        input.samplingBytes},
       checks{input.checkBytes, input.positionError, input.velocityError} {}
-
-RgnPlan::RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
-                 uint64_t maximumWork,
-                 const NavigationConfiguration& profile)
-    : worldStorage(std::move(world)), work(maximumWork),
-      executionSettings(profile.values().execution), checks(profile.values().checks) {}
 
 const MovementSequence* RgnPlan::prepared() const noexcept {
     if (incremental)

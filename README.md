@@ -465,7 +465,7 @@ les modèles autorisés sous la même autorité et la même échéance. Le
 nouvelle requête possédée depuis un arrêt confirmé, avec validation du connector
 et admission distincte. Le [suivi/reprise de profil C/Java](docs/build.md#profile-following-recovery-bindings)
 expose les sous-chaînes natives et leurs diagnostics.
-Le [raccord afterStop C/Java](docs/build.md#owned-stop-restart-binding) possède
+Le [raccord afterStop sur JNI](docs/build.md#legacy-context-opening-retirement) possède
 la preuve d'arrêt et partage le modèle de connector déjà résolu, avec nouvelle
 requête/admission explicites. L'[assemblage commun typé C/Java](docs/build.md#common-profile-assembly)
 expose aussi la reprise commune sous les mêmes owners et quotas
@@ -479,7 +479,7 @@ les plans et sessions. Les [ouvertures mixtes à profil C/Java](docs/build.md#pr
 utilisent ce même service natif, comme les [entrées historiques sans profil](docs/build.md#raw-composition-transport).
 Le transport mixte ne construit plus de graphe ; les modèles immuables partagés
 gardent leurs générations distinctes. La surface générale à ports/contexte est
-maintenant exposée en C/Java dans son lot ciblé. Le chaînage général reste
+maintenant exposée sur JNI dans son lot ciblé. Le chaînage général reste
 en cours.
 Le [programme conditionnel natif de steering](docs/kernel.md#owned-steering-program)
 possède ses gardes et recettes ; le [profil natif impose maintenant ce choix](docs/kernel.md#profile-steering-program).

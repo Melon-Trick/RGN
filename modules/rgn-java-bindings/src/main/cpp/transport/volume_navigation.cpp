@@ -7,10 +7,7 @@ using namespace rgn;
 using namespace rgn_java;
 
 RgnPlan::RgnPlan(RgnVolumeHost host, const RgnVolumeInput& input)
-    : worldStorage(std::in_place_type<rgn_java::HostWorld>,
-                   RgnGroundHost{nullptr, host.validate, host.user},
-                   input.world,
-                   input.gravity),
+    : ownedWorld(RgnGroundHost{nullptr, host.validate, host.user}, input.world, input.gravity),
       work(input.work), executionSettings{input.positionError,
                                           input.velocityError,
                                           input.timeError,

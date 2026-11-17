@@ -276,10 +276,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         val arguments = mutableListOf("-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm")
         for (name in listOf(
-            "rgnAbiVersion", "rgnNavigationContextDestroy",
-            "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile",
-            "rgnAgentRequestFrom", "rgnAgentRequestGoal", "rgnAgentRequestOpen", "rgnAgentRequestDestroy",
-            "rgnNavigationProfileDestroy", "rgnPlanAdvance", "rgnPlanPhase", "rgnPlanDestroy"))
+            "rgnAbiVersion", "rgnNavigationProfileDestroy", "rgnPlanAdvance", "rgnPlanPhase", "rgnPlanDestroy"))
             arguments.addAll(listOf("--include-function", name))
         // R record tags: O(R) setup/argument storage; one selector per tag.
         // Same-named typedef selectors add no classes with the pinned jextract.
@@ -299,16 +296,11 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnMovementRequestPolicy",
             "RgnNavigationCaptureLimits", "RgnNavigationCompositionLimits",
             "RgnNavigationSearchSelection", "RgnNavigationRepairSelection",
-            "RgnNavigationContextLimits", "RgnGroundGeometryInput", "RgnNavigationContextReport", "RgnAgentWorldInput",
             "RgnVelocityInterval", "RgnProfileGravityTransfer",
-            "RgnProfileGravityTable", "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
-            "RgnGroundMeshSource", "RgnVolumeGeometryInput", "RgnVolumeGeometrySource",
-            "RgnNavigationSourcePort", "RgnNavigationSourceTransfer", "RgnNavigationSourceCompositionLimits",
-            "RgnNavigationSourceComposition",
-            "RgnNavigationStopInfo", "RgnNavigationStopConnector", "RgnNavigationStopSetupLimits", "RgnNavigationStopSetupReport",
+            "RgnProfileGravityTable",
             "RgnNavigationSmoothingSelection", "RgnNavigationProfileComposition",
             "RgnNavigationCompositionReport", "RgnNavigationProfileOptions", "RgnNavigationResolutionLimits",
-            "RgnNavigationProfileInput", "RgnGroundProfileSource", "RgnNamedNavigationMove",
+            "RgnNavigationProfileInput", "RgnNamedNavigationMove",
             "RgnNavigationRepairSettings", "RgnSessionRevisions",
             "RgnNamedProfileMove", "RgnProfileOrientation",
             "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnRotationInput", "RgnPlacementRotation",
@@ -322,7 +314,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSmoothingSettings")) {
             arguments.addAll(listOf("--include-struct", name))
         }
-        for (name in listOf("RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase",
+        for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase",
             "RgnValidateGroundAnchor"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("RotationCardinal", "RotationQuaternion", "AxisPositiveX", "AxisNegativeX", "AxisPositiveY", "AxisNegativeY", "AxisPositiveZ", "AxisNegativeZ", "ProfileRequestStrategy", "ProfileRequestChecks",
@@ -339,7 +331,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "MovementIssueRevisionConflict", "MovementIssueStale", "MovementIssueUnsupported", "MovementIssueEntryLimit",
             "MovementIssueKeyLimit", "MovementIssueDurationLimit", "MovementIssueWorkLimit", "MovementIssueMemoryLimit",
             "MovementIssueAllocationFailure", "ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
-            "SourceGround", "SourceVolume", "RoutingGround", "RoutingVolume", "RoutingBoth", "AbiCurrent",
+            "RoutingGround", "RoutingVolume", "RoutingBoth", "AbiCurrent",
             "FollowingFaceTranslation", "FollowingFaceIndependent",
             "YieldModeApproach", "YieldModeGiveWay", "YieldModeUntilClear",
             "YieldActionApproach", "YieldActionGiveWay", "YieldActionHold", "YieldActionResume",
@@ -371,7 +363,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
-        arguments.addAll(listOf("--include-struct", "RgnVolumeSourceLimits"))
         for (name in listOf("rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
             "rgnGeometryUnknown", "rgnGeometryMixedUnknown"))
             arguments.addAll(listOf("--include-constant", name))

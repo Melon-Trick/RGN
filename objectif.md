@@ -579,11 +579,16 @@ crédit exact pour les neuf couples de domaine et stratégie incrémentale.
 L'ABI de test 72 retire trente fonctions de registre et remplace trois
 constructeurs par leurs formes intégrées.
 
-Prochaine action : inventorier les contextes intégrés et demandes d'agent du
-banc C, jusqu'aux ouvertures de plan, de session et d'après-arrêt. Vérifier
-leurs parcours, la préparation bornée et les refus par révision sur les
-propriétaires publics JNI. Retirer les terminaux privés dont les
-consommateurs et assertions ont migré.
+Le [retrait des ouvertures C par contexte](docs/build.md#legacy-context-opening-retirement)
+qualifie la capture statique, réparable et après arrêt sur JNI. Le plan
+ou la session reste responsable de l'autorité pendant le règlement d'un
+arrêt, même si la demande ferme. L'ABI de test 73 retire dix-huit exports.
+
+Prochaine action : inventorier les vingt-cinq exports C de test restants.
+Comparer les ouvertures directes Ground, Volume, mixte, sections de profil et
+les suites de parité aux APIs JNI et au paquet C installé, jusqu'aux reçus.
+Vérifier les consommateurs FFM restants et leurs dépendances réelles avant
+le retrait de la bibliothèque et de sa génération.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

@@ -1,3 +1,15 @@
+<!-- Scope T172 P46 : contextes, demandes d'agent et preuves d'arrêt C -->
+
+Rejouer les cinq catégories JNI des contextes intégrés, des demandes
+d'agent et de reprise après arrêt. Vérifier les plafonds de plan et de
+session depuis la fabrique Volume. Vérifier les trajets mixtes, leurs ressources, repères et
+sélection de domaines, ainsi que les transferts de gravité et leurs
+refus. Vérifier les refus par révision, la preuve d'arrêt sans crédit
+de préparation et l'ouverture avec ou sans raccord. Rejouer les
+terminaux C directs de plan, de section et de session encore actifs,
+les cas Rust de réparation et de départ arrêté du paquet C installé,
+les dispositions FFM restantes et les inventaires d'exports.
+
 <!-- Scope T172 P46 : registres injectés dans les contextes C de test -->
 
 Rejouer les cinq catégories JNI de capture statique, de délégation, de choix
