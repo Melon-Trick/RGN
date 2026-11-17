@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : reprise avec un port et un connecteur profilés -->
+
+Cibler `testJniRegionalPlanConsumersPackage` et `testRegionalRoutePackage`.
+Rejouer les départs de source hôte en direct et sur guide réparable, avec
+un port et un connecteur référencés. Exercer le refus des révisions et
+durées invalides, le budget de résolution du connecteur, le crédit cumulé
+et la réutilisation du monde à sa nouvelle révision. Vérifier en séquence
+le connecteur, la transition de source et le port, puis l'arrivée au but.
+
 <!-- Scope T172 P46 : source régionale sous sélection de mouvements -->
 
 Cibler les cinq catégories de `JniRegionalPlan`, `testRegionalRoutePackage`,

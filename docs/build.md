@@ -28338,6 +28338,28 @@ Formatage de 702 fichiers C++, nommage de 81 fichiers dans la portée,
 621 hors portée, sans diagnostic. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-profiled-source-port-restart"></a>
+
+## Reprise profilée sur un port référencé
+
+T172/P46, U07/U14/U25, JNI98. Les parcours direct et réparable de source
+hôte utilisent trois modèles choisis par le profil pour le connecteur,
+la transition locale et le port interrégional. Après un arrêt hors ancre
+et une révision du monde, la nouvelle séquence commence à la pose
+observée, traverse le port et atteint le but initial.
+[Contrat de reprise et sources](architecture.md#regional-host-source-restart-design).
+
+Les révisions incompatibles du port et du connecteur, la clé absente,
+la durée refusée, la mémoire de transfert du connecteur et le budget de
+travail épuisé en réparation empêchent l'acquisition. Le refus conserve
+la preuve d'arrêt et le nombre de régions chargées. Les ports déclaratifs
+sans sélection repassent dans la même fixture.
+
+`testJniRegionalPlanConsumersPackage` et `testRegionalRoutePackage`
+passent sur le paquet installé Windows. Le pic partagé des parcours
+ordinaires de 4 et 12 fenêtres est de 2 048 octets dans la fixture.
+Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

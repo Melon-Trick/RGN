@@ -670,11 +670,13 @@ et la garde du fournisseur au guide réparable. La
 conserve le but, le monde et le budget cumulé des guides réparables.
 La [source hôte profilée JNI98](docs/build.md#regional-profiled-source-jni98)
 vérifie le modèle exact et les limites résolues sur les guides direct et
-réparable. Prochaine action de [parité publique](docs/build.md#binding-contract-coverage) :
-qualifier la reprise de cette source sur un port référencé par le profil,
-en contrôlant le connecteur, le modèle, la révision et le crédit avant
-chargement. Vérifier les écarts de parité encore ouverts sur cette chaîne
-avant de clore la portée régionale.
+réparable. La [reprise sur port référencé](docs/build.md#regional-profiled-source-port-restart)
+qualifie le connecteur, la transition locale, le port et les refus avant
+chargement sur le paquet installé. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : projeter la
+lecture paginée du chemin régional déjà supportée par JNI, en conservant
+les plafonds et le débit de travail de la première matérialisation.
+Vérifier les écarts régionaux restants avant de clore cette portée.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

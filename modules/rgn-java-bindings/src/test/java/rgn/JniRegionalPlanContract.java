@@ -10,6 +10,7 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.DoubleFunction;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import rgn.RegionalRouteContract.DetailKind;
 import rgn.geometry.Bounds;
@@ -48,6 +49,7 @@ import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.regional.RegionalGeometry;
+import rgn.navigation.regional.RegionalMovementReference;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
 import rgn.navigation.regional.RegionalRoute;
@@ -585,20 +587,30 @@ public final class JniRegionalPlanContract {
 
     private static NavigationProfile sourceProfile(String key, Revision model, double distance,
                                                    double duration, Domain... domains) {
-        var catalogueRevision = new Revision(1920, 1);
-        var choice = new MovementCatalogue.Entry(
+        return sourceProfile(List.of(sourceChoice(key, model, distance, duration)), domains);
+    }
+
+    private static MovementCatalogue.Entry sourceChoice(String key, Revision model, double distance,
+                                                        double duration) {
+        return new MovementCatalogue.Entry(
             key, new MovementCatalogue.Declared(model, JniModelOwnersContract.description(false)),
             new MovementCatalogue.Generation(distance, List.of(duration)));
+    }
+
+    private static NavigationProfile sourceProfile(List<MovementCatalogue.Entry> choices,
+                                                   Domain... domains) {
+        var catalogueRevision = new Revision(1920, 1);
+        var keys = choices.stream().map(MovementCatalogue.Entry::key).toArray(String[] ::new);
         try (var catalogue =
                  MovementCatalogue
-                     .create(catalogueRevision, List.of(choice),
+                     .create(catalogueRevision, choices,
                              new MovementCatalogue.Limits(8, 4096, 8, BYTES, BYTES, WORK, BYTES))
                      .catalogue()
                      .orElseThrow();
              var selection =
-                 catalogue.select(new MovementCatalogue.SelectionLimits(8, 4096, 8, BYTES), key);
+                 catalogue.select(new MovementCatalogue.SelectionLimits(8, 4096, 8, BYTES), keys);
              var builder = NavigationProfile.profile(
-                 NavigationContextContract.chainSettings(WORK, BYTES, 0, BYTES))) {
+                 NavigationContextContract.chainSettings(WORK, BYTES, 0, BYTES, choices.size()))) {
             if (domains.length != 0)
                 builder.commonRoutingDomains(domains);
             return builder.movements(selection)
@@ -717,11 +729,16 @@ public final class JniRegionalPlanContract {
     static RegionalRoute localSourceGuide() { return sourceGuide(new SourceGuideHost(1, 0, 0, 2)); }
 
     private record SourceGuideHost(long goal, int regionStride, long departure, long finalAnchor,
-                                   RegionalRouteContract.Host transitions)
+                                   RegionalRouteContract.Host transitions,
+                                   RegionalMovementReference selectedPort)
         implements RegionalRoute.Host {
         SourceGuideHost(long goal, int regionStride, long departure, long finalAnchor) {
+            this(goal, regionStride, departure, finalAnchor, null);
+        }
+        SourceGuideHost(long goal, int regionStride, long departure, long finalAnchor,
+                        RegionalMovementReference selectedPort) {
             this(goal, regionStride, departure, finalAnchor,
-                 new RegionalRouteContract.Host(false, false, 0, goal));
+                 new RegionalRouteContract.Host(false, false, 0, goal), selectedPort);
         }
         @Override
         public RegionalRoute.Evaluation evaluate(long state, long work) {
@@ -745,6 +762,11 @@ public final class JniRegionalPlanContract {
                 return new RegionalRoute.PortLookup(Status.READY, Optional.empty(), 1);
             var declared = transitions.port(from, target, action, work);
             var movement = declared.port().orElseThrow().movement();
+            if (selectedPort != null)
+                return RegionalRoute.PortLookup.selected(
+                    new RegionalRoute.CataloguePort(departure, 0, selectedPort,
+                                                    movement.duration()),
+                    declared.work());
             return new RegionalRoute.PortLookup(
                 declared.status(), Optional.of(new RegionalRoute.Port(departure, 0, movement)),
                 declared.work());
@@ -1083,17 +1105,20 @@ public final class JniRegionalPlanContract {
 
     private static RegionalRoute sourceRestartGuide(Fixture fixture,
                                                     RegionalRefinement.Profiled physical,
-                                                    Revision topology, long goal, boolean repair) {
+                                                    Revision topology, SourceGuideHost host,
+                                                    boolean repair) {
         var input = new RegionalRoute.Input(
-            topology, 0, goal, BODY, SearchStrategy.A_STAR, true,
+            topology, 0, host.goal(), BODY, SearchStrategy.A_STAR, true,
             new RegionalRoute.Limits(physical.windowLimits().work(), 32, 64, BYTES, 2, 128, BYTES));
-        var host = new SourceGuideHost(goal, 1, 1, 0);
-        var route = repair ? RegionalRoute.openRepair(
-                                 input, host,
-                                 new RegionalRoute.RepairSettings(
-                                     physical.window(), new Revision(12, 1), physical, 2, BYTES),
-                                 fixture.world)
-                           : RegionalRoute.open(input, host);
+        var effective = physical.profile().movementConfiguration().effective();
+        if (effective.identity() == 0)
+            effective = new Revision(12, 1);
+        var route =
+            repair ? RegionalRoute.openRepair(input, host,
+                                              new RegionalRoute.RepairSettings(
+                                                  physical.window(), effective, physical, 2, BYTES),
+                                              fixture.world)
+                   : RegionalRoute.open(input, host);
         try {
             require(route.advance(32).status() == Status.READY, "source restart guide is ready");
             return route;
@@ -1103,45 +1128,85 @@ public final class JniRegionalPlanContract {
         }
     }
 
-    private static RegionalRefinement.Result resumeSource(Fixture fixture, RegionalRoute route,
-                                                          RegionalRefinement.Profiled physical,
-                                                          Departure departure, boolean repair) {
-        return repair
-            ? route.refineRepairSourceFromStop(0, physical.window(), fixture::loadSource, departure)
-            : route.refineSourceFromStop(physical, fixture::loadSource, fixture.world, departure);
+    private static RegionalRefinement.Result
+    resumeSource(Fixture fixture, RegionalRoute route, RegionalRefinement.Profiled physical,
+                 RegionalRefinement.SourceProvider provider, Departure departure, boolean repair) {
+        return repair ? route.refineRepairSourceFromStop(0, physical.window(), provider, departure)
+                      : route.refineSourceFromStop(physical, provider, fixture.world, departure);
     }
 
-    private static void exhaustedSourceRestart(Fixture fixture, NavigationProfile profile,
-                                               RegionalRefinement.Profiled input, Revision topology,
+    private static void exhaustedSourceRestart(Fixture fixture, RegionalRefinement.Profiled input,
+                                               Revision topology, SourceGuideHost host,
+                                               RegionalRefinement.SourceProvider provider,
                                                Departure departure, int before) {
         long grant;
-        try (var measured = sourceRestartGuide(fixture, input, topology, 1, true)) {
+        try (var measured = sourceRestartGuide(fixture, input, topology, host, true)) {
             require(measured.copyPath().status() == Status.READY, "measure guide and path work");
             grant = measured.report().work();
         }
         var physical = new RegionalRefinement.Profiled(
-            input.world(), input.window(), input.gravity(), profile,
+            input.world(), input.window(), input.gravity(), input.profile(),
             new RegionalRefinement.WindowLimits(grant, LOOKUP_BYTES, BYTES, BYTES));
-        try (var limited = sourceRestartGuide(fixture, physical, topology, 1, true)) {
+        try (var limited = sourceRestartGuide(fixture, physical, topology, host, true)) {
             require(limited.copyPath().status() == Status.READY && limited.report().work() == grant,
                     "consume the complete shared grant on this guide");
             var refusal = refusedWindow(
-                Status.WORK_LIMIT, () -> resumeSource(fixture, limited, physical, departure, true));
+                Status.WORK_LIMIT,
+                () -> resumeSource(fixture, limited, physical, provider, departure, true));
             require(fixture.loads == before && limited.report().work() == grant &&
                         refusal.report().work() == grant,
                     "a restart cannot renew a guide's exhausted work");
         }
     }
 
-    private static void sourceStopRestart() {
+    private static void
+    rejectProfiledConnector(Departure accepted,
+                            Function<Departure, RegionalRefinement.Result> open) {
+        var connector = accepted.catalogueConnector().orElseThrow();
+        var model = connector.movement().model();
+        var stale = new RegionalMovementReference(
+            connector.movement().key(), new Revision(model.identity(), model.revision() + 1));
+        var unknown = new RegionalMovementReference("unknown", model);
+        refusedWindow(
+            Status.STALE,
+            ()
+                -> open.apply(Departure.selected(accepted.previous(), accepted.observation(), stale,
+                                                 connector.duration())));
+        refusedWindow(
+            Status.UNSUPPORTED,
+            ()
+                -> open.apply(Departure.selected(accepted.previous(), accepted.observation(),
+                                                 unknown, connector.duration())));
+        refusedWindow(
+            Status.UNSUPPORTED,
+            ()
+                -> open.apply(Departure.selected(accepted.previous(), accepted.observation(),
+                                                 connector.movement(), 1)));
+    }
+
+    private static void sourceStopRestart(boolean profiled) {
+        var connectorModel = new Revision(2212, 1);
+        var sourceModel = new Revision(4, 1);
+        var returnMove = new RegionalMovementReference("return", connectorModel);
+        var portMove = new RegionalMovementReference("crossing", new Revision(2213, 1));
+        var port = profiled ? portMove : null;
+        var host = new SourceGuideHost(1, 1, 1, 0, port);
         for (boolean repair : List.of(false, true)) {
-            try (var fixture = new Fixture(); var profile = fixture.selectedProfile()) {
+            try (var fixture = new Fixture();
+                 var profile = profiled
+                                   ? sourceProfile(List.of(
+                                         sourceChoice("host", sourceModel, 1, 1),
+                                         sourceChoice(returnMove.key(), returnMove.model(), 1, 2),
+                                         sourceChoice(portMove.key(), portMove.model(), 1, 2)))
+                                   : fixture.selectedProfile()) {
+                RegionalRefinement.SourceProvider provider =
+                    profiled ? (RegionalRefinement.ProfiledSourceProvider)fixture::loadSource
+                             : fixture::loadSource;
                 var physical = physicalWindow(fixture, profile, new Revision(2210, 1), BYTES);
-                try (var original = sourceRestartGuide(fixture, physical, TOPOLOGY, 1, repair);
-                     var first = repair ? original.refineRepairSource(0, physical.window(),
-                                                                      fixture::loadSource)
-                                        : original.refineSource(0, physical, fixture::loadSource,
-                                                                fixture.world)) {
+                try (var original = sourceRestartGuide(fixture, physical, TOPOLOGY, host, repair);
+                     var first =
+                         repair ? original.refineRepairSource(0, physical.window(), provider)
+                                : original.refineSource(0, physical, provider, fixture.world)) {
                     var previous = BoundPlan.nativeValue(first.plan());
                     ready(previous);
                     admit(previous);
@@ -1156,59 +1221,100 @@ public final class JniRegionalPlanContract {
                     var pending = new Departure(execution, driver.current, Optional.empty());
                     int loaded = fixture.loads;
                     long spent = original.report().work();
-                    refusedWindow(Status.AUTHORITY_UNRESOLVED,
-                                  () -> resumeSource(fixture, original, physical, pending, repair));
+                    refusedWindow(
+                        Status.AUTHORITY_UNRESOLVED,
+                        () -> resumeSource(fixture, original, physical, provider, pending, repair));
                     require(fixture.loads == loaded && original.report().work() == spent,
                             "unconfirmed stop prevents provider and guide work");
                     settle(previous, driver, interruption);
                     var stopped = previous.regionalStop().orElseThrow();
                     require(stopped.observation().equals(driver.current) &&
                                 stopped.observation().state().position().x() > 0 &&
-                                stopped.destination() == 1 && previous.regionalResidentBytes() == 0,
+                                stopped.destination() == host.goal() &&
+                                previous.regionalResidentBytes() == 0,
                             "the applied stop is off the anchor and retires the old detail");
                     original.close();
                     driver.revise();
                     fixture.host.revision = driver.current.source();
                     var topology = new Revision(TOPOLOGY.identity(), TOPOLOGY.revision() + 1);
                     var resume = physicalWindow(fixture, profile, new Revision(2210, 2), BYTES);
-                    var connector =
-                        new CubicMovement(new Revision(2212, 1), 20, 100, 100, 10, 0, 1, 2, 1, 3,
-                                          MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT,
-                                          EndpointSupport.FORBIDDEN);
+                    var connector = new CubicMovement(
+                        connectorModel, 20, 100, 100, 10, 0, 1, 2, 1, 3, MovementMetric.SPATIAL,
+                        Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN);
                     var departure =
-                        new Departure(execution, driver.current, Optional.of(connector));
-                    try (var route = sourceRestartGuide(fixture, resume, topology, 1, repair);
-                         var wrongGoal = sourceRestartGuide(fixture, resume, topology, 2, repair)) {
-                        refusedWindow(
-                            Status.INVALID,
-                            () -> resumeSource(fixture, wrongGoal, resume, departure, repair));
+                        profiled ? Departure.selected(execution, driver.current, returnMove, 2)
+                                 : new Departure(execution, driver.current, Optional.of(connector));
+                    try (var route = sourceRestartGuide(fixture, resume, topology, host, repair);
+                         var wrongGoal =
+                             sourceRestartGuide(fixture, resume, topology,
+                                                new SourceGuideHost(2, 1, 1, 0, port), repair)) {
+                        Function<Departure, RegionalRefinement.Result> restart =
+                            value -> resumeSource(fixture, route, resume, provider, value, repair);
+                        refusedWindow(Status.INVALID,
+                                      ()
+                                          -> resumeSource(fixture, wrongGoal, resume, provider,
+                                                          departure, repair));
                         var noConnector =
                             new Departure(execution, driver.current, Optional.empty());
-                        refusedWindow(
-                            Status.STALE,
-                            () -> resumeSource(fixture, route, resume, noConnector, repair));
+                        refusedWindow(Status.STALE, () -> restart.apply(noConnector));
+                        if (profiled) {
+                            rejectProfiledConnector(departure, restart);
+                            var stalePort = new RegionalMovementReference(
+                                portMove.key(), new Revision(portMove.model().identity(),
+                                                             portMove.model().revision() + 1));
+                            try (var stale = sourceRestartGuide(
+                                     fixture, resume, topology,
+                                     new SourceGuideHost(1, 1, 1, 0, stalePort), repair)) {
+                                refusedWindow(Status.STALE,
+                                              ()
+                                                  -> resumeSource(fixture, stale, resume, provider,
+                                                                  departure, repair));
+                            }
+                            var noTransfer = physicalWindow(fixture, profile, resume.window(), 0);
+                            try (var limited = sourceRestartGuide(fixture, noTransfer, topology,
+                                                                  host, repair)) {
+                                refusedWindow(Status.MEMORY_LIMIT,
+                                              ()
+                                                  -> resumeSource(fixture, limited, noTransfer,
+                                                                  provider, departure, repair));
+                            }
+                        }
                         if (repair) {
-                            refusedWindow(
-                                Status.INVALID,
-                                ()
-                                    -> route.refineRepairSourceFromStop(
-                                        1, resume.window(), fixture::loadSource, departure));
-                            exhaustedSourceRestart(fixture, profile, resume, topology, departure,
-                                                   loaded);
+                            refusedWindow(Status.INVALID,
+                                          ()
+                                              -> route.refineRepairSourceFromStop(
+                                                  1, resume.window(), provider, departure));
+                            exhaustedSourceRestart(fixture, resume, topology, host, provider,
+                                                   departure, loaded);
                         }
                         require(fixture.loads == loaded &&
                                     previous.regionalStop().orElseThrow().equals(stopped),
                                 "refusals preserve the stop and load no detail");
-                        try (var next = resumeSource(fixture, route, resume, departure, repair)) {
+                        try (var next = restart.apply(departure)) {
                             var plan = BoundPlan.nativeValue(next.plan());
                             ready(plan);
                             require(
                                 next.finalStep() &&
                                     plan.phase(0).orElseThrow().candidate().phase().model().equals(
-                                        connector.model()) &&
+                                        connectorModel) &&
                                     plan.sequence().orElseThrow().initial().equals(
                                         driver.current.state()),
                                 "the first phase realizes the connector from the observed stop");
+                            if (profiled)
+                                require(plan.sequence().orElseThrow().phases() == 3 &&
+                                            plan.phase(1)
+                                                .orElseThrow()
+                                                .candidate()
+                                                .phase()
+                                                .model()
+                                                .equals(sourceModel) &&
+                                            plan.phase(2)
+                                                .orElseThrow()
+                                                .candidate()
+                                                .phase()
+                                                .model()
+                                                .equals(portMove.model()),
+                                        "source transition and port use the selected models");
                             var admitted = plan.admit(new Revision(EXECUTION.identity() + 1, 1));
                             require(admitted.committed(),
                                     "a new authority admits the resumed window");
@@ -1483,7 +1589,8 @@ public final class JniRegionalPlanContract {
         profiledSourceProvider();
         profiledSourceRepair();
         regionalStopRestart();
-        sourceStopRestart();
+        sourceStopRestart(false);
+        sourceStopRestart(true);
         JniRegionalRepairContract.run();
         long referencePeak = -1;
         for (int count : List.of(4, 12))
