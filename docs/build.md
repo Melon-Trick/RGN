@@ -27853,3 +27853,34 @@ Clang-format 22.1.8 vérifie 705 fichiers. Le contrôle C++ de nommage
 couvre 64 fichiers côté noyau, 641 hors portée, et 91 côté JNI,
 614 hors portée, sans diagnostic.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="generated-c-session-reports"></a>
+
+## Dériver les rapports C de NavigationSession
+
+T172/P46, U25. Le générateur lit les six méthodes sélectionnées de
+`NavigationSession` et émet à la fois les déclarations C et leurs définitions.
+Les noms d'exports et les politiques de copie de valeurs, de résultat absent et
+de traduction des exceptions restent explicites. Les définitions utilisent le
+même contrôle de propriétaire et les mêmes codecs que les anciennes fonctions.
+Les opérations qui composent plusieurs appels ou transfèrent un propriétaire
+gardent un raccord dédié. Cela limite la projection aux formes dont on connaît
+les règles de durée de vie. La génération depuis Java ferait dépendre le paquet
+C de la JVM. Réécrire les signatures C conserve deux déclarations à synchroniser.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/introduction.html),
+[Wasmtime, diffusion d'une API C](https://docs.wasmtime.dev/lang.html).
+
+Sous Windows, l'empreinte de session reste `0xe0733c9904fcd7f7` et le paquet
+conserve ses 92 exports. Faire passer `advance` de 64 à 32 bits dans une copie
+du header natif modifie la déclaration C, compile le raccord et fait vérifier
+la largeur Rust par `rustc`. Un entier signé et le retrait d'une méthode
+encore sélectionnée sont refusés. La désélection retire la définition,
+l'export et la déclaration produite par bindgen. Six cas Rust passent contre
+le paquet réinstallé, dont la réparation, l'arrêt confirmé, l'engagement,
+l'arrivée, la possession et les dispositions mémoire.
+
+Fondation 5/5, clang-format 22.1.8 sur 705 fichiers. Le nommage C++ couvre
+`session.cpp` et ses dépendances, 51 fichiers avec 654 hors portée, et le
+raccord généré est contrôlé séparément. Aucun diagnostic sur ce périmètre.
+Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).

@@ -100,6 +100,19 @@ DECODE_EXTERNAL = {
     "rgn::NavigationSourceDomain": "decodeSourceDomain",
     "std::string_view": "rgn_c::keyView",
 }
+REPORT_GROUPS = (
+    ("@planning_report@", ("report",)),
+    ("@advance_report@", ("advance",)),
+    ("@execution_reports@", ("execution", "arrival", "stopped", "engagement")),
+)
+REPORT_ARGUMENT_TYPES = {"std::uint32_t": "uint32_t", "std::uint64_t": "uint64_t"}
+REPORT_RESULTS = {
+    "NavigationSessionReport": ("RgnSessionReport", "session"),
+    "ExecutionReport": ("RgnExecutionReport", "execution"),
+    "MovementObservation": ("RgnExecutionMovementObservation", "execution"),
+    "NavigationStop": ("RgnSessionStop", "session"),
+    "MovementEngagement": ("RgnExecutionMovementEngagement", "execution"),
+}
 
 
 def encode(value_type, value):
@@ -396,14 +409,14 @@ RgnExecutionStatus rgnSessionOpenComposition(const RgnSessionCompositionSetup* s
                                             RgnSessionOpening* output);
 bool rgnSessionGroundOffer(RgnSessionGroundScope scope, const RgnExecutionMovementState* state);
 bool rgnSessionGroundConsume(RgnSessionGroundScope scope, uint64_t work);
-RgnExecutionStatus rgnSessionReport(RgnSessionHandle* owner, RgnSessionReport* output);
+@planning_report@
 RgnExecutionStatus rgnSessionCompositionStatistics(RgnSessionHandle* owner,
                                                    RgnSessionSourceCompositionStatistics* output);
 /* Copies all active port IDs in declaration order. Short capacity reports the
    required count and source without writing IDs. No callbacks or grant. */
 RgnExecutionStatus rgnSessionCopySourcePorts(RgnSessionHandle* owner, RgnSearchState* ports,
                                            size_t capacity, RgnSessionPortCopy* output);
-RgnExecutionStatus rgnSessionAdvance(RgnSessionHandle* owner, uint64_t maximumSteps, RgnSessionReport* output);
+@advance_report@
 /* Cancel planning and discard its proposal. The admitted authority and pending receipt remain live. */
 RgnExecutionStatus rgnSessionCancel(RgnSessionHandle* owner, RgnSessionReport* output);
 /* Copy ready preparation facts. Ordinals are valid only for the expected
@@ -451,15 +464,8 @@ RgnExecutionStatus rgnSessionAdmit(RgnSessionHandle* owner, RgnSearchRevision ex
 RgnExecutionStatus rgnSessionFollow(RgnSessionHandle* owner, RgnSearchRevision execution,
                                     const RgnSessionFollowingInput* setup,
                                     RgnSessionFollowingAdmission* output);
-RgnExecutionStatus rgnSessionExecution(RgnSessionHandle* owner, RgnExecutionReport* output);
-/* Copies the last confirmed arrival of the current authority, if any. */
-RgnExecutionStatus rgnSessionArrival(RgnSessionHandle* owner, RgnExecutionMovementObservation* output);
-/* Copy facts of an applied interruption from the current session authority.
-   The output confers no grant. Absent leaves it untouched; reanchoring
-   validates the departure against the live owner and world again. */
-RgnExecutionStatus rgnSessionStopped(RgnSessionHandle* owner, RgnSessionStop* output);
+@execution_reports@
 /* Same live receipt and reference bounds contract as rgnExecutionEngagement. */
-RgnExecutionStatus rgnSessionEngagement(RgnSessionHandle* owner, RgnExecutionMovementEngagement* output);
 RgnExecutionStatus rgnSessionEngagementBoundsFor(RgnSessionHandle* owner,
     const RgnExecutionMovementEngagement* expected, double begin, double end, uint64_t work,
     size_t scratchBytes, RgnExecutionEngagementBounds* output);
@@ -476,13 +482,77 @@ RgnExecutionStatus rgnSessionClose(RgnSessionHandle** slot);
 """
 
 
+REPORT_COMMENTS = {
+    "arrival": "/* Copies the last confirmed arrival of the current authority, if any. */\n",
+    "stopped": "/* Copy facts of an applied interruption from the current session authority.\n"
+               "   The output confers no grant. Absent leaves it untouched; reanchoring\n"
+               "   validates the departure against the live owner and world again. */\n",
+    "engagement": "/* Same live receipt contract as rgnExecutionEngagement. */\n",
+}
+
+
+def session_reports(frontend, header=HEADER, groups=REPORT_GROUPS):
+    owner = surface(frontend, "rgn::NavigationSession", header)
+    entries = ENTRIES
+    definitions = []
+    for placeholder, names in groups:
+        declarations = []
+        for name in names:
+            declaration, definition = session_report(owner.method(name))
+            declarations.append(REPORT_COMMENTS.get(name, "") + declaration)
+            definitions.append(definition)
+        entries = entries.replace(placeholder, "\n".join(declarations))
+    source = ('#include "execution_boundary.h"\n#include "session_codec.h"\n'
+              '#include "session_handle.h"\n\n' + "\n\n".join(definitions) + "\n")
+    return entries, source
+
+
+def session_report(method):
+    result, separator, signature = method.type.partition(" (")
+    optional = result.startswith("std::optional<") and result.endswith(">")
+    native_result = result[len("std::optional<"):-1] if optional else result
+    # Only numeric step limits and copyable reports use this projection.
+    # Changes to qualifiers or argument roles require an explicit policy review.
+    advance = method.name == "advance"
+    absence_allowed = method.name not in ("report", "advance")
+    parameters = method.parameters
+    native_args = ", ".join(parameter.type for parameter in parameters)
+    suffix = "" if advance else " const noexcept"
+    if (not separator or signature != native_args + ")" + suffix or method.access != "public"
+            or method.static or not method.declared_virtual or native_result not in REPORT_RESULTS
+            or len(parameters) != int(advance) or optional != absence_allowed
+            or any(parameter.type not in REPORT_ARGUMENT_TYPES or parameter.defaulted
+                   or not parameter.name or parameter.name in {"owner", "output"} for parameter in parameters)):
+        raise RuntimeError("Unclassified session report: " + method.name)
+    output, codec = REPORT_RESULTS[native_result]
+    name = "rgnSession" + method.name[0].upper() + method.name[1:]
+    args = ["RgnSessionHandle* owner"]
+    args.extend(f"{REPORT_ARGUMENT_TYPES[parameter.type]} {parameter.name}" for parameter in parameters)
+    args.append(f"{output}* output")
+    declaration = f"RgnExecutionStatus {name}({', '.join(args)})"
+    expression = f"owner->session->{method.name}({', '.join(parameter.name for parameter in parameters)})"
+    body = ["    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)",
+            "        return status;", "    if (!output)", "        return rgnExecutionInvalid;"]
+    if advance:
+        body.extend(("    return rgn_c::call([&] {", f"        *output = rgn_c::{codec}::encode({expression});",
+                     "        return rgnExecutionOk;", "    });"))
+    else:
+        if optional:
+            body.extend((f"    const auto result = {expression};", "    if (!result)",
+                         "        return rgnExecutionAbsent;"))
+            expression = "*result"
+        body.extend((f"    *output = rgn_c::{codec}::encode({expression});", "    return rgnExecutionOk;"))
+    return declaration + ";", declaration + " {\n" + "\n".join(body) + "\n}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     c_values.package_arguments(parser)
     args = parser.parse_args()
     frontend = Frontend(args.clang, kernel_includes=args.kernel_include)
     wire, codecs = projection(frontend)
-    fingerprint = c_values.fingerprint(KEY + wire + ENTRIES)
+    entries, reports = session_reports(frontend)
+    fingerprint = c_values.fingerprint(KEY + wire + entries)
     # Include every C family that contributes values or handles to this ABI.
     for family in ABI_DEPENDENCIES:
         fingerprint = c_values.fingerprint(fingerprint + (args.output / (family + ".h")).read_text(encoding="utf-8"))
@@ -492,10 +562,11 @@ def main():
         "session.h": note + '#ifndef RGN_SESSION_H\n#define RGN_SESSION_H\n'
         + includes + f'#define rgnSessionAbiFingerprintValue 0x{fingerprint}ULL\n'
         '#ifdef __cplusplus\nextern "C" {\n#endif\n'
-        + KEY + wire + ENTRIES + '#ifdef __cplusplus\n}\n#endif\n#endif\n',
+        + KEY + wire + entries + '#ifdef __cplusplus\n}\n#endif\n#endif\n',
         "session_codec.h": note + '#pragma once\n#include "session.h"\n'
         f'#include <{HEADER}>\n#include "execution_codec.h"\n#include "search_codec.h"\n#include "session_input.h"\n'
         '#include <exception>\nnamespace rgn_c::session {\n' + codecs + '}\n',
+        "session_reports.cpp": note + reports,
     }
     c_values.write_projection(args.output, outputs, frontend, args.depfile)
 

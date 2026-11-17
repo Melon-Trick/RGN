@@ -1,3 +1,15 @@
+<!-- Scope T172 P46 : génération des rapports de session C -->
+
+Exécuter `python -B tools/bindings/test_session_generation.py --generated <arbre C>/generated`
+avec Clang 22, bindgen et rustc. Le test change la largeur d'`advance` dans
+une copie de la déclaration native et vérifie sa propagation vers le header C,
+son raccord compilé et Rust.
+Vérifier le refus d'une méthode native retirée tant qu'elle est sélectionnée,
+puis le retrait des sorties et de l'export après désélection. Comparer
+l'empreinte et les exports du paquet normal. Réinstaller le paquet C existant
+et rejouer `repair`, `ownership`, `stopped_departure`,
+`host_model_engagement`, `host_model_retarget_arrival` et `layout` en Rust.
+
 <!-- Scope T172 P46 : domaines des fenêtres régionales -->
 
 Vérifier les filtres Ground/Volume sur les deux régions d'une fenêtre,

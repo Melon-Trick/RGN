@@ -284,15 +284,6 @@ RgnExecutionStatus rgnSessionOpenComposition(const RgnSessionCompositionSetup* s
                            });
 }
 
-RgnExecutionStatus rgnSessionReport(RgnSessionHandle* owner, RgnSessionReport* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!output)
-        return rgnExecutionInvalid;
-    *output = wire::encode(owner->session->report());
-    return rgnExecutionOk;
-}
-
 RgnExecutionStatus rgnSessionCompositionStatistics(RgnSessionHandle* owner,
                                                    RgnSessionSourceCompositionStatistics* output) {
     if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
@@ -325,18 +316,6 @@ RgnExecutionStatus rgnSessionCopySourcePorts(RgnSessionHandle* owner,
     std::ranges::transform(ids, ports, [](auto id) { return search::encode(id); });
     output->status = rgnSearchCopyCopied;
     return rgnExecutionOk;
-}
-
-RgnExecutionStatus
-rgnSessionAdvance(RgnSessionHandle* owner, uint64_t maximumSteps, RgnSessionReport* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!output)
-        return rgnExecutionInvalid;
-    return rgn_c::call([&] {
-        *output = wire::encode(owner->session->advance(maximumSteps));
-        return rgnExecutionOk;
-    });
 }
 
 RgnExecutionStatus rgnSessionCancel(RgnSessionHandle* owner, RgnSessionReport* output) {
@@ -469,56 +448,6 @@ RgnExecutionStatus rgnSessionAdmit(RgnSessionHandle* owner,
         *output = wire::encode(result);
         return rgnExecutionOk;
     });
-}
-
-RgnExecutionStatus rgnSessionExecution(RgnSessionHandle* owner, RgnExecutionReport* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!output)
-        return rgnExecutionInvalid;
-    const auto result = owner->session->execution();
-    if (!result)
-        return rgnExecutionAbsent;
-    *output = exec::encode(*result);
-    return rgnExecutionOk;
-}
-
-RgnExecutionStatus rgnSessionArrival(RgnSessionHandle* owner,
-                                     RgnExecutionMovementObservation* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!output)
-        return rgnExecutionInvalid;
-    const auto result = owner->session->arrival();
-    if (!result)
-        return rgnExecutionAbsent;
-    *output = exec::encode(*result);
-    return rgnExecutionOk;
-}
-
-RgnExecutionStatus rgnSessionStopped(RgnSessionHandle* owner, RgnSessionStop* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!output)
-        return rgnExecutionInvalid;
-    const auto result = owner->session->stopped();
-    if (!result)
-        return rgnExecutionAbsent;
-    *output = wire::encode(*result);
-    return rgnExecutionOk;
-}
-
-RgnExecutionStatus rgnSessionEngagement(RgnSessionHandle* owner,
-                                        RgnExecutionMovementEngagement* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!output)
-        return rgnExecutionInvalid;
-    const auto result = owner->session->engagement();
-    if (!result)
-        return rgnExecutionAbsent;
-    *output = exec::encode(*result);
-    return rgnExecutionOk;
 }
 
 RgnExecutionStatus rgnSessionEngagementBoundsFor(RgnSessionHandle* owner,

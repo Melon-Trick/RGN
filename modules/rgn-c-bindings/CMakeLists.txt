@@ -22,12 +22,14 @@ else()
     set(exportFormat elf)
 endif()
 set(exports "${generated}/bindings.${exportFormat}")
+set(sessionReports "${generated}/session_reports.cpp")
 
 foreach(family IN ITEMS changes search execution volume ground session)
     set(header "${generated}/${family}.h")
     set(codec "${generated}/${family}_codec.h")
     set(depfile "${generated}/${family}.d")
     set(familyInputs "")
+    set(familySources "")
     if(family STREQUAL "changes")
         set(familyInputs "${tools}/change_contract.py" "${tools}/probe_exports.py")
     elseif(family STREQUAL "search")
@@ -36,8 +38,9 @@ foreach(family IN ITEMS changes search execution volume ground session)
         set(familyInputs "${generated}/execution.h")
     elseif(family STREQUAL "session")
         set(familyInputs ${headers})
+        set(familySources "${sessionReports}")
     endif()
-    add_custom_command(OUTPUT "${header}" "${codec}"
+    add_custom_command(OUTPUT "${header}" "${codec}" ${familySources}
         COMMAND "${Python3_EXECUTABLE}" -B "${tools}/${family}_c.py"
             --clang "${RGN_BINDING_CLANG}" --output "${generated}"
             --depfile "${depfile}" ${kernelArguments}
@@ -56,7 +59,7 @@ add_custom_command(OUTPUT "${exports}"
 add_library(rgn_c_bindings SHARED
     src/changes.cpp src/search.cpp src/execution.cpp src/movement_world.cpp src/movement_model.cpp src/volume.cpp
     src/ground.cpp src/ground_sampler.cpp src/session.cpp src/session_composition.cpp src/session_guide.cpp
-    src/profile.cpp ${headers} ${codecs})
+    src/profile.cpp "${sessionReports}" ${headers} ${codecs})
 target_compile_features(rgn_c_bindings PRIVATE cxx_std_20)
 target_include_directories(rgn_c_bindings PRIVATE "${generated}" "${CMAKE_CURRENT_SOURCE_DIR}/src"
     INTERFACE "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
