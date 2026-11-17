@@ -14908,3 +14908,32 @@ du profil avec les modèles fournis par les régions reste à auditer.
 [Nav2, actions de planification et de suivi](https://ros-navigation.github.io/mkdocs.nav2.org/lyrical/configuration_and_development/navigation_plugins/),
 [Detour, corridor et résolution locale](https://github.com/recastnavigation/recastnavigation/blob/main/DetourCrowd/Source/DetourPathCorridor.cpp),
 [PostgreSQL, compteurs par étape et coûts inclusifs](https://www.postgresql.org/docs/current/using-explain.html).
+
+<a id="regional-profile-capture-design"></a>
+
+## Capturer un profil commun pour le raffinement régional
+
+T172/P46, U07/U08/U25. Une fenêtre régionale charge des ancrages et
+des transitions définis par son fournisseur. Le constructeur C++
+consomme déjà une `NavigationConfiguration` résolue pour la recherche
+physique, les contrôles de mouvement, la séquence et l'exécution.
+`RegionalRefinement.Profiled` capture cette même configuration à
+l'ouverture JNI. `WindowLimits` décrit le travail et les plafonds de
+résolution, de transfert et de chargement propres à l'étape.
+Une vue de réparation demande la révision effective du profil et
+retient sa configuration pour les fenêtres suivantes. Les bornes de
+recherche du profil restent distinctes de celles du trajet abstrait.
+
+Le fournisseur régional actuel possède les modèles de ses arcs. Le
+noyau refuse donc une sélection de modèles, même vide, ou un filtre
+de domaines qu'il ne peut pas appliquer. Le raccord direct contrôle
+ce contrat avant résolution des ancrages. Le raccord réparable le
+contrôle avant ouverture de la recherche. Copier les quelques
+valeurs du profil dans `RegionalRefinement.Settings` perdrait les
+sections et leur provenance. Appliquer virtuellement les filtres aux
+arcs fournis supposerait des identités et des capacités que le
+fournisseur ne déclare pas. Le contrat de chargement reste explicite.
+Les entrées régionales utilisent le registre de recherche intégré.
+[Nav2, paramètres et choix du planificateur](https://ros-navigation.github.io/mkdocs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_planner_server/),
+[Detour, filtres appliqués à la recherche](https://recastnav.com/classdtQueryFilter.html),
+[MoveIt, requête et pipeline de planification](https://moveit.picknik.ai/main/doc/examples/motion_planning_pipeline/motion_planning_pipeline_tutorial.html).

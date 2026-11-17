@@ -619,14 +619,18 @@ restitue ses crédits de résolution depuis C++. Java expose ce
 sous-total et le coût éventuel de mise en cache.
 `AgentPlanRequest` reste le propriétaire des ouvertures locales.
 
+Le [raffinement avec un profil résolu](docs/build.md#regional-profile-capture)
+emploie la même configuration Java/C++ pour les fenêtres directes et la
+réparation. Les fournisseurs qui possèdent leurs modèles refusent
+les sélections qu'ils ne peuvent pas appliquer.
+
 Prochaine action : poursuivre la [matrice de parité publique](docs/build.md#binding-contract-coverage)
-sur les profils régionaux. Les raffinements publics Java déduisent
-une configuration de `RegionalRefinement.Settings`. Le constructeur
-C++ accepte un profil résolu, puis refuse un catalogue sélectionné
-ou un domaine filtré, car le fournisseur porte déjà les modèles.
-Auditer la capture d'un profil compatible et le refus des sources
-qui ne peuvent pas appliquer ses choix. Préserver les quotas de
-fenêtre, les révisions et la même autorité au passage suivant.
+sur les capacités régionales avancées. Examiner les identités et
+capacités que les sources Ground, Volume et déclarées transmettent
+aux fenêtres avant de décider comment appliquer un catalogue ou
+un filtre de domaines. Vérifier en parallèle la sélection du
+registre physique et ses refus. Les tests existants gardent une seule
+autorité au passage de fenêtre.
 Poursuivre la qualification Linux lorsque le runner peut démarrer.
 Les seuls anciens adaptateurs ne bloquent plus le passage par le
 produit JNI. Les critères de fin P46 s'appliquent encore.

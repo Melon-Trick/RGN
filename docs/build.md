@@ -5435,7 +5435,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage Java](#owned-stop-restart-binding), [arrêt confirmé de session C](#c-session-confirmed-stop), [phase engagée en C et Rust](#c-live-execution-engagement), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites. La lecture C des bornes exige un reçu encore courant. |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
-| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et [crédits de résolution](#regional-refinement-lookup-work) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Chargement et identités restent hôtes. |
+| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes, [crédits de résolution](#regional-refinement-lookup-work) et [profil commun](#regional-profile-capture) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Chargement et identités restent hôtes. |
 
 Le [paquet JNI de session](#ground-session-shortcut-retirement) rejoue
 les cinq catégories publiques. La [copie de trajet installée](#installed-session-path-copy)
@@ -27797,4 +27797,31 @@ trois tâches Java, les quatre cas C++ régionaux et l'inventaire JNI
 passent. Clang-format 22.1.8 vérifie 705 fichiers. Le contrôle C++
 de nommage couvre 46 fichiers côté noyau, 659 hors portée, et
 85 côté JNI, 620 hors portée. Aucun diagnostic. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-profile-capture"></a>
+
+## Profil partagé pour le raffinement régional
+
+T172/P46, U07/U08/U25. `RegionalRefinement.Profiled` accepte un
+`NavigationProfile` résolu pour une fenêtre, y compris après arrêt et
+à l'ouverture d'une vue réparable. La configuration du profil reste
+propriétaire des réglages physiques et des limites de recherche.
+`WindowLimits` couvre les quatre plafonds du raccord. Le noyau refuse
+un profil de catalogue ou de domaine filtré avec les fournisseurs
+régionaux actuels. Les réglages explicites restent utilisables.
+[Décision et sources](architecture.md#regional-profile-capture-design).
+
+Sous Windows, le paquet Java vérifie un profil restreint refusé sans
+crédit de lookup, une limite de recherche atteinte avec une fenêtre
+suffisante, la capture après fermeture du profil et le refus d'une
+révision effective différente sur la vue réparable. Les reprises après
+arrêt confirmé passent sur Ground et Volume. Les réparations traversent
+les fenêtres sous la même autorité. Les quatre tâches Java, quatre cas
+C++ régionaux et l'inventaire JNI passent. La révision JNI 86 refuse
+la révision antérieure et une bibliothèque sans révision.
+
+Clang-format 22.1.8 contrôle 705 fichiers. Le contrôle de nommage
+couvre 40 fichiers côté noyau, 665 hors portée, et 87 côté JNI,
+618 hors portée, sans diagnostic. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).

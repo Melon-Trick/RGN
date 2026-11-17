@@ -408,6 +408,8 @@ La [commande de qualification des paquets](docs/build.md#binding-package-qualifi
 passe sous Windows et peut être déclenchée sur le runner Linux.
 Le [diagnostic de raffinement régional](docs/build.md#regional-refinement-lookup-work)
 expose les crédits de résolution, en lecture directe et en réparation.
+Le [raffinement régional avec profil partagé](docs/build.md#regional-profile-capture)
+capture la configuration physique et conserve les limites de fenêtre.
 La qualification Linux et l'audit exhaustif des façades publiques restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
