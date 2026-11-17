@@ -15456,6 +15456,30 @@ d'effacer une exception hôte du même type.
 [WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
 [C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
 
+<a id="guidance-resource-order-design"></a>
+
+### Admission des résultats de guidage et d'échantillonnage Ground
+
+Le registre de lissage, la source de programme de suivi et l'échantillonneur
+Ground disposent déjà d'un scope qui conserve le refus de travail ou de
+mémoire. Java transmet leur retour brut. Chaque propriétaire traite
+l'exception pendante, puis son scope, avant la lecture du résultat. Le
+registre garde sa capture dédiée des exceptions hôtes jusqu'à l'inspection
+finale du monde. Un résultat absent sous crédit disponible suit encore
+ce circuit de diagnostic. Le sink Ground contrôle le prêt et le quota
+avant la conversion d'une offre. Le lissage direct avec une stratégie
+ponctuelle conserve son adaptateur distinct et reste à auditer.
+
+Le bilan ajoute O(1) temps et espace par retour ou offre, hors calcul hôte
+et conversion. Les retours valides ne requièrent aucun nouvel appel JNI.
+Un filtrage tardif ne restaurerait pas la révision ou le diagnostic si
+l'exception artificielle bloquait déjà une consultation du monde.
+Conserver la décision dans les propriétaires permet de respecter la
+preuve de la recette du suivi et le protocole de publication du lissage.
+[Oracle JNI, exceptions pendantes](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exception-handling),
+[WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
+[C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
+
 <a id="coordination-schedule-search-registry-design"></a>
 
 ## Sélection d'un registre de recherche pour le calendrier Java

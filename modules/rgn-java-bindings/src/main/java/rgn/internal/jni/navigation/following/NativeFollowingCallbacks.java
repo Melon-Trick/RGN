@@ -21,10 +21,10 @@ public final class NativeFollowingCallbacks extends NativeCallback {
     publicAcquire(PathFollowing.ProgramSource source, NativeFollowing.Query query, long token) {
         try (var context = NativeQueryContext.open(token)) {
             try {
-                return Objects.requireNonNull(source.callbacks().acquire(
+                return source.callbacks().acquire(
                     new PathFollowing.ProgramQuery(query.observed(), query.epoch(), query.guide(),
                                                    query.duration(), query.phase()),
-                    NativeChoiceCallbacks.acquisition(context, query.branch())));
+                    NativeChoiceCallbacks.acquisition(context, query.branch()));
             } catch (NativeChoiceCallbacks.RecipeRefusal refused) {
                 // The shared native RecipeView retains the exact quota refusal.
                 // No observation or body/revision metadata is invented on failure.
@@ -35,7 +35,7 @@ public final class NativeFollowingCallbacks extends NativeCallback {
     private static NativeFollowing.Response acquire(NativeFollowing.Source source,
                                                     NativeFollowing.Query query, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(source.acquire(query, context));
+            return source.acquire(query, context);
         }
     }
 }

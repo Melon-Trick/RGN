@@ -461,6 +461,8 @@ for (category in listOf("composition", "contracts", "ownership", "resources", "c
     bindingTest("testJniFollowing${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniFollowingContract", category = category)
 }
+bindingTest("testJniFollowingResourcesPackage", "rgn.JniFollowingContract", packaged = true,
+    category = "resources")
 for (category in listOf("composition", "contracts", "ownership", "resources", "consumers")) {
     bindingTest("testJniSteering${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniSteeringContract", category = category)
@@ -536,6 +538,8 @@ for (category in listOf("geometry", "contracts", "ownership", "resources", "cons
     bindingTest("testJniGround${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniGroundContract", category = category)
 }
+bindingTest("testJniGroundConsumersPackage", "rgn.JniGroundContract", packaged = true,
+    category = "consumers")
 
 for (category in listOf("composition", "contracts", "ownership", "resources", "consumers")) {
     bindingTest("testJniContext${category.replaceFirstChar { it.uppercase() }}Java",

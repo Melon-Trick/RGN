@@ -786,14 +786,26 @@ préservent le statut de ressources et la cause réellement levée par l'hôte.
 Le paquet Windows passe les cinq cibles. L'[admission du retour brut](docs/architecture.md#preparation-steering-resource-order-design)
 conserve la même frontière JNI.
 
-Prochaine action : inventorier d'un bloc les adaptateurs de résultats
-encore sous quota avant d'ajouter d'autres correctifs. Croiser leurs sites
-d'appel JNI et leurs rappels Java avec les propriétaires et les cas existants
-du lissage, du suivi et de la validation du monde. Pour chaque écart reproduit,
-appliquer l'ordre d'admission du propriétaire et vérifier le diagnostic, la
-première cause, la publication et la libération des prêts. Réunir les écarts
-compatibles dans un même lot ciblé. L'audit des retours non bornés suit leurs
-contrats propres.
+Le [lissage par registre, le suivi et le sampler Ground](docs/build.md#guidance-resource-order-jni114)
+consultent leur scope avant de décoder. Le paquet Windows passe les cinq
+cibles et les trois témoins rejoignent le périmètre commun.
+[Propriétaires, coûts et limites](docs/architecture.md#guidance-resource-order-design).
+
+L'inventaire croise les emprunts Java et les propriétaires natifs. La
+préparation, le registre de steering, les sources physiques, les acquisitions
+régionales et le guidage ci-dessus disposent de témoins installés. Restent à
+vérifier les rappels du modèle et du monde physiques (`ModelScope` et
+`TrajectoryScope`), le lissage ponctuel (`StandaloneStrategy`), les autres
+sources de steering et de contingence, ainsi que les adaptateurs de recherche
+et de topologie/calendrier qui utilisent leurs propres scopes. Les callbacks
+sans scope ont leurs contrats propres.
+
+Prochaine action : cibler ensemble les scopes du modèle et du monde avec les
+bancs existants de préparation, trajectoire ou exécution. Distinguer le refus
+de ressources du résultat métier et de la première exception de l'hôte.
+Vérifier le rejet de la sortie, l'absence d'effet et la libération des prêts.
+Pour les autres propriétaires, confirmer l'écart sur leurs bancs avant
+d'étendre la correction.
 
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)

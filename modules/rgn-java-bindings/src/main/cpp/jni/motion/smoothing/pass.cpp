@@ -90,17 +90,26 @@ public:
         PassScope scope(pass, context, publicPass);
         auto result = dispatch_.call(
             Status::callbackFailure, [&](JNIEnv& env, jclass type, jobject function) {
-                const auto output =
-                    checked(env,
-                            env.CallStaticObjectMethod(
-                                type, run_, function, scope.query.token(), jboolean(publicPass)));
-                if (publicFailure_) {
+                const auto output = env.CallStaticObjectMethod(
+                    type, run_, function, scope.query.token(), jboolean(publicPass));
+                pending(env);
+                if (publicFailure_ && output) {
                     const auto throwable = checked(env, env.FindClass("java/lang/Throwable"));
                     if (env.IsInstanceOf(output, throwable)) {
                         if (!*publicFailure_)
                             publicFailure_->emplace(env, output);
                         return Status::callbackFailure;
                     }
+                }
+                if (const auto refusal = scope.outcome(); refusal != Status::ready)
+                    return refusal;
+                if (publicFailure_ && !output) {
+                    // Reject a missing result under a live grant through the same diagnostic
+                    // as a host error, so the final world revision check can still run.
+                    if (!*publicFailure_)
+                        publicFailure_->emplace(
+                            env, construct(env, "java/lang/NullPointerException", "()V"));
+                    return Status::callbackFailure;
                 }
                 Record record(env, output);
                 const auto work = record.wide("work");

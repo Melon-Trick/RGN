@@ -52,15 +52,16 @@ public final class SmoothingRegistryContract {
         final List<String> order;
         SmoothingPass retained;
         PlanSmoothing.Configuration saved;
-        long keyBytes, wireBytes;
+        long keyBytes, wireBytes, availableWork;
         Runnable inside;
-        boolean overspend, inspectCaps;
+        boolean overspend, inspectCaps, omitRefusedResult;
         Callback(String name, List<String> order) {
             this.name = name;
             this.order = order;
         }
         public SmoothingPass.Result run(SmoothingPass pass, long available) {
             retained = pass;
+            availableWork = available;
             order.add(name);
             var configuration = pass.configuration(INSPECTION);
             require(configuration.status() == Status.READY,
@@ -95,7 +96,7 @@ public final class SmoothingRegistryContract {
             while (true) {
                 var info = pass.inspect();
                 if (info.status() != Status.READY)
-                    return new SmoothingPass.Result(info.status(), 0);
+                    return omitRefusedResult ? null : new SmoothingPass.Result(info.status(), 0);
                 if (info.position() == info.phases())
                     break;
                 require(pass.phase(info.position()).status() == Status.READY,
@@ -214,6 +215,21 @@ public final class SmoothingRegistryContract {
             require(refused.status() == Status.WORK_LIMIT && !refused.committed(),
                     "overspend gives no fake success");
             first.overspend = false;
+            first.omitRefusedResult = true;
+            long inspectionWork = 16;
+            long limitedWork = WORK - first.availableWork + inspectionWork;
+            first.inside = () -> {
+                var observed = Status.READY;
+                for (long attempt = 0; attempt <= inspectionWork && observed == Status.READY;
+                     ++attempt)
+                    observed = first.retained.inspect().status();
+                require(observed == Status.WORK_LIMIT, "inspection actually exhausts the grant");
+            };
+            var noResult = plan.smoothWithRegistry(input(original, limitedWork), registry);
+            require(noResult.status() == Status.WORK_LIMIT && !noResult.committed() &&
+                        plan.smoothingRevision().orElseThrow().equals(original),
+                    "scope refusal keeps the same revision: " + noResult);
+            first.inside = null;
             var done = plan.smoothWithRegistry(input(original, WORK), registry);
             require(done.status() == Status.READY && done.committed(),
                     "explicit retry, no poisoned callback cause");

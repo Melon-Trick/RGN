@@ -29073,3 +29073,25 @@ correspondent aux déclarations. Foundation 5/5 et les formats passent.
 Le nommage des deux unités C++ passe avec 66 fichiers couverts et 636 hors
 portée. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="guidance-resource-order-jni114"></a>
+
+### Refus de ressources du lissage, du suivi et de l'échantillonneur Ground
+
+T172/P46, U07/U25. Les trois témoins échouaient sur le paquet installé.
+Le lissage levait une erreur causée par le pont, le suivi rendait `STALE`
+avec cette cause et Ground `CALLBACK_FAILURE` malgré le refus de travail.
+Le registre de lissage conserve désormais `WORK_LIMIT` et la même révision.
+Le suivi refuse la commande. Ground refuse le plan en conservant `WORK_LIMIT`
+ou `MEMORY_LIMIT`, et le sink refuse une offre sous crédit épuisé avant
+d'en lire l'état. Les tests rejouent aussi les refus sans scope et la
+propagation des exceptions hôtes réelles dans leurs chemins existants.
+[Ordre, coûts et limites](architecture.md#guidance-resource-order-design).
+
+Cinq cibles sur le paquet Windows JDK25 avec `-Xcheck:jni` passent :
+contrats et ressources du registre de lissage, ressources du suivi,
+consommateurs Ground et ressources de composition. Les trois témoins
+rejoignent le périmètre commun. Les formats et le nommage des trois unités
+modifiées passent, avec 63 fichiers couverts et 639 hors portée.
+Les 399 exports JNI correspondent aux déclarations. Foundation 5/5.
+Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).

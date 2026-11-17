@@ -699,6 +699,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [préparation et le steering](docs/build.md#preparation-steering-resource-order-jni114)
   vérifient le même ordre dans leurs propriétaires, avec leurs cas de
   ressources sélectionnés par la qualification commune des paquets.
+  Le [lissage, le suivi et l'échantillonnage Ground](docs/build.md#guidance-resource-order-jni114)
+  exercent ce contrôle jusque dans le rapport de lissage, la proposition
+  de commande et le sink Ground.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

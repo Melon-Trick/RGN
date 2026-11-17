@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : résultats de lissage, de suivi et d'échantillonnage Ground -->
+
+Cibler `testSmoothingRegistry{Contracts,Resources}Package`,
+`testJniFollowingResourcesPackage`, `testJniGroundConsumersPackage` et
+`testJniCompositionResourcesPackage`. Exercer un retour nul après refus
+du scope, la conservation de la cause hôte, le retrait du prêt et la
+non-publication du plan, de sa révision lissée ou d'une commande.
+Les trois témoins qui reproduisent le défaut sont sélectionnés par le
+périmètre `bindings`.
+
 <!-- Scope T172 P46 : ordre des refus des rappels de préparation et de steering -->
 
 Cibler `testGenericPreparation{Resources,Contracts}Package`,

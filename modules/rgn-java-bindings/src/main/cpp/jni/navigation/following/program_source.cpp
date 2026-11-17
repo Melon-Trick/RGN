@@ -103,9 +103,11 @@ rgn::PathSteeringRecipeObservation ProgramSource::acquire(const rgn::PathSteerin
                 const auto returned = env.CallStaticObjectMethod(
                     type, acquire_, source, input, scope.query().token());
                 pending(env);
+                if (scope.query().failure() != ResourceFailure::none)
+                    return failure(Kind::callbackFailure);
                 if (selected && selected->issue != Kind::ready)
                     return failure(selected->issue);
-                Record output(env, checked(env, returned));
+                Record output(env, returned);
                 rgn::SteeringRecipeBinding binding;
                 if (publicSource_) {
                     Record observation(

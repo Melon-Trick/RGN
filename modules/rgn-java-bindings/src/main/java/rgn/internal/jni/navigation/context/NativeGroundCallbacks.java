@@ -21,10 +21,8 @@ public final class NativeGroundCallbacks extends NativeCallback {
     private static Availability sample(GroundSampling callback, GroundSampling.Mesh mesh,
                                        long polygon, Vec3 local, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            GroundSampling.Sink sink =
-                state -> offer(context.token(), Objects.requireNonNull(state));
-            return Objects.requireNonNull(
-                callback.sample(new MeshView(mesh, context), polygon, local, sink, context));
+            GroundSampling.Sink sink = state -> offer(context.token(), state);
+            return callback.sample(new MeshView(mesh, context), polygon, local, sink, context);
         }
     }
     private static final class MeshView implements GroundSampling.View {

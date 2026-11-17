@@ -134,6 +134,8 @@ public:
                                                                   geometry::vector(env, local),
                                                                   scope.query.token());
                     pending(env);
+                    if (scope.failure() != ResourceFailure::none)
+                        return Status::callbackFailure;
                     required(env, value);
                     return readAvailability(env, value);
                 });

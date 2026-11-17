@@ -44,7 +44,7 @@ public final class NativeSmoothingPass extends NativeCallback implements Smoothi
             if (!publicPass)
                 return Objects.requireNonNull(callback.run(pass, available));
             try {
-                return Objects.requireNonNull(callback.run(pass, available));
+                return callback.run(pass, available);
             } catch (Throwable failure) {
                 // Native code keeps the cause while it checks the live world.
                 return failure;

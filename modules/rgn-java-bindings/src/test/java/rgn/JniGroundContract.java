@@ -129,11 +129,12 @@ public final class JniGroundContract {
                 throw error;
             if (exhaustWork) {
                 context.consume(context.remainingWork() + 1);
-                return Availability.READY;
+                require(!states.offer(null), "exhausted sink refuses before decoding the state");
+                return null;
             }
             if (exhaustMemory) {
-                context.allocate(BYTES * 2, 8);
-                return Availability.READY;
+                expect(IllegalStateException.class, () -> context.allocate(BYTES * 2, 8));
+                return null;
             }
             if (allocate) {
                 scratch = context.allocate(32, 8);
@@ -616,8 +617,11 @@ public final class JniGroundContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "geometry" -> geometry();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
@@ -625,6 +629,6 @@ public final class JniGroundContract {
         case "consumers" -> consumers();
         default -> throw new IllegalArgumentException("Unknown Ground category");
         }
-        System.out.println("JNI Ground " + args[1] + ": passed");
+        System.out.println("JNI Ground " + category + ": passed");
     }
 }
