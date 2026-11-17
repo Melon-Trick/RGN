@@ -179,6 +179,10 @@ RgnExecutionStatus rgnSessionCatalogueCreate(const RgnSessionCatalogueSetup* set
                     const auto access = rgn_c::access(entry.hostModel);
                     if (access != rgnExecutionOk)
                         return access;
+                    if (entry.description.velocityTransfer.present) {
+                        *output = catalogueFailure(rgn::MovementCatalogueStatus::invalidSettings);
+                        return rgnExecutionOk;
+                    }
                     input.definition = entry.hostModel->value;
                 } else {
                     input.definition = exec::decodeExecutionMovementDescription(entry.description);

@@ -177,8 +177,9 @@ typedef struct RgnSessionCatalogueEntry {
     const double* durations;
     size_t durationCount;
     double maximumDistance;
-    /* When present, borrows the opaque owner and ignores description. The
-       copied catalogue pins the model and matches its revision against model. */
+    /* When present, borrows the opaque owner. A declarative velocity transfer
+       cannot be combined with the model. Other description fields are ignored.
+       The catalogue pins the model and matches its revision against model. */
     const RgnExecutionModelHandle* hostModel;
 } RgnSessionCatalogueEntry;
 typedef struct RgnSessionCatalogueSetup {

@@ -112,6 +112,15 @@ struct Catalogue(*mut RgnSessionCatalogueHandle);
 
 impl Catalogue {
     fn create(entries: &[RgnSessionCatalogueEntry]) -> (Self, RgnSessionCatalogueReport) {
+        Self::with_limits(entries, CATALOGUE_LIMITS, WORK, MEMORY)
+    }
+
+    fn with_limits(
+        entries: &[RgnSessionCatalogueEntry],
+        limits: RgnSessionMovementCatalogueLimits,
+        work: u64,
+        adapter_bytes: usize,
+    ) -> (Self, RgnSessionCatalogueReport) {
         assert_eq!(
             unsafe { rgnSessionAbiFingerprint() },
             rgnSessionAbiFingerprintValue as u64
@@ -120,15 +129,111 @@ impl Catalogue {
             entries: entries.as_ptr(),
             count: entries.len(),
             revision: search_revision(59, 1),
-            limits: CATALOGUE_LIMITS,
-            work: WORK,
-            maximumAdapterBytes: MEMORY,
+            limits,
+            work,
+            maximumAdapterBytes: adapter_bytes,
             maximumHandleBytes: unsafe { rgnSessionCatalogueHandleBytes() },
         };
         let mut owner = Self(ptr::null_mut());
         let report = output(|out| unsafe { rgnSessionCatalogueCreate(&setup, &mut owner.0, out) });
         (owner, report)
     }
+}
+
+#[test]
+fn host_model_catalogue_limits() {
+    let events = Rc::new(ModelEvents::default());
+    let (model, configured) = Model::create(&events, MEMORY);
+    assert_eq!(configured.status, rgnExecutionMovementStatusReady);
+    let entries = [model.entry()];
+    let (catalogue, measured) = Catalogue::create(&entries);
+    assert_eq!(measured.status, rgnSessionMovementCatalogueStatusReady);
+    assert_eq!(measured.statistics.externalModels, 1);
+    let exact_work = measured.statistics.work + entries.len() as u64;
+    let exact_bytes = measured.statistics.peakBytes;
+    let exact_limits = RgnSessionMovementCatalogueLimits {
+        maximumBytes: exact_bytes,
+        ..CATALOGUE_LIMITS
+    };
+    let (exact, accepted) = Catalogue::with_limits(&entries, exact_limits, exact_work, MEMORY);
+    assert_eq!(
+        accepted.status, rgnSessionMovementCatalogueStatusReady,
+        "{accepted:?}"
+    );
+    for (limits, work, adapter, status) in [
+        (
+            exact_limits,
+            exact_work - 1,
+            MEMORY,
+            rgnSessionMovementCatalogueStatusWorkLimit,
+        ),
+        (
+            RgnSessionMovementCatalogueLimits {
+                maximumBytes: exact_bytes - 1,
+                ..exact_limits
+            },
+            exact_work,
+            MEMORY,
+            rgnSessionMovementCatalogueStatusMemoryLimit,
+        ),
+        (
+            exact_limits,
+            exact_work,
+            0,
+            rgnSessionMovementCatalogueStatusMemoryLimit,
+        ),
+    ] {
+        let (refused, result) = Catalogue::with_limits(&entries, limits, work, adapter);
+        assert!(refused.0.is_null());
+        assert_eq!(result.status, status, "{result:?}");
+    }
+    let (duplicate, report) = Catalogue::create(&[entries[0], entries[0]]);
+    assert!(duplicate.0.is_null());
+    assert_eq!(report.status, rgnSessionMovementCatalogueStatusDuplicateKey);
+
+    let gravity = RgnExecutionOptionalGravityTransfer {
+        present: true,
+        value: RgnExecutionGravityTransfer {
+            departureVelocity: RgnExecutionMovementInterval {
+                minimum: 0.0,
+                maximum: 16.0,
+            },
+            arrivalVelocity: RgnExecutionMovementInterval {
+                minimum: -16.0,
+                maximum: 0.0,
+            },
+            initialChange: RgnExecutionMovementInterval {
+                minimum: 0.0,
+                maximum: 16.0,
+            },
+            terminalChange: RgnExecutionMovementInterval {
+                minimum: 0.0,
+                maximum: 16.0,
+            },
+        },
+    };
+    let mut declared = movement(MAIN, 72, 1.0);
+    declared.description.velocityTransfer = gravity;
+    let (ambiguous, report) = Catalogue::create(&[entries[0], declared]);
+    assert!(ambiguous.0.is_null());
+    assert_eq!(
+        report.status, rgnSessionMovementCatalogueStatusDuplicateKey,
+        "{report:?}"
+    );
+    let mut conflict = entries[0];
+    conflict.description.velocityTransfer = gravity;
+    let (rejected, report) = Catalogue::create(&[conflict]);
+    assert!(rejected.0.is_null());
+    assert_eq!(
+        report.status,
+        rgnSessionMovementCatalogueStatusInvalidSettings
+    );
+    assert_eq!(events.predictions.get(), 0);
+    drop(model);
+    drop(exact);
+    assert_eq!(events.retired.get(), 0);
+    drop(catalogue);
+    assert_eq!(events.retired.get(), 1);
 }
 
 impl Drop for Catalogue {
