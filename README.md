@@ -162,6 +162,8 @@ Le [lot C60](docs/build.md#profile-section-request-c-abi-consolidation)
 vérifie les choix de stratégies de profil sur le paquet JNI sans projection FFM.
 Le [lot C61](docs/build.md#profile-inspection-c-abi-retirement) transfère
 l'inspection des sections et de la provenance de réparation au paquet JNI.
+Le [lot C62](docs/build.md#profile-section-resolver-c-abi-retirement) retire
+le résolveur C des sections de profil et qualifie les fabriques hôtes sur JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

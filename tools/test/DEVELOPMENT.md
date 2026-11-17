@@ -1,3 +1,17 @@
+<!-- Scope T172 P46 : retrait du résolveur C des sections avec stratégies -->
+
+Vérifier les permissions, les valeurs, la possession, les ressources et les
+trajets du paquet JNI avec `testSectionRequestPackage` et les cinq catégories
+`test{Search,Repair}Layer{Composition,Contracts,Resources,Ownership,Publication}Package`.
+Rejouer les axes et révisions sur `testProfileRecovery{Values,Epochs}Package`,
+la résolution commune sur `testProfileCommonPermissionsPackage`, et les
+régressions directes `testProfileRequestPackage` et `testMovementRequestPackage`.
+Reconstruire les bancs C encore liés aux profils et valider leurs catégories
+sections, couches de réparation, contextes enregistrés et sources mixtes
+incrémentales conservées. Comparer les exports C et JNI aux headers, puis
+rejouer `testIncrementalFfmContractsJava`, `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`.
+
 <!-- Scope T172 P46 : paquet C SearchChangeSet et consommateur Rust -->
 
 Construire la cible `RGN::CBindings` depuis le noyau existant, installer son

@@ -255,11 +255,14 @@ préparer les profils avec rappels hôtes et leurs contrats de durée de vie.
 [SQLite, contrôle header/binaire](https://www.sqlite.org/c3ref/libversion.html),
 [Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
 
-Auditer la dernière entrée C de résolution des sections avec stratégies
-et les assemblages C des profils qui la préparent. Repérer les preuves
-propres aux rappels et à l'admission dans les contextes, transférer leurs
-consommateurs réels ou conserver les garanties au bon niveau natif.
-Enlever les sélecteurs jextract des entrées qui n'ont plus de consommateur.
+Le [lot C62](docs/build.md#profile-section-resolver-c-abi-retirement) retire
+le résolveur C des sections avec stratégies et ses rapports. Le paquet JNI
+couvre les requêtes orientées, les seuils et les fabriques par couche jusqu'à
+l'arrivée. La réparation avec autorité engagée garde sa publication et ses
+reçus. Rejouer C62 sous Linux quand WSL répond. Auditer ensuite l'assemblage
+C avec couches de réparation et avec catalogue possédé. Les consommateurs
+C/FFM conservent leurs garanties jusqu'à leur transfert vers les vrais
+propriétaires JNI ou les tests du noyau.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

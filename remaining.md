@@ -304,8 +304,10 @@ Le [lot C59](docs/build.md#integrated-smoothing-c-abi-retirement) retire les
 sept entrées C de lissage intégré. Le [lot C60](docs/build.md#profile-section-request-c-abi-consolidation)
 raccorde la résolution de sections et les choix de stratégies au paquet JNI.
 Le [lot C61](docs/build.md#profile-inspection-c-abi-retirement) retire
-l'inspection C des sections et de la provenance de réparation. La résolution
-et l'assemblage avancés encore utilisés par les bancs C restent à auditer.
+l'inspection C des sections et de la provenance de réparation. Le
+[lot C62](docs/build.md#profile-section-resolver-c-abi-retirement) retire la
+résolution C des sections. L'assemblage avancé encore utilisé par les bancs
+C/FFM reste à auditer.
 Le [paquet C préliminaire](docs/build.md#installed-change-binding) couvre le
 partage de `SearchChangeSet` par un consommateur Rust externe sur Windows.
 La qualification Linux et le raccord des opérations avec rappels restent ouverts.

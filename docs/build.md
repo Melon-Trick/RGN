@@ -26115,3 +26115,40 @@ Linux après correction des bancs reste à faire. WSL est en erreur
 [ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="profile-section-resolver-c-abi-retirement"></a>
+## Résolution des sections de profil sur JNI
+
+T172/P46, U25. C62 retire `rgnNavigationProfileResolveSectionsWithStrategies`,
+ses rapports, ses entrées de requête dédiées et les deux sélecteurs jextract
+orphelins. La résolution C simple et celle des mouvements restent exercées.
+Leur pont garde le contrôle des révisions, des quotas et des publications.
+L'assemblage C des couches subsiste pour les bancs qui exercent encore cet
+assemblage, y compris la transmission d'un catalogue possédé.
+
+Le paquet JNI vérifie la demande de suivi orienté avec la seule permission
+`FOLLOWING` et retrouve ses axes, sa provenance et son cadre. Pour Ground,
+Volume et la source mixte, les trois couches de réparation partagent une
+fabrique de recherche statique hôte. Chaque profil résolu mène un trajet
+statique et un trajet incrémental jusqu'à l'arrivée, puis exerce la réparation
+sous autorité engagée. Les compteurs vérifient le choix de la fabrique et la
+fermeture de chaque recherche. Le chemin de réparation garde la publication
+de la révision et le règlement du reçu avant une nouvelle admission.
+
+La fixture C d'incrémental conserve sa fabrique de délégation. Les scénarios
+C par couche remplacés sur JNI disparaissent avec leurs registrations.
+Les gardes d'entrée et les bornes des vrais consommateurs C restent testés.
+Le PE C passe de 176 à 175 exports. Les 404 exports JNI correspondent
+toujours aux déclarations `javac -h`.
+
+Sous Windows, les 34 contrôles natifs ciblés, les 16 tâches du paquet JNI
+et les trois tâches FFM passent. La régénération FFM retire les projections
+orphelines et conserve le descripteur de sections de l'assemblage. Le
+formatter 22.1.8 passe sur les 758 fichiers possédés. Le nommage couvre
+57 fichiers à partir des sept unités modifiées, sans diagnostic. Les 701
+autres restent hors de cet audit. La qualification Linux attend la reprise
+de WSL, qui renvoie `Wsl/Service/E_UNEXPECTED`.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+[Portée et commandes](../tools/test/DEVELOPMENT.md).
