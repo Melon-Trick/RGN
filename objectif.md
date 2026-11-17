@@ -646,12 +646,15 @@ but initial après un arrêt confirmé. L'[audit du terminal fluide de demande](
 rejoue ses cinq catégories sur le paquet JNI90. Les
 [sous-chaînes de profil](docs/build.md#profile-subchains-parity-jni90)
 incluent désormais la réparation commune dans `ProfileRouting`.
-Prochaine action de [parité publique](docs/build.md#binding-contract-coverage) :
-comparer les ouvertures de plans et sessions par profil publié en Ground,
-Volume et mixte. Vérifier le choix des sources et des registres, les formes
-orientées et les captures après fermeture. L'audit distingue un terminal
-public qualifié d'un raccord interne conservé par un banc. Rejouer les
-consommateurs publics avant tout retrait d'un raccord historique.
+Les [ouvertures de profils publiés](docs/build.md#published-profile-openings-jni91)
+passent sur le paquet Windows. Les scénarios de reprise du banc JNI ont
+rejoint le terminal public. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : suivre les
+appelants des ouvertures régionales brutes `openDeclaredRoute` et
+`openGeometryRoute`. Transférer leurs assertions de transfert, de rappel et
+de pose à la fenêtre publique sous les mêmes bornes avant de retirer les
+entrées privées couvertes. Garder les preuves propres aux contrôles bruts
+tant qu'elles n'ont pas d'équivalent qualifié.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

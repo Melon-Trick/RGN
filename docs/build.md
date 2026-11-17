@@ -5427,7 +5427,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `GroundMesh`, `VolumeGeometry`, `NavigationContext`, `NavigationSourceComposition` et géométrie régionale | [Lectures paginées, fournisseur externe et capture JNI](#binding-advanced-parity-c35), [précontrôle public des sources](#jni-public-source-selection), ports, transferts et sampler par corps | La sélection qualifie les rôles et transferts. L'ouverture vérifie ensuite la géométrie et l'admission physique. |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences et `MovementCatalogue` sur JNI, sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Capture JNI du modèle de catalogue](#jni-catalogue-model-owner), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
-| `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [sous-chaînes de profil](#profile-subchains-parity-jni90), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
+| `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [sous-chaînes de profil](#profile-subchains-parity-jni90), [ouvertures Ground, Volume et mixtes](#published-profile-openings-jni91), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | `AgentPlanRequest` depuis un `NavigationContext` | `NavigationContext.agent` et `AgentPlanRequest` | [Audit des terminaux et des formes de reprise](#agent-request-parity-jni90) | Le constructeur C++ sans contexte est une entrée du builder natif. Le terminal Java utilise un contexte capturé. |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication/annulation, `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile), [requête JNI directe](#public-incremental-query), [annulation Java et C](#session-planning-cancellation-bindings), lots et sessions du paquet C sous quotas | [Retrait du banc C/FFM autonome](#legacy-incremental-query-retirement). [Retrait des registres injectés du banc C](#legacy-context-registry-retirement). [Registre Java](#public-incremental-registry), [capture Java](#captured-java-incremental-registry) et [couches Java](#java-repair-layers) qualifiés. Un remesh sans mapping exige un redémarrage. |
@@ -28074,6 +28074,40 @@ paquet Windows. Le manifeste JNI et les bibliothèques existantes ont été
 réutilisés. Linux reste à qualifier.
 [Décision et sources](architecture.md#profile-routing-common-repair-design),
 [périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="published-profile-openings-jni91"></a>
+
+## Ouvertures du profil publié sur le paquet JNI91
+
+T172/P46, U25. Les ouvertures Java Ground, Volume et mixtes, statiques et
+réparables, composent le propriétaire natif de requête depuis la capture de
+contexte. Les ouvertures orientées vérifient le repère, le quota de rappel
+et la présence de la pose d'instantané. Le chemin public avec sélection
+de registres passe par `NavigationContext.agent(...).usingProfile(...)`.
+[Décision et sources](architecture.md#published-profile-openings-design).
+
+Les cinq catégories de la façade passent sur le paquet Windows installé et
+isolé. Le lot rejoue aussi la navigation Volume par profil et le suivi
+mixte orienté en translation et avec placements cardinal et non cardinal.
+Ces scénarios examinent notamment le refus avant rappel, la conservation du
+profil après fermeture et le remplacement des services de pose de planning.
+Les deux scénarios de publication de registres vérifient le choix des
+factories statique et incrémentale sur des consommateurs natifs.
+
+Les deux anciens raccourcis de reprise ont été supprimés après migration de
+leur seul banc. La reprise déclarée et géométrique exerce désormais
+`refinePhysical` avec reçu en attente, but divergent, pose hors ancre,
+monde révisé et nouveau reçu d'arrêt. Les contrôles des plafonds bruts
+restent dans le banc JNI et le paquet régional rejoue les reprises publiques.
+Treize tâches Gradle et le contrôle d'exports passent. La compatibilité JNI
+refuse une bibliothèque de révision ancienne ou absente.
+Le formatage couvre 705 fichiers C++ et les lignes Java modifiées. Le nommage
+couvre 85 fichiers côté JNI, 620 hors portée, sans diagnostic. Foundation 5/5.
+
+Linux reste à qualifier. GitHub Actions indique que le job ne s'est pas lancé
+à cause de la facturation ou de la limite de dépenses du compte.
+[Exécution GitHub Actions](https://github.com/Melon-Trick/RGN/actions/runs/44078802732),
+[périmètre ciblé](../tools/test/DEVELOPMENT.md).
 
 <a id="generated-c-session-commands"></a>
 

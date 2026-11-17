@@ -15226,3 +15226,27 @@ la projection JNI de réparation commune existante.
 [C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
 [Oracle JNI, programmes et bibliothèques natifs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
+
+<a id="published-profile-openings-design"></a>
+
+## Ouvertures du profil publié et reprise sur le terminal commun
+
+T172/P46, U25. Ground, Volume et mixte construisent une capture de
+`NavigationContext` puis la demande native. La variante orientée ajoute
+les services de pose au monde de la demande et conserve des rôles distincts
+pour le monde courant et l'instantané d'une session. Les raccourcis de
+profil utilisent les registres intégrés et leurs plafonds publics de
+composants. Le contexte public accepte les registres personnalisés, les
+géométries déjà capturées et les plafonds agrégés de la demande.
+
+Les assertions de reprise régionale passent par `refinePhysical`. Les
+entrées internes de banc pour l'ouverture déclarée et géométrique gardent
+leur capacité de mesurer une fenêtre sans départ arrêté. Leurs paramètres
+de reprise ont été retirés après le transfert de leurs derniers appelants.
+Garder ces paramètres aurait nécessité deux façons d'injecter la même
+preuve et deux surfaces à faire évoluer. Retirer les ouvertures brutes en
+bloc aurait supprimé des assertions de ressources et de rappel encore
+présentes dans le banc. JNI91 protège la modification de signature privée.
+[C++ Core Guidelines, propriété partagée](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership),
+[Oracle JNI, signatures et chargement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Google AIP-180, compatibilité des appels](https://google.aip.dev/180).

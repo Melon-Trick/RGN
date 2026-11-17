@@ -606,8 +606,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   incrémentale](docs/kernel.md#java-incremental-parity-audit) sont qualifiées.
   Le [catalogue Java autonome](docs/build.md#java-movement-catalogue) est
   qualifié. Les [sous-chaînes de profil](docs/build.md#profile-subchains-parity-jni90)
-  couvrent aussi la réparation commune sous le plafond existant. L'audit
-  des terminaux d'ouverture et des sources avancées reste ouvert.
+  couvrent aussi la réparation commune sous le plafond existant. Les
+  [ouvertures de profils publiés](docs/build.md#published-profile-openings-jni91)
+  qualifient Ground, Volume et mixte sous Windows. L'audit des sources
+  avancées et des entrées régionales de banc restantes se poursuit.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.
