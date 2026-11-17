@@ -585,18 +585,18 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openRouteValue(
     });
 }
 namespace {
-jobject openQueryRoute(JNIEnv* env,
-                       jlong handle,
-                       rgn::NavigationBuilder builder,
-                       jobject query,
-                       jlong index,
-                       rgn::SourceRevision window,
-                       jobject callback,
-                       RegionalCaps caps,
-                       std::size_t maximumLookupBytes,
-                       std::optional<regional::Transfer> transfer = {},
-                       jobject restart = nullptr,
-                       const rgn::NavigationConfiguration* configuration = nullptr) {
+jobject refineRouteStep(JNIEnv* env,
+                        jlong handle,
+                        rgn::NavigationBuilder builder,
+                        jobject query,
+                        jlong index,
+                        rgn::SourceRevision window,
+                        jobject callback,
+                        RegionalCaps caps,
+                        std::size_t maximumLookupBytes,
+                        regional::Transfer transfer,
+                        jobject restart,
+                        const rgn::NavigationConfiguration& configuration) {
     navigation::reserveLocals(*env);
     auto& route = readPeer<regional::RouteQuery>(
         *env, query, "rgn/internal/jni/navigation/regional/NativeRegionalRouteQuery");
@@ -605,13 +605,13 @@ jobject openQueryRoute(JNIEnv* env,
         return routeResult(*env, {status(*env, "INVALID"), 0});
     if (!caps.admitsControls())
         return routeResult(*env, {status(*env, "MEMORY_LIMIT"), 0});
-    StoppedOpening stopped{configuration};
+    StoppedOpening stopped{&configuration};
     if (const auto* issue = stopped.read(*env, restart, index, route.body))
         return routeResult(*env, {status(*env, issue), 0});
     const auto selected = navigation::size(index);
     const auto before = route.work.used();
     const auto lookup =
-        regional::resolveStep(route, selected, window, maximumLookupBytes, configuration);
+        regional::resolveStep(route, selected, window, maximumLookupBytes, &configuration);
     const auto spent = route.work.used() - before;
     const auto result = regional::lookupStatus(*env, lookup);
     if (!lookup.step.request)
@@ -636,31 +636,6 @@ jobject openQueryRoute(JNIEnv* env,
         result, spent, path.size() <= 1 || selected == path.size() - 2, prepared.statistics};
     return publishWindow(*env, output, std::move(prepared));
 }
-}
-JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openQueryRouteValue(
-    JNIEnv* env,
-    jclass,
-    jlong handle,
-    jobject profile,
-    jobject search,
-    jobject query,
-    jlong index,
-    jobject window,
-    jobject callback,
-    jobject limits,
-    jlong maximumLookupBytes) {
-    return invoke<jobject>(*env, [&] {
-        return openQueryRoute(env,
-                              handle,
-                              profileBuilder(*env, profile, search),
-                              query,
-                              index,
-                              movement::readRevision(*env, window),
-                              callback,
-                              readCaps(*env, limits),
-                              navigation::size(maximumLookupBytes));
-    });
 }
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValue(
@@ -699,7 +674,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         rgn::NavigationBuilder builder;
         builder.configuration(*resolved.configuration).search(std::move(search));
-        return openQueryRoute(
+        return refineRouteStep(
             env,
             handle,
             std::move(builder),
@@ -712,7 +687,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
             regional::Transfer{physical.maximumTransferBytes,
                                geometry ? regional::Detail::geometry : regional::Detail::declared},
             restart,
-            &*resolved.configuration);
+            *resolved.configuration);
     });
 }
 JNIEXPORT jobject JNICALL

@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : retrait de l'ouverture régionale brute sur guide vivant -->
+
+Cibler `testJniRegionalPlan{Composition,Contracts,Ownership,Resources,Consumers}Package`,
+`testRegionalRoutePackage`, `testJniCompatibilityJava` et l'inventaire JNI.
+Dans le parcours sur guide vivant, vérifier les compteurs de travail à la
+première fenêtre et à la suivante, le crédit physique nul avant rappel, la
+révision périmée, le transfert sous la même autorité et l'arrêt observé après
+fermeture du guide. Garder les seuils de contrôle du fournisseur et le crédit
+déjà consommé dans le contrat brut qui utilise le même préparateur.
+
 <!-- Scope T172 P46 : emprunt du guide vivant et coût de matérialisation public -->
 
 Dans `testRegionalRoutePackage`, exercer le refus avant résolution, tenter

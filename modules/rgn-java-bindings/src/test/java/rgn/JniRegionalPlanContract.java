@@ -586,75 +586,74 @@ public final class JniRegionalPlanContract {
                     plan.regionalResidentBytes() == 0,
                 "transferred window keeps original destination after applied stop");
     }
-    private static NativeRegionalWorld.RouteBuild refine(Fixture fixture, NativeRegionalRouteQuery route,
-                                                        int index, NativeRegionalWorld.Limits limits) {
-        return fixture.world.openRoute(fixture.profile, fixture.registries, route, index,
-                                       new Revision(1750 + index, 1), fixture, limits, LOOKUP_BYTES);
-    }
     private static void liveRouteConsumers() {
         long goal = 2;
         var input = new RegionalRoute.Input(TOPOLOGY, 0, goal, BODY, SearchStrategy.A_STAR, true,
                                              new RegionalRoute.Limits(WORK, 32, 64, BYTES, 2, 128,
                                                                       BYTES));
         try (var f = new Fixture();
-             var route = NativeRegionalRouteQuery
-                 .open(input, new RegionalRouteContract.Host(false, false, 0, goal))
-                 .query().orElseThrow()) {
-            var pending = refine(f, route, 0, LIMITS);
-            require(pending.lookupStatus() == Status.ABSENT && pending.lookupWork() == 0 &&
-                        pending.preparation().isEmpty() && f.loads == 0,
+             var profile = BoundProfile.adopt(f.profile.share(BYTES).profile().orElseThrow());
+             var route =
+                 RegionalRoute.open(input, new RegionalRouteContract.Host(false, false, 0, goal))) {
+            var rows = new AtomicInteger();
+            RegionalRefinement.Provider provider = (revision, bytes, work) -> {
+                f.loads++;
+                if (f.nested != null)
+                    f.nested.run();
+                return declaredRegion(revision, true, true, rows);
+            };
+            var window = new Revision(1750, 1);
+            var physical = physicalWindow(f, profile, window, BYTES);
+            var pending = refusedWindow(Status.ABSENT,
+                                        () -> route.refineInWorld(0, physical, provider, f.world));
+            require(pending.report().work() == 0 && f.loads == 0,
                     "a planning route never invokes the physical provider");
             var report = route.advance(32);
-            require(report.search().status() == SearchQuery.Phase.FOUND,
-                    "public callbacks produce a found route");
-            var refused = refine(f, route, 0, limits(WORK, BYTES, 0, BYTES));
-            require(refused.lookupStatus() == Status.MEMORY_LIMIT && refused.lookupWork() == 0 &&
-                        refused.preparation().isEmpty() && f.loads == 0 &&
-                        route.report().work() == report.work(),
-                    "provider control refusal precedes lookup and loading");
+            require(report.status() == Status.READY, "public callbacks produce a found route");
             var nextRevision = new Revision(TOPOLOGY.identity(), TOPOLOGY.revision() + 1);
             f.nested = () -> expect(IllegalStateException.class,
                                     () -> route.publishRevision(nextRevision));
-            var first = refine(f, route, 0, LIMITS);
-            f.nested = null;
-            require(first.lookupStatus() == Status.READY && first.lookupWork() > 0 &&
-                        !first.finalStep() && first.detailResidentBytes() > 0 &&
-                        first.detailPeakBytes() >= first.detailResidentBytes() &&
-                        route.report().work() == report.work() + first.lookupWork() && f.loads == 2,
-                    "lookup debits the route and loads the selected two regions");
-            var firstPreparation = first.preparation().orElseThrow();
-            try (var plan = firstPreparation.plan().orElseThrow(
-                     () -> new AssertionError("live route " + firstPreparation.report()))) {
+            try (var first = route.refineInWorld(0, physical, provider, f.world)) {
+                f.nested = null;
+                require(first.lookupWork() > 0 && !first.finalStep() &&
+                            first.detailResidentBytes() > 0 &&
+                            first.detailPeakBytes() >= first.detailResidentBytes() &&
+                            route.report().work() == report.work() + first.lookupWork() &&
+                            f.loads == 2,
+                        "lookup debits the route and loads the selected two regions");
+                var plan = BoundPlan.nativeValue(first.plan());
                 ready(plan);
                 admit(plan);
                 var previous = route.report().work();
-                var second = refine(f, route, 1, LIMITS);
-                require(second.lookupStatus() == Status.READY && second.finalStep() && f.loads == 4 &&
-                            first.lookupWork() - second.lookupWork() == report.search().pathSize() &&
-                            route.report().work() - previous == second.lookupWork(),
-                        "the second window reuses the cached path and only charges lookup");
-                var secondPreparation = second.preparation().orElseThrow();
                 var permit = new Revision(1790, 1);
                 State expected;
-                try (var next = secondPreparation.plan().orElseThrow(
-                         () -> new AssertionError("live successor " + secondPreparation.report()))) {
+                try (var second = route.refineInWorld(
+                         1, physicalWindow(f, profile, new Revision(1751, 1), BYTES), provider,
+                         f.world)) {
+                    require(second.finalStep() && f.loads == 4 &&
+                                first.lookupWork() - second.lookupWork() == report.pathSteps() &&
+                                route.report().work() - previous == second.lookupWork(),
+                            "the second window reuses the cached path and only charges lookup");
+                    var next = BoundPlan.nativeValue(second.plan());
                     ready(next);
                     expected = next.sequence().orElseThrow().initial();
                     require(plan.stageRegional(next, permit, BYTES) == MovementStatus.READY,
                             "the existing authority stages the live successor");
                 }
-                var spentCaps = new NativeRegionalWorld.Limits(
-                    new NativePlan.Limits(1, BYTES, BYTES, 1), BYTES, BYTES, BYTES);
-                var noWork = refine(f, route, 0, spentCaps);
-                require(noWork.lookupStatus() == Status.READY && noWork.lookupWork() > 0 &&
-                            noWork.preparation().orElseThrow().report().status() == Status.WORK_LIMIT &&
-                            noWork.preparation().orElseThrow().report().work() == 1 && f.loads == 4,
-                        "lookup does not renew an already spent preparation grant");
+                var spent = new RegionalRefinement.Profiled(
+                    f.host.revision, window, RegionalRouteContract.REST, profile,
+                    new RegionalRefinement.WindowLimits(0, LOOKUP_BYTES, BYTES, BYTES));
+                long beforeSpent = route.report().work();
+                var noWork = refusedWindow(Status.WORK_LIMIT,
+                                           () -> route.refineInWorld(0, spent, provider, f.world));
+                require(noWork.report().work() == 0 && route.report().work() > beforeSpent &&
+                            f.loads == 4,
+                        "guide lookup does not renew the empty physical grant");
                 require(route.publishRevision(nextRevision) == Status.READY,
                         "release the route borrow after physical opening");
-                var stale = refine(f, route, 0, LIMITS);
-                require(stale.lookupStatus() == Status.STALE && stale.lookupWork() == 0 &&
-                            stale.preparation().isEmpty() && f.loads == 4,
+                var stale = refusedWindow(
+                    Status.STALE, () -> route.refineInWorld(0, physical, provider, f.world));
+                require(stale.report().work() == 0 && f.loads == 4,
                         "a stale query opens no further regional windows");
                 route.close();
                 f.retireInputs();
@@ -1258,9 +1257,20 @@ public final class JniRegionalPlanContract {
             require(world.residentBytes() == 0, "exact world control no implicit detail");
         }
         try (var fixture = new Fixture()) {
-            for (var bounded : List.of(
-                     limits(0, BYTES, provider, BYTES), limits(WORK, 0, provider, BYTES),
-                     limits(WORK, BYTES, provider - 1, BYTES), limits(WORK, BYTES, provider, 0))) {
+            var spentCaps = new NativeRegionalWorld.Limits(
+                new NativePlan.Limits(1, BYTES, BYTES, 1), BYTES, provider, BYTES);
+            var spent = fixture.open(0, spentCaps);
+            require(spent.plan().isEmpty() && spent.report().status() == Status.WORK_LIMIT &&
+                        spent.report().work() == 1 && fixture.loads == 0,
+                    "regional preparation keeps the credit already consumed");
+            var smallProvider = fixture.open(0, limits(WORK, BYTES, provider - 1, BYTES));
+            require(smallProvider.plan().isEmpty() &&
+                        smallProvider.report().status() == Status.MEMORY_LIMIT &&
+                        smallProvider.report().work() == 0 && fixture.loads == 0,
+                    "provider control refusal precedes loading and work");
+            for (var bounded :
+                 List.of(limits(0, BYTES, provider, BYTES), limits(WORK, 0, provider, BYTES),
+                         limits(WORK, BYTES, provider, 0))) {
                 var built = fixture.open(0, bounded);
                 require(built.plan().isEmpty() && (built.report().status() == Status.WORK_LIMIT ||
                                                    built.report().status() == Status.MEMORY_LIMIT),

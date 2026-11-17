@@ -176,27 +176,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
             leave();
         }
     }
-    /** Prepare one resolved window using the live route's cached path and lookup grant. */
-    public RouteBuild openRoute(NativeProfile profile, NativeRegistries search,
-                                NativeRegionalRouteQuery query, long index,
-                                Revision window, Provider provider, Limits limits,
-                                long maximumLookupBytes) {
-        profile.checkOpen();
-        search.checkOpen();
-        Objects.requireNonNull(query);
-        Objects.requireNonNull(window);
-        Objects.requireNonNull(provider);
-        Objects.requireNonNull(limits);
-        if (index < 0 || maximumLookupBytes < 0)
-            throw new IllegalArgumentException("Negative regional lookup limit/index");
-        long handle = enter();
-        try {
-            return openQueryRouteValue(handle, profile, search, query, index, window, provider,
-                                       limits, maximumLookupBytes);
-        } finally {
-            leave();
-        }
-    }
     private static Restart restart(Departure departure) {
         if (!(BoundExecution.nativeOwner(departure.previous()) instanceof NativePlan previous))
             throw new IllegalArgumentException("A regional plan execution is required");
@@ -299,10 +278,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     openRouteValue(long handle, NativeProfile profile, NativeRegistries search,
                    NativeRegionalGuide guide, long index, long body, Revision window,
                    Provider provider, Limits limits, long maximumLookupBytes);
-    private static native RouteBuild
-    openQueryRouteValue(long handle, NativeProfile profile, NativeRegistries search,
-                        NativeRegionalRouteQuery query, long index, Revision window,
-                        Provider provider, Limits limits, long maximumLookupBytes);
     private static native RouteBuild refineRepairValue(long handle, NativeRegionalRouteQuery query,
                                                        long index, Revision window,
                                                        RegionalRefinement.Provider declared,
