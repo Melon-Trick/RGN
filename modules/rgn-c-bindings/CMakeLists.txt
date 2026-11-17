@@ -53,7 +53,7 @@ add_custom_command(OUTPUT "${exports}"
         --format "${exportFormat}" --output "${exports}" ${headers}
     DEPENDS "${tools}/probe_exports.py" ${headers} VERBATIM)
 add_library(rgn_c_bindings SHARED
-    src/changes.cpp src/search.cpp src/execution.cpp ${headers} ${codecs})
+    src/changes.cpp src/search.cpp src/execution.cpp src/movement_world.cpp ${headers} ${codecs})
 target_compile_features(rgn_c_bindings PRIVATE cxx_std_20)
 target_include_directories(rgn_c_bindings PRIVATE "${generated}"
     INTERFACE "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")

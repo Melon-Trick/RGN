@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "callback_scope.h"
+#include "movement_world.h"
 #include "execution_codec.h"
 #include <rgn/navigation/execution_release.h>
 #include <rgn/support/quota_resource.h>
@@ -12,88 +12,21 @@ namespace {
 namespace wire = rgn_c::execution;
 static_assert(std::is_same_v<int, std::int32_t>);
 
-struct WorldCallback {
-    rgn::WorkBudget& work;
-    rgn::MovementTrajectory* trajectory{};
-};
-
-class HostWorld final : public rgn::MovementWorld {
-public:
-    explicit HostWorld(RgnExecutionHost host)
-        : host_(host), revision_(wire::decodeExecutionSourceRevision(host.revision)),
-          gravity_(wire::decodeExecutionVec3(host.gravity)) {}
-
-    rgn::SourceRevision revision() const noexcept override {
-        return revision_;
-    }
-    rgn::Vec3 gravity() const noexcept override {
-        return gravity_;
-    }
-    bool update(rgn::SourceRevision revision, rgn::Vec3 gravity) noexcept {
-        if (!gravity.finite() || (revision == revision_ && gravity != gravity_))
-            return false;
-        revision_ = revision;
-        gravity_ = gravity;
-        return true;
-    }
-    bool samplesPose() const noexcept override {
-        return host_.samplePose != nullptr;
-    }
-    rgn::MovementPoseSample samplePose(rgn::SourceRevision model,
-                                       const rgn::MovementRequest& request,
-                                       double elapsed,
-                                       rgn::WorkContext& context) override {
-        if (!host_.samplePose)
-            return {rgn::MovementStatus::unsupported, {}};
-        WorldCallback operation{context.work};
-        const rgn_c::CallbackScope scope(operation);
-        const auto input = wire::encode(request);
-        RgnExecutionMovementPoseSample result{rgnExecutionMovementStatusCallbackFailure, {}};
-        if (!scope.token()
-            || !host_.samplePose(
-                host_.state, scope.token(), wire::encode(model), &input, elapsed, &result))
-            return {rgn::MovementStatus::callbackFailure, {}};
-        return wire::decodeExecutionMovementPoseSample(result);
-    }
-    rgn::MovementBodyCheck validate(const rgn::MovementCandidate& candidate,
-                                    rgn::MovementTrajectory& trajectory,
-                                    rgn::WorkContext& context) override {
-        WorldCallback operation{context.work, &trajectory};
-        const rgn_c::CallbackScope scope(operation);
-        const auto input = wire::encode(candidate);
-        RgnExecutionMovementBodyCheck result{rgnExecutionMovementStatusCallbackFailure,
-                                             rgnExecutionMovementRefusalNone,
-                                             rgnExecutionMovementCoverageEndpoints,
-                                             wire::encode(revision_)};
-        if (!scope.token() || !host_.validate(host_.state, scope.token(), &input, &result))
-            return {rgn::MovementStatus::callbackFailure,
-                    rgn::MovementRefusal::none,
-                    rgn::MovementCoverage::endpoints,
-                    revision_};
-        return wire::decodeExecutionMovementBodyCheck(result);
-    }
-
-private:
-    const RgnExecutionHost host_;
-    rgn::SourceRevision revision_;
-    rgn::Vec3 gravity_;
-};
 } // namespace
 
 struct RgnExecutionHandle {
-    // The native owner and its model die before the world, quota and host.
-    const rgn_c::HostState state;
+    // Destroy the execution before its budget, memory and host world.
     const std::thread::id owner{std::this_thread::get_id()};
-    HostWorld world;
+    rgn_c::HostMovementWorld world;
     rgn::WorkBudget work;
     rgn::QuotaResource memory;
     std::optional<rgn::MovementExecution> execution;
 
     RgnExecutionHandle(rgn_c::HostState state,
-                       RgnExecutionHost host,
+                       const RgnExecutionHost& host,
                        std::uint64_t credits,
                        std::size_t bytes)
-        : state(std::move(state)), world(host), work(credits),
+        : world(std::move(state), host), work(credits),
           memory(bytes, *std::pmr::new_delete_resource()) {}
 };
 
@@ -326,33 +259,4 @@ RgnExecutionStatus rgnExecutionSamplePending(RgnExecutionHandle* owner,
             *pending->model(), pending->candidate(), elapsed, owner->world, bytes, work, memory));
         return rgnExecutionOk;
     });
-}
-
-bool rgnExecutionConsume(RgnExecutionScope token, std::uint64_t work) {
-    const auto* context = rgn_c::CallbackScope::find<WorldCallback>(token);
-    return context && context->work.consume(work);
-}
-
-bool rgnExecutionSample(RgnExecutionScope token,
-                        double elapsed,
-                        RgnExecutionMovementSampleResult* output) {
-    const auto* context = rgn_c::CallbackScope::find<WorldCallback>(token);
-    if (!context || !context->trajectory || !output)
-        return false;
-    *output = wire::encode(context->trajectory->sample(elapsed));
-    return true;
-}
-
-bool rgnExecutionBoundsFor(RgnExecutionScope token,
-                           double begin,
-                           double end,
-                           RgnExecutionBounds* output) {
-    const auto* context = rgn_c::CallbackScope::find<WorldCallback>(token);
-    if (!context || !context->trajectory || !output)
-        return false;
-    const auto result = context->trajectory->bounds(begin, end);
-    *output = {wire::encode(result.status),
-               result.bounds.has_value(),
-               result.bounds ? wire::encode(*result.bounds) : RgnExecutionAabb{}};
-    return true;
 }
