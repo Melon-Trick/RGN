@@ -583,33 +583,6 @@ RgnStatus rgnNavigationProfileDestroy(RgnNavigationProfile* profile) {
     return rgnReady;
 }
 
-RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly* assembly,
-                                       RgnNavigationProfile** profile,
-                                       RgnNavigationCompositionReport* report) {
-    return rgnNavigationProfileAssembleWithMovementModels(assembly, nullptr, profile, report);
-}
-
-RgnStatus
-rgnNavigationProfileAssembleWithMovementModels(const RgnNavigationProfileAssembly* assembly,
-                                               const RgnProfileMovementExtensions* extensions,
-                                               RgnNavigationProfile** profile,
-                                               RgnNavigationCompositionReport* report) {
-    return rgnNavigationProfileAssembleWithRoutingDomains(
-        assembly, extensions, 0, 0, profile, report);
-}
-
-RgnStatus
-rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembly* assembly,
-                                               const RgnProfileMovementExtensions* extensions,
-                                               uint32_t commonDomains,
-                                               uint32_t profileDomains,
-                                               RgnNavigationProfile** profile,
-                                               RgnNavigationCompositionReport* report) {
-    const RgnNavigationProfilePolicies policies{commonDomains, profileDomains, 0};
-    return rgnNavigationProfileAssembleWithSearchKeys(
-        assembly, extensions, &policies, nullptr, profile, report);
-}
-
 RgnStatus
 rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* assembly,
                                            const RgnProfileMovementExtensions* extensions,

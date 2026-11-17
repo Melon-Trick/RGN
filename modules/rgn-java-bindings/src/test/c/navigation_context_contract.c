@@ -210,7 +210,8 @@ static RgnNavigationProfile* profileSetup(int flying, int unknownRepair, int ori
                                                        .selectionCount = 1,
                                                        .options = &options,
                                                        .composition = &composition};
-        const RgnStatus status = rgnNavigationProfileAssemble(&assembly, &result, &report);
+        const RgnStatus status = rgnNavigationProfileAssembleWithSearchKeys(
+            &assembly, NULL, NULL, NULL, &result, &report);
         if (status != rgnReady)
             fprintf(stderr,
                     "unknown repair profile status=%u movement=%u work=%llu capture=%llu\n",
@@ -253,7 +254,10 @@ static RgnNavigationProfile* profileSetup(int flying, int unknownRepair, int ori
             .maximumFollowingCandidates = following->maximumCandidates,
             .maximumFollowingBytes = following->maximumConfigurationBytes};
         RgnNavigationCompositionReport report;
-        REQUIRE(rgnNavigationProfileAssemble(&assembly, &result, &report) == rgnReady && result);
+        REQUIRE(rgnNavigationProfileAssembleWithSearchKeys(
+                    &assembly, NULL, NULL, NULL, &result, &report)
+                    == rgnReady
+                && result);
     } else {
         const RgnNavigationProfileOptions options = {.repair = &repair};
         const RgnNavigationProfileAssembly assembly = {.input = &input,
@@ -263,8 +267,10 @@ static RgnNavigationProfile* profileSetup(int flying, int unknownRepair, int ori
                                                        .selectionCount = 1,
                                                        .options = &options};
         RgnNavigationCompositionReport report;
-        REQUIRE(rgnNavigationProfileAssemble(&assembly, &result, &report) == rgnReady && result
-                && report.work && report.work <= input.work);
+        REQUIRE(rgnNavigationProfileAssembleWithSearchKeys(
+                    &assembly, NULL, NULL, NULL, &result, &report)
+                    == rgnReady
+                && result && report.work && report.work <= input.work);
     }
     return result;
 }

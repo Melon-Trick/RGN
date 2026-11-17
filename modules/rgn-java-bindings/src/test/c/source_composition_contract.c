@@ -278,9 +278,10 @@ static RgnStatus assembleProfileWithRouting(int alternate,
         RgnNavigationProfileAssembly selected = assembly;
         selected.options = &options;
         selected.composition = &composition;
-        return rgnNavigationProfileAssembleWithMovementModels(
-            &selected, extensions, result, report);
+        return rgnNavigationProfileAssembleWithSearchKeys(
+            &selected, extensions, NULL, NULL, result, report);
     }
+    const RgnNavigationProfilePolicies policies = {commonDomains, profileDomains, 0};
     if (selectedFactory) {
         const RgnSearchKey key = {"test.native", 11};
         const RgnNavigationProfileSearchKeys keys = {&key, NULL};
@@ -294,14 +295,11 @@ static RgnStatus assembleProfileWithRouting(int alternate,
         RgnNavigationProfileAssembly selected = assembly;
         selected.common = &common;
         selected.composition = &composition;
-        const RgnNavigationProfilePolicies policies = {commonDomains, profileDomains, 0};
         return rgnNavigationProfileAssembleWithSearchKeys(
             &selected, extensions, &policies, &keys, result, report);
     }
-    if (commonDomains || profileDomains)
-        return rgnNavigationProfileAssembleWithRoutingDomains(
-            &assembly, extensions, commonDomains, profileDomains, result, report);
-    return rgnNavigationProfileAssembleWithMovementModels(&assembly, extensions, result, report);
+    return rgnNavigationProfileAssembleWithSearchKeys(
+        &assembly, extensions, &policies, NULL, result, report);
 }
 static RgnStatus assembleProfileWithExtensions(int alternate,
                                                const RgnProfileMovementExtensions* extensions,

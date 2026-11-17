@@ -1209,9 +1209,6 @@ typedef struct RgnNavigationProfileAssembly {
     const RgnNavigationSections* additions;
     uint64_t maximumFollowingCandidates, maximumFollowingBytes;
 } RgnNavigationProfileAssembly;
-RGN_JAVA_API RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly*,
-                                                    RgnNavigationProfile**,
-                                                    RgnNavigationCompositionReport*);
 
 typedef struct RgnVelocityInterval {
     double minimum, maximum;
@@ -1236,11 +1233,6 @@ typedef struct RgnProfileMovementExtensions {
     const RgnProfileHostMovement* models;
     uint64_t transferCount, modelCount;
 } RgnProfileMovementExtensions;
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileAssembleWithMovementModels(const RgnNavigationProfileAssembly*,
-                                               const RgnProfileMovementExtensions*,
-                                               RgnNavigationProfile**,
-                                               RgnNavigationCompositionReport*);
 enum {
     rgnRoutingGround = 1,
     rgnRoutingVolume = 2,
@@ -1248,13 +1240,6 @@ enum {
 };
 /* Zero leaves the corresponding layer unspecified. Other values are one of
    the three declared nonempty provider sets. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembly*,
-                                               const RgnProfileMovementExtensions*,
-                                               uint32_t commonDomains,
-                                               uint32_t profileDomains,
-                                               RgnNavigationProfile**,
-                                               RgnNavigationCompositionReport*);
 typedef struct RgnNavigationProfilePolicies {
     uint32_t commonDomains, profileDomains, reserved;
 } RgnNavigationProfilePolicies;
@@ -1829,8 +1814,9 @@ typedef struct RgnNavigationProfileSearchKeys {
     const RgnSearchKey* profile;
 } RgnNavigationProfileSearchKeys;
 
-/* Keys and legacy enum strategy are exclusive within each section. Null keys
- * preserve legacy behavior. Requests still need the external STRATEGY grant. */
+/* Extensions, domain policies and search keys are optional. Keys and legacy
+ * enum strategy are exclusive within each section. Requests still need the
+ * external STRATEGY grant. */
 RGN_JAVA_API RgnStatus
 rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* assembly,
                                            const RgnProfileMovementExtensions* extensions,

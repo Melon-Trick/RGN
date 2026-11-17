@@ -82,7 +82,7 @@ static RgnStatus assembleProfileFixture(uint32_t allowed,
         assembly.maximumFollowingCandidates = extra->maximumFollowingCandidates;
         assembly.maximumFollowingBytes = extra->maximumFollowingBytes;
     }
-    return rgnNavigationProfileAssemble(&assembly, output, report);
+    return rgnNavigationProfileAssembleWithSearchKeys(&assembly, NULL, NULL, NULL, output, report);
 }
 
 static RgnStatus profileRootComposed(uint32_t allowed,
