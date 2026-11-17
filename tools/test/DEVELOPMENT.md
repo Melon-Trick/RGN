@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : preuve conjointe et transfert avec pair en maintien -->
+
+Cibler `testRegionalRoutePackage`, `testGroupTraceGeometryPackage`,
+`testGroupTraceResourcesPackage`, `testGroupTraceOwnershipPackage`
+et `testJniCompatibilityJava`. Vérifier deux autorités réellement
+appliquées, le refus d'intersection et de pair périmé avant effet,
+les refus de crédits et d'ordre avant les rappels, le maintien au
+temps commun et la restitution des fenêtres. Rejouer la preuve de
+trace indépendante après ajout de la projection de preuve conjointe.
+
 <!-- Scope T172 P46 : transfert régional coordonné Java -->
 
 Cibler `testRegionalRoutePackage`, `testJniRegionalPlanConsumersPackage`,

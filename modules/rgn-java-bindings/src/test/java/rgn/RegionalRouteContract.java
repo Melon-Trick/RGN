@@ -706,11 +706,9 @@ public final class RegionalRouteContract {
         }
     }
 
-    private static Revision windowFor(int index) {
-        return new Revision(WINDOW.identity(), index + 1);
-    }
+    static Revision windowFor(int index) { return new Revision(WINDOW.identity(), index + 1); }
 
-    private static Revision permitFor(int index) { return new Revision(60, index + 1); }
+    static Revision permitFor(int index) { return new Revision(60, index + 1); }
 
     private static void worldAggregateLimit(Path library) throws Exception {
         MovementValidator validator =
@@ -769,8 +767,8 @@ public final class RegionalRouteContract {
         }
     }
 
-    private static RegionalRefinement.Result loadStep(RegionalRoute route, RegionalWorld world,
-                                                      int index, long loadBytes, DetailKind kind) {
+    static RegionalRefinement.Result loadStep(RegionalRoute route, RegionalWorld world, int index,
+                                              long loadBytes, DetailKind kind) {
         var window = windowFor(index);
         var result = kind == DetailKind.DECLARED
                          ? route.refineInWorld(index, physicalInput(window, 4096, loadBytes),
@@ -920,8 +918,7 @@ public final class RegionalRouteContract {
                          state.support(), state.hostState());
     }
 
-    private static void reachFrontier(MovementExecution execution, ExecutionDriver host,
-                                      double offset) {
+    static void reachFrontier(MovementExecution execution, ExecutionDriver host, double offset) {
         require(execution.regionalFrontier().isEmpty(), "a staged window alone gives no frontier");
         for (int tick = 0; tick < 32; tick++) {
             var command = execution.propose(host.current, .25).command().orElseThrow();
@@ -1134,8 +1131,8 @@ public final class RegionalRouteContract {
         }
     }
 
-    private static void stopCoordinatedTransfer(MovementExecution execution, ExecutionDriver host,
-                                                long resident) {
+    static void stopCoordinatedTransfer(MovementExecution execution, ExecutionDriver host,
+                                        long resident) {
         require(execution.regionalResidentBytes() == resident, "retain both windows until stop");
         var stop = execution.propose(host.current, .25).command().orElseThrow();
         require(stop.kind() == CommandKind.INTERRUPT &&
@@ -1351,6 +1348,7 @@ public final class RegionalRouteContract {
         profiledRefinement(library);
         undeclaredCatalogueIdentity(library);
         RegionalCatalogueContract.run();
+        RegionalPeerTransferContract.run(library);
         regionalSearch(library);
         regionalDomains(library);
         journey(library, SearchStrategy.A_STAR);

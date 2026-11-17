@@ -48,4 +48,14 @@ public final class AvoidanceTrace {
         return NativeAvoidanceTrace.verify(NativePopulation.requireBuilt(snapshot), epoch, trace,
                                            limits);
     }
+
+    /** Verifies simultaneous host trajectories in strictly increasing actor order.
+     * At least two traces must start at the snapshot clock and use a common duration.
+     * Before publication the host checks physics and compares the exact observations,
+     * then applies the proved trajectories together and settles each authority's receipts. */
+    public static Report verifyTogether(AvoidanceSnapshot snapshot, ProofEpoch epoch,
+                                        List<Trace> traces, ProofLimits limits) {
+        return NativeAvoidanceTrace.verifyTogether(NativePopulation.requireBuilt(snapshot), epoch,
+                                                   Objects.requireNonNull(traces), limits);
+    }
 }

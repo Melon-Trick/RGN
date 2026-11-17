@@ -685,13 +685,15 @@ est lisible sur ce même propriétaire. L'[inspection directe sous sélection](d
 vérifie un port sous le crédit du guide, avant chargement. Le
 [transfert régional coordonné JNI102](docs/build.md#java-coordinated-regional-transfer-jni102)
 conserve les deux permis, le reçu et les fenêtres sous la même autorité.
-Prochaine action de [parité publique](docs/build.md#binding-contract-coverage) :
-qualifier la transaction hôte avec deux autorités Java. Reprendre le
-passage Studio où un pair maintient une position sous reçu appliqué.
-Vérifier la séparation du trajet soumis et le refus d'un pair qui a
-changé avant publication, en réutilisant les preuves de trace et la
-protection existantes. Identifier le raccord public manquant si ces
-preuves ne couvrent pas la commande de transition.
+La [preuve conjointe JNI103](docs/build.md#java-joint-regional-peer-jni103)
+qualifie le passage Volume avec deux autorités, dont un pair en
+maintien. Elle refuse une séparation non prouvée et un reçu de pair
+modifié avant publication. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : exercer
+l'arrêt des deux autorités après une révocation pendant le passage
+déjà protégé. Raccorder la preuve de freinage existante et les reçus
+des deux propriétaires à la libération du permis. Vérifier le refus
+si un reçu est inconnu ou appartient à un autre arrêt.
 Vérifier les écarts régionaux restants avant de clore cette portée.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques

@@ -33,10 +33,22 @@ public final class NativeAvoidanceTrace {
             .checkedReport("RGN avoidance trace bounds callback failed");
     }
 
+    public static Report verifyTogether(NativePopulation snapshot, ProofEpoch epoch,
+                                        List<Trace> traces, ProofLimits limits) {
+        if (NativeRawQuery.ownerCallActive())
+            return new Report(Status.REENTRANT, 0, 0);
+        return verifyTogetherValue(snapshot, epoch, traces, limits)
+            .checkedReport("RGN coordinated trace bounds callback failed");
+    }
+
     private static native NativeProofResult verifyRaw(Metadata snapshot, List<Actor> actors,
                                                       Trace trace, Separation separation,
                                                       Limits limits);
     private static native NativeProofResult verifyShared(NativePopulation snapshot,
                                                          ProofEpoch epoch, Trace trace,
                                                          ProofLimits limits);
+    private static native NativeProofResult verifyTogetherValue(NativePopulation snapshot,
+                                                                ProofEpoch epoch,
+                                                                List<Trace> traces,
+                                                                ProofLimits limits);
 }

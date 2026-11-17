@@ -28522,6 +28522,31 @@ les quatre unités C++ et l'en-tête modifiés sans diagnostic. L'audit
 couvre 79 fichiers et en laisse 623 hors portée. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="java-joint-regional-peer-jni103"></a>
+
+## Preuve conjointe et maintien d'un pair régional
+
+T172/P46, U02/U14/U25, JNI103. Deux autorités Java exécutent un passage
+Volume. Le pair tient sa position sous un reçu appliqué. La commande de
+transfert fournit la phase dont les bornes sont comparées à celles du
+maintien dans une population commune. Le banc vérifie la séparation
+avant protection, compare à nouveau le reçu du pair puis avance les deux
+corps à la même horloge. Les deux arrivées sont observées et les fenêtres
+sont restituées.
+
+Des enveloppes qui se recouvrent sans preuve de séparation et un pair
+qui avance son reçu après la preuve bloquent tous deux la publication.
+Le banc exerce l'ordre des acteurs, les quotas de travail et de membres,
+et la propagation de la cause d'un rappel avant de réutiliser le
+même snapshot. [Contrat et sources](architecture.md#java-joint-trajectory-proof-design).
+
+`testRegionalRoutePackage`, les trois tests `testGroupTrace{Geometry,Resources,Ownership}Package`
+et `testJniCompatibilityJava` passent sous Windows avec JDK25 et
+`-Xcheck:jni`. Clang-format 22.1.8 passe sur 702 fichiers. Clang-tidy
+analyse `trace.cpp` sans diagnostic dans une portée de 53 fichiers,
+avec 649 fichiers hors portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

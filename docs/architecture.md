@@ -15304,6 +15304,38 @@ présents suffisent pour la fenêtre courante et sa successeure.
 [Projet C++, durée de vie des objets](https://eel.is/c++draft/basic.life),
 [C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
 
+<a id="java-joint-trajectory-proof-design"></a>
+
+## Preuve de séparation des traces conjointes
+
+T172/P46, U02/U14/U25. `AvoidanceTrace.verifyTogether` expose
+`verifyCoordinatedTraces` sur une population native déjà capturée.
+Chaque trace fournit l'observation, le repère, l'arrivée et un rappel
+de bornes sur des intervalles fermés. Le noyau compare les observations,
+l'ordre des indices et la durée commune, puis prouve la séparation
+avec les trajectoires des autres membres. La preuve indépendante garde
+son contrat et borne les acteurs dont aucune trace conjointe n'est
+fournie.
+
+Une preuve indépendante par corps perdrait l'information sur le
+maintien exact du pair. Réimplémenter la subdivision en Java
+multiplierait les règles de précision et de quotas. Pour G traces,
+la projection alloue O(G) métadonnées temporaires et retient O(G)
+rappels seulement pendant l'appel. Elle parcourt la liste en O(G)
+travail et O(1) références JNI locales simultanées. Le plafond natif
+couvre les projections et la subdivision. Le coût réel des rappels,
+les références de la JVM et la construction de la population restent
+distincts.
+
+L'hôte fournit des bornes conservatrices et valide la physique du
+trajet qu'il publie. Il compare à nouveau les observations et les
+reçus des autorités avant de protéger le permis. Un intervalle dont
+la séparation reste indémontrable à la profondeur autorisée refuse
+la publication.
+[Oracle JNI, références locales et globales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
+[LaValle, détection de collision et validation de chemins](https://lavalle.pl/planning/ch5.pdf).
+
 <a id="published-profile-openings-design"></a>
 
 ## Ouvertures du profil publié et reprise sur le terminal commun
