@@ -330,10 +330,43 @@ struct PreparedWindow {
     rgn::RegionalMovementStatistics statistics{};
 };
 struct StoppedOpening {
-    const rgn::MovementExecution& previous;
-    rgn::MovementObservation observed;
-    jobject connector;
     const rgn::NavigationConfiguration* configuration;
+    std::optional<OwnerScope> borrowed{};
+    const rgn::MovementExecution* previous{};
+    const navigation::RegionalDestination* destination{};
+    rgn::MovementObservation observed{};
+    jobject connector{};
+
+    // Borrow the real authority synchronously through preparation. The new plan
+    // retains the observation and selected model, independently of this owner.
+    const char* read(JNIEnv& env, jobject restart, jlong index, rgn::MovementBody body) {
+        if (!restart)
+            return nullptr;
+        Record input(env, restart);
+        const auto owner =
+            input.object("previous", "Lrgn/internal/jni/navigation/plan/NativePlan;");
+        const auto& peer = readPeer<navigation::PlanPeer>(
+            env, owner, "rgn/internal/jni/navigation/plan/NativePlan");
+        borrowed.emplace(env, owner);
+        if (index || !peer.regionalDestination)
+            return "INVALID";
+        const auto stopped = peer.execution ? peer.execution->stopped() : std::nullopt;
+        if (!stopped)
+            return "AUTHORITY_UNRESOLVED";
+        observed = movement::readObservation(
+            env, input.object("observation", "Lrgn/movement/Observation;"));
+        if (stopped->body.value != observed.body.value || stopped->body.value != body.value)
+            return "INVALID";
+        previous = &*peer.execution;
+        destination = &*peer.regionalDestination;
+        connector = optionalValue(env, input.object("connector", "Ljava/util/Optional;"));
+        return nullptr;
+    }
+    bool matches(navigation::RegionalDestination next) const noexcept {
+        return !destination
+               || (destination->topologyIdentity == next.topologyIdentity
+                   && destination->state == next.state);
+    }
 };
 struct RouteResult {
     jobject status;
@@ -479,7 +512,7 @@ PreparedWindow prepareWindow(JNIEnv* env,
             resolveStopConnector(*env, *stopped, transfer ? transfer->bytes : 0, *owner, connector);
         if (issue.issue != rgn::NavigationIssue::none)
             return {issue, std::move(owner)};
-        departure.emplace(stopped->previous, stopped->observed, std::move(connector));
+        departure.emplace(*stopped->previous, stopped->observed, std::move(connector));
     }
     builder.body(input.body, movement::shareWorld(world));
     regional::Provider provider(*env, callback, caps.callbackBytes, input.body, transfer);
@@ -572,28 +605,9 @@ jobject openQueryRoute(JNIEnv* env,
         return routeResult(*env, {status(*env, "INVALID"), 0});
     if (!caps.admitsControls())
         return routeResult(*env, {status(*env, "MEMORY_LIMIT"), 0});
-    std::optional<OwnerScope> previousBorrow;
-    const navigation::PlanPeer* previous{};
-    std::optional<rgn::MovementObservation> observed;
-    jobject connectorInput{};
-    if (restart) {
-        Record input(*env, restart);
-        const auto owner =
-            input.object("previous", "Lrgn/internal/jni/navigation/plan/NativePlan;");
-        previous = &readPeer<navigation::PlanPeer>(
-            *env, owner, "rgn/internal/jni/navigation/plan/NativePlan");
-        previousBorrow.emplace(*env, owner);
-        if (index || !previous->regionalDestination)
-            return routeResult(*env, {status(*env, "INVALID"), 0});
-        const auto stopped = previous->execution ? previous->execution->stopped() : std::nullopt;
-        if (!stopped)
-            return routeResult(*env, {status(*env, "AUTHORITY_UNRESOLVED"), 0});
-        observed = movement::readObservation(
-            *env, input.object("observation", "Lrgn/movement/Observation;"));
-        if (stopped->body.value != observed->body.value || stopped->body.value != route.body.value)
-            return routeResult(*env, {status(*env, "INVALID"), 0});
-        connectorInput = optionalValue(*env, input.object("connector", "Ljava/util/Optional;"));
-    }
+    StoppedOpening stopped{configuration};
+    if (const auto* issue = stopped.read(*env, restart, index, route.body))
+        return routeResult(*env, {status(*env, issue), 0});
     const auto selected = navigation::size(index);
     const auto before = route.work.used();
     const auto lookup =
@@ -608,18 +622,16 @@ jobject openQueryRoute(JNIEnv* env,
     const auto revision = route.search.topologyRevision();
     const ResolvedStep opening{*lookup.step.request,
                                {*route.topology, revision, path.back().state}};
-    std::optional<StoppedOpening> departure;
-    if (previous) {
-        const auto& original = *previous->regionalDestination;
-        if (revision.identity != original.topologyIdentity || path.back().state != original.state)
-            return routeResult(*env, {status(*env, "INVALID"), spent});
-        // O(1) synchronous borrow of the real authority and one optional model.
-        // Only the confirmed observation and resolved movement can outlive this
-        // operation. No phase effects or previous owner retained in the new plan.
-        departure.emplace(*previous->execution, *observed, connectorInput, configuration);
-    }
-    auto prepared = prepareWindow(
-        env, handle, builder, opening, callback, caps, transfer, departure ? &*departure : nullptr);
+    if (!stopped.matches({revision.identity, opening.origin.goal}))
+        return routeResult(*env, {status(*env, "INVALID"), spent});
+    auto prepared = prepareWindow(env,
+                                  handle,
+                                  builder,
+                                  opening,
+                                  callback,
+                                  caps,
+                                  transfer,
+                                  stopped.previous ? &stopped : nullptr);
     const RouteResult output{
         result, spent, path.size() <= 1 || selected == path.size() - 2, prepared.statistics};
     return publishWindow(*env, output, std::move(prepared));
@@ -772,7 +784,9 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
                                                                                 jlong index,
                                                                                 jobject window,
                                                                                 jobject declared,
-                                                                                jobject geometry) {
+                                                                                jobject geometry,
+                                                                                jobject restart,
+                                                                                jlong anchor) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         if (bool(declared) == bool(geometry))
@@ -790,6 +804,9 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
         if (!geometry
             && !rgn::allowsRegionalDomain(repair->configuration.values().routingDomains, {}))
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
+        StoppedOpening stopped{&repair->configuration};
+        if (const auto* issue = stopped.read(*env, restart, index, route.body))
+            return routeResult(*env, {status(*env, issue), 0});
         repair->world->reset();
         const auto search = route.search.report();
         if (!search || search->status == rgn::SearchStatus::inProgress)
@@ -810,11 +827,31 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
             return routeResult(*env,
                                {regional::lookupStatus(*env, {{cached, {}}, {}}), lookupWork});
         const auto path = route.search.path();
+        const navigation::RegionalDestination destination{route.search.topologyRevision().identity,
+                                                          path.back().state};
+        const rgn::SearchState start{std::bit_cast<std::uint64_t>(anchor)};
+        if (stopped.previous && (path.front().state != start || !stopped.matches(destination)))
+            return routeResult(*env, {status(*env, "INVALID"), lookupWork});
         auto plan = std::make_unique<navigation::PlanPeer>(
             repair->world, 0, repair->limits.planBytes, root->memory, repair->grant);
-        plan->regionalDestination = navigation::RegionalDestination{
-            route.search.topologyRevision().identity, path.back().state};
+        plan->regionalDestination = destination;
         root->memory.begin();
+        const auto ready = status(*env, "READY");
+        const bool finalStep = path.size() <= 1 || selected == path.size() - 2;
+        std::optional<rgn::RegionalStoppedDeparture> departure;
+        if (stopped.previous) {
+            std::optional<rgn::NavigationStopConnector> connector;
+            const auto issue =
+                resolveStopConnector(*env, stopped, repair->maximumTransferBytes, *plan, connector);
+            if (issue.issue != rgn::NavigationIssue::none)
+                return publishWindow(
+                    *env, {ready, lookupWork, finalStep}, {issue, std::move(plan)});
+            departure.emplace(*stopped.previous,
+                              stopped.observed,
+                              start,
+                              destination.state,
+                              std::move(connector));
+        }
         rgn::NavigationBuilder builder;
         builder.body(route.body, movement::shareWorld(repair->world))
             .configuration(repair->configuration)
@@ -838,7 +875,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
                                        revision,
                                        {repair->maximumLookupBytes, repair->limits.loadBytes},
                                        plan->memory,
-                                       nullptr,
+                                       departure ? &*departure : nullptr,
                                        nullptr,
                                        &statistics);
             lookupWork += refined.lookupWork();
@@ -853,10 +890,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
                 statistics.residentBytes = 0;
             }
         }
-        const RouteResult result{status(*env, "READY"),
-                                 lookupWork,
-                                 path.size() <= 1 || selected == path.size() - 2,
-                                 statistics};
+        const RouteResult result{ready, lookupWork, finalStep, statistics};
         return publishWindow(*env, result, {{aggregate}, std::move(plan), statistics});
     });
 }

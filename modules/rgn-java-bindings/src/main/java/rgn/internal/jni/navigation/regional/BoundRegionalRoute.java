@@ -141,6 +141,19 @@ public final class BoundRegionalRoute implements RegionalRoute {
                                                            RegionalGeometry.Provider provider) {
         return plan(repairWorld().refineRepairGeometry(query, index, window, provider));
     }
+    @Override
+    public RegionalRefinement.Result refineRepairFromStop(long anchor, Revision window,
+                                                          RegionalRefinement.Provider provider,
+                                                          Departure departure) {
+        return plan(repairWorld().refineRepairFromStop(query, anchor, window, provider, departure));
+    }
+    @Override
+    public RegionalRefinement.Result
+    refineRepairGeometryFromStop(long anchor, Revision window, RegionalGeometry.Provider provider,
+                                 Departure departure) {
+        return plan(
+            repairWorld().refineRepairGeometryFromStop(query, anchor, window, provider, departure));
+    }
     private static RegionalRefinement.Result plan(NativeRegionalWorld.RouteBuild result) {
         var build = result.preparation().orElseThrow(
             () -> failure(result.lookupStatus(), result.lookupWork(), null));

@@ -191,11 +191,11 @@ public final class RegionalRouteContract {
         require(host.anchorCalls == 0 && host.portCalls == 0, "no lookup on a refused guide");
     }
 
-    private static State stateAt(double x) {
+    static State stateAt(double x) {
         return new State(new Vec3(x, 0, 0), REST, OptionalLong.empty(), 0);
     }
 
-    private static RegionalRefinement.Load region(Revision revision) {
+    static RegionalRefinement.Load region(Revision revision) {
         double x = revision.identity();
         var bounds = new Bounds(new Vec3(x - .5, -1, -1), new Vec3(x + .5, 1, 1));
         var move = new CubicMovement(revision, 2, 4, 4, 2, 0, 2, 0, 0, 0, MovementMetric.SPATIAL,

@@ -34,12 +34,15 @@ import rgn.navigation.regional.RegionalRefinement.Departure;
 import rgn.navigation.regional.RegionalRefinementInput;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRoute.Input;
+import rgn.navigation.regional.RegionalRoute.Limits;
+import rgn.navigation.regional.RegionalRoute.RepairSettings;
 import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalWorld;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static rgn.RegionalRouteContract.REGIONS;
+import static rgn.RegionalRouteContract.REFINEMENT_PROFILE;
 import static rgn.RegionalRouteContract.REST;
 import static rgn.RegionalRouteContract.WORLD;
 import static rgn.RegionalRouteContract.finish;
@@ -58,6 +61,7 @@ final class RegionalRestartContract {
     private static final Revision OLD_EXECUTION = new Revision(54, 1);
     private static final Revision NEW_EXECUTION = new Revision(55, 1);
     private static final Revision CONNECTOR = new Revision(82, 1);
+    private enum GuideMode { DIRECT, REPARABLE }
     private static final RegionalMovementReference RETURN =
         new RegionalMovementReference("réancrage", CONNECTOR);
 
@@ -82,6 +86,28 @@ final class RegionalRestartContract {
         var host = new Host(false, false, 0L, goal);
         var route = RegionalRoute.open(library, input,
                                        movement == null ? host : new SelectedHost(host, movement));
+        return readyGuide(route);
+    }
+
+    private static RegionalRoute repairGuide(long goal, long revision,
+                                             RegionalMovementReference movement,
+                                             RegionalRefinementInput input, RegionalWorld world,
+                                             long work) {
+        var common = RegionalRouteContract.input(SearchStrategy.DIJKSTRA, true, 2);
+        var cap = common.limits();
+        var limits = new Limits(work, cap.maximumStates(), cap.maximumQueuedEntries(),
+                                cap.maximumSearchBytes(), cap.maximumEdgesPerExpansion(),
+                                cap.maximumEdgeBytes(), cap.maximumPathBytes());
+        var routing = new Input(new Revision(common.topology().identity(), revision), START, goal,
+                                BODY, common.strategy(), common.complete(), limits);
+        var host = new Host(false, false, 0L, goal);
+        return readyGuide(RegionalRoute.openRepair(
+            routing, movement == null ? host : new SelectedHost(host, movement),
+            new RepairSettings(new Revision(70 + revision, 1), REFINEMENT_PROFILE, input, 2, 4096),
+            world));
+    }
+
+    private static RegionalRoute readyGuide(RegionalRoute route) {
         var result = finish(route);
         if (result.status() != Status.READY) {
             route.close();
@@ -91,10 +117,21 @@ final class RegionalRestartContract {
         return route;
     }
 
+    @FunctionalInterface
+    private interface Attempt {
+        RegionalRefinement.Result open(Departure departure);
+    }
+
     private static Report expectRefusal(RegionalRoute route, RegionalRefinementInput input,
                                         RegionalGeometry.Provider provider, RegionalWorld world,
                                         Departure departure, Status expected) {
-        try (var unexpected = route.refineGeometryFromStop(input, provider, world, departure)) {
+        return expectRefusal(value
+                             -> route.refineGeometryFromStop(input, provider, world, value),
+                             departure, expected);
+    }
+
+    private static Report expectRefusal(Attempt attempt, Departure departure, Status expected) {
+        try (var unexpected = attempt.open(departure)) {
             throw new AssertionError("expected " + expected + " for stopped departure");
         } catch (PlanningException refusal) {
             require(refusal.report().status() == expected,
@@ -103,7 +140,8 @@ final class RegionalRestartContract {
         }
     }
 
-    private static void driveToArrival(MovementExecution execution, ExecutionDriver driver) {
+    private static void driveToArrival(MovementExecution execution, ExecutionDriver driver,
+                                       double destinationX) {
         for (int tick = 0; tick < 32 && execution.report().phase() != Phase.COMPLETED; tick++) {
             var command = execution.propose(driver.current, .25).command().orElseThrow();
             require(command.execution().equals(NEW_EXECUTION),
@@ -112,9 +150,10 @@ final class RegionalRestartContract {
                 driver.apply(command, ExecutionDriver.references(execution, command)));
         }
         var report = execution.report();
-        require(report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE
-                && report.arrival().orElseThrow().equals(driver.current)
-                && Math.abs(driver.current.state().position().x() - (2 * GOAL + .5)) < .001,
+        require(
+            report.phase() == Phase.COMPLETED && report.authority() == Authority.FREE &&
+                report.arrival().orElseThrow().equals(driver.current) &&
+                Math.abs(driver.current.state().position().x() - destinationX) < .001,
             "a newly admitted authority reaches the original destination with an observed receipt");
     }
 
@@ -156,8 +195,9 @@ final class RegionalRestartContract {
             new RegionalRefinement.WindowLimits(work, 4096, transferBytes, LOAD_BYTES));
     }
 
-    private static void run(Path library, DetailKind kind, boolean moved, boolean selected)
-        throws Exception {
+    private static void run(Path library, DetailKind kind, boolean moved, boolean selected,
+                            GuideMode mode) throws Exception {
+        boolean repair = mode == GuideMode.REPARABLE;
         var loads = new AtomicInteger();
         RegionalMovementReference movement =
             selected ? new RegionalMovementReference(
@@ -177,17 +217,24 @@ final class RegionalRestartContract {
                                                                          : Status.READY,
                 1);
         };
-        var originalInput = geometryInput(new Revision(50, 1), LOAD_BYTES);
+        var initialInput = geometryInput(new Revision(50, 1), LOAD_BYTES);
         try (var profile = profile(kind, movement);
              var originalWorld = RegionalWorld.open(library, WORLD, REST, validator);
-             var originalGuide = guide(library, GOAL, BODY, 1, movement);
-             var original = originalGuide.refineGeometry(
-                 0,
-                 selected ? profiled(originalInput, profile, WORK, TRANSFER_BYTES) : originalInput,
-                 provider, originalWorld)) {
+             var originalGuide = repair ? repairGuide(GOAL, 1, movement,
+                                                      selected ? profiled(initialInput, profile,
+                                                                          WORK, TRANSFER_BYTES)
+                                                               : initialInput,
+                                                      originalWorld, WORK)
+                                        : guide(library, GOAL, BODY, 1, movement);
+             var original =
+                 repair ? originalGuide.refineRepairGeometry(0, initialInput.window(), provider)
+                        : originalGuide.refineGeometry(
+                              0,
+                              selected ? profiled(initialInput, profile, WORK, TRANSFER_BYTES)
+                                       : initialInput,
+                              provider, originalWorld)) {
             require(
                 prepare(original.plan()).status() == Status.READY, "original regional plan ready");
-            originalGuide.close();
             var execution = original.plan().admit(OLD_EXECUTION);
             var driver = new ExecutionDriver(BODY, WORLD, tileState(2 * START + .5, kind));
             var begin = execution.propose(driver.current, .25).command().orElseThrow();
@@ -206,63 +253,109 @@ final class RegionalRestartContract {
             require(uncertain.phase() == Phase.AWAITING_RECEIPT
                     && uncertain.issue() == Issue.OUTCOME_UNKNOWN,
                 "an unknown receipt keeps the previous authority unresolved");
-            try (var nextGuide = guide(library, GOAL, BODY, 2, movement)) {
-                var unconfirmed = new Departure(execution, driver.current, Optional.empty());
-                int before = loads.get();
-                expectRefusal(nextGuide,
-                              selected ? profiled(originalInput, profile, WORK, TRANSFER_BYTES)
-                                       : originalInput,
+            var unconfirmed = new Departure(execution, driver.current, Optional.empty());
+            int before = loads.get();
+            if (repair) {
+                expectRefusal(value
+                              -> originalGuide.refineRepairGeometryFromStop(
+                                  START, initialInput.window(), provider, value),
+                              unconfirmed, Status.AUTHORITY_UNRESOLVED);
+            } else {
+                expectRefusal(originalGuide,
+                              selected ? profiled(initialInput, profile, WORK, TRANSFER_BYTES)
+                                       : initialInput,
                               provider, originalWorld, unconfirmed, Status.AUTHORITY_UNRESOLVED);
-                require(loads.get() == before, "unconfirmed stop never loads detail");
-                execution.acknowledge(driver.apply(stop, null));
-                var proof = execution.regionalStop().orElseThrow();
-                require(proof.observation().equals(driver.current) && proof.destination() == GOAL
-                        && proof.topologyIdentity() == nextGuide.report().topology().identity()
-                        && execution.regionalResidentBytes() == 0,
+            }
+            require(loads.get() == before, "unconfirmed stop never loads detail");
+            var topology = originalGuide.report().topology();
+            originalGuide.close();
+            execution.acknowledge(driver.apply(stop, null));
+            var proof = execution.regionalStop().orElseThrow();
+            require(proof.observation().equals(driver.current) && proof.destination() == GOAL &&
+                        proof.topologyIdentity() == topology.identity() &&
+                        execution.regionalResidentBytes() == 0,
                     "confirmed stop retains only the original destination and observation");
-                if (moved) {
-                    driver.revise();
+            if (moved) {
+                driver.revise();
+            }
+            var input = new RegionalRefinement(driver.current.source(), new Revision(50, 2), REST,
+                                               initialInput.settings(), initialInput.limits());
+            var departure =
+                selected ? Departure.selected(execution, driver.current, RETURN, 2)
+                         : new Departure(execution, driver.current,
+                                         moved ? Optional.of(connector()) : Optional.empty());
+            var refinement = selected
+                                 ? profiled(input, profile, WORK, TRANSFER_BYTES)
+                                 : new RegionalRefinement.Profiled(input.world(), input.window(),
+                                                                   input.gravity(), profile,
+                                                                   input.windowLimits());
+            try (var world = RegionalWorld.open(library, input.world(), REST, validator);
+                 var nextGuide = repair ? repairGuide(GOAL, 2, movement, refinement, world, WORK)
+                                        : guide(library, GOAL, BODY, 2, movement)) {
+                if (repair) {
+                    verifyRepair(nextGuide, world, refinement, movement, provider, loads, departure,
+                                 rejectConnector);
+                } else if (selected) {
+                    verifySelection(nextGuide, world, input, refinement, provider, loads, departure,
+                                    rejectConnector);
+                } else {
+                    verifyRefusals(library, nextGuide, world, input, provider, loads, departure,
+                                   proof.observation(), rejectConnector, moved);
                 }
-                var input = new RegionalRefinement(driver.current.source(), new Revision(50, 2),
-                    REST, originalInput.settings(), originalInput.limits());
-                var departure =
-                    selected ? Departure.selected(execution, driver.current, RETURN, 2)
-                             : new Departure(execution, driver.current,
-                                             moved ? Optional.of(connector()) : Optional.empty());
-                try (var world = RegionalWorld.open(library, input.world(), REST, validator)) {
-                    var refinement = selected ? profiled(input, profile, WORK, TRANSFER_BYTES)
-                                              : new RegionalRefinement.Profiled(
-                                                    input.world(), input.window(), input.gravity(),
-                                                    profile, input.windowLimits());
-                    if (selected) {
-                        verifySelection(nextGuide, world, input, refinement, provider, loads,
-                                        departure, rejectConnector);
-                    } else {
-                        verifyRefusals(library, nextGuide, world, input, provider, loads, departure,
-                                       proof.observation(), rejectConnector, moved);
-                    }
-                    try (var next = nextGuide.refineGeometryFromStop(refinement, provider, world,
-                                                                     departure)) {
-                        profile.close();
-                        require(prepare(next.plan()).status() == Status.READY && next.finalStep(),
+                try (var next = repair ? nextGuide.refineRepairGeometryFromStop(
+                                             START, input.window(), provider, departure)
+                                       : nextGuide.refineGeometryFromStop(refinement, provider,
+                                                                          world, departure)) {
+                    profile.close();
+                    require(prepare(next.plan()).status() == Status.READY && next.finalStep(),
                             "prepare the resumed final window");
-                        var first = next.plan().phase(0).orElseThrow();
-                        require(first.initial().equals(driver.current.state())
-                                && first.model().equals(CONNECTOR) == moved,
+                    var first = next.plan().phase(0).orElseThrow();
+                    require(first.initial().equals(driver.current.state()) &&
+                                first.model().equals(CONNECTOR) == moved,
                             "canonical start or checked connector starts at the observed stop");
-                        try {
-                            next.plan().admit(new Revision(
-                                OLD_EXECUTION.identity(), OLD_EXECUTION.revision() + 1));
-                            throw new AssertionError("reused the retired authority identity");
-                        } catch (ExecutionException refused) {
-                            require(refused.status() == Status.REFUSED,
+                    try {
+                        next.plan().admit(
+                            new Revision(OLD_EXECUTION.identity(), OLD_EXECUTION.revision() + 1));
+                        throw new AssertionError("reused the retired authority identity");
+                    } catch (ExecutionException refused) {
+                        require(refused.status() == Status.REFUSED,
                                 "old authority identity explicitly refused");
-                        }
-                        original.close();
-                        nextGuide.close();
-                        driveToArrival(next.plan().admit(NEW_EXECUTION), driver);
                     }
+                    original.close();
+                    nextGuide.close();
+                    driveToArrival(next.plan().admit(NEW_EXECUTION), driver, 2 * GOAL + .5);
                 }
+            }
+        }
+    }
+
+    private static void declaredRepair(Path library) throws Exception {
+        var input = geometryInput(new Revision(50, 1), LOAD_BYTES);
+        RegionalRefinement.Provider provider =
+            (region, bytes, work) -> RegionalRouteContract.region(region);
+        try (var world = RegionalWorld.open(
+                 library, WORLD, REST,
+                 (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1));
+             var initial = repairGuide(GOAL, 1, null, input, world, WORK);
+             var first = initial.refineRepair(0, input.window(), provider)) {
+            require(prepare(first.plan()).status() == Status.READY, "declared repair prepares");
+            var execution = first.plan().admit(OLD_EXECUTION);
+            var driver =
+                new ExecutionDriver(BODY, WORLD, RegionalRouteContract.stateAt(100 + START));
+            var begin = execution.propose(driver.current, .25).command().orElseThrow();
+            execution.acknowledge(driver.apply(begin, null));
+            execution.requestInterruption();
+            var stop = execution.propose(driver.current, .25).command().orElseThrow();
+            execution.acknowledge(driver.apply(stop, null));
+            var departure = new Departure(execution, driver.current, Optional.empty());
+            try (var repaired = repairGuide(GOAL, 2, null, input, world, WORK);
+                 var next = repaired.refineRepairFromStop(START, new Revision(50, 2), provider,
+                                                          departure)) {
+                require(
+                    prepare(next.plan()).status() == Status.READY && next.finalStep() &&
+                        next.plan().phase(0).orElseThrow().initial().equals(driver.current.state()),
+                    "declared repair begins at its confirmed canonical stop");
+                driveToArrival(next.plan().admit(NEW_EXECUTION), driver, 100 + GOAL);
             }
         }
     }
@@ -307,6 +400,71 @@ final class RegionalRestartContract {
                 "a selected connector requires physical acceptance in the newer world");
     }
 
+    private static void verifyRepair(RegionalRoute route, RegionalWorld world,
+                                     RegionalRefinement.Profiled refinement,
+                                     RegionalMovementReference movement,
+                                     RegionalGeometry.Provider provider, AtomicInteger loads,
+                                     Departure departure, AtomicBoolean rejectConnector) {
+        var window = refinement.window();
+        var previous = departure.previous();
+        var observed = departure.observation();
+        var proof = previous.regionalStop().orElseThrow();
+        Attempt attempt =
+            value -> route.refineRepairGeometryFromStop(START, window, provider, value);
+        int before = loads.get();
+        expectRefusal(value
+                      -> route.refineRepairGeometryFromStop(START - 1, window, provider, value),
+                      departure, Status.INVALID);
+        try (var wrongGoal = repairGuide(START, 2, movement, refinement, world, WORK)) {
+            expectRefusal(value
+                          -> wrongGoal.refineRepairGeometryFromStop(START, window, provider, value),
+                          departure, Status.INVALID);
+        }
+        expectRefusal(attempt, Departure.selected(previous, proof.observation(), RETURN, 2),
+                      Status.STALE);
+        expectRefusal(value -> route.refineRepairFromStop(START, window, (region, bytes, work) -> {
+            throw new AssertionError("catalogued repair must not load declared geometry");
+        }, value), departure, Status.UNSUPPORTED);
+        long workBeforeKey = route.report().work();
+        var refused =
+            expectRefusal(attempt,
+                          Departure.selected(previous, observed,
+                                             new RegionalMovementReference("absent", CONNECTOR), 2),
+                          Status.UNSUPPORTED);
+        require(refused.work() > workBeforeKey && refused.work() == route.report().work(),
+                "refused connector keeps its debit in the cumulative guide grant");
+        require(loads.get() == before && previous.regionalStop().orElseThrow().equals(proof),
+                "invalid anchor, goal, world and key preserve the stop and load no detail");
+
+        try (var measured = repairGuide(GOAL, 2, movement, refinement, world, WORK)) {
+            require(measured.copyPath().status() == Status.READY, "measure the cached guide");
+            long grant = measured.report().work() + 10;
+            var limits = refinement.windowLimits();
+            var physical = new RegionalRefinement.Profiled(
+                refinement.world(), window, refinement.gravity(), refinement.profile(),
+                new RegionalRefinement.WindowLimits(grant, limits.maximumLookupBytes(),
+                                                    limits.maximumTransferBytes(),
+                                                    limits.maximumLoadBytes()),
+                refinement.searchRegistry());
+            try (var limited = repairGuide(GOAL, 2, movement, physical, world, grant)) {
+                var limitedReport = expectRefusal(
+                    value
+                    -> limited.refineRepairGeometryFromStop(START, window, provider, value),
+                    departure, Status.WORK_LIMIT);
+                require(limitedReport.work() <= grant &&
+                            limitedReport.work() == limited.report().work() &&
+                            loads.get() == before,
+                        "the connector uses the remaining guide credit before acquiring geometry");
+            }
+        }
+        rejectConnector.set(true);
+        expectRefusal(attempt, departure, Status.REFUSED);
+        rejectConnector.set(false);
+        require(
+            loads.get() == before + 2 && previous.regionalStop().orElseThrow().equals(proof),
+            "repair validates the selected connector and preserves the authoritative stop on refusal");
+    }
+
     private static void verifyRefusals(Path library, RegionalRoute route, RegionalWorld world,
         RegionalRefinement input, RegionalGeometry.Provider provider, AtomicInteger loads,
         Departure departure, Observation settled, AtomicBoolean rejectConnector, boolean moved)
@@ -349,9 +507,12 @@ final class RegionalRestartContract {
     }
 
     static void run(Path library) throws Exception {
-        run(library, DetailKind.GROUND, false, false);
-        run(library, DetailKind.VOLUME, true, false);
-        run(library, DetailKind.GROUND, true, true);
-        run(library, DetailKind.VOLUME, true, true);
+        run(library, DetailKind.GROUND, false, false, GuideMode.DIRECT);
+        run(library, DetailKind.VOLUME, true, false, GuideMode.DIRECT);
+        for (var mode : GuideMode.values()) {
+            run(library, DetailKind.GROUND, true, true, mode);
+            run(library, DetailKind.VOLUME, true, true, mode);
+        }
+        declaredRepair(library);
     }
 }

@@ -146,6 +146,17 @@ public interface RegionalRoute extends AutoCloseable {
     public RegionalRefinement.Result refineRepairGeometry(
         long index, Revision window, RegionalGeometry.Provider provider);
 
+    /** Resume from a confirmed stop at the guide's selected first anchor.
+     * The captured repair view supplies the world, profile and cumulative grant. */
+    public RegionalRefinement.Result refineRepairFromStop(long anchor, Revision window,
+                                                          RegionalRefinement.Provider provider,
+                                                          Departure departure);
+
+    /** Resume a Ground or Volume repair step under the same captured view. */
+    public RegionalRefinement.Result
+    refineRepairGeometryFromStop(long anchor, Revision window, RegionalGeometry.Provider provider,
+                                 Departure departure);
+
     public Status publishRevision(Revision topology);
 
     public void close();

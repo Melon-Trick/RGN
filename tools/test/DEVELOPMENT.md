@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : reprise après arrêt sur le guide réparable Java -->
+
+Exercer le premier ancrage, le but et le monde du guide réparable après un
+arrêt confirmé. Vérifier le crédit cumulatif, le refus avant chargement,
+les fournisseurs Ground/Volume et l'arrivée observée sous la nouvelle
+autorité. Rejouer la reprise directe et les contrats Java du guide réparable,
+les cas régionaux C++ de reprise et l'inventaire/compatibilité JNI.
+
 <!-- Scope T172 P46 : raccord régional par catalogue après arrêt -->
 
 Rejouer le paquet régional Java Ground et Volume et la reprise depuis un arrêt

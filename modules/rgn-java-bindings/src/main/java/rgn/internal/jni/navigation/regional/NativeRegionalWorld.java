@@ -321,22 +321,37 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     }
     public RouteBuild refineRepair(NativeRegionalRouteQuery query, long index, Revision window,
                                    RegionalRefinement.Provider provider) {
-        return refineRepair(query, index, window, Objects.requireNonNull(provider), null);
+        return refineRepair(query, index, window, Objects.requireNonNull(provider), null, null, 0);
     }
     public RouteBuild refineRepairGeometry(NativeRegionalRouteQuery query, long index, Revision window,
                                            RegionalGeometry.Provider provider) {
-        return refineRepair(query, index, window, null, Objects.requireNonNull(provider));
+        return refineRepair(query, index, window, null, Objects.requireNonNull(provider), null, 0);
+    }
+    public RouteBuild refineRepairFromStop(NativeRegionalRouteQuery query, long anchor,
+                                           Revision window, RegionalRefinement.Provider provider,
+                                           Departure departure) {
+        return refineRepair(query, 0, window, Objects.requireNonNull(provider), null,
+                            restart(Objects.requireNonNull(departure)), anchor);
+    }
+    public RouteBuild refineRepairGeometryFromStop(NativeRegionalRouteQuery query, long anchor,
+                                                   Revision window,
+                                                   RegionalGeometry.Provider provider,
+                                                   Departure departure) {
+        return refineRepair(query, 0, window, null, Objects.requireNonNull(provider),
+                            restart(Objects.requireNonNull(departure)), anchor);
     }
     private RouteBuild refineRepair(NativeRegionalRouteQuery query, long index, Revision window,
                                     RegionalRefinement.Provider declared,
-                                    RegionalGeometry.Provider geometry) {
+                                    RegionalGeometry.Provider geometry, Restart restart,
+                                    long anchor) {
         Objects.requireNonNull(query);
         Objects.requireNonNull(window);
         if (index < 0)
             throw new IllegalArgumentException("Negative regional step index");
         long handle = enter();
         try {
-            return refineRepairValue(handle, query, index, window, declared, geometry);
+            return refineRepairValue(handle, query, index, window, declared, geometry, restart,
+                                     anchor);
         } finally {
             leave();
         }
@@ -374,8 +389,10 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
                            RegionalGeometry.Provider provider, Limits limits,
                            long maximumLookupBytes, long maximumTransferBytes, Restart restart);
     private static native RouteBuild refineRepairValue(long handle, NativeRegionalRouteQuery query,
-        long index, Revision window, RegionalRefinement.Provider declared,
-        RegionalGeometry.Provider geometry);
+                                                       long index, Revision window,
+                                                       RegionalRefinement.Provider declared,
+                                                       RegionalGeometry.Provider geometry,
+                                                       Restart restart, long anchor);
     private static native RouteBuild refinePhysicalValue(
         long handle, NativeRegionalRouteQuery query, long index, RegionalRefinementInput input,
         NativeProfile profile, NativeRegistries search, RegionalRefinement.Provider declared,
