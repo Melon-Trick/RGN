@@ -274,6 +274,7 @@ public final class NaturalCubicContract {
         try (var context = hostedContext(fixture, host)) {
             for (var response : ReferenceResponse.values()) {
                 var calls = new int[1];
+                var callbackFailure = new IllegalStateException("host reference failure");
                 var capabilities =
                     response == ReferenceResponse.ABSENT
                         ? Capabilities.NONE
@@ -289,8 +290,7 @@ public final class NaturalCubicContract {
                                   case NONFINITE ->
                                       new CubicReference(ZERO, new Vec3(Double.NaN, 0, 0),
                                                          exact.second(), exact.end());
-                                  case THROWS ->
-                                      throw new IllegalStateException("host reference failure");
+                                  case THROWS -> throw callbackFailure;
                                   case ABSENT ->
                                       throw new AssertionError("no stub for absent capability");
                               };
@@ -302,6 +302,19 @@ public final class NaturalCubicContract {
                     var report = NavigationContextContract.ready(plan);
                     require(report.phases() >= 2 && report.phases() <= LIMITS.maximumSpan(),
                             "hosted multi-phase path");
+                    if (response == ReferenceResponse.THROWS) {
+                        try {
+                            plan.smooth(input(plan, WORK));
+                            throw new AssertionError("expected a hosted reference failure");
+                        } catch (IllegalStateException failure) {
+                            require(failure.getCause() == callbackFailure,
+                                    "smoothing preserves the original host failure");
+                        }
+                        require(calls[0] > 0 && plan.smoothingRevision().isEmpty() &&
+                                    plan.phase(0).isEmpty(),
+                                "callback failure withdraws the plan without exposing a new sequence");
+                        continue;
+                    }
                     var result = plan.smooth(input(plan, WORK));
                     require(result.status() == Status.READY && result.committed(),
                             "hosted smoothing " + result);
@@ -325,6 +338,7 @@ public final class NaturalCubicContract {
         try (var context = hostedContext(fixture, host)) {
             for (var response : RetargetResponse.values()) {
                 var requests = new ArrayList<Candidate>();
+                var callbackFailure = new IllegalStateException("host retarget failure");
                 var capabilities = new Capabilities(null, (active, elapsed, replacement) -> {
                     requests.add(replacement);
                     require(active.body() == fixture.body() &&
@@ -338,7 +352,7 @@ public final class NaturalCubicContract {
                                     active.phase().duration() - elapsed,
                             "candidate pair preserves program and deadline");
                     if (response == RetargetResponse.THROWS)
-                        throw new IllegalStateException("host retarget failure");
+                        throw callbackFailure;
                     return response == RetargetResponse.PERMIT;
                 });
                 try (var model =
@@ -346,14 +360,15 @@ public final class NaturalCubicContract {
                      var request = hostedRequest(context, host, fixture, model);
                      var plan = request.open(fixture.request(), WORK)) {
                     NavigationContextContract.ready(plan);
-                    driveRetarget(fixture, plan, response, requests);
+                    driveRetarget(fixture, plan, response, requests, callbackFailure);
                 }
             }
         }
     }
 
     private static void driveRetarget(VolumeRequest fixture, NavigationPlan plan,
-                                      RetargetResponse response, List<Candidate> requests) {
+                                      RetargetResponse response, List<Candidate> requests,
+                                      IllegalStateException callbackFailure) {
         var guide = plan.followingGuide().orElseThrow();
         var executionRevision = new Revision(67, 1);
         var permissions =
@@ -378,15 +393,24 @@ public final class NaturalCubicContract {
                                   state.support(), state.hostState());
         driver.current = new Observation(prior.body(), prior.source(), prior.version() + 1,
                                          prior.time(), displaced, prior.owner());
-        var proposal = execution.propose(driver.current, .125);
+        MovementExecution.Proposal proposal = null;
+        try {
+            proposal = execution.propose(driver.current, .125);
+            require(response != RetargetResponse.THROWS, "expected a hosted retarget failure");
+        } catch (MovementExecution.ExecutionException failure) {
+            require(response == RetargetResponse.THROWS &&
+                        failure.status() == Status.CALLBACK_FAILURE &&
+                        failure.getCause() == callbackFailure,
+                    "retarget preserves the original host failure");
+        }
         require(requests.size() == 1 && requests.getFirst().phase().initial().equals(displaced),
                 "native recovery consults the model with the actual observed state: " + requests +
                     ", " + proposal);
         if (response != RetargetResponse.PERMIT) {
-            require(proposal.command().isEmpty() &&
-                        proposal.report().authority() == Authority.OWNED &&
-                        proposal.report().interruptionRequested(),
-                    "model refusal retains authority " + proposal);
+            var report = execution.report();
+            require((proposal == null || proposal.command().isEmpty()) &&
+                        report.authority() == Authority.OWNED && report.interruptionRequested(),
+                    "model refusal retains authority " + report);
             var stop = execution.propose(driver.current, .125).command().orElseThrow();
             require(stop.kind() == CommandKind.INTERRUPT, "retarget refusal schedules a stop");
             require(execution.acknowledge(driver.apply(stop, null)).authority() == Authority.FREE,
