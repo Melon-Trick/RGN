@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : fournisseur MovementSource pour une fenêtre régionale publique -->
+
+Cibler `testJniRegionalPlan{Composition,Contracts,Ownership,Resources,Consumers}Package`,
+`testRegionalRoutePackage`, la garde de révision et l'inventaire des exports.
+Vérifier un départ, une traversée et un arrêt issus de la source hôte, avec
+le catalogue partagé et la libération des prêts du rappel. Exercer le refus
+de transfert avant rappel, le dépassement de scratch et de travail, la
+révision étrangère et le refus d'un profil exigeant ses propres mouvements.
+Rejouer `testMovementSourceOwnershipPackage` et
+`testMovementCatalogueOwnershipPackage` pour les captures hors guide.
+
 <!-- Scope T172 P46 : quota agrégé public du monde régional -->
 
 Cibler `testRegionalRoutePackage`, les tests régionaux JNI de ressources

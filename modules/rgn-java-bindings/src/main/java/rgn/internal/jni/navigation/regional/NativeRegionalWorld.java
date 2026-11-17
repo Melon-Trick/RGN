@@ -192,15 +192,31 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     public RouteBuild refinePhysical(NativeRegionalRouteQuery query, long index,
                                      RegionalRefinementInput input, RegionalRefinement.Provider declared,
                                      RegionalGeometry.Provider geometry, Departure departure) {
+        if ((declared == null) == (geometry == null))
+            throw new IllegalArgumentException("Select exactly one regional detail provider");
+        return refinePhysical(query, index, input, declared, geometry, null, departure);
+    }
+    RouteBuild refineSource(NativeRegionalRouteQuery query, long index,
+                            RegionalRefinementInput input,
+                            RegionalRefinement.SourceProvider provider) {
+        return refinePhysical(query, index, input, null, null,
+                              NativeRegionCallbacks.borrowSource(provider), null);
+    }
+    private RouteBuild refinePhysical(NativeRegionalRouteQuery query, long index,
+                                      RegionalRefinementInput input,
+                                      RegionalRefinement.Provider declared,
+                                      RegionalGeometry.Provider geometry, Provider source,
+                                      Departure departure) {
         Objects.requireNonNull(query);
         var profile = refinementProfile(input);
         var search = refinementSearch(input);
-        if (index < 0 || (declared == null) == (geometry == null))
-            throw new IllegalArgumentException("Invalid regional step or provider");
+        if (index < 0)
+            throw new IllegalArgumentException("Negative regional step index");
         long handle = enter();
         try {
             return refinePhysicalValue(handle, query, index, input, profile, search, declared,
-                                       geometry, departure == null ? null : restart(departure));
+                                       geometry, source,
+                                       departure == null ? null : restart(departure));
         } finally {
             leave();
         }
@@ -264,6 +280,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     private static native RouteBuild refinePhysicalValue(
         long handle, NativeRegionalRouteQuery query, long index, RegionalRefinementInput input,
         NativeProfile profile, NativeRegistries search, RegionalRefinement.Provider declared,
-        RegionalGeometry.Provider geometry, Restart restart);
+        RegionalGeometry.Provider geometry, Provider source, Restart restart);
     private static native boolean destroyValue(long handle);
 }

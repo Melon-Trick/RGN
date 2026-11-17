@@ -38,9 +38,14 @@ public final class BoundCatalogue extends NativeOwner.View implements MovementCa
         }
     }
     public NativeCatalogue nativeValue() {
-        checkOwner();
+        var captured = borrowForCapture();
         if (reentrant())
             throw new CatalogueException(Status.REENTRANT);
+        return captured;
+    }
+    /** Call-local access for a synchronous native capture. The JNI reader rechecks the peer. */
+    public NativeCatalogue borrowForCapture() {
+        checkOwner();
         return peer;
     }
     CatalogueControls controls() { return controls; }

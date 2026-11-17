@@ -59,7 +59,7 @@ final class RegionalCatalogueContract {
             throw new AssertionError(message);
     }
 
-    private static NavigationProfile profile(DetailKind kind) {
+    static NavigationProfile profile(DetailKind kind) {
         var region = nativeRegion(new Revision(100, 1), kind).region();
         var named = switch (region.source()) {
             case RegionalGeometry.Ground ground ->

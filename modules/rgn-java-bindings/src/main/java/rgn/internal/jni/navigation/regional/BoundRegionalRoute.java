@@ -103,6 +103,13 @@ public final class BoundRegionalRoute implements RegionalRoute {
         return refine(index, input, Objects.requireNonNull(provider), null, world, null);
     }
     @Override
+    public RegionalRefinement.Result refineSource(long index, RegionalRefinementInput input,
+                                                  RegionalRefinement.SourceProvider provider,
+                                                  RegionalWorld world) {
+        query.checkOpen();
+        return plan(NativeRegionalWorld.require(world).refineSource(query, index, input, provider));
+    }
+    @Override
     public RegionalRefinement.Result refineFromStop(RegionalRefinementInput input,
                                                     RegionalRefinement.Provider provider,
                                                     RegionalWorld world, Departure departure) {

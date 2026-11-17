@@ -5,15 +5,19 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.geometry.Bounds;
+import rgn.geometry.PlacementRotation;
 import rgn.geometry.Vec3;
 import rgn.movement.CubicMovement;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.movement.catalogue.MovementCatalogue;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.source.MovementSource;
+import rgn.support.QueryContext;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -117,6 +121,38 @@ public record RegionalRefinement(
     public interface Provider {
         /** READY lends a complete, stable view of the selected revision until the next load or return. */
         Load load(Revision region, long transferBytes, long availableWork);
+    }
+
+    /** A captured host source, its model directory and its placement in the common world. */
+    public record SourceRegion(MovementSource source, MovementCatalogue models, Bounds bounds,
+                               Vec3 translation, Optional<PlacementRotation> rotation,
+                               long maximumScratchBytes, MovementSource.Limits callbacks) {
+        public SourceRegion {
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(models);
+            Objects.requireNonNull(bounds);
+            Objects.requireNonNull(translation);
+            Objects.requireNonNull(rotation);
+            Objects.requireNonNull(callbacks);
+            if (maximumScratchBytes < 0)
+                throw new IllegalArgumentException("Negative source scratch limit");
+        }
+    }
+
+    public record SourceLoad(Status status, Optional<SourceRegion> region) {
+        public SourceLoad {
+            Objects.requireNonNull(status);
+            Objects.requireNonNull(region);
+        }
+    }
+
+    @FunctionalInterface
+    public interface SourceProvider {
+        /** {@code READY} supplies a source with the requested revision. Keep the catalogue open until
+         * refinement returns and hosted models alive until dependent plans retire.
+         * The borrowed acquisition scratch shares the physical work and load quotas.
+         * The transfer cap bounds the fixed native descriptor and acquisition scratch. */
+        SourceLoad load(Revision region, QueryContext context);
     }
 
     /** Closing the result releases the ordinary native plan. finalStep describes only the guide.

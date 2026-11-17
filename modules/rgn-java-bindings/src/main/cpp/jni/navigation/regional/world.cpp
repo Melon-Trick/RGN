@@ -5,6 +5,7 @@
 #include "route_query.h"
 #include "../../support/owner_scope.h"
 #include <bit>
+#include <limits>
 #include <variant>
 #include "../context/source.h"
 #include "../profile/profile.h"
@@ -19,6 +20,7 @@
 #include "RegionalRequest.h"
 #include "rgn_internal_jni_navigation_regional_NativeRegionalWorld.h"
 #include <rgn/navigation/regional_route.h>
+#include <rgn/support/quota_resource.h>
 
 namespace rgn_java::jni::navigation::regional {
 using Status = rgn::SearchSourceStatus;
@@ -59,7 +61,8 @@ std::optional<double> optionalNumber(JNIEnv& env, Record& input, const char* fie
 }
 enum class Detail {
     declared,
-    geometry
+    geometry,
+    source
 };
 struct Transfer {
     std::size_t bytes;
@@ -75,7 +78,7 @@ public:
         : dispatch_(
               env, callback, "rgn/internal/jni/navigation/regional/NativeRegionCallbacks", 128),
           bytes_(bytes), body_(body), transfer_(transfer) {
-        if (transfer_) {
+        if (transfer_ && transfer_->detail != Detail::source) {
             load_ =
                 transfer_->detail == Detail::declared
                     ? dispatch_.method(
@@ -116,7 +119,7 @@ private:
                                          rgn::WorkBudget& work,
                                          std::pmr::memory_resource& memory,
                                          const rgn::NavigationConfiguration* configuration) {
-        if (transfer_) {
+        if (transfer_ && transfer_->detail != Detail::source) {
             if (bytes_ < sizeof(rgn::LoadedMovementRegion))
                 return {Status::memoryLimit, {}};
             return dispatch_.call(
@@ -154,17 +157,38 @@ private:
         }
         if (!work.consume(1))
             return {Status::workLimit, {}};
-        if (bytes_ < sizeof(rgn::LoadedMovementRegion))
+        constexpr auto descriptorBytes = sizeof(rgn::LoadedMovementRegion);
+        if (bytes_ < descriptorBytes || (transfer_ && transfer_->bytes < descriptorBytes))
             return {Status::memoryLimit, {}};
-        rgn::WorkContext context{work, memory};
+        // The callback's transient scratch is bounded by both the ingress
+        // grant and the parent load resource. O(1) quota controls, with no
+        // retained allocation or catalogue/graph copy. The captured source
+        // instead uses the load resource, which survives the callback.
+        rgn::QuotaResource scratch(transfer_ ? transfer_->bytes - descriptorBytes
+                                             : std::numeric_limits<std::size_t>::max(),
+                                   memory);
+        rgn::WorkContext context{
+            work, transfer_ ? static_cast<std::pmr::memory_resource&>(scratch) : memory};
         QueryScope scope(context);
-        auto result = dispatch_.call(
+        return dispatch_.call(
             rgn::RegionalMovementLoad{Status::callbackFailure, {}},
             [&](JNIEnv& env, jclass type, jobject callback) {
                 try {
                     auto output = env.CallStaticObjectMethod(
                         type, load_, callback, movement::revision(env, revision), scope.token());
                     pending(env);
+                    // Decode and retain the source only after the callback's
+                    // work and scratch requests have been admitted.
+                    switch (scope.failure()) {
+                        case ResourceFailure::workLimit:
+                            return rgn::RegionalMovementLoad{Status::workLimit, {}};
+                        case ResourceFailure::memoryLimit:
+                            return rgn::RegionalMovementLoad{Status::memoryLimit, {}};
+                        case ResourceFailure::allocationFailure:
+                            return rgn::RegionalMovementLoad{Status::allocationFailure, {}};
+                        case ResourceFailure::none:
+                            break;
+                    }
                     Record value(env, output);
                     const auto status = readAvailability(
                         env,
@@ -218,19 +242,6 @@ private:
                     return rgn::RegionalMovementLoad{Status::allocationFailure, {}};
                 }
             });
-        // Latched work/scratch failures dominate READY even if a callback ignores
-        // its refused query. Same cumulative grant and window PMR, no fresh budget.
-        switch (scope.failure()) {
-            case ResourceFailure::workLimit:
-                return {Status::workLimit, {}};
-            case ResourceFailure::memoryLimit:
-                return {Status::memoryLimit, {}};
-            case ResourceFailure::allocationFailure:
-                return {Status::allocationFailure, {}};
-            case ResourceFailure::none:
-                return result;
-        }
-        return {Status::invalid, {}};
     }
 
     CallbackDispatch dispatch_;
@@ -587,9 +598,12 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
     jobject selectedSearch,
     jobject declared,
     jobject geometry,
+    jobject source,
     jobject restart) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
+        if (int(bool(declared)) + int(bool(geometry)) + int(bool(source)) != 1)
+            return routeResult(*env, {status(*env, "INVALID"), 0});
         const auto physical = regional::readRefinement(*env, input);
         const auto checked = regional::checkWorld(regional::peer(handle).value->world, physical);
         if (checked != rgn::SearchSourceStatus::ready)
@@ -612,20 +626,22 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         rgn::NavigationBuilder builder;
         builder.configuration(*resolved.configuration).search(std::move(search));
-        return refineRouteStep(
-            env,
-            handle,
-            std::move(builder),
-            query,
-            index,
-            physical.window,
-            geometry ? geometry : declared,
-            physical.caps,
-            physical.maximumLookupBytes,
-            regional::Transfer{physical.maximumTransferBytes,
-                               geometry ? regional::Detail::geometry : regional::Detail::declared},
-            restart,
-            *resolved.configuration);
+        const auto detail = geometry ? regional::Detail::geometry
+                            : source ? regional::Detail::source
+                                     : regional::Detail::declared;
+        const auto provider = geometry ? geometry : (source ? source : declared);
+        return refineRouteStep(env,
+                               handle,
+                               std::move(builder),
+                               query,
+                               index,
+                               physical.window,
+                               provider,
+                               physical.caps,
+                               physical.maximumLookupBytes,
+                               regional::Transfer{physical.maximumTransferBytes, detail},
+                               restart,
+                               *resolved.configuration);
     });
 }
 JNIEXPORT jobject JNICALL

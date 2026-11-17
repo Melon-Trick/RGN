@@ -573,6 +573,97 @@ public final class JniRegionalPlanContract {
         }
     }
 
+    private static void sourceProvider() {
+        long goal = 1;
+        var input =
+            new RegionalRoute.Input(TOPOLOGY, 0, goal, BODY, SearchStrategy.A_STAR, true,
+                                    new RegionalRoute.Limits(WORK, 32, 64, BYTES, 2, 128, BYTES));
+        var entry = new MovementCatalogue.Entry(
+            "host",
+            new MovementCatalogue.Declared(new Revision(4, 1),
+                                           JniModelOwnersContract.description(false)),
+            new MovementCatalogue.Generation(.1, List.of(1.)));
+        var caps = new MovementCatalogue.Limits(8, 4096, 8, BYTES, BYTES, WORK, BYTES);
+        var window = new Revision(1905, 1);
+        try (var f = new Fixture();
+             var profile = BoundProfile.adopt(f.profile.share(BYTES).profile().orElseThrow());
+             var catalogue = MovementCatalogue.create(new Revision(90, 1), List.of(entry), caps)
+                                 .catalogue()
+                                 .orElseThrow();
+             var route =
+                 RegionalRoute.open(input, new RegionalRouteContract.Host(false, false, 0, goal))) {
+            require(route.advance(32).status() == Status.READY,
+                    "found the source-backed itinerary");
+            RegionalRefinement.SourceProvider provider = (requested, context) -> {
+                f.loads++;
+                f.borrowed = context;
+                int index = Math.toIntExact(requested.identity() - 100);
+                double offset = 2 * index;
+                var bounds = new Bounds(new Vec3(offset - 1, -1, -1), new Vec3(offset + 3, 1, 1));
+                var region = new RegionalRefinement.SourceRegion(
+                    new Source(f.stale ? index + 1 : index), catalogue, bounds,
+                    RegionalRouteContract.REST, Optional.empty(), BYTES,
+                    new MovementSource.Limits(BYTES));
+                return new RegionalRefinement.SourceLoad(Status.READY, Optional.of(region));
+            };
+            var selected = physicalWindow(f, profile, window, BYTES);
+            refusedWindow(Status.MEMORY_LIMIT,
+                          ()
+                              -> route.refineSource(0, physicalWindow(f, profile, window, 0),
+                                                    provider, f.world));
+            require(f.loads == 0, "descriptor cap is checked before the acquisition callback");
+            try (var withMovements = RegionalCatalogueContract.profile(DetailKind.GROUND)) {
+                long before = route.report().work();
+                refusedWindow(
+                    Status.UNSUPPORTED,
+                    ()
+                        -> route.refineSource(0, physicalWindow(f, withMovements, window, BYTES),
+                                              provider, f.world));
+                require(f.loads == 0 && route.report().work() == before,
+                        "source catalogue cannot substitute its models for explicit selections");
+            }
+            refusedWindow(
+                Status.WORK_LIMIT, () -> route.refineSource(0, selected, (requested, context) -> {
+                    require(!context.consume(context.remainingWork() + 1), "overdraw refused");
+                    return provider.load(requested, context);
+                }, f.world));
+            var smallTransfer = physicalWindow(f, profile, window, 4096);
+            refusedWindow(Status.MEMORY_LIMIT,
+                          () -> route.refineSource(0, smallTransfer, (requested, context) -> {
+                              expect(IllegalStateException.class, () -> context.allocate(4096, 8));
+                              return provider.load(requested, context);
+                          }, f.world));
+            f.stale = true;
+            refusedWindow(Status.STALE, () -> route.refineSource(0, selected, provider, f.world));
+            f.stale = false;
+            require(f.loads == 3 && f.world.residentBytes() == 0,
+                    "failed acquisitions do not load the second region or retain memory");
+            try (var result = route.refineSource(0, selected, provider, f.world)) {
+                require(result.finalStep() && f.loads == 5 && result.detailResidentBytes() > 0,
+                        "source provider acquires the selected two regions");
+                expect(IllegalStateException.class, f.borrowed::remainingWork);
+                catalogue.close();
+                route.close();
+                var plan = BoundPlan.nativeValue(result.plan());
+                ready(plan);
+                admit(plan);
+                var driver = driver();
+                JniExecutionContract.begin(plan, driver);
+                settle(plan, driver,
+                       JniExecutionContract.command(plan.propose(driver.current, .25)));
+                require(driver.current.state().position().x() > 0,
+                        "observed source-backed movement");
+                JniExecutionContract.stop(plan, driver);
+                var stopped = plan.regionalStop().orElseThrow();
+                require(stopped.topologyIdentity() == TOPOLOGY.identity() &&
+                            stopped.destination() == goal &&
+                            stopped.observation().equals(driver.current) &&
+                            plan.regionalResidentBytes() == 0,
+                        "retained source and catalogue preserve the stop and release detail");
+            }
+        }
+    }
+
     private static void declaredProvider() {
         long goal = 1;
         long transfer = 3 * 88 + 2 * 104;
@@ -1159,6 +1250,7 @@ public final class JniRegionalPlanContract {
         liveRouteConsumers();
         declaredProvider();
         geometryProvider();
+        sourceProvider();
         regionalStopRestart();
         JniRegionalRepairContract.run();
         long referencePeak = -1;
