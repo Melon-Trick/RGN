@@ -611,8 +611,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifient Ground, Volume et mixte sous Windows. Les [fenêtres JNI92](docs/build.md#regional-public-windows-jni92)
   rejouent les plafonds et rappels déclaratifs et géométriques sur la façade
   publique. Le [raffinement JNI93](docs/build.md#regional-live-guide-jni93)
-  y transfère aussi le parcours complet sur guide vivant. L'audit de la copie
-  de guide du banc et la qualification Linux restent ouverts.
+  y transfère aussi le parcours complet sur guide vivant. Le
+  [guide unique JNI94](docs/build.md#regional-route-owner-jni94) remplace la
+  copie de banc. L'audit du préparateur brut local et la qualification Linux
+  restent ouverts.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

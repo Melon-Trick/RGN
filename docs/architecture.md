@@ -13436,6 +13436,9 @@ métadonnées de la phase jusqu'au reçu qui règle ses effets.
 <a id="jni-regional-guide"></a>
 ## Guide régional natif et destination d'arrêt authentique
 
+Cette décision historique est remplacée en JNI94 par
+[le propriétaire unique du chemin régional](#regional-route-owner-consolidation).
+
 T172/P46, JNI16/C25, U05/U07/U08/U25. La vue publique d'exécution doit restituer
 la destination abstraite d'origine après un arrêt régional. Une ancre locale
 ne suffit pas : elle ne représente ni la topologie ni le but du parcours entier.
@@ -15292,4 +15295,26 @@ ciblé. L'ancien guide copié garde ses preuves propres jusqu'au transfert de
 ses contrôles d'identité et de mémoire.
 [Oracle JNI, références et liaison](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
+
+<a id="regional-route-owner-consolidation"></a>
+
+## Propriétaire unique du chemin régional côté Java
+
+T172/P46, U25. Le guide public conserve le même hôte pour la recherche et
+la résolution. Son cache relève de `RegionalRouteSearch`. Deux hôtes avec
+la même révision ouvrent deux guides indépendants. Le raffinement emprunte
+la topologie le temps de vérifier le pas et de construire le plan. Le plan
+conserve l'identité de topologie et la destination entière pour l'arrêt
+confirmé. Le plafond du cache et le crédit de résolution restent au
+propriétaire du guide, avec un budget physique séparé.
+
+Garder une seconde capture privée aurait laissé un chemin de lecture
+concurrent et des contrôles réservés à cet objet. Les tests passent par
+l'hôte capturé et par le cache natif borné. La projection générée de
+l'ancien lien brut et le prêt de recherche propre à cette copie sont
+retirés. Le préparateur brut local a encore des tests de chargement et de
+fermeture à rapprocher de leurs contrats respectifs.
+[Oracle JNI, portée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[C++ Core Guidelines, propriété](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).

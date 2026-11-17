@@ -19515,6 +19515,7 @@ DSL et retrait C/FFM restent requis.
 ## Guide régional JNI et origine de l'arrêt
 
 T172/P46, 14 novembre 2026, JNI16/C25.
+Le propriétaire décrit ici a été [retiré en JNI94](#regional-route-owner-jni94).
 [Contrats, coûts et limites](architecture.md#jni-regional-guide). Le chemin FOUND
 est capturé une fois depuis la recherche native réelle ; aucune projection Java
 du chemin ou copie par fenêtre. Le plan conserve le but abstrait d'origine et
@@ -28168,6 +28169,32 @@ fixture. Formatage de 705 fichiers C++, nommage de 85 fichiers dans la portée
 JNI avec 620 hors portée et aucun diagnostic, formatage Java et Foundation
 5/5. Linux reste à qualifier. Le lancement Ubuntu WSL renvoie
 `Wsl/Service/E_UNEXPECTED`.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-route-owner-jni94"></a>
+
+## Retrait de la copie de guide régional en JNI94
+
+T172/P46, U25. Le parcours intra-région confirme l'arrêt après la fermeture
+du guide, sous l'autorité du plan. L'identité de topologie, l'état
+terminal et l'action sélectionnée conservent leurs 64 bits. Deux hôtes
+de même révision gardent des résolutions indépendantes. Les refus avant
+effet couvrent le pas hors plage, l'ancre manquante, le port absent,
+l'excès de travail, le mauvais thread et l'exception de l'hôte.
+[Décision et sources](architecture.md#regional-route-owner-consolidation).
+
+Sur Windows, les cinq catégories régionales, le parcours `RegionalRoute`,
+les trois régressions de requête brute et la garde de compatibilité passent.
+Les trois tests du noyau vérifient le plafond exact du cache et le refus à
+un octet de moins, la réutilisation du cache et les limites de résolution.
+Le pic partagé des fenêtres reste de 2 048 octets dans les deux tailles de
+fixture. Le paquet installé retire la classe du guide, la projection du lien
+brut et les cinq exports correspondants. L'inventaire vérifie 396 exports.
+La génération Windows reproduit les sorties conservées à l'identique.
+Le banc des 22 projections valide la dérive des déclarations, les refus et
+la publication bornée.
+Formatage de 702 fichiers C++ et nommage de 89 dans la portée analysée,
+613 hors portée, sans diagnostic. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
 <a id="generated-c-session-commands"></a>
