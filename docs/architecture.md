@@ -15174,9 +15174,39 @@ Déduire la permission de la seule révision ou de l'objet modèle permettrait
 guide mêlerait le choix abstrait et la préparation physique. Résoudre le
 modèle dans le profil laisse au noyau la validation du reçu d'arrêt, de
 l'observation et du raccord dans le monde courant. La reprise directe part
-du même but abstrait et publie une nouvelle autorité. La projection Java
-de la reprise sur un guide réparable reste à raccorder.
+du même but abstrait et publie une nouvelle autorité. Le même raccord est
+disponible sous le crédit cumulé de la vue réparable.
 [Detour, identité des passages](https://recastnav.com/structdtOffMeshConnection.html),
 [Nav2, métadonnées des transitions](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/),
 [OMPL, validation des mouvements](https://ompl.kavrakilab.org/stateValidation.html),
 [Oracle JNI, portée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="regional-repair-stop-design"></a>
+
+## Reprendre sur une vue régionale réparable
+
+T172/P46, U07/U08/U19/U25. Les deux entrées Java de reprise utilisent le
+monde, le profil, la stratégie et le crédit déjà capturés par le guide
+réparable. L'appelant fournit le premier ancrage qu'il a sélectionné pour
+la recherche en cours. La façade vérifie l'ancrage, l'identité de la
+topologie de base et le but enregistré sur l'autorité arrêtée. Le pont
+emprunte celle-ci jusqu'à ce que le noyau ait vérifié le reçu et préparé
+la fenêtre depuis l'observation confirmée. L'admission demeure explicite.
+
+L'emprunt, le contrôle des identités et la transmission ajoutent O(1) temps
+et mémoire hors copie éventuelle du trajet déjà prévue par le guide,
+résolution de la clé et préparation physique. La phase en cours partage
+le crédit de la vue avec le plan. La lecture de la clé y reste débitée
+même en cas de refus. Le détail de `lookupWork` mesure le cache et la
+résolution du pas, tandis que le rapport du plan expose le débit cumulé.
+Le refus avant préparation de la fenêtre produit un rapport sans créer
+d'essai retenu pour exclusion.
+
+Une ouverture directe parallèle isolerait une partie du travail et perdrait
+les exclusions. Identifier le but par la révision de la vue de réparation
+lierait la reprise à un épisode de recherche. La topologie de base et le
+but permettent une nouvelle vue avec une nouvelle révision de monde.
+[Nav2, points de départ et route](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/),
+[D* Lite, réparation depuis le départ courant](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf),
+[OMPL, validation physique de mouvement](https://ompl.kavrakilab.org/stateValidation.html),
+[Oracle JNI, références locales et globales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

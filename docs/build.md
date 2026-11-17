@@ -5435,7 +5435,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage Java](#owned-stop-restart-binding), [arrêt confirmé de session C](#c-session-confirmed-stop), [phase engagée en C et Rust](#c-live-execution-engagement), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites. La lecture C des bornes exige un reçu encore courant. |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
-| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes, [crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture) et [filtre de domaines](#regional-domain-policy) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Chargement et identités restent hôtes. |
+| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | [Crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture), [filtres de domaines](#regional-domain-policy), [reprise directe](#regional-catalogue-stop-jni) et [reprise sur guide réparable](#regional-repair-stop-jni) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Chargement et identités restent hôtes. |
 
 Le [paquet JNI de session](#ground-session-shortcut-retirement) rejoue
 les cinq catégories publiques. La [copie de trajet installée](#installed-session-path-copy)
@@ -27995,9 +27995,36 @@ Cinq tâches Java, cinq cas C++ ciblés et l'inventaire des exports JNI
 passent. Le manifeste de contrôle est régénéré avec des sorties identiques.
 Le formatage couvre 705 fichiers C++ et les modifications Java. Le nommage
 couvre 46 fichiers côté noyau, 659 hors portée, et 86 côté JNI, 619 hors
-portée, sans diagnostic. Foundation 5/5. Restent la reprise sur guide
-réparable dans la façade Java et la
-qualification Linux de ce lot.
+portée, sans diagnostic. Foundation 5/5. La [reprise sur guide réparable](#regional-repair-stop-jni)
+prolonge ce lot. La qualification Linux reste ouverte.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-repair-stop-jni"></a>
+
+## Reprise sur un guide réparable après arrêt confirmé
+
+T172/P46, U07/U08/U19/U25, JNI90. `refineRepairFromStop` et
+`refineRepairGeometryFromStop` raccordent `RegionalStoppedDeparture` à la
+vue réparable existante. L'ancrage choisi doit être le premier état du
+trajet. La topologie de base et le but doivent correspondre à l'autorité
+arrêtée. La clé, le raccord et les contrôles physiques consomment le même
+crédit cumulé que la recherche et les chargements.
+[Décision, alternatives et sources](architecture.md#regional-repair-stop-design).
+
+Sous Windows, les parcours Ground et Volume utilisent deux guides
+réparables distincts de la même topologie. Après un arrêt hors ancre et
+un changement de révision du monde, le raccord débute à la pose observée
+et la nouvelle autorité atteint le but d'origine. Le fournisseur déclaré
+rejoint le but depuis un arrêt à l'ancre. Les refus couvrent le reçu inconnu,
+le mauvais ancrage ou but, le monde périmé, une clé absente du catalogue,
+la limite cumulative de travail et la collision physique. Les tests
+vérifient le débit sur refus de clé et l'absence de chargement avant les
+refus de contrat et de budget.
+
+Cinq tâches Java, cinq régressions C++ et le contrôle d'exports JNI passent.
+Le formatage couvre 705 fichiers C++ et les changements Java. Le nommage
+couvre 85 fichiers côté JNI, 620 hors portée, sans diagnostic. Foundation
+5/5. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
 <a id="generated-c-session-commands"></a>

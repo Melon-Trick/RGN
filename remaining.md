@@ -421,7 +421,8 @@ ports, phases et transferts. Les [références JNI](docs/build.md#regional-catal
 exercent le catalogue des régions et des ports en Ground et Volume. La
 [reprise directe par catalogue](docs/build.md#regional-catalogue-stop-jni)
 valide le raccord hors ancre et atteint le but d'origine après un arrêt
-confirmé. La reprise Java sur guide réparable reste ouverte.
+confirmé. La [reprise sur guide réparable](docs/build.md#regional-repair-stop-jni)
+qualifie les fournisseurs déclarés, Ground et Volume sous le crédit cumulatif.
 La qualification Linux et l'audit exhaustif des façades publiques restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
