@@ -1019,6 +1019,7 @@ public final class RegionalRouteContract {
         physicalSettings(library);
         profiledRefinement(library);
         undeclaredCatalogueIdentity(library);
+        RegionalCatalogueContract.run();
         regionalSearch(library);
         regionalDomains(library);
         journey(library, SearchStrategy.A_STAR);

@@ -2,6 +2,7 @@
 package rgn.navigation.regional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import rgn.geometry.Bounds;
 import rgn.geometry.PlacementRotation;
@@ -34,9 +35,21 @@ public final class RegionalGeometry {
     }
 
     /** Triangles, sampled states and anchors use the region's coordinates before placement. */
-    public record
-        Ground(Mesh mesh, List<State> anchors, List<CubicMovement> moves, double edgeSpacing,
-               double projectionDistance, GroundLimits limits, Sampler sampler) implements Source {}
+    public record Ground(Mesh mesh, List<State> anchors, List<CubicMovement> moves,
+                         double edgeSpacing, double projectionDistance, GroundLimits limits,
+                         Sampler sampler, Optional<List<RegionalMovementReference>> selection)
+        implements Source {
+        public Ground(Mesh mesh, List<State> anchors, List<CubicMovement> moves, double edgeSpacing,
+                      double projectionDistance, GroundLimits limits, Sampler sampler) {
+            this(mesh, anchors, moves, edgeSpacing, projectionDistance, limits, sampler,
+                 Optional.empty());
+        }
+        public Ground { checkSelection(moves, selection); }
+        public Ground withMovements(List<RegionalMovementReference> movements) {
+            return new Ground(mesh, anchors, List.of(), edgeSpacing, projectionDistance, limits,
+                              sampler, Optional.of(movements));
+        }
+    }
 
     public record VolumeLimits(long temporaryBytes, long retainedBytes, long cells,
                                long sourceBytes, long sourceScratchBytes, long proposalsPerState) {
@@ -50,8 +63,26 @@ public final class RegionalGeometry {
 
     /** Distinct entry and exit are local state IDs 0 and 1. */
     public record Volume(Domain domain, State entry, State exit, List<Variant> variants,
-                         List<VolumeRequest.Move> moves, VolumeLimits limits, Classifier classifier)
-        implements Source {}
+                         List<VolumeRequest.Move> moves, VolumeLimits limits, Classifier classifier,
+                         Optional<List<RegionalMovementReference>> selection) implements Source {
+        public Volume(Domain domain, State entry, State exit, List<Variant> variants,
+                      List<VolumeRequest.Move> moves, VolumeLimits limits, Classifier classifier) {
+            this(domain, entry, exit, variants, moves, limits, classifier, Optional.empty());
+        }
+        public Volume { checkSelection(moves, selection); }
+        public Volume withMovements(List<RegionalMovementReference> movements) {
+            return new Volume(domain, entry, exit, variants, List.of(), limits, classifier,
+                              Optional.of(movements));
+        }
+    }
+
+    private static void checkSelection(List<?> declared,
+                                       Optional<List<RegionalMovementReference>> selected) {
+        if (Objects.requireNonNull(selected).isPresent() &&
+            !Objects.requireNonNull(declared).isEmpty())
+            throw new IllegalArgumentException(
+                "Regional movement declarations and references are exclusive");
+    }
 
     /** Bounds enclose anchors in the common world frame. Rotation is applied before translation. */
     public record Region(Revision revision, Bounds bounds, Vec3 translation,
@@ -63,4 +94,8 @@ public final class RegionalGeometry {
         /** READY lends one region until the next load or until refinement returns. */
         Load load(Revision region, long transferBytes, long availableWork);
     }
+
+    /** Supplies source geometry with a subset of the movements resolved by the captured profile. */
+    @FunctionalInterface
+    public interface ProfiledProvider extends Provider {}
 }

@@ -16,7 +16,7 @@ import rgn.support.Status;
 /** Projects public callbacks onto the existing native search dispatch. */
 final class PublicRegionalTopology implements SearchSpace {
     record DeclaredPort(long departure, long arrival, Revision model,
-                        MovementDescription description, double duration) {}
+                        MovementDescription description, double duration, String key) {}
     record DeclaredLink(Availability status, Optional<DeclaredPort> port) {}
 
     private final Host host;
@@ -84,12 +84,21 @@ final class PublicRegionalTopology implements SearchSpace {
     DeclaredLink link(long from, long target, long action, QueryContext context) {
         var value = host.port(from, target, action, context.remainingWork());
         var status = outcome(value.status(), value.work(), context);
+        if (status == Availability.READY && value.cataloguePort().isPresent()) {
+            var port = value.cataloguePort().orElseThrow();
+            return new DeclaredLink(
+                status, Optional.of(new DeclaredPort(port.departure(), port.arrival(),
+                                                     port.movement().model(), null, port.duration(),
+                                                     port.movement().key())));
+        }
         return new DeclaredLink(status, status == Availability.READY
             ? value.port().map(port -> {
                   var movement = port.movement();
                   return new DeclaredPort(port.departure(), port.arrival(), movement.model(),
-                      MovementValues.description(movement, OptionalDouble.empty(), false,
-                                                 Optional.empty()), movement.duration());
+                                          MovementValues.description(movement,
+                                                                     OptionalDouble.empty(), false,
+                                                                     Optional.empty()),
+                                          movement.duration(), null);
               })
             : Optional.empty());
     }

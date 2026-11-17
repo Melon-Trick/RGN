@@ -134,8 +134,7 @@ Status configureRepair(JNIEnv& env,
                 "rgn/internal/jni/navigation/profile/NativeProfile")
                 .value.configuration;
     }
-    if (configuration->hasMovements()
-        || !rgn::validRoutingDomains(configuration->values().routingDomains))
+    if (!rgn::validRoutingDomains(configuration->values().routingDomains))
         return Status::unsupported;
     auto search = navigation::captureStaticRegistry(env, selectedSearch);
     if (!search->contains(configuration->values().strategy))
@@ -164,14 +163,18 @@ jobject anchor(JNIEnv& env, const rgn::RegionalMovementAnchor& value) {
                      std::bit_cast<jlong>(value.local.value));
 }
 jobject step(JNIEnv& env, const rgn::RegionalMovementRequest& value) {
-    const auto port = value.port ? construct(env,
-                                             "rgn/navigation/regional/RegionalRoute$PortInfo",
-                                             "(JJLrgn/support/Revision;D)V",
-                                             std::bit_cast<jlong>(value.port->departure.value),
-                                             std::bit_cast<jlong>(value.port->arrival.value),
-                                             movement::revision(env, value.port->model->revision()),
-                                             value.port->duration)
-                                 : nullptr;
+    const auto port = value.port
+                          ? construct(env,
+                                      "rgn/navigation/regional/RegionalRoute$PortInfo",
+                                      "(JJLrgn/support/Revision;D)V",
+                                      std::bit_cast<jlong>(value.port->departure.value),
+                                      std::bit_cast<jlong>(value.port->arrival.value),
+                                      movement::revision(env,
+                                                         value.port->expectedModel
+                                                             ? *value.port->expectedModel
+                                                             : value.port->model->revision()),
+                                      value.port->duration)
+                          : nullptr;
     return construct(
         env,
         "rgn/navigation/regional/RegionalRoute$Step",
@@ -185,7 +188,8 @@ jobject step(JNIEnv& env, const rgn::RegionalMovementRequest& value) {
 RouteLookup resolveStep(RouteQuery& owner,
                         std::size_t index,
                         rgn::SourceRevision window,
-                        std::size_t maximumLookupBytes) {
+                        std::size_t maximumLookupBytes,
+                        const rgn::NavigationConfiguration* configuration) {
     using Status = rgn::SearchSourceStatus;
     const auto report = owner.search.report();
     if (!report)
@@ -206,7 +210,8 @@ RouteLookup resolveStep(RouteQuery& owner,
                                      window,
                                      maximumLookupBytes,
                                      owner.work,
-                                     *std::pmr::new_delete_resource()),
+                                     *std::pmr::new_delete_resource(),
+                                     configuration),
             {}};
 }
 jobject lookupStatus(JNIEnv& env, const RouteLookup& lookup) {

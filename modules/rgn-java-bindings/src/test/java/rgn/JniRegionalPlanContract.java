@@ -208,10 +208,10 @@ public final class JniRegionalPlanContract {
             return result.plan().orElseThrow();
         }
         NativePlan passage(int index) {
-            var request = new RegionalRequest(new RegionalAnchor(region(index), 0),
-                                              new RegionalAnchor(region(index + 1), 0),
-                                              Optional.of(new RegionalPort(1, 0, portModel, 1)),
-                                              BODY, new Revision(400 + index, 1));
+            var request = new RegionalRequest(
+                new RegionalAnchor(region(index), 0), new RegionalAnchor(region(index + 1), 0),
+                Optional.of(new RegionalPort(1, 0, portModel, 1, Optional.empty())), BODY,
+                new Revision(400 + index, 1));
             var built = world.open(profile, registries, request, this, LIMITS);
             require(built.plan().isPresent(), "passage open " + built.report());
             return built.plan().orElseThrow();
@@ -309,9 +309,10 @@ public final class JniRegionalPlanContract {
                 action != (from == FIRST ? 11 : 12))
                 return new RegionalRouteLink(Availability.INVALID, Optional.empty());
             return new RegionalRouteLink(
-                Availability.READY, ports && !omitPort
-                                        ? Optional.of(new RegionalPort(1, 0, fixture.portModel, 1))
-                                        : Optional.empty());
+                Availability.READY,
+                ports && !omitPort
+                    ? Optional.of(new RegionalPort(1, 0, fixture.portModel, 1, Optional.empty()))
+                    : Optional.empty());
         }
         NativeRegionalGuide copy() {
             var opened = NativeRawQuery.openStatic(
@@ -1014,7 +1015,8 @@ public final class JniRegionalPlanContract {
                      .orElseThrow()) {
             var input = new RegionalRequest(
                 new RegionalAnchor(region(0), 0), new RegionalAnchor(region(2), 2),
-                Optional.of(new RegionalPort(2, 0, model, 2)), BODY, new Revision(399, 1));
+                Optional.of(new RegionalPort(2, 0, model, 2, Optional.empty())), BODY,
+                new Revision(399, 1));
             var built =
                 fixture.world.open(fixture.profile, fixture.registries, input, fixture, LIMITS);
             require(built.plan().isPresent(), "two region native port " + built.report());

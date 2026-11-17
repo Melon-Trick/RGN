@@ -21,6 +21,14 @@ struct Refinement {
     RegionalCaps caps;
     std::size_t maximumLookupBytes, maximumTransferBytes;
 };
+bool supportsCatalogueProvider(JNIEnv&, jobject);
+rgn::ResolvedMovementLookup readMovementReference(JNIEnv&,
+                                                  jstring,
+                                                  rgn::SourceRevision,
+                                                  const rgn::NavigationConfiguration&,
+                                                  std::size_t& maximumKeyBytes,
+                                                  rgn::WorkBudget&,
+                                                  std::pmr::memory_resource&);
 Refinement readRefinement(JNIEnv&, jobject);
 rgn::SearchSourceStatus checkWorld(movement::World&, const Refinement&) noexcept;
 rgn::NavigationConfigurationResult

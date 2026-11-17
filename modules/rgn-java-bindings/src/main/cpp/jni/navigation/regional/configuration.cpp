@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "configuration.h"
+#include "../../support/text.h"
 #include "../profile/profile.h"
 #include "../values.h"
 #include "../../geometry/values.h"
@@ -9,6 +10,41 @@
 #include <limits>
 
 namespace rgn_java::jni::navigation::regional {
+bool supportsCatalogueProvider(JNIEnv& env, jobject provider) {
+    if (!provider)
+        return false;
+    const auto type =
+        checked(env, env.FindClass("rgn/navigation/regional/RegionalGeometry$ProfiledProvider"));
+    const bool supported = env.IsInstanceOf(provider, type);
+    env.DeleteLocalRef(type);
+    return supported;
+}
+
+rgn::ResolvedMovementLookup readMovementReference(JNIEnv& env,
+                                                  jstring key,
+                                                  rgn::SourceRevision model,
+                                                  const rgn::NavigationConfiguration& configuration,
+                                                  std::size_t& maximumKeyBytes,
+                                                  rgn::WorkBudget& work,
+                                                  std::pmr::memory_resource& memory) {
+    using Status = rgn::SearchSourceStatus;
+    if (!model.identity || !model.revision)
+        return {Status::invalid};
+    try {
+        const auto text = readText(env, key, maximumKeyBytes, &work, memory);
+        if (text.empty())
+            return {Status::invalid};
+        maximumKeyBytes -= text.size();
+        const auto found = configuration.findMovement({text.data(), text.size()}, work);
+        if (found.entry && found.entry->modelRevision() != model)
+            return {Status::stale};
+        return found;
+    } catch (const TextError& refused) {
+        return {refused.failure == TextFailure::workLimit     ? Status::workLimit
+                : refused.failure == TextFailure::memoryLimit ? Status::memoryLimit
+                                                              : Status::invalid};
+    }
+}
 Refinement readRefinement(JNIEnv& env, jobject value) {
     Record input(env, value);
     const auto type = checked(env, env.GetObjectClass(value));

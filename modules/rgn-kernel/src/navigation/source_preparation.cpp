@@ -72,19 +72,11 @@ struct CompositionRoot {
 };
 MovementChoice
 lookup(const NavigationConfiguration& profile, std::string_view key, WorkBudget& work) {
-    for (const auto& value : profile.movements()) {
-        const auto candidate = value.entry->key();
-        charge(work);
-        charge(work, std::min(candidate.size(), key.size()));
-        if (candidate == key) {
-            const auto choice = value.entry->choice();
-            sourceStatus(choice.model->revision() == value.entry->modelRevision()
-                             ? SearchSourceStatus::ready
-                             : SearchSourceStatus::stale);
-            return choice;
-        }
-    }
-    throw navigation_detail::Failure{{NavigationIssue::invalidSettings}};
+    const auto found = profile.findMovement(key, work);
+    require(found.status != SearchSourceStatus::unsupported, NavigationIssue::invalidSettings);
+    require(found.status != SearchSourceStatus::workLimit, NavigationIssue::workLimit);
+    sourceStatus(found.status);
+    return found.entry->choice();
 }
 void select(std::span<const std::string_view> keys,
             const NavigationConfiguration& profile,
@@ -98,21 +90,9 @@ void select(std::span<const std::string_view> keys,
     // Model/entry/allocator callbacks and their storage are separate.
     for (const auto key : keys) {
         const auto choice = lookup(profile, key, work);
-        for (const auto& used : choices) {
-            charge(work);
-            if (used.model != choice.model)
-                continue;
-            charge(work);
-            if (used.maximumDistance != choice.maximumDistance)
-                continue;
-            charge(work);
-            if (used.durations.size() != choice.durations.size())
-                continue;
-            charge(work, choice.durations.size());
-            require(
-                !std::equal(used.durations.begin(), used.durations.end(), choice.durations.begin()),
-                NavigationIssue::invalidSettings);
-        }
+        const auto status = checkDistinctMovementChoice(choices, choice, work);
+        require(status != SearchSourceStatus::workLimit, NavigationIssue::workLimit);
+        require(status == SearchSourceStatus::ready, NavigationIssue::invalidSettings);
         choices.push_back(choice);
     }
 }

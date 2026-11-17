@@ -151,6 +151,10 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
                 Status::invalid);
         require(work.consume(1), Status::workLimit);
         const bool selected = selection && selection->hasMovements();
+        if (request.port && request.port->expectedModel) {
+            require(selected && bool(request.port->model), Status::unsupported);
+            require(request.port->model->revision() == *request.port->expectedModel, Status::stale);
+        }
         if (selected && request.port) {
             require(bool(request.port->model), Status::invalid);
             const auto permission = checkRegionalMovementSelection(

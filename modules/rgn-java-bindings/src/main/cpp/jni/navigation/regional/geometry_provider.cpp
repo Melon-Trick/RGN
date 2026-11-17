@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "geometry_provider.h"
+#include "configuration.h"
 #include "../values.h"
 #include "../../geometry/ground/values.h"
 #include "../../geometry/rotation_values.h"
@@ -35,7 +36,8 @@ struct Refusal {
 class Rows {
 public:
     Rows(Record& input, Sequence& sequence, const char* field)
-        : value_(input.object(field, "Ljava/util/List;")), count_(sequence.count(value_)) {
+        : Rows(sequence, input.object(field, "Ljava/util/List;")) {}
+    Rows(Sequence& sequence, jobject value) : value_(value), count_(sequence.count(value_)) {
         if (count_ < 0)
             throw Refusal{Status::invalid};
     }
@@ -81,10 +83,41 @@ struct Input {
     std::size_t transferBytes;
     rgn::WorkBudget& work;
     std::pmr::memory_resource& memory;
+    const rgn::NavigationConfiguration* configuration;
 };
 
 class Choices {
 public:
+    Choices(Input& input, const Rows& references, std::size_t maximumChoices)
+        : durations_(&input.memory), values_(&input.memory) {
+        if (references.count() > maximumChoices)
+            throw Refusal{Status::memoryLimit};
+        references.charge(input.transferBytes, sizeof(rgn::SourceRevision));
+        values_.reserve(references.count());
+        // R references, M profile entries, K key bytes and D durations: only
+        // R choice views plus the current key are staged. Comparison work is
+        // debited by the common profile lookup and duplicate checks.
+        references.each(
+            input.env, "rgn/navigation/regional/RegionalMovementReference", [&](jobject row) {
+                Record reference(input.env, row);
+                const auto found = readMovementReference(
+                    input.env,
+                    static_cast<jstring>(reference.object("key", "Ljava/lang/String;")),
+                    movement::readRevision(input.env,
+                                           reference.object("model", "Lrgn/support/Revision;")),
+                    *input.configuration,
+                    input.transferBytes,
+                    input.work,
+                    input.memory);
+                if (!found.entry)
+                    throw Refusal{found.status};
+                auto choice = found.entry->choice();
+                const auto checked = rgn::checkDistinctMovementChoice(values_, choice, input.work);
+                if (checked != Status::ready)
+                    throw Refusal{checked};
+                values_.push_back(std::move(choice));
+            });
+    }
     Choices(Input& input, const Rows& rows, bool controlled)
         : durations_(&input.memory), values_(&input.memory) {
         durations_.reserve(rows.count());
@@ -136,6 +169,22 @@ private:
     std::pmr::vector<double> durations_;
     std::pmr::vector<rgn::MovementChoice> values_;
 };
+
+std::optional<Choices> readSelectedChoices(Input& input,
+                                           Record& detail,
+                                           Sequence& sequence,
+                                           const Rows& declared,
+                                           std::size_t maximumChoices) {
+    const auto selected =
+        optionalValue(input.env, detail.object("selection", "Ljava/util/Optional;"));
+    if (bool(input.configuration) != bool(selected))
+        throw Refusal{Status::unsupported};
+    if (!selected)
+        return {};
+    if (declared.count())
+        throw Refusal{Status::invalid};
+    return std::optional<Choices>(std::in_place, input, Rows(sequence, selected), maximumChoices);
+}
 
 void chargeDecode(Input& input, std::uint64_t rows) {
     // The C25 contract charges once for reading rows and once for native input
@@ -316,6 +365,8 @@ rgn::RegionalGeometryBuild readGround(Input& input, Record& detail) {
     anchors.charge(input.transferBytes, stateBytes);
     moves.charge(input.transferBytes, movementBytes);
     chargeDecode(input, triangles.count() + anchors.count() + moves.count());
+    auto choices =
+        readSelectedChoices(input, detail, sequence, moves, size(limits.wide("movementChoices")));
     auto built = buildGround(input, mesh, limits, triangles);
     if (!built.mesh)
         return {sourceStatus(built.status), {}};
@@ -327,13 +378,14 @@ rgn::RegionalGeometryBuild readGround(Input& input, Record& detail) {
             throw Refusal{Status::invalid};
         states.push_back(state);
     });
-    const Choices choices(input, moves, false);
+    if (!choices)
+        choices.emplace(input, moves, false);
     Sampler sampler(input, detail.object("sampler", "Lrgn/navigation/ground/GroundHost$Sampler;"));
     return rgn::buildRegionalGroundSource(
         std::move(built.mesh),
         sampler,
         states,
-        choices.values(),
+        choices->values(),
         input.body,
         {detail.number("edgeSpacing"), detail.number("projectionDistance")},
         {size(limits.wide("sourceStates")), size(limits.wide("sourceBytes"))},
@@ -353,6 +405,12 @@ rgn::RegionalGeometryBuild readVolume(Input& input, Record& detail) {
     variants.charge(input.transferBytes, variantBytes);
     moves.charge(input.transferBytes, volumeMovementBytes);
     chargeDecode(input, variants.count() + moves.count());
+    auto choices =
+        readSelectedChoices(input,
+                            detail,
+                            sequence,
+                            moves,
+                            input.configuration ? input.configuration->movements().size() : 0);
     const auto entry = movement::readState(env, detail.object("entry", "Lrgn/movement/State;"));
     const auto exit = movement::readState(env, detail.object("exit", "Lrgn/movement/State;"));
     if (entry == exit || !entry.position.finite() || !entry.velocity.finite()
@@ -377,12 +435,13 @@ rgn::RegionalGeometryBuild readVolume(Input& input, Record& detail) {
         states.push_back({geometry::vector(env, row.object("velocity", "Lrgn/geometry/Vec3;")),
                           std::bit_cast<std::uint64_t>(row.wide("hostState"))});
     });
-    const Choices choices(input, moves, true);
+    if (!choices)
+        choices.emplace(input, moves, true);
     return rgn::buildRegionalVolumeSource(std::move(built.volume),
                                           entry,
                                           exit,
                                           states,
-                                          choices.values(),
+                                          choices->values(),
                                           input.body,
                                           {size(limits.wide("sourceBytes")),
                                            size(limits.wide("sourceScratchBytes")),
@@ -401,7 +460,8 @@ rgn::RegionalMovementLoad readGeometryRegion(JNIEnv& env,
                                              rgn::MovementBody body,
                                              std::size_t maximumTransferBytes,
                                              rgn::WorkBudget& work,
-                                             std::pmr::memory_resource& memory) {
+                                             std::pmr::memory_resource& memory,
+                                             const rgn::NavigationConfiguration* configuration) {
     try {
         Record load(env, result);
         const auto used = load.wide("work");
@@ -444,7 +504,15 @@ rgn::RegionalMovementLoad readGeometryRegion(JNIEnv& env,
         const auto groundType =
             checked(env, env.FindClass("rgn/navigation/regional/RegionalGeometry$Ground"));
         const bool ground = env.IsInstanceOf(source, groundType);
-        Input input{env, bridge, description, revision, body, maximumTransferBytes, work, memory};
+        Input input{env,
+                    bridge,
+                    description,
+                    revision,
+                    body,
+                    maximumTransferBytes,
+                    work,
+                    memory,
+                    configuration};
         auto built = ground ? readGround(input, detail) : readVolume(input, detail);
         if (!built.source)
             return {built.status, {}};

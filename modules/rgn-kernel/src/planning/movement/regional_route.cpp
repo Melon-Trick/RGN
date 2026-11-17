@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/regional_route.h>
+#include <rgn/navigation/configuration.h>
 #include <rgn/support/quota_resource.h>
 #include <cmath>
 #include <utility>
@@ -21,7 +22,8 @@ RegionalRouteStep resolveRegionalStep(RegionalRouteTopology& topology,
                                       SourceRevision windowRevision,
                                       std::size_t maximumScratchBytes,
                                       WorkBudget& work,
-                                      std::pmr::memory_resource& upstream) {
+                                      std::pmr::memory_resource& upstream,
+                                      const NavigationConfiguration* configuration) {
     if (search.status != SearchStatus::found || !valid(search.revision) || !valid(windowRevision)
         || path.empty() || path.size() != search.pathSize || path.front().action
         || index >= (path.size() == 1 ? 1 : path.size() - 1))
@@ -72,7 +74,10 @@ RegionalRouteStep resolveRegionalStep(RegionalRouteTopology& topology,
             return {terminal.status, {}};
         if (!work.consume(1))
             return {Status::workLimit, {}};
-        auto found = topology.link(from, target.state, *target.action, context);
+        auto found =
+            configuration && configuration->hasMovements()
+                ? topology.linkSelected(from, target.state, *target.action, *configuration, context)
+                : topology.link(from, target.state, *target.action, context);
         if (const auto status = health(); status != Status::ready)
             return {status, {}};
         if (found.status != Status::ready)
@@ -80,8 +85,9 @@ RegionalRouteStep resolveRegionalStep(RegionalRouteTopology& topology,
 
         const bool local = initial.anchor->region.identity == terminal.anchor->region.identity;
         if (local ? (initial.anchor->region != terminal.anchor->region || found.port)
-                  : (!found.port || !found.port->model || !std::isfinite(found.port->duration)
-                     || found.port->duration <= 0))
+                  : (!found.port || (!found.port->model && !found.port->expectedModel)
+                     || (found.port->expectedModel && !valid(*found.port->expectedModel))
+                     || !std::isfinite(found.port->duration) || found.port->duration <= 0))
             return {Status::invalid, {}};
         return {
             Status::ready,

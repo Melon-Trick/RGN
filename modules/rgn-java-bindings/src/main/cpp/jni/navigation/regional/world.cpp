@@ -101,6 +101,22 @@ public:
     rgn::RegionalMovementLoad load(rgn::SourceRevision revision,
                                    rgn::WorkBudget& work,
                                    std::pmr::memory_resource& memory) override {
+        return loadRegion(revision, work, memory, nullptr);
+    }
+    rgn::RegionalMovementLoad loadSelected(rgn::SourceRevision revision,
+                                           const rgn::NavigationConfiguration& configuration,
+                                           rgn::WorkBudget& work,
+                                           std::pmr::memory_resource& memory) override {
+        if (!transfer_ || transfer_->detail != Detail::geometry)
+            return {Status::unsupported, {}};
+        return loadRegion(revision, work, memory, &configuration);
+    }
+
+private:
+    rgn::RegionalMovementLoad loadRegion(rgn::SourceRevision revision,
+                                         rgn::WorkBudget& work,
+                                         std::pmr::memory_resource& memory,
+                                         const rgn::NavigationConfiguration* configuration) {
         if (transfer_) {
             if (bytes_ < sizeof(rgn::LoadedMovementRegion))
                 return {Status::memoryLimit, {}};
@@ -115,17 +131,26 @@ public:
                                                    movement::revision(env, revision),
                                                    static_cast<jlong>(transfer_->bytes),
                                                    static_cast<jlong>(work.limit() - work.used())));
-                    const auto read = transfer_->detail == Detail::declared ? readDeclaredRegion
-                                                                            : readGeometryRegion;
-                    return read(env,
-                                type,
-                                description_,
-                                output,
-                                revision,
-                                body_,
-                                transfer_->bytes,
-                                work,
-                                memory);
+                    if (transfer_->detail == Detail::declared)
+                        return readDeclaredRegion(env,
+                                                  type,
+                                                  description_,
+                                                  output,
+                                                  revision,
+                                                  body_,
+                                                  transfer_->bytes,
+                                                  work,
+                                                  memory);
+                    return readGeometryRegion(env,
+                                              type,
+                                              description_,
+                                              output,
+                                              revision,
+                                              body_,
+                                              transfer_->bytes,
+                                              work,
+                                              memory,
+                                              configuration);
                 });
         }
         if (!work.consume(1))
@@ -209,7 +234,6 @@ public:
         return {Status::invalid, {}};
     }
 
-private:
     CallbackDispatch dispatch_;
     std::size_t bytes_;
     rgn::MovementBody body_;
@@ -473,7 +497,8 @@ jobject openQueryRoute(JNIEnv* env,
                        RegionalCaps caps,
                        std::size_t maximumLookupBytes,
                        std::optional<regional::Transfer> transfer = {},
-                       jobject restart = nullptr) {
+                       jobject restart = nullptr,
+                       const rgn::NavigationConfiguration* configuration = nullptr) {
     navigation::reserveLocals(*env);
     auto& route = readPeer<regional::RouteQuery>(
         *env, query, "rgn/internal/jni/navigation/regional/NativeRegionalRouteQuery");
@@ -506,7 +531,8 @@ jobject openQueryRoute(JNIEnv* env,
     }
     const auto selected = navigation::size(index);
     const auto before = route.work.used();
-    const auto lookup = regional::resolveStep(route, selected, window, maximumLookupBytes);
+    const auto lookup =
+        regional::resolveStep(route, selected, window, maximumLookupBytes, configuration);
     const auto spent = route.work.used() - before;
     const auto result = regional::lookupStatus(*env, lookup);
     if (!lookup.step.request)
@@ -658,7 +684,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
                                      : "INVALID";
             return routeResult(*env, {status(*env, result), 0});
         }
-        if (resolved.configuration->hasMovements()
+        if ((resolved.configuration->hasMovements()
+             && !regional::supportsCatalogueProvider(*env, geometry))
             || !rgn::validRoutingDomains(resolved.configuration->values().routingDomains)
             || (!geometry
                 && !rgn::allowsRegionalDomain(resolved.configuration->values().routingDomains, {})))
@@ -680,7 +707,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
             physical.maximumLookupBytes,
             regional::Transfer{physical.maximumTransferBytes,
                                geometry ? regional::Detail::geometry : regional::Detail::declared},
-            restart);
+            restart,
+            &*resolved.configuration);
     });
 }
 JNIEXPORT jobject JNICALL
@@ -703,6 +731,9 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
         const auto& repair = route.repair;
         if (!repair || repair->world.get() != &root->world)
             return routeResult(*env, {status(*env, "INVALID"), 0});
+        if (repair->configuration.hasMovements()
+            && !regional::supportsCatalogueProvider(*env, geometry))
+            return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         if (!geometry
             && !rgn::allowsRegionalDomain(repair->configuration.values().routingDomains, {}))
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});

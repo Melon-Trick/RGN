@@ -4,6 +4,7 @@ package rgn.navigation.regional;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.internal.jni.navigation.regional.BoundRegionalRoute;
@@ -34,11 +35,34 @@ public interface RegionalRoute extends AutoCloseable {
     public record Edge(long target, long action, double cost, int priority) {}
     public record Anchor(Revision region, long local) {}
     public record Port(long departure, long arrival, CubicMovement movement) {}
+    public record CataloguePort(long departure, long arrival, RegionalMovementReference movement,
+                                double duration) {
+        public CataloguePort {
+            Objects.requireNonNull(movement);
+            if (!Double.isFinite(duration) || duration <= 0)
+                throw new IllegalArgumentException("Invalid regional port duration");
+        }
+    }
     public record PortInfo(long departure, long arrival, Revision model, double duration) {}
     public record Evaluation(Status status, double heuristic, long work) {}
     public record Expansion(Status status, List<Edge> edges, long work) {}
     public record AnchorLookup(Status status, Anchor anchor, long work) {}
-    public record PortLookup(Status status, Optional<Port> port, long work) {}
+    public record PortLookup(Status status, Optional<Port> port,
+                             Optional<CataloguePort> cataloguePort, long work) {
+        public PortLookup(Status status, Optional<Port> port, long work) {
+            this(status, port, Optional.empty(), work);
+        }
+        public PortLookup {
+            Objects.requireNonNull(status);
+            Objects.requireNonNull(port);
+            if (Objects.requireNonNull(cataloguePort).isPresent() && port.isPresent())
+                throw new IllegalArgumentException(
+                    "Regional port declarations and references are exclusive");
+        }
+        public static PortLookup selected(CataloguePort port, long work) {
+            return new PortLookup(Status.READY, Optional.empty(), Optional.of(port), work);
+        }
+    }
     public record Report(Status status, Revision topology, long pathSteps, long work,
         long sourceCalls, long expansions, long peakSearchBytes, double cost) {}
     public record PathStep(long state, OptionalLong action) {}

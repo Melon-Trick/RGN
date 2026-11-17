@@ -19,6 +19,9 @@ struct RegionalMovementPort {
     SearchState departure, arrival;
     std::shared_ptr<const MovementModel> model;
     double duration;
+    // A keyed lookup without a profile can report the expected model revision.
+    // A physical opening still requires the resolved model object.
+    std::optional<SourceRevision> expectedModel{};
 };
 struct RegionalMovementRequest {
     RegionalMovementAnchor initial, terminal;

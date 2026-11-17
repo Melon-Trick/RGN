@@ -12,5 +12,6 @@ rgn::RegionalMovementLoad readGeometryRegion(JNIEnv&,
                                              rgn::MovementBody,
                                              std::size_t maximumTransferBytes,
                                              rgn::WorkBudget&,
-                                             std::pmr::memory_resource&);
+                                             std::pmr::memory_resource&,
+                                             const rgn::NavigationConfiguration*);
 }

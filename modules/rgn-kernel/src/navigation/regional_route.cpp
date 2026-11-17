@@ -143,7 +143,9 @@ RegionalRouteLink RegionalRouteRepair::link(SearchState from,
         return {Status::workLimit, {}};
     if (std::ranges::binary_search(exclusions(), key({from, target, action}), {}, key))
         return {Status::invalid, {}};
-    auto result = topology_.link(from, target, action, context);
+    auto result = configuration_.hasMovements()
+                      ? topology_.linkSelected(from, target, action, configuration_, context)
+                      : topology_.link(from, target, action, context);
     const auto after = status(context);
     return after == Status::ready ? result : RegionalRouteLink{after, {}};
 }

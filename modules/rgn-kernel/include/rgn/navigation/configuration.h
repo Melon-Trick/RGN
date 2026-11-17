@@ -130,6 +130,13 @@ struct ResolvedMovement {
     std::shared_ptr<const CatalogueMovement> entry;
     MovementOrigins origins;
 };
+struct ResolvedMovementLookup {
+    SearchSourceStatus status;
+    const CatalogueMovement* entry{};
+};
+[[nodiscard]] SearchSourceStatus checkDistinctMovementChoice(std::span<const MovementChoice>,
+                                                             const MovementChoice&,
+                                                             WorkBudget&) noexcept;
 struct MovementConfigurationProvenance {
     SourceRevision effective, catalogue, profile;
     std::optional<SourceRevision> request;
@@ -217,6 +224,8 @@ public:
         return data_->movements == other.data_->movements;
     }
     std::span<const ResolvedMovement> movements() const noexcept;
+    // The returned entry borrows this configuration.
+    [[nodiscard]] ResolvedMovementLookup findMovement(std::string_view, WorkBudget&) const noexcept;
     std::span<const MovementChoice> movementChoices() const noexcept;
     const std::optional<MovementConfigurationProvenance>& movementProvenance() const noexcept {
         return data_->movementProvenance;

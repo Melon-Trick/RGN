@@ -43,6 +43,7 @@ struct RouteLookup {
 [[nodiscard]] RouteLookup resolveStep(RouteQuery&,
                                       std::size_t index,
                                       rgn::SourceRevision window,
-                                      std::size_t maximumLookupBytes);
+                                      std::size_t maximumLookupBytes,
+                                      const rgn::NavigationConfiguration* = nullptr);
 jobject lookupStatus(JNIEnv&, const RouteLookup&);
 }

@@ -27,6 +27,13 @@ public:
     virtual RegionalRouteAnchor anchor(SearchState, WorkContext&) = 0;
     virtual RegionalRouteLink
     link(SearchState from, SearchState target, SearchAction, WorkContext&) = 0;
+    virtual RegionalRouteLink linkSelected(SearchState from,
+                                           SearchState target,
+                                           SearchAction action,
+                                           const NavigationConfiguration&,
+                                           WorkContext& context) {
+        return link(from, target, action, context);
+    }
 };
 
 struct RegionalRouteStep {
@@ -49,5 +56,6 @@ struct RegionalRouteStep {
                                                     SourceRevision windowRevision,
                                                     std::size_t maximumScratchBytes,
                                                     WorkBudget&,
-                                                    std::pmr::memory_resource&);
+                                                    std::pmr::memory_resource&,
+                                                    const NavigationConfiguration* = nullptr);
 } // namespace rgn

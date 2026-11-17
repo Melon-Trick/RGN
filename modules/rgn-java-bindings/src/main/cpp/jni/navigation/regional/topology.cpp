@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "topology.h"
+#include "configuration.h"
 #include <rgn/support/quota_resource.h>
 #include <bit>
 #include "RegionalRouteAnchor.h"
@@ -48,7 +49,11 @@ Status sourceStatus(rgn::MovementStatus value) {
             return Status::invalid;
     }
 }
-rgn::RegionalRouteLink declaredLink(JNIEnv& env, jobject value, rgn::WorkBudget& work) {
+rgn::RegionalRouteLink declaredLink(JNIEnv& env,
+                                    jobject value,
+                                    rgn::WorkContext& context,
+                                    std::size_t keyBytes,
+                                    const rgn::NavigationConfiguration* configuration) {
     Record link(env, value);
     const auto status = raw::values::readValue<Status>(
         env, link.object("status", "Lrgn/navigation/search/SearchSpace$Availability;"));
@@ -57,10 +62,28 @@ rgn::RegionalRouteLink declaredLink(JNIEnv& env, jobject value, rgn::WorkBudget&
     const auto portInput = optionalValue(env, link.object("port", "Ljava/util/Optional;"));
     if (!portInput)
         return {Status::ready, {}};
-    if (!work.consume(1))
+    if (!context.work.consume(1))
         return {Status::workLimit, {}};
     Record port(env, portInput);
     const auto id = movement::readRevision(env, port.object("model", "Lrgn/support/Revision;"));
+    rgn::RegionalMovementPort result{{std::bit_cast<std::uint64_t>(port.wide("departure"))},
+                                     {std::bit_cast<std::uint64_t>(port.wide("arrival"))},
+                                     {},
+                                     port.number("duration")};
+    const auto key = static_cast<jstring>(port.object("key", "Ljava/lang/String;"));
+    if (key) {
+        if (configuration) {
+            const auto found = readMovementReference(
+                env, key, id, *configuration, keyBytes, context.work, context.memory);
+            if (!found.entry)
+                return {found.status, {}};
+            result.model = found.entry->choice().model;
+        }
+        result.expectedModel = id;
+        return {Status::ready, std::move(result)};
+    }
+    if (configuration)
+        return {Status::unsupported, {}};
     const auto description = movement::description(
         env, port.object("description", "Lrgn/movement/MovementDescription;"));
     // One fixed cubic model with its own lifetime. It can outlive this
@@ -68,11 +91,8 @@ rgn::RegionalRouteLink declaredLink(JNIEnv& env, jobject value, rgn::WorkBudget&
     auto created = rgn::MovementBuilder(description).build(id);
     if (!created.model)
         return {sourceStatus(created.status), {}};
-    return {Status::ready,
-            rgn::RegionalMovementPort{{std::bit_cast<std::uint64_t>(port.wide("departure"))},
-                                      {std::bit_cast<std::uint64_t>(port.wide("arrival"))},
-                                      std::move(created.model),
-                                      port.number("duration")}};
+    result.model = std::move(created.model);
+    return {Status::ready, std::move(result)};
 }
 }
 template <class Result, class Function>
@@ -87,7 +107,7 @@ Result Topology::query(rgn::WorkContext& context, Function&& function) {
     auto result = dispatch_.call(Result{Status::callbackFailure, {}},
                                  [&](JNIEnv& env, jclass type, jobject callback) {
                                      try {
-                                         return function(env, type, callback, scope.token());
+                                         return function(env, type, callback, scope.token(), child);
                                      } catch (const rgn::QuotaResource::LimitExceeded&) {
                                          return Result{Status::memoryLimit, {}};
                                      } catch (const std::bad_alloc&) {
@@ -104,7 +124,7 @@ Result Topology::query(rgn::WorkContext& context, Function&& function) {
 }
 rgn::RegionalRouteAnchor Topology::anchor(rgn::SearchState state, rgn::WorkContext& context) {
     return query<rgn::RegionalRouteAnchor>(
-        context, [&](JNIEnv& env, jclass type, jobject source, jlong token) {
+        context, [&](JNIEnv& env, jclass type, jobject source, jlong token, rgn::WorkContext&) {
             const auto value =
                 checked(env,
                         env.CallStaticObjectMethod(
@@ -119,8 +139,23 @@ rgn::RegionalRouteLink Topology::link(rgn::SearchState from,
                                       rgn::SearchState target,
                                       rgn::SearchAction action,
                                       rgn::WorkContext& context) {
+    return readLink(from, target, action, context, nullptr);
+}
+rgn::RegionalRouteLink Topology::linkSelected(rgn::SearchState from,
+                                              rgn::SearchState target,
+                                              rgn::SearchAction action,
+                                              const rgn::NavigationConfiguration& configuration,
+                                              rgn::WorkContext& context) {
+    return readLink(from, target, action, context, &configuration);
+}
+rgn::RegionalRouteLink Topology::readLink(rgn::SearchState from,
+                                          rgn::SearchState target,
+                                          rgn::SearchAction action,
+                                          rgn::WorkContext& context,
+                                          const rgn::NavigationConfiguration* configuration) {
     return query<rgn::RegionalRouteLink>(
-        context, [&](JNIEnv& env, jclass type, jobject source, jlong token) {
+        context,
+        [&](JNIEnv& env, jclass type, jobject source, jlong token, rgn::WorkContext& child) {
             const auto value =
                 checked(env,
                         env.CallStaticObjectMethod(type,
@@ -131,7 +166,11 @@ rgn::RegionalRouteLink Topology::link(rgn::SearchState from,
                                                    std::bit_cast<jlong>(action.value),
                                                    token));
             auto result = input_ == Input::declared
-                              ? declaredLink(env, value, context.work)
+                              ? declaredLink(env,
+                                             value,
+                                             child,
+                                             callbackBytes_ - sizeof(rgn::RegionalRouteLink),
+                                             configuration)
                               : generated::readValue<rgn::RegionalRouteLink>(env, value);
             if (result.status != Status::ready && result.port)
                 return rgn::RegionalRouteLink{Status::invalid, {}};

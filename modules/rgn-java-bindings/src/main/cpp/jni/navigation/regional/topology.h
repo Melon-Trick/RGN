@@ -29,10 +29,20 @@ public:
     rgn::RegionalRouteAnchor anchor(rgn::SearchState, rgn::WorkContext&) override;
     rgn::RegionalRouteLink
     link(rgn::SearchState, rgn::SearchState, rgn::SearchAction, rgn::WorkContext&) override;
+    rgn::RegionalRouteLink linkSelected(rgn::SearchState,
+                                        rgn::SearchState,
+                                        rgn::SearchAction,
+                                        const rgn::NavigationConfiguration&,
+                                        rgn::WorkContext&) override;
 
 private:
     template <class Result, class Function>
     Result query(rgn::WorkContext&, Function&&);
+    rgn::RegionalRouteLink readLink(rgn::SearchState,
+                                    rgn::SearchState,
+                                    rgn::SearchAction,
+                                    rgn::WorkContext&,
+                                    const rgn::NavigationConfiguration*);
     raw::Host host_;
     CallbackDispatch dispatch_;
     const std::size_t callbackBytes_;

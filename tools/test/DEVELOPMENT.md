@@ -1,3 +1,10 @@
+<!-- Scope T172 P46 : clés des mouvements régionaux Java -->
+
+Exercer les références de modèle résolues depuis le profil dans les régions et
+les ports. Vérifier les refus par clé, révision et quota, le parcours direct
+multifenêtre et le raffinement réparable. Rejouer les déclarations historiques,
+les contrôles des régions natives et l'inventaire des exports JNI.
+
 <!-- Scope T172 P46 : sélection de catalogue des fenêtres C++ -->
 
 Vérifier les sources Ground et Volume ouvertes à partir du profil, le refus

@@ -24,7 +24,14 @@ struct Codec<rgn::RegionalMovementPort> {
                                               input.object("model", "Lrgn/movement/MovementModel;"),
                                               "rgn/internal/jni/movement/NativeModel")
                     .model,
-                input.number("duration")};
+                input.number("duration"),
+                [&]() -> std::optional<rgn::SourceRevision> {
+                    auto selected =
+                        optionalValue(env, input.object("expectedModel", "Ljava/util/Optional;"));
+                    return selected ? std::optional<rgn::SourceRevision>{movement::readRevision(
+                                          env, selected)}
+                                    : std::nullopt;
+                }()};
     }
 };
 }
