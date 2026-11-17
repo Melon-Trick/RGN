@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : statistiques et ports de composition -->
+
+Vérifier le coût et les plafonds natifs exacts de composition via le JNI
+public, puis la copie courte, la provenance et les IDs après réparation.
+Rejouer aussi le parcours JNI des trois réparateurs injectés. Après retrait,
+relier les catégories C restantes, contrôler FFM et les exports, puis
+formater et auditer le nommage des unités modifiées.
+
 <!-- Scope T172 P46 : départ et changement de graphe, retrait C historique -->
 
 Rejouer le départ canonique Ground sur but atteint, le refus du départ

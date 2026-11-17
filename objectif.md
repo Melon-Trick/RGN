@@ -450,15 +450,29 @@ Le [raccord installé](docs/build.md#installed-session-departure) qualifie
 les trois mutations sous Windows. Le [retrait historique](docs/build.md#legacy-stop-reanchor-retirement)
 transfère les preuves de reprise sur et hors graphe au paquet installé.
 Le [retrait des deux autres entrées historiques](docs/build.md#legacy-mobile-departure-retirement)
-transfère les cas manquants au même paquet. La suite porte sur les ports
-et statistiques de composition. Comparer les preuves qui restent dans
-`source_composition_contract.c` aux scénarios du JNI public. Transférer
-les assertions de copie et de ressources avant de retirer une entrée de
-transport. Vérifier ensuite les écarts de composition mixte du paquet C.
-`SourceCompositionContract.repairJourney` couvre déjà la copie courte
-et ses sentinelles, la provenance et la réparation à partir des IDs. Comparer
-encore les caps exacts des octets retained/scratch et le coût de préparation
-mesuré par le scénario C avant de retirer la projection des statistiques.
+transfère les cas manquants au même paquet.
+
+Les deux plafonds de composition dérivent des statistiques d'ouverture
+natives. Reporter des valeurs absolues dans le test les figerait à une
+plateforme. La copie des ports est qualifiée sur les propriétaires JNI, avec
+ordre et provenance identiques après réparation. Les montages encore
+consommés en C restent disponibles. Leurs structures FFM sont contrôlées
+par l'inventaire des dispositions existant.
+[ISO C++, ressources mémoire](https://eel.is/c++draft/mem.res),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+La [validation JNI](docs/build.md#source-composition-inspection-retirement)
+reprend les plafonds exacts et la réparation avec les trois registres. Pour
+le prochain raccord, le paquet C installé ouvre Ground et Volume séparément.
+Étudier l'entrée `NavigationBuilder::composition` du noyau. Elle prend des
+géométries détenues, un provider Ground, les ports typés et les transferts
+déclarés. Raccorder une paire Ground/Volume par le catalogue, avec les
+repères explicites, la publication du monde et le même propriétaire de
+session. Qualifier les ports, les statistiques et les limites depuis Rust.
+Une jointure reconstituée dans le binding dupliquerait la validation des
+repères et des transferts du noyau. L'autre option, assembler deux sessions,
+perdrait la réparation du graphe mixte et l'admission unique.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

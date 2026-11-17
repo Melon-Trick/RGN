@@ -359,6 +359,10 @@ reprise sous Windows. Les [preuves de reprise](docs/build.md#legacy-stop-reancho
 et les [cas de départ canonique et de réparation combinée](docs/build.md#legacy-mobile-departure-retirement)
 passent dans le paquet installé. Les trois entrées correspondantes sont
 retirées du transport Java historique.
+Les [statistiques et les ports de composition](docs/build.md#source-composition-inspection-retirement)
+sont vérifiés via le JNI public. Le scénario de réparation utilise aussi
+les trois registres injectés. Les projections C historiques correspondantes
+sont retirées. La composition mixte du paquet C reste à raccorder.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

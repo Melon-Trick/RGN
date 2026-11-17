@@ -5444,7 +5444,6 @@ preuves suivantes restent à migrer depuis le banc C historique.
 | Entrée C | Consommateur direct restant | Preuve JNI correspondante |
 | --- | --- | --- |
 | `rgnSessionCopyPathSteps` | `ground_contract.c` et `volume_contract.c` vérifient capacités, octets et sentinelles | `JniPublicSessionContract` vérifie les deux formes et les limites du tableau Java |
-| `rgnPlanSourceComposition`, `rgnSessionSourcePorts` | `source_composition_contract.c` couvre les statistiques et la copie bornée des IDs | `SourceCompositionContract` vérifie les mêmes observations et les limites via les façades JNI |
 
 `NavigationProfile.profile(...)` utilise `BoundProfileBuilder` et
 `NativeProfile`. `NavigationContext` capture les sources avec
@@ -27070,3 +27069,39 @@ hors portée. Linux reste à qualifier.
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="source-composition-inspection-retirement"></a>
+### Statistiques et ports de composition via JNI public
+
+Le rapport du plan JNI fournit le travail de préparation et les compteurs
+de ports, transferts et mémoire. Le scénario de ressources reconstruit
+la composition avec chaque plafond natif mesuré, puis avec un octet en
+moins. Il garde le test de crédits exacts. Le parcours de réparation
+vérifie le tampon court intact, le nombre requis et la provenance, puis
+retrouve les mêmes IDs dans le même ordre après réparation. Le parcours
+de registre applique les mêmes contrôles à LPA*, D* Lite et D* injectés,
+jusqu'à l'arrêt observé de l'autorité d'origine.
+[ISO C++, ressources mémoire](https://eel.is/c++draft/mem.res),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Le transport C de test retire les deux exports de lecture, leurs structures
+FFM et les deux variantes C de la réparation mixte. Il garde les parcours
+de composition, les caps propres à la capture et le test de délégation
+à l'ouverture. Le paquet C préliminaire doit encore exposer la composition
+mixte sur le propriétaire de session existant.
+
+Sous Windows, les cinq catégories JNI ciblées passent. Le paquet installé
+rejoue les ressources, la réparation et le registre injecté avec JDK 25,
+`-Xcheck:jni` et un chemin de DLL limité à System32. Les quatre cas C
+de composition restants sélectionnés et les deux contrôles FFM passent.
+Les deux dispositions retirées ne sont plus générées. libclang a signalé
+deux diagnostics de reparsage lors de la première génération. Une seconde
+génération locale sans diagnostic reproduit les 213 fichiers à l'octet.
+Le transport de test passe de 134 à 132 exports. JNI garde 404 exports
+conformes à `javac -h`. Le formateur vérifie 765 fichiers C++. L'audit de
+nommage couvre 50 fichiers via trois unités. Les 715 autres sont hors
+portée. La qualification Linux reste ouverte. Le dernier job GitHub lu
+n'a démarré aucun runner et signale un problème de paiement ou de plafond.
+[Portée](../tools/test/DEVELOPMENT.md),
+[exécution GitHub Actions](https://github.com/Melon-Trick/RGN/actions/runs/44023045662).
