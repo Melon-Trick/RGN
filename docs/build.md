@@ -28456,6 +28456,26 @@ sources dont l'ancienne empreinte correspondait exactement à la version
 CRLF. Les 29 entrées sont comparées aux blobs Git. Chaque sortie garde son
 empreinte, et le vérificateur strict passe sur l'arbre local normalisé.
 
+<a id="regional-world-public-resident"></a>
+
+## Résidence publique du monde régional
+
+T172/P46, U04/U25, JNI100. Deux fenêtres identiques ouvertes en même
+temps additionnent leurs charges sur un monde. En fermer une ramène à
+la charge de l'autre. Après un refus sous un plafond agrégé, la charge
+du premier plan et son rapport restent identiques. Les deux parcours
+reviennent à zéro et le monde borné accepte une fenêtre de remplacement.
+La lecture refuse depuis un autre fil, dans le rappel de chargement et
+après fermeture. Un refus de fermeture avec un plan dépendant préserve
+la mesure. [Contrat et sources](architecture.md#regional-world-resident-design).
+
+`testRegionalRoutePackage` et les catégories ownership, ressources
+et consommateurs de `JniRegionalPlan` passent sur le paquet Windows
+avec JDK25 et `-Xcheck:jni`. Les fenêtres réparables repassent et les
+fixtures de 4 et 12 fenêtres conservent un pic partagé de 2 048 octets.
+Linux reste à qualifier. WSL échoue avant le démarrage de la commande.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

@@ -15230,6 +15230,29 @@ la projection JNI de réparation commune existante.
 [Oracle JNI, programmes et bibliothèques natifs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
 
+<a id="regional-world-resident-design"></a>
+
+## Lecture de la résidence du monde régional
+
+T172/P46, U04/U25. `RegionalWorld.residentBytes()` lit le compteur de
+l'allocateur à quota du monde qui admet déjà les chargements. Le compteur
+inclut les allocations des fenêtres et des plans facturées à ce monde.
+Il suit les allocations encore détenues au moment de l'appel. Les
+contrôles fixes et les allocations de l'hôte, de la JVM et du système
+restent en dehors de ce chiffre.
+
+Additionner les rapports des plans obligerait à conserver un inventaire
+supplémentaire, avec risque de double comptage des prêts partagés. La
+lecture du compteur existant prend O(1) temps et espace, indépendamment
+du nombre N de fenêtres et de plans. Elle ne demande aucun rappel ni
+nouveau crédit. Les vérifications JNI de fil, de fermeture et de
+réentrance s'appliquent à la lecture. La méthode par défaut garde
+l'interface utilisable comme lambda et signale l'absence du compteur
+pour une implémentation externe.
+[Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
+[Oracle JNI, fil et durée de vie](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[jemalloc, statistiques de mémoire allouée et résidente](https://jemalloc.net/jemalloc.3.html).
+
 <a id="published-profile-openings-design"></a>
 
 ## Ouvertures du profil publié et reprise sur le terminal commun

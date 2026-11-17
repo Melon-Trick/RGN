@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : résidence publique du monde régional -->
+
+Cibler `testRegionalRoutePackage`, `testJniRegionalPlanOwnershipPackage`,
+`testJniRegionalPlanResourcesPackage` et `testJniRegionalPlanConsumersPackage`.
+Exercer deux fenêtres résidentes, leur restitution individuelle, le refus
+sous cap agrégé et la lecture confinée pendant et après la vie du monde.
+Rejouer les fenêtres réparables et les parcours de 4 et 12 fenêtres.
+
 <!-- Scope T172 P46 : retrait de l'ouverture brute du guide réparable -->
 
 Cibler `testJniRegionalPlanConsumersPackage`, `testRegionalRoutePackage`,

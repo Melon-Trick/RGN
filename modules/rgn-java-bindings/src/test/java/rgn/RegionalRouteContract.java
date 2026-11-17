@@ -719,17 +719,31 @@ public final class RegionalRouteContract {
                                             new Host(false, false, true))) {
             require(finish(route).status() == Status.READY, "guide for the shared world quota");
             long singleWindowPeak;
-            try (var world = RegionalWorld.open(WORLD, REST, validator);
-                 var window = route.refineInWorld(0, firstInput, provider, world)) {
-                require(prepare(window.plan()).status() == Status.READY,
-                        "measure the peak of one complete window preparation");
-                singleWindowPeak = BoundPlan.nativeValue(window.plan()).report().peakBytes();
-                require(singleWindowPeak > 0, "physical preparation is charged to the world");
+            try (var world = RegionalWorld.open(WORLD, REST, validator)) {
+                require(world.residentBytes() == 0, "a new world has no resident windows");
+                try (var first = route.refineInWorld(0, firstInput, provider, world)) {
+                    var prepared = prepare(first.plan());
+                    require(prepared.status() == Status.READY, "prepare a chargeable first window");
+                    singleWindowPeak = BoundPlan.nativeValue(first.plan()).report().peakBytes();
+                    long one = world.residentBytes();
+                    require(one > 0 && one <= singleWindowPeak,
+                            "resident payload fits the measured preparation peak");
+                    try (var second = route.refineInWorld(0, secondInput, provider, world)) {
+                        require(prepare(second.plan()).status() == Status.READY &&
+                                    world.residentBytes() == 2 * one,
+                                "two identical resident windows contribute to one ledger");
+                    }
+                    require(world.residentBytes() == one && prepared.equals(first.plan().report()),
+                            "release one window without debiting or retiring the other");
+                }
+                require(world.residentBytes() == 0,
+                        "retiring both windows restores zero residence");
             }
             try (var world = RegionalWorld.open(WORLD, REST, validator, singleWindowPeak)) {
                 try (var first = route.refineInWorld(0, firstInput, provider, world)) {
                     var before = prepare(first.plan());
                     require(before.status() == Status.READY, "one window fits the measured cap");
+                    long firstBytes = world.residentBytes();
                     try (var second = route.refineInWorld(0, secondInput, provider, world)) {
                         require(prepare(second.plan()).status() == Status.MEMORY_LIMIT,
                                 "the second plan must fit alongside the first under the world cap");
@@ -738,13 +752,16 @@ public final class RegionalRouteContract {
                                 "shared world refuses the second window");
                     }
                     require(first.plan().report().equals(before) &&
-                                route.report().status() == Status.READY,
+                                route.report().status() == Status.READY &&
+                                world.residentBytes() == firstBytes,
                             "an aggregate refusal preserves the first plan and the route");
                 }
+                require(world.residentBytes() == 0, "the failed attempt retains no native charge");
                 try (var next = route.refineInWorld(0, secondInput, provider, world)) {
                     require(prepare(next.plan()).status() == Status.READY,
                             "closing the first plan restores the same world quota");
                 }
+                require(world.residentBytes() == 0, "the replacement window returns its charge");
             }
         }
     }
@@ -1053,6 +1070,13 @@ public final class RegionalRouteContract {
         RegionalWorld foreign = () -> {
             throw new AssertionError("native backend must not operate an unrelated world");
         };
+        try {
+            foreign.residentBytes();
+            throw new AssertionError("An unrelated world reported native residency");
+        } catch (UnsupportedOperationException expected) {
+            require(expected.getMessage().contains("RGN world"),
+                    "foreign residency is explicitly unavailable");
+        }
         RegionalRefinement.Provider declared = (revision, transfer, work) -> {
             throw new AssertionError("foreign world refused before declared provider");
         };

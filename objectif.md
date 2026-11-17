@@ -680,12 +680,15 @@ Le [registre du guide abstrait](docs/build.md#regional-guide-registry-jni99)
 conserve sa sélection lors des reprises et reste indépendant de la
 recherche physique. Le [retrait de l'ouverture brute du guide réparable](docs/build.md#regional-repair-raw-retirement-jni100)
 conserve les plafonds, les preuves d'exclusion et les règles de
-fermeture sur la fabrique publique. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : exposer
-la charge résidente du monde régional déjà mesurée dans son propriétaire.
-Vérifier l'agrégat à travers des fenêtres concurrentes, le refus de
-fermeture et la restitution par le plan. L'API affiche actuellement
-la charge de la fenêtre ; la mesure du monde reste dans le propriétaire JNI.
+fermeture sur la fabrique publique. La [résidence agrégée du monde régional](docs/build.md#regional-world-public-resident)
+est lisible sur ce même propriétaire. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : examiner
+l'inspection directe d'une étape sous sélection de mouvements. La
+lecture abstraite renvoie l'identité de port déclarée, alors que le
+raffinement direct sait déjà vérifier la clé, la révision et la durée
+dans un profil. Sur un guide réparable, la lecture utilise déjà la
+configuration capturée par le propriétaire natif. Préserver la lecture
+abstraite et vérifier comment exposer le contrôle direct avant chargement.
 Vérifier les écarts régionaux restants avant de clore cette portée.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques

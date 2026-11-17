@@ -634,8 +634,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   garde sa sélection lors d'une reprise et conserve le crédit initial.
   La [réparation JNI100](docs/build.md#regional-repair-raw-retirement-jni100)
   conserve ses plafonds et ses preuves après le retrait de l'ouverture
-  brute du banc. La lecture de résidence agrégée et la qualification
-  Linux restent ouvertes.
+  brute du banc. La [résidence agrégée publique](docs/build.md#regional-world-public-resident)
+  suit les plans sous le plafond du monde. L'inspection directe d'un port
+  sous sélection et la qualification Linux restent ouvertes.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

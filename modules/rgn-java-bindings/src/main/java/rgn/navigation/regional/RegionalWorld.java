@@ -59,6 +59,15 @@ public interface RegionalWorld extends AutoCloseable {
         return NativeRegionalWorld.open(world, maximumResidentBytes);
     }
 
+    /** Current native bytes charged to this open world across its dependent windows and plans.
+     * Read on the owner thread outside host callbacks. Excludes fixed controls and allocations
+     * by the host and JVM. This read leaves the work and memory grants unchanged.
+     * @throws UnsupportedOperationException if the world has no native residency counter
+     */
+    public default long residentBytes() {
+        throw new UnsupportedOperationException("Regional residency requires an RGN world");
+    }
+
     /** Close dependent guides and plans first, so they can release the retained host. */
     @Override public void close();
 }

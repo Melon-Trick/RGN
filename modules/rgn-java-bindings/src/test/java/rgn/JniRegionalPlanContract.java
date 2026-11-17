@@ -1460,7 +1460,7 @@ public final class JniRegionalPlanContract {
             }
         }
     }
-    static void requireRetainedWorld(NativeRegionalWorld world) {
+    static void requireRetainedWorld(RegionalWorld world) {
         long resident = world.residentBytes();
         try {
             world.close();
@@ -1475,17 +1475,31 @@ public final class JniRegionalPlanContract {
         guideOwnership();
         try (var fixture = new Fixture(BYTES, true); var profile = fixture.selectedProfile();
              var route = localSourceGuide()) {
+            RegionalWorld world = fixture.world;
+            fixture.nested = () -> expect(IllegalStateException.class, world::residentBytes);
+            var wrongThread = new AtomicReference<Throwable>();
+            Thread.ofVirtual()
+                .start(() -> {
+                    try {
+                        world.residentBytes();
+                    } catch (Throwable failure) {
+                        wrongThread.set(failure);
+                    }
+                })
+                .join();
+            require(wrongThread.get() instanceof WrongThreadException,
+                    "the world counter is confined to the owner thread");
             try (var window = fixture.sourceWindow(route, profile, 0)) {
-                requireRetainedWorld(fixture.world);
+                requireRetainedWorld(world);
                 var plan = BoundPlan.nativeValue(window.plan());
                 ready(plan);
                 admit(plan);
                 JniExecutionContract.finish(plan, driver());
             }
-            require(fixture.world.residentBytes() == 0, "retiring a plan releases the world budget");
-            fixture.world.close();
-            fixture.world.close();
-            expect(IllegalStateException.class, fixture.world::residentBytes);
+            require(world.residentBytes() == 0, "retiring a plan releases the world budget");
+            world.close();
+            world.close();
+            expect(IllegalStateException.class, world::residentBytes);
         }
         try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
              var route = localSourceGuide()) {

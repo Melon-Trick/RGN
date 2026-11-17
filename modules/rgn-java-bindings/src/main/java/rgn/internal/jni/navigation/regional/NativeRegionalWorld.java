@@ -133,7 +133,7 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
             throw new IllegalArgumentException("Negative regional world limit");
         return createValue(world, maximumHandleBytes, maximumRegionalBytes, exclusiveClose);
     }
-    /** Actual shared PMR payload, including regional plans/search; excludes fixed controls and VM/host data. */
+    @Override
     public long residentBytes() {
         long handle = enter();
         try {
