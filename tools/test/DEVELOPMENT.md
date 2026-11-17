@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : retrait du modèle échantillonné autonome historique -->
+
+Vérifier le rapport public du modèle JNI, la fermeture sur le thread
+propriétaire, les refus de trace et les plafonds exacts ou réduits. Consommer
+la trace dans une séquence mixte après fermeture des captures. Rejouer les
+contrats Ground, dimension et engagement C qui gardent les traces décrites,
+les layouts et le chargement FFM, puis comparer les trois inventaires
+d'exports. Formater et auditer le nommage des unités touchées.
+
 <!-- Scope T172 P46 : retrait du modèle hôte C historique -->
 
 Rejouer le catalogue hôte et les 26 contrats Session Rust installés.

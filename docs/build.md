@@ -27353,3 +27353,29 @@ Le produit JNI conserve 404 exports. Clang-format 22.1.8 vérifie
 historique et 44 côté paquet C, avec respectivement 711 et 727 hors
 portée et aucun diagnostic. Linux reste à qualifier.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="legacy-sampled-model-retirement"></a>
+## Retrait du modèle échantillonné autonome du transport C
+
+T172/P46, U25. Windows x64, JDK 25 et `-Xcheck:jni`. Les dix cas
+Java ciblés couvrent cinq catégories : création et rapport natif, quotas
+exacts ou réduits, refus de trace, fermeture sur le thread propriétaire,
+et usage du modèle dans les préparations et la recherche. La séquence
+mixte atteint l'arrivée après fermeture des handles de la trace et
+du catalogue. [Décision et sources](architecture.md#legacy-sampled-model-retirement-design).
+
+Le transport de test passe de l'ABI 64 à 65. Il retire la création,
+l'inspection et la fermeture autonomes. Les neuf CTest ciblés passent,
+dont les séquences Ground et dimension, le consommateur de suivi,
+l'engagement et le contrôle des exports JNI. Les deux contrats FFM
+vérifient les layouts, le refus de version et le chargement. Le rapport
+supprimé disparaît des sources régénérées et des classes compilées.
+L'inventaire C historique passe de 128 à 125, avec 404 exports JNI et
+86 exports pour le paquet C installé.
+
+Clang-format 22.1.8 vérifie 768 fichiers. L'analyse de nommage parse
+les deux unités ciblées et couvre 45 fichiers avec leurs dépendances,
+723 hors portée et aucun diagnostic. Le binaire du banc retiré et ses
+deux objets devenus orphelins libèrent 3 190 693 octets. Les séquences
+C déclarées et échantillonnées gardent leurs consommateurs et Linux
+reste à qualifier. [Portée](../tools/test/DEVELOPMENT.md).

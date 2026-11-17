@@ -539,13 +539,18 @@ la table de modèles hôtes, les quotas exacts, le doublon et le conflit
 gravité, et JNI couvre les références des captures et des dépendants.
 L'assemblage historique reçoit une table de gravité seule.
 
-Auditer ensuite le modèle échantillonné autonome du transport C.
-Vérifier les équivalents JNI du rapport, des valeurs refusées, des
-plafonds exacts et de la consommation d'une trace dans une séquence.
-Retirer la fabrique autonome, l'inspection et les classes FFM associées
-quand ces preuves couvrent leurs derniers usages. Les entrées de
-trace partagées avec les séquences historiques ont encore des consommateurs.
-Linux reste à qualifier.
+Le [modèle échantillonné autonome](docs/build.md#legacy-sampled-model-retirement)
+est qualifié sur JNI public sous Windows. Le retrait C65 enlève
+trois exports et la projection FFM du rapport. Les descripteurs de trace
+restent dans les séquences C historiques. Linux reste à qualifier.
+
+Prochaine action : auditer `rgnPrepareGroundSequenceWithSamples` et
+`rgnPrepareGroundSequence`. Cartographier leurs scénarios Ground, dimension
+et engagement vers les préparations publiques et leurs preuves d'exécution.
+Vérifier en particulier le repère 2,5D/3D, les refus de trace et le coût
+préfixe sous plafond. Requalifier les consommateurs d'engagement avant
+de retirer leur montage historique. Suivre la [frontière RFUI](docs/architecture.md#rfui-binding-review)
+pour isoler le paquet JNI et les consommateurs C installés.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

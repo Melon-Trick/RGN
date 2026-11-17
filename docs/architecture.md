@@ -10363,19 +10363,41 @@ C++ retenu pour RGN réutilise son frontend [Clang](https://clang.llvm.org/docs/
 ses politiques [SWIG](https://www.swig.org/Doc4.3/Java.html) et les contraintes
 de référence et d'exception [JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
 
+<a id="legacy-sampled-model-retirement-design"></a>
+### Retrait du propriétaire C historique du modèle échantillonné
+
+T172/P46, U25. Le modèle échantillonné public Java appelle
+`makeSampledMovement` par son pair JNI. Le rapport copié conserve
+la révision, le détail du refus et les mesures de travail et d'octets.
+La fermeture du pair est confinée à son thread. Le plan préparé retient
+sa propre référence C++ au modèle immuable. Il peut l'exécuter après la
+fermeture du pair d'origine et de la capture du catalogue.
+
+L'API Java reçoit une liste de pas. Le banc couvre une liste vide et un
+balayage qui exclut son extrémité. Le contrat C de séquence conserve sa
+validation des indices de tranche et ses descripteurs de trace. Préserver
+la fabrique C autonome reviendrait à entretenir un owner de test séparé
+pour la même création. Une migration simultanée des séquences retirerait
+les montages Ground, dimension et engagement encore utilisés. Le retrait
+vise donc la fabrique autonome, son inspection et sa fermeture. FFM perd
+le rapport correspondant lors de la régénération. Linux reste à qualifier.
+[ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle JNI, modèle de thread](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 
-Relecture locale de `cea02ba71b954fa2d5d5e4c552f70bf011be67b1`. RFUI sépare le
-noyau C++, le binding et les aides applicatives. Le binding a sa cible CMake.
-Gradle découvre les méthodes `native` et reconstruit les unités JNI dérivées.
-`NativeArithmeticBinding.info` maintient la signature Java et le fragment qui
-appelle `Jni::Arithmetic::Info` dans le même fichier Java. Cette organisation
-donne une frontière de responsabilités et un exemple de publication
-reproductible pour JNI.
-[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/cea02ba71b954fa2d5d5e4c552f70bf011be67b1/bindings/README.md),
-[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/cea02ba71b954fa2d5d5e4c552f70bf011be67b1/gradle/java-native.gradle),
-[gdx-jnigen](https://github.com/libgdx/gdx-jnigen).
+Relecture du checkout local RFUI, branche `main` au
+`8223d7d8e8303c88e20c45818a6cbee5d2d09cc4`. Le noyau C++, le binding JNI et
+les aides applicatives ont des propriétaires distincts. La cible du binding
+lie `RFUI::Kernel` et possède ses conversions et son paquet. Gradle découvre
+les déclarations `native`, reconstruit l'arbre JNI généré et contrôle la
+portabilité des sorties. Le vérificateur compare `javac -h` au binaire PE.
+Le seul binding livré dans cet arbre est Java.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/8223d7d8e8303c88e20c45818a6cbee5d2d09cc4/bindings/README.md),
+[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/8223d7d8e8303c88e20c45818a6cbee5d2d09cc4/gradle/java-native.gradle),
+[contrôle des exports RFUI](https://github.com/Melon-Trick/RFUI/blob/8223d7d8e8303c88e20c45818a6cbee5d2d09cc4/scripts/native/verify-abi.py).
 
 Pour RGN, une évolution part du header C++ et de la politique d'export de
 l'opération. Clang fournit les types et signatures. La politique précise la
@@ -10414,6 +10436,20 @@ Le banc `rgn_java_c_contract` utilise encore `transport/` pour ses contextes
 construits. [C39](build.md#resident-geometry-c-abi-retirement) concentre la
 capture des géométries résidentes sur le paquet JNI et le noyau. Le paquet
 Java lie le noyau via sa [cible JNI distincte](build.md#binding-separate-native-products).
+
+Pour une évolution d'une opération déjà exposée, modifier sa déclaration C++
+et régénérer les lectures des champs, signatures et déclarations des projections
+concernées. Une évolution de propriété ajoute la politique d'export et un test
+à cette frontière. Pour ajouter un langage consommant une opération déjà
+présente dans `rgn-c-bindings`, générer ses déclarations depuis les headers
+installés et écrire sa façade idiomatique. Le travail par langage porte sur
+les conversions et les garanties de son runtime, dont la gestion des callbacks,
+les erreurs, les emprunts et la fermeture. Les opérations supplémentaires
+doivent d'abord être qualifiées dans le paquet C.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Oracle JNI, conception](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
+[Wasmtime, API C partagée](https://docs.wasmtime.dev/lang.html).
 
 RFUI expose une adresse modifiable dans `RfuiStruct`. Les contrôles de nullité,
 largeur et alignement de `BorrowedObject` ne vérifient pas la durée de vie de
