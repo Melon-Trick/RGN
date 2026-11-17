@@ -405,14 +405,23 @@ et la fermeture après règlement explicite des reçus. La session
 réutilise les valeurs déjà installées et son empreinte inclut les
 quatre dépendances C. Linux reste à qualifier.
 
-Rejouer le parcours réparable avec les clés natives D* Lite et D* sur
-le même terminal C. Identifier dans l'assemblage les entrées de
-modèles et variantes qui doivent devenir des sélections partagées de
-profil, puis raccorder un choix de plusieurs modèles à partir du
-résolveur existant. En parallèle du chantier multilangue, compléter
-la [matrice JNI/P46](docs/build.md#binding-contract-coverage) avec
-les terminaux publics et les preuves plan/session qui restent
-uniquement dans le transport C/FFM historique.
+Les [catalogues et profils C](docs/build.md#installed-session-movement-profiles)
+partagent les sélections déclaratives entre sessions. Les réparations
+LPA*, D* Lite et D* et l'exécution passent depuis Rust sous Windows.
+L'empreinte préliminaire de session change. Le [lot Ground](docs/build.md#ground-session-shortcut-retirement)
+supprime deux raccourcis des bancs historiques sous les mêmes
+assertions. Le paquet JNI couvre les cinq catégories publiques. La
+[matrice](docs/build.md#binding-contract-coverage) pointe les preuves
+directes encore portées par les bancs C de plan/session.
+
+Poursuivre avec la copie du chemin historique. Les versions C
+`rgnSessionCopyPath` et `rgnSessionCopyPathSteps` utilisent le même
+opérateur natif. Vérifier capacité, octets temporaires et absence
+d'écriture au refus avec la version détaillée dans les bancs Ground
+et Volume, puis retirer le raccourci d'IDs si ces preuves restent
+équivalentes. Les façades Java gardent leurs deux formes et leurs
+quotas propres. Qualifier aussi le paquet C Linux et poursuivre la
+parité des compositions de profil et des sources.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

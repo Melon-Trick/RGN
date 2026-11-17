@@ -1,11 +1,19 @@
+<!-- Scope T172 P46 : raccord Ground au contrat C de session commun -->
+
+Relier `rgn_java_contract`. Exécuter les contrats Ground C et l'inventaire
+JNI. Rejouer les cinq catégories de `JniPublicSession` sur le paquet.
+Régénérer les déclarations FFM et vérifier les layouts et les deux
+exports supprimés. Formater et auditer le nommage des unités touchées.
+
 <!-- Scope T172 P46 : session Volume dans le paquet C -->
 
-Relier et installer le paquet C existant. Exécuter les cinq catégories
-Rust de `rgn/session.h` (réparation, admission et règlement d'un reçu,
-copie entière,
-possession et réentrance, limites et dispositions). Vérifier les headers
+Relier et installer le paquet C existant. Exécuter les six catégories
+Rust de `rgn/session.h` (réparation LPA*, D* Lite et D*, admission et
+règlement d'un reçu, copie entière, possession et réentrance, limites
+et dispositions, catalogue et profil partagés). Vérifier les headers
 en C11 strict et les exports du paquet. Rejouer les parcours natifs
-`navigation-session-native`, `navigation-session-authority` et
+`navigation-session-native`, `navigation-session-native-dstar`,
+`navigation-session-native-original`, `navigation-session-authority` et
 `navigation-session-resources`, puis les bancs Rust de Volume,
 changements et exécution directement réutilisés. Formater et auditer
 le nommage des unités C++ touchées.

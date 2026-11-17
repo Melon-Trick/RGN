@@ -341,8 +341,11 @@ arbre natif détenu, des classifications hôtes et la lecture locale,
 vérifiés depuis le même paquet installé sous Windows.
 La [session Volume C](docs/build.md#installed-volume-session) relie le
 graphe révisable à l'admission et aux reçus sans duplication d'autorité.
-Les profils complets, les autres sources et la qualification Linux
-du paquet restent ouverts.
+Le [catalogue et les profils déclaratifs C](docs/build.md#installed-session-movement-profiles)
+partagent leurs choix entre sessions. Les trois réparateurs passent
+depuis Rust. Les autres sections et sources, les modèles hôtes
+opaques et le paquet Linux restent ouverts. Le [banc Ground C](docs/build.md#ground-session-shortcut-retirement)
+exerce les mêmes réparations via les entrées communes.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

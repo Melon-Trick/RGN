@@ -5437,6 +5437,16 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
 
+Le [paquet JNI de session](#ground-session-shortcut-retirement) rejoue
+les cinq catégories publiques. Pour les plans et sessions, les
+preuves suivantes restent à migrer depuis le banc C historique.
+
+| Entrée C | Consommateur direct restant | Preuve JNI correspondante |
+| --- | --- | --- |
+| `rgnSessionCopyPath`, `rgnSessionCopyPathSteps` | `ground_contract.c` et `volume_contract.c` vérifient capacités, octets et sentinelles | `JniPublicSessionContract` vérifie les deux formes et les limites du tableau Java |
+| `rgnSessionReanchor`, `rgnSessionReanchorFromStop` | `ground_contract.c` et `volume_contract.c` exercent les révisions brutes, l'incident et le budget | Le [contrat JNI public](#jni-public-session) vérifie le changement de départ et l'arrêt observé |
+| `rgnPlanSourceComposition`, `rgnSessionSourcePorts` | `source_composition_contract.c` couvre les statistiques et la copie bornée des IDs | `SourceCompositionContract` vérifie les mêmes observations et les limites via les façades JNI |
+
 `NavigationProfile.profile(...)` utilise `BoundProfileBuilder` et
 `NativeProfile`. `NavigationContext` capture les sources avec
 `BoundContext`. Le terminal de
@@ -26799,4 +26809,79 @@ vérifie 759 fichiers. L'audit de nommage couvre 49 fichiers via
 quatre unités et laisse les 710 autres hors portée. Linux et les
 ouvertures C d'autres domaines ou compositions de modèles restent
 à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="installed-session-movement-profiles"></a>
+## Catalogues et profils partagés pour la session Volume C
+
+T172/P46, U03/U04/U05/U07/U25. Le paquet C expose le
+`MovementCatalogueBuilder`, la sélection explicite du
+`NavigationConfigurationBuilder` et la publication de
+`NavigationProfileBuilder`. La session Volume prend ce profil résolu
+via `AgentPlanRequest::usingProfile`. Elle accepte un ensemble de
+variantes de source. Deux profils peuvent choisir des ensembles
+différents dans le même catalogue. L'ouverture de plusieurs sessions
+réutilise les modèles possédés et les choix du profil. Les tableaux
+C ne sont empruntés que pendant l'appel de construction.
+
+L'adaptation d'un catalogue de N entrées et d'une sélection de
+S clés utilise O(N) et O(S) vues transitoires sous leurs plafonds
+respectifs. Le noyau charge ensuite les copies et la résolution.
+L'ouverture convertit V variantes en O(V) temps et mémoire transitoire
+dans le PMR de la session. Répéter l'assemblage du catalogue et du profil
+pour chaque agent dupliquerait leur coût et leurs tables. Les handles
+sont confinés à leur thread. Les parties retenues du catalogue et du
+profil gardent leurs allocateurs après la fermeture des handles de
+configuration. Le terminal préliminaire modifie sa structure d'entrée
+et son empreinte. Les clients régénèrent leurs déclarations et lient le
+même paquet. Les modèles restent déclaratifs. Des variantes qui
+changent le `hostState` demandent un modèle avec échantillonnage de pose.
+[ISO C++, partage de propriété](https://eel.is/c++draft/util.smartptr.shared),
+[SQLite, objets opaques](https://sqlite.org/cintro.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+
+Sous Windows, les six catégories Rust passent. Le même scénario
+répare, admet et exécute avec LPA*, D* Lite et D*. Le test de catalogue
+ouvre trois sessions sur un Volume commun et deux profils. Deux
+variantes de vitesse sont disponibles. Le profil à deux choix
+sélectionne le modèle de coût 2 et produit son identité dans la
+commande. Le second profil produit un chemin de coût 4. Un troisième
+modèle de coût nul reste disponible dans le catalogue et absent
+des deux sélections. La fermeture des handles de configuration et de
+Volume avant les calculs conserve ces résultats. Les clés dupliquées
+et inconnues refusent. Quinze catégories C++ des familles catalogue,
+profil et session passent. Le paquet expose 64 symboles et ses cinq
+headers compilent en C11 strict. Le formateur 22.1.8 vérifie 761
+fichiers. L'audit de nommage couvre 47 fichiers via deux unités
+sans diagnostic. Les 714 autres sont hors portée. Linux reste à
+qualifier pour ce paquet.
+[LPA*](https://www.cs.cmu.edu/~maxim/files/aij04.pdf),
+[D* Lite](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf),
+[D*](https://publications.ri.cmu.edu/the-d-algorithm-for-real-time-planning-of-optimal-traverses),
+[Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="ground-session-shortcut-retirement"></a>
+## Réparation Ground sur les entrées historiques communes
+
+Le seul consommateur des raccourcis `rgnGroundSessionPublishWorld`
+et `rgnGroundSessionRepair` était le banc Ground C. Il passe la
+même révision, le même validateur et le même état hôte à
+`rgnSessionPublishWorld` et `rgnSessionRepair`. Le type unique
+`RgnSessionChange` conserve les champs du précédent alias Ground.
+Les contrôles de révisions, de crédits, de buffers, de réparation
+durant un mouvement et de refus des rappels restent exercés en C.
+Conserver les spécialisations entretiendrait deux déclarations pour
+le même chemin natif.
+[ISO C++, déclarations de type](https://eel.is/c++draft/dcl.typedef),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les cinq catégories de `JniPublicSession` passent depuis le paquet
+Windows construit sans jextract. Le banc Ground C et les contrôles
+FFM des layouts et du chargement passent. Les deux symboles et le
+type Ground disparaissent de la génération FFM. Les inventaires
+trouvent 138 exports C historiques contre 140 et 404 JNI. L'audit
+de nommage couvre 44 fichiers via deux unités sans diagnostic.
+Les 717 autres restent hors portée. Les opérations détaillées
+restantes sont recensées dans la [matrice](#binding-contract-coverage).
 [Portée](../tools/test/DEVELOPMENT.md).

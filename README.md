@@ -197,6 +197,9 @@ Le [Volume sparse](docs/build.md#installed-volume-binding) se construit
 depuis un hôte Rust et expose ses cellules dans le repère local.
 La [session Volume](docs/build.md#installed-volume-session) relie ce
 Volume à la réparation, puis aux commandes et reçus natifs depuis Rust.
+Le [catalogue et les profils C](docs/build.md#installed-session-movement-profiles)
+partagent les modèles sélectionnés entre sessions. LPA*, D* Lite et D*
+sont qualifiés sur ce parcours.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
