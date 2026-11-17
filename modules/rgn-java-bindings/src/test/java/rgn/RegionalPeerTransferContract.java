@@ -9,6 +9,7 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
 import rgn.RegionalRouteContract.DetailKind;
 import rgn.RegionalRouteContract.Host;
+import rgn.coordination.GroupStop;
 import rgn.coordination.PermitProtection;
 import rgn.coordination.PhaseCoordination;
 import rgn.geometry.Bounds;
@@ -33,12 +34,15 @@ import rgn.movement.preparation.PreparationLimits;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.NavigationStop;
 import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalWorld;
 import rgn.navigation.search.SearchStrategy;
@@ -57,10 +61,11 @@ import static rgn.RegionalRouteContract.tileState;
 import static rgn.RegionalRouteContract.windowFor;
 
 final class RegionalPeerTransferContract {
-    private enum Scene { CLEAR, OVERLAP, STALE_PEER }
+    private enum Scene { CLEAR, OVERLAP, STALE_PEER, REVOKED_DURING_PASSAGE }
 
     private static final long BYTES = 1 << 21;
     private static final double STEP = .25;
+    private static final double BRAKE_WINDOW = .5;
     private static final ProofEpoch EPOCH =
         new ProofEpoch(WORLD, new Revision(1240, 1), new Revision(1241, 1));
     private static final Revision PERMIT = new Revision(1242, 1);
@@ -100,15 +105,15 @@ final class RegionalPeerTransferContract {
             new Vec3(Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z())));
     }
 
-    private static AvoidanceSnapshot population(Observation mover, Observation peer,
-                                                double duration) {
+    private static AvoidanceSnapshot population(ProofEpoch epoch, Observation mover,
+                                                Observation peer, double duration) {
         var radius = new Vec3(.15, .15, .15);
         var moving = mover.state().position();
         var waiting = peer.state().position();
         var moverHull = new Bounds(moving.subtract(radius), moving.add(radius));
         var peerHull = new Bounds(waiting.subtract(radius), waiting.add(radius));
         var metadata = new AvoidanceSnapshot.Metadata(
-            EPOCH.world(), EPOCH.population(), EPOCH.frame(),
+            epoch.world(), epoch.population(), epoch.frame(),
             new Bounds(new Vec3(-64, -64, -64), new Vec3(64, 64, 64)), mover.time(),
             mover.time() + duration);
         var built =
@@ -172,7 +177,8 @@ final class RegionalPeerTransferContract {
                         "the peer proof starts at the applied hold, through the transfer horizon");
                     proveAndPublish(scene, mover, moverHost, peer, peerHost, held, regional,
                                     windowFor(next), phase.duration());
-                    finishHold(peer, peerHost, fixed);
+                    if (scene != Scene.REVOKED_DURING_PASSAGE)
+                        finishHold(peer, peerHost, fixed);
                 }
                 require(world.residentBytes() == 0,
                         "settlement releases the regional world charge");
@@ -192,7 +198,7 @@ final class RegionalPeerTransferContract {
             PERMIT, EPOCH.population(), EPOCH.frame(), before.body(), before.version(),
             before.time(), duration, List.of(peerKey), new PhaseCoordination.Limits(0, 0, 0));
         try (var protection = PermitProtection.open(PERMIT.identity(), 4096);
-             var snapshot = population(before, held.observation(), duration)) {
+             var snapshot = population(EPOCH, before, held.observation(), duration)) {
             require(protection.offer(permit, before).status() == Status.READY, "offer exact phase");
             var command =
                 mover.proposeCoordinatedRegionalContinuation(before, permit, Optional.empty())
@@ -257,7 +263,7 @@ final class RegionalPeerTransferContract {
             if (scene != Scene.OVERLAP)
                 require(proof.status() == Status.READY && calls.get() > 0,
                         "continuous joint proof");
-            if (scene != Scene.CLEAR) {
+            if (scene == Scene.OVERLAP || scene == Scene.STALE_PEER) {
                 require(outcome ==
                                 (scene == Scene.STALE_PEER ? Status.STALE : Status.UNSUPPORTED) &&
                             protection.read().state() == PermitProtection.State.OFFERED,
@@ -276,8 +282,148 @@ final class RegionalPeerTransferContract {
                             PermitProtection.State.COMMITTED,
                     "commit only after proof and a live receipt comparison");
             applyStep(mover, moverHost, command);
-            finishPassage(mover, moverHost, peer, peerHost, protection, movingHull, rest);
+            if (scene == Scene.REVOKED_DURING_PASSAGE)
+                brakePassage(mover, moverHost, peer, peerHost, protection);
+            else
+                finishPassage(mover, moverHost, peer, peerHost, protection, movingHull, rest);
         }
+    }
+
+    private record Brake(MovementExecution owner, ExecutionDriver host,
+                         MovementEngagement.Info applied, ExecutionDriver.Braking trace) {
+        Brake(MovementExecution owner, ExecutionDriver host) {
+            this(owner, host, engagement(owner), new ExecutionDriver.Braking(host.current.state()));
+            require(applied.observation().equals(host.current) && trace.duration() <= BRAKE_WINDOW,
+                    "brake starts at the applied receipt and fits the common clock");
+        }
+
+        GroupStop.Member member(int index) {
+            return new GroupStop.Member(
+                owner, applied.observation().owner().orElseThrow(), applied.receiptSequence(),
+                index, .001, trace.terminal(),
+                (begin, end, work) -> new BoundsResult(Status.READY, trace.bounds(begin, end), 1));
+        }
+
+        Command request() {
+            require(owner.requestInterruption().interruptionRequested(), "request the proved stop");
+            var command = owner.propose(host.current, STEP).command().orElseThrow();
+            require(command.kind() == CommandKind.INTERRUPT &&
+                        command.sequence() == applied.receiptSequence() + 1 &&
+                        command.before().equals(applied.observation()) &&
+                        command.execution().equals(applied.observation().owner().orElseThrow()),
+                    "host publishes only the interruption corresponding to the proved receipt");
+            return command;
+        }
+
+        Receipt apply(Command command, double commonDeadline) {
+            var appliedStop = host.apply(command, null);
+            var stopped = appliedStop.observation().orElseThrow();
+            require(appliedStop.disposition() == Disposition.APPLIED &&
+                        stopped.state().equals(trace.terminal()) &&
+                        stopped.time() <= commonDeadline,
+                    "host integrates the brake and holds at rest through the deadline");
+            host.current = new Observation(stopped.body(), stopped.source(), stopped.version(),
+                                           commonDeadline, stopped.state(), stopped.owner());
+            return new Receipt(appliedStop.execution(), appliedStop.sequence(), Disposition.APPLIED,
+                               Issue.NONE, Status.READY, Optional.of(host.current),
+                               appliedStop.regionalRevision(), appliedStop.regionalContinuation(),
+                               appliedStop.coordination(), appliedStop.steeringBoundary());
+        }
+
+        boolean confirm(Command expected, Receipt receipt) {
+            if (receipt.disposition() != Disposition.APPLIED ||
+                !receipt.execution().equals(expected.execution()) ||
+                receipt.sequence() != expected.sequence() ||
+                !receipt.observation().equals(Optional.of(host.current)))
+                return false;
+            if (owner.report().phase() != Phase.INTERRUPTED &&
+                owner.acknowledge(receipt).phase() != Phase.INTERRUPTED)
+                return false;
+            try (var stop = owner.stopped(new NavigationStop.Limits(4096, 4096)).orElseThrow()) {
+                return stop.info().observation().equals(host.current) &&
+                    stop.info().execution().equals(expected.execution());
+            }
+        }
+    }
+
+    private static Receipt unknown(Command command) {
+        return new Receipt(command.execution(), command.sequence(), Disposition.UNKNOWN,
+                           Issue.OUTCOME_UNKNOWN, Status.READY, Optional.empty());
+    }
+
+    private static void requireRetiring(PermitProtection protection) {
+        require(protection.read().state() == PermitProtection.State.RETIRING &&
+                    protection.read().protectedUntil().isPresent(),
+                "protection remains live while delivery is unresolved");
+        try {
+            protection.close();
+            throw new AssertionError("closed a protected pair");
+        } catch (ExecutionException refused) {
+            require(refused.status() == Status.AUTHORITY_UNRESOLVED,
+                    "a live registration cannot close");
+        }
+    }
+
+    private static Status settleProtection(PermitProtection protection, MovementExecution mover,
+                                           Receipt moverReceipt, Brake peer, Command peerStop,
+                                           Receipt peerReceipt) {
+        if (!peer.confirm(peerStop, peerReceipt))
+            return Status.REFUSED;
+        return protection.completeVerifiedStop(mover, moverReceipt).status();
+    }
+
+    private static void brakePassage(MovementExecution mover, ExecutionDriver moverHost,
+                                     MovementExecution peer, ExecutionDriver peerHost,
+                                     PermitProtection protection) {
+        applyStep(mover, moverHost, mover.propose(moverHost.current, STEP).command().orElseThrow());
+        applyStep(peer, peerHost, peer.propose(peerHost.current, STEP).command().orElseThrow());
+        require(moverHost.current.time() == peerHost.current.time() &&
+                    !moverHost.current.state().velocity().equals(REST) &&
+                    peerHost.current.state().velocity().equals(REST),
+                "revoke during a real advance while the peer remains at rest");
+        var moving = new Brake(mover, moverHost);
+        var holding = new Brake(peer, peerHost);
+        var stopEpoch =
+            new ProofEpoch(WORLD, new Revision(EPOCH.population().identity(), 2), EPOCH.frame());
+        try (var snapshot =
+                 population(stopEpoch, moverHost.current, peerHost.current, BRAKE_WINDOW)) {
+            var proof =
+                GroupStop.verify(snapshot, stopEpoch, List.of(moving.member(0), holding.member(1)),
+                                 BRAKE_WINDOW, PROOF);
+            require(proof.status() == Status.READY && proof.work() <= PROOF.work(),
+                    "continuous group brake and hold: " + proof);
+        }
+        require(protection.revoke(PERMIT).state() == PermitProtection.State.RETIRING,
+                "revocation queues retirement of a committed transfer");
+        var moverStop = moving.request();
+        var peerStop = holding.request();
+        var deadline = moverStop.before().time() + BRAKE_WINDOW;
+        var moverReceipt = moving.apply(moverStop, deadline);
+        var peerReceipt = holding.apply(peerStop, deadline);
+        var wrongPeer =
+            new Receipt(peerReceipt.execution(), peerReceipt.sequence() + 1, Disposition.APPLIED,
+                        Issue.NONE, Status.READY, peerReceipt.observation());
+        var latePeer = unknown(peerStop);
+        require(peer.acknowledge(latePeer).authority() == Authority.UNKNOWN &&
+                    settleProtection(protection, mover, moverReceipt, holding, peerStop,
+                                     latePeer) == Status.REFUSED &&
+                    settleProtection(protection, mover, moverReceipt, holding, peerStop,
+                                     wrongPeer) == Status.REFUSED,
+                "the host blocks release after either an unknown or a foreign peer receipt");
+        requireRetiring(protection);
+        var lateMover = unknown(moverStop);
+        require(mover.acknowledge(lateMover).authority() == Authority.UNKNOWN &&
+                    settleProtection(protection, mover, lateMover, holding, peerStop,
+                                     peerReceipt) == Status.REFUSED &&
+                    peer.report().phase() == Phase.INTERRUPTED && mover.regionalResidentBytes() > 0,
+                "a known peer cannot settle an unknown mover receipt");
+        requireRetiring(protection);
+        require(settleProtection(protection, mover, moverReceipt, holding, peerStop, peerReceipt) ==
+                        Status.READY &&
+                    protection.read().state() == PermitProtection.State.IDLE &&
+                    moving.confirm(moverStop, moverReceipt) && mover.regionalResidentBytes() == 0 &&
+                    moverHost.current.time() == peerHost.current.time(),
+                "settlement uses the two applied receipts at the common deadline");
     }
 
     private static void finishPassage(MovementExecution mover, ExecutionDriver moverHost,

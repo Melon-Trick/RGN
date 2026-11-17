@@ -15336,6 +15336,31 @@ la publication.
 [Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
 [LaValle, détection de collision et validation de chemins](https://lavalle.pl/planning/ch5.pdf).
 
+<a id="java-regional-pair-brake-design"></a>
+
+## Règlement hôte du freinage régional de deux corps
+
+T172/P46, U02/U14/U25. Le banc compose `GroupStop`, les interruptions
+des deux autorités et `PermitProtection`. La preuve prend les deux
+engagements issus de reçus et une échéance commune. L'hôte compare
+les commandes à ces engagements avant d'appliquer le freinage et le
+maintien, puis confirme l'arrêt du pair. Il soumet ensuite le reçu du
+corps protégé au registre tant que sa commande est disponible pour
+vérification native. L'autorité du corps protégé acquitte ce reçu
+après le registre et restitue la fenêtre.
+
+Acquitter le corps protégé avant le règlement du permis ferait
+disparaître sa commande en attente. Traiter le reçu du pair comme une
+confirmation du corps protégé perdrait la provenance du second arrêt.
+Le banc donne la priorité aux comparaisons d'identité, de séquence et
+d'observation confirmée. Le registre vérifie ensuite le reçu du corps
+protégé. Les horloges des deux trajectoires restent sous la responsabilité
+de l'hôte. Le règlement de cette paire consulte deux propriétaires et
+travaille en O(1), hors vérification géométrique et simulation physique.
+[Studio, règlement du freinage régional](../modules/rgn-studio/src/simulation/force_permit_coordination.h),
+[Projet C++, durée de vie des objets](https://eel.is/c++draft/basic.life),
+[Lamport, ordre causal et horloges](https://lamport.azurewebsites.net/pubs/time-clocks.pdf).
+
 <a id="published-profile-openings-design"></a>
 
 ## Ouvertures du profil publié et reprise sur le terminal commun

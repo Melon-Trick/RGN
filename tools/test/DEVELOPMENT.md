@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : freinage régional après révocation sur le paquet Java -->
+
+Cibler `testRegionalRoutePackage`, `testJniGroupStopContractsPackage`,
+`testJniGroupStopConsumersPackage` et `testJniPermitProtectionConsumersJava`.
+Exercer la révocation en mouvement, la séparation du freinage et du
+maintien au même temps, puis le règlement sous les deux reçus.
+Vérifier le maintien de la protection après un reçu inconnu ou hors
+séquence et la restitution de la dernière fenêtre après confirmation.
+
 <!-- Scope T172 P46 : preuve conjointe et transfert avec pair en maintien -->
 
 Cibler `testRegionalRoutePackage`, `testGroupTraceGeometryPackage`,

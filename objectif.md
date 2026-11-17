@@ -688,12 +688,13 @@ conserve les deux permis, le reçu et les fenêtres sous la même autorité.
 La [preuve conjointe JNI103](docs/build.md#java-joint-regional-peer-jni103)
 qualifie le passage Volume avec deux autorités, dont un pair en
 maintien. Elle refuse une séparation non prouvée et un reçu de pair
-modifié avant publication. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : exercer
-l'arrêt des deux autorités après une révocation pendant le passage
-déjà protégé. Raccorder la preuve de freinage existante et les reçus
-des deux propriétaires à la libération du permis. Vérifier le refus
-si un reçu est inconnu ou appartient à un autre arrêt.
+modifié avant publication. Le [freinage régional sous deux reçus](docs/build.md#java-regional-pair-brake-jni103)
+qualifie la révocation en Volume jusqu'à la restitution du permis et
+de la fenêtre. Reprendre l'[inventaire de parité](docs/build.md#binding-contract-coverage)
+par propriétaire et distinguer les opérations C++ sans terminal Java
+des mécanismes déjà composables en Java. Regrouper les écarts régionaux
+confirmés pour établir les conditions de sortie de cette famille,
+puis réconcilier les autres familles avancées avec les preuves installées.
 Vérifier les écarts régionaux restants avant de clore cette portée.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques

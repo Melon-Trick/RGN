@@ -640,8 +640,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [transfert coordonné JNI102](docs/build.md#java-coordinated-regional-transfer-jni102)
   conserve les deux permis sous l'autorité Java. La
   [preuve conjointe JNI103](docs/build.md#java-joint-regional-peer-jni103)
-  qualifie le passage Volume avec un pair en maintien. Le freinage
-  conjoint sous protection et la qualification Linux restent ouverts.
+  qualifie le passage Volume avec un pair en maintien. Le
+  [freinage conjoint](docs/build.md#java-regional-pair-brake-jni103)
+  qualifie la révocation jusqu'aux deux reçus. L'inventaire de parité
+  régional et la qualification Linux restent ouverts.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.
