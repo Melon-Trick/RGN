@@ -101,8 +101,14 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
         var input = new AgentPlanRequest.World(revision, gravity, validator);
         if (revision.identity() == 0 || revision.revision() == 0 || !gravity.finite())
             throw failure(Status.INVALID);
-        var build = create(RequestWorld.create(input), controlBytes(), maximumResidentBytes,
-                           exclusiveClose);
+        return open(RequestWorld.create(input), maximumResidentBytes, exclusiveClose);
+    }
+    public static NativeRegionalWorld open(MovementWorld world, long maximumResidentBytes) {
+        return open(world, maximumResidentBytes, true);
+    }
+    private static NativeRegionalWorld open(MovementWorld world, long maximumResidentBytes,
+                                            boolean exclusiveClose) {
+        var build = create(world, controlBytes(), maximumResidentBytes, exclusiveClose);
         return build.world().orElseThrow(() -> failure(build.status()));
     }
     static NativeRegionalWorld require(RegionalWorld world) {
@@ -120,10 +126,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     public static Build create(MovementWorld world, long maximumHandleBytes,
                                long maximumRegionalBytes) {
         return create(world, maximumHandleBytes, maximumRegionalBytes, false);
-    }
-    public static Build createWithExclusiveClose(MovementWorld world, long maximumHandleBytes,
-                                                 long maximumRegionalBytes) {
-        return create(world, maximumHandleBytes, maximumRegionalBytes, true);
     }
     private static Build create(MovementWorld world, long maximumHandleBytes,
                                 long maximumRegionalBytes, boolean exclusiveClose) {

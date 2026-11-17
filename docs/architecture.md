@@ -15465,3 +15465,26 @@ solveur sont distincts.
 [Projet C++, sous-vues](https://eel.is/c++draft/span.sub),
 [Oracle JNI, références locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#implementing-local-references),
 [Google AIP-158, plafonds et fin de parcours](https://google.aip.dev/158).
+
+<a id="regional-live-world-design"></a>
+
+## Monde régional alimenté par l'hôte
+
+T172/P46, U07/U14/U25. `RegionalWorld.open(MovementWorld, maximumResidentBytes)`
+retient le même propriétaire JNI que l'ouverture à métadonnées fixes.
+Il utilise la validation et les observations du `MovementWorld` fourni.
+Les lectures de métadonnées peuvent se répéter pendant une opération.
+L'hôte publie ses changements entre deux appels sur le fil propriétaire.
+Un changement détecté pendant un chargement entraîne un refus périmé.
+La fermeture explicite refuse tant qu'un guide réparable ou un plan
+dépendant détient le monde. Le plafond agrégé couvre les allocations
+natives facturées au monde et exclut les coûts hôte et JVM.
+
+Créer un monde par révision remplacerait l'identité et le plafond communs.
+Faire transiter les observations par un adaptateur Java distinct ajouterait
+une seconde durée de vie et risquerait de perdre les capacités du monde
+hôte. Les deux fabriques partagent l'admission JNI. La fabrique fixe peut
+continuer à encapsuler un `MovementValidator` aux métadonnées constantes.
+[Oracle JNI, références et fil courant](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Projet C++, durée de vie](https://eel.is/c++draft/basic.life),
+[C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).

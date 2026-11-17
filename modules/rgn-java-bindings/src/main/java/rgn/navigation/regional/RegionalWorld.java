@@ -7,6 +7,7 @@ import rgn.geometry.Vec3;
 import rgn.internal.jni.navigation.regional.NativeRegionalWorld;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.MovementValidator;
+import rgn.movement.MovementWorld;
 import rgn.support.Revision;
 
 /** Owner-thread validator shared by windows that can transfer to one authority.
@@ -41,6 +42,23 @@ public interface RegionalWorld extends AutoCloseable {
         return NativeRegionalWorld.open(revision, gravity, validator, maximumResidentBytes);
     }
 
-    /** Native plans retain the validator. Close them before closing the world. */
-    public void close();
+    /** Load the RGN library and open a world backed by host observations. */
+    public static RegionalWorld open(Path library, MovementWorld world, long maximumResidentBytes)
+        throws IOException {
+        NativeLibrary.load(library);
+        return open(world, maximumResidentBytes);
+    }
+
+    /** Open on the current thread with the RGN library already loaded.
+     * Retains the host and may read its metadata several times per native operation.
+     * Publish host changes between calls and keep metadata stable during each call.
+     * All dependent windows and plans share the resident byte cap described by the
+     * fixed-world factory.
+     */
+    public static RegionalWorld open(MovementWorld world, long maximumResidentBytes) {
+        return NativeRegionalWorld.open(world, maximumResidentBytes);
+    }
+
+    /** Close dependent guides and plans first, so they can release the retained host. */
+    @Override public void close();
 }

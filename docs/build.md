@@ -28377,6 +28377,27 @@ donne les mêmes étapes et réutilise le cache natif.
 `testJniRegionalPlanConsumersPackage` passent avec le paquet Windows
 installé. Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-live-world-public"></a>
+
+## Fabrique publique du monde régional hôte
+
+T172/P46, U07/U14/U25, JNI98. Les reprises de source directe et réparable
+utilisent le même `RegionalWorld` public lorsque l'hôte publie la révision
+suivante. La préparation refuse l'ancienne révision avant le lookup et
+le chargement des régions. Une exception de métadonnées remonte avec son
+identité d'origine. La fermeture refuse tant qu'un guide ou un plan
+retient le monde. Un plafond négatif est invalide. Un plafond nul
+refuse la capture et ne retient aucune allocation régionale.
+[Contrat, limites et sources](architecture.md#regional-live-world-design).
+
+Les cinq catégories de `JniRegionalPlan` et `testRegionalRoutePackage`
+passent sur le paquet installé Windows avec JDK25 et `-Xcheck:jni`.
+Le banc rejoue aussi les mondes fixes et la fermeture du monde emprunté
+par un guide réparable. Le pic partagé reste à 2 048 octets sur les
+fixtures de 4 et 12 fenêtres. Linux reste à qualifier. WSL retourne
+`Wsl/Service/E_UNEXPECTED` au lancement d'une commande.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

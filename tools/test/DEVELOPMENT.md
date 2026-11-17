@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : ouverture publique d'un monde régional hôte vivant -->
+
+Cibler `testJniRegionalPlan{Composition,Contracts,Ownership,Resources,Consumers}Package`
+et `testRegionalRoutePackage`. Vérifier la lecture de la révision hôte
+pendant la préparation, le refus d'une ancienne révision, la reprise avec
+le même monde après arrêt, la fermeture avec des dépendances, et le
+plafond agrégé nul sans charge retenue. Rejouer les mondes fixes.
+
 <!-- Scope T172 P46 : lecture publique du chemin régional par pages -->
 
 Cibler `testRegionalRoutePackage` et `testJniRegionalRouteQueryJava`.

@@ -53,6 +53,7 @@ import rgn.navigation.regional.RegionalMovementReference;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
 import rgn.navigation.regional.RegionalRoute;
+import rgn.navigation.regional.RegionalWorld;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.search.SearchSpace.Context;
 import rgn.navigation.source.MovementSource;
@@ -139,10 +140,10 @@ public final class JniRegionalPlanContract {
         Fixture() { this(BYTES); }
         Fixture(long sharedBytes) { this(sharedBytes, false); }
         Fixture(long sharedBytes, boolean exclusiveClose) {
-            var opened = exclusiveClose
-                ? NativeRegionalWorld.createWithExclusiveClose(host, BYTES, sharedBytes)
-                : NativeRegionalWorld.create(host, BYTES, sharedBytes);
-            world = opened.world().orElseThrow();
+            world =
+                exclusiveClose
+                    ? (NativeRegionalWorld)RegionalWorld.open(host, sharedBytes)
+                    : NativeRegionalWorld.create(host, BYTES, sharedBytes).world().orElseThrow();
         }
         RegionalRefinement.SourceLoad loadSource(Revision requested, QueryContext context) {
             loads++;
@@ -1192,7 +1193,7 @@ public final class JniRegionalPlanContract {
         var port = profiled ? portMove : null;
         var host = new SourceGuideHost(1, 1, 1, 0, port);
         for (boolean repair : List.of(false, true)) {
-            try (var fixture = new Fixture();
+            try (var fixture = new Fixture(BYTES, true);
                  var profile = profiled
                                    ? sourceProfile(List.of(
                                          sourceChoice("host", sourceModel, 1, 1),
@@ -1365,6 +1366,25 @@ public final class JniRegionalPlanContract {
     }
     private static void contracts() {
         guideContracts();
+        try (var fixture = new Fixture(BYTES, true); var profile = fixture.selectedProfile();
+             var route = localSourceGuide()) {
+            var input = physicalWindow(fixture, profile, new Revision(300, 1), BYTES);
+            fixture.host.revision = new Revision(WORLD.identity(), WORLD.revision() + 1);
+            long spent = route.report().work();
+            refusedWindow(Status.STALE,
+                          () -> route.refineSource(0, input, fixture::loadSource, fixture.world));
+            require(fixture.loads == 0 && route.report().work() == spent,
+                    "stale live metadata refuses before lookup or detail loading");
+            var cause = new IllegalStateException("live world metadata unavailable");
+            fixture.host.metadataError = cause;
+            try (var result = route.refineSource(0, input, fixture::loadSource, fixture.world)) {
+                throw new AssertionError("accepted a failed metadata callback");
+            } catch (IllegalStateException failure) {
+                require(failure == cause && fixture.loads == 0 &&
+                            fixture.world.residentBytes() == 0,
+                        "live world callback preserves its cause before any detail is acquired");
+            }
+        }
         try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
              var route = sourceGuide(new SourceGuideHost(1, 0, 0, Long.MIN_VALUE))) {
             refusedWindow(Status.NUMERIC_RANGE, () -> fixture.sourceWindow(route, profile, 0));
@@ -1528,6 +1548,8 @@ public final class JniRegionalPlanContract {
     }
     private static void resources() {
         guideResources();
+        expect(IllegalArgumentException.class,
+               () -> RegionalWorld.open(new JniSessionContract.World(), -1));
         long control = NativeRegionalWorld.controlBytes();
         var refused =
             NativeRegionalWorld.create(new JniSessionContract.World(), control - 1, BYTES);
@@ -1559,7 +1581,7 @@ public final class JniRegionalPlanContract {
             require(fixture.world.residentBytes() == 0,
                     "a later load can use the same aggregate cap");
         }
-        try (var fixture = new Fixture(0); var profile = fixture.selectedProfile();
+        try (var fixture = new Fixture(0, true); var profile = fixture.selectedProfile();
              var route = localSourceGuide()) {
             refusedWindow(Status.MEMORY_LIMIT, () -> fixture.sourceWindow(route, profile, 0));
             require(fixture.world.residentBytes() == 0,

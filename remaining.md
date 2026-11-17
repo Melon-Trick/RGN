@@ -627,8 +627,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [reprise profilée sur port référencé](docs/build.md#regional-profiled-source-port-restart)
   préserve les révisions, le budget et l'autorité en direct et en mode
   réparable. La [lecture paginée publique](docs/build.md#regional-route-public-pages)
-  réutilise le cache et les quotas du guide. L'ouverture publique d'un
-  monde régional vivant et la qualification Linux restent ouvertes.
+  réutilise le cache et les quotas du guide. La
+  [fabrique de monde régional hôte](docs/build.md#regional-live-world-public)
+  conserve le propriétaire et le plafond entre deux révisions. La
+  sélection du registre du guide et la qualification Linux restent ouvertes.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

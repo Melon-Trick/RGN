@@ -673,14 +673,16 @@ vérifie le modèle exact et les limites résolues sur les guides direct et
 réparable. La [reprise sur port référencé](docs/build.md#regional-profiled-source-port-restart)
 qualifie le connecteur, la transition locale, le port et les refus avant
 chargement sur le paquet installé. La [lecture paginée publique](docs/build.md#regional-route-public-pages)
-conserve les plafonds et le débit natifs. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : rendre
-accessible l'ouverture d'un monde régional alimenté par un `MovementWorld`
-vivant, sous le plafond agrégé existant. Rejouer les parcours de reprise
-avec révision observée par la fabrique publique et vérifier les refus,
-les emprunts et la fermeture. La fabrique publique actuelle encapsule
-des métadonnées fixes ; les fixtures vivantes utilisent le point d'entrée
-interne `NativeRegionalWorld`.
+conserve les plafonds et le débit natifs. La
+[fabrique de monde régional hôte](docs/build.md#regional-live-world-public)
+partage le plafond et l'identité de monde entre les révisions observées.
+Prochaine action de [parité publique](docs/build.md#binding-contract-coverage) :
+étudier la sélection du registre pour la recherche du guide abstrait.
+`route_query.cpp` construit un registre natif par défaut à chaque départ
+ou reprise du guide ; le registre personnalisé du profil couvre déjà le
+raffinement physique. Vérifier le raccord d'une sélection publique au
+propriétaire du guide, sa durée de vie pendant les reprises et les refus
+avant acquisition, en préservant les fabriques A*/Dijkstra actuelles.
 Vérifier les écarts régionaux restants avant de clore cette portée.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
