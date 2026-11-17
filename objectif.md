@@ -614,13 +614,19 @@ contrats du noyau et les bancs exécutés depuis le paquet C installé.
 Le workflow existant propose l'option `bindings` pour Linux. Le résultat
 Linux reste ouvert après le [refus du runner avant exécution](https://github.com/Melon-Trick/RGN/actions/runs/44055770248).
 
-Prochaine action : auditer les étapes restantes de la
-[matrice de parité publique](docs/build.md#binding-contract-coverage).
-Commencer par la liaison entre le DSL `AgentPlanRequest` et les
-propriétaires régionaux. `AgentPlanRequest` ouvre aujourd'hui un plan
-local ou une session en C++ comme en Java. Auditer d'abord le passage
-du trajet régional au raffinement et à l'exécution natifs, puis
-déterminer quelle composition commune manque réellement.
+Le [raccord régional](docs/build.md#regional-refinement-lookup-work)
+restitue ses crédits de résolution depuis C++. Java expose ce
+sous-total et le coût éventuel de mise en cache.
+`AgentPlanRequest` reste le propriétaire des ouvertures locales.
+
+Prochaine action : poursuivre la [matrice de parité publique](docs/build.md#binding-contract-coverage)
+sur les profils régionaux. Les raffinements publics Java déduisent
+une configuration de `RegionalRefinement.Settings`. Le constructeur
+C++ accepte un profil résolu, puis refuse un catalogue sélectionné
+ou un domaine filtré, car le fournisseur porte déjà les modèles.
+Auditer la capture d'un profil compatible et le refus des sources
+qui ne peuvent pas appliquer ses choix. Préserver les quotas de
+fenêtre, les révisions et la même autorité au passage suivant.
 Poursuivre la qualification Linux lorsque le runner peut démarrer.
 Les seuls anciens adaptateurs ne bloquent plus le passage par le
 produit JNI. Les critères de fin P46 s'appliquent encore.

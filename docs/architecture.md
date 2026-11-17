@@ -14875,3 +14875,36 @@ complète et l'exécution Linux restent des preuves distinctes.
 [Gradle, tâches explicites et options](https://docs.gradle.org/current/userguide/command_line_interface.html),
 [CTest, sélection et erreur en l'absence de test](https://cmake.org/cmake/help/latest/manual/ctest.1.html),
 [bindgen, prérequis Clang et Rust](https://rust-lang.github.io/rust-bindgen/requirements.html).
+
+<a id="regional-refinement-accounting-design"></a>
+
+## Rendre le coût du raccord régional observable
+
+T172/P46, U07/U08/U25. Le trajet abstrait produit des arcs. Leur
+résolution demande les ancrages et le lien au fournisseur. Le plan
+physique charge et valide le détail, puis l'hôte règle l'exécution.
+`AgentPlanRequest` ouvre les plans locaux ou réparables. Le raccord
+régional direct utilise déjà `NavigationBuilder` et son plan natif
+ordinaire. Il a ses propres réglages de limite et de vue régionale.
+
+L'appelant a besoin de distinguer une recherche de détail coûteuse
+d'un raccord physique coûteux. Le compteur du raccord mesure la
+mise en cache du chemin lorsqu'elle a lieu et la résolution de
+l'étape. Le noyau réparable relève la différence de son grant autour
+de `resolveRegionalStep`, en O(1) temps et espace pour les relevés,
+hors opérations du fournisseur et préparation. Le binding ajoute
+uniquement le travail de cache mesuré avant l'appel. En mode
+réparable, le compteur reste un sous-total du même grant. En mode
+direct, la recherche et la préparation ont deux grants. Java
+restitue le sous-total dans le résultat et, quand la résolution
+échoue avant création du plan, dans le diagnostic d'échec.
+
+Soustraire le rapport Java après préparation mélangerait la
+résolution et le chargement dans le cas réparable. Créer un grant
+de diagnostic permettrait de changer les limites et l'ordre des
+refus. Le rapport seul ne rend pas la composition des profils
+régionaux équivalente à celle des plans locaux. La compatibilité
+du profil avec les modèles fournis par les régions reste à auditer.
+[Nav2, actions de planification et de suivi](https://ros-navigation.github.io/mkdocs.nav2.org/lyrical/configuration_and_development/navigation_plugins/),
+[Detour, corridor et résolution locale](https://github.com/recastnavigation/recastnavigation/blob/main/DetourCrowd/Source/DetourPathCorridor.cpp),
+[PostgreSQL, compteurs par étape et coûts inclusifs](https://www.postgresql.org/docs/current/using-explain.html).
