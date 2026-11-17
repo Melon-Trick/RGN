@@ -2,57 +2,58 @@
 
 Conduire la refonte du [cahier des charges](cahier_des_charges.md) selon
 [l'organisation](docs/architecture.md) et les [contrats](docs/navigation.md).
-[Backlog global](remaining.md) **18/22**, objectif actif.
+[Backlog global](remaining.md) **19/22**, objectif actif.
 
-## Tâche courante — T173 — Contrats d'exécution, de ressources et d'extensions
+## Tâche courante — T174 — Qualification physique en 2D, 2,5D et 3D
 
-### P04 — Qualifier l'assemblage des propriétaires depuis une demande d'agent
+### P01 — Vérifier les changements de repère et les transitions
 
 #### Contexte
 
-U03, U05, U07, U19–U22. L'hôte décrit ses mouvements et observe les effets.
-La session possède la réparation et au plus une exécution. Le planning,
-le monde observé et l'admission ont des révisions et responsabilités
-distinctes. Le point des contrats reste ouvert dans le backlog.
-Le [contrat d'exécution](docs/kernel.md#observed-execution), le
-[raccord incrémental approuvé](docs/navigation.md#raccord-incrémental-haut-niveau--accord-t15-p09p12)
-et la [reprise depuis le monde courant](docs/kernel.md#stopped-connector-live-revision)
-définissent le comportement de référence. La [préparation](docs/kernel.md#movement-gravity-revision)
-appelle un modèle substituable puis délègue la validation du corps à l'hôte.
-Les [validations composées](docs/kernel.md#composed-movement-validation)
-gardent les refus de la tentative avant leurs rappels de politique.
+U03, U07, U19–U22 et D07. Les mêmes propriétaires assurent la préparation,
+l'admission et les reçus en plan, sur relief et en volume. La
+[matrice T148](docs/build.md#dimensional-qualification) couvre déjà le plan,
+les paliers et rampes, le vol et des jonctions mixtes. Le point dimensionnel
+reste ouvert pour les orientations générales et les jonctions dans les
+hôtes cibles. Un repère de géométrie et la pose d'un corps ont des rôles
+distincts. Un raccord doit conserver la position, la vitesse et les
+capacités à partir des observations de l'hôte.
 
 #### Décision, alternatives et limites
 
-Relier les contrats signés des propriétaires aux preuves de leurs parcours
-réels depuis les mêmes builders C++. Comparer les plans et sessions Ground
-et Volume, le partage et la restitution des entrées, les refus avant rappel
-et les effets physiques observés. Documenter les limites des providers et
-de l'hôte, les ressources contrôlées et les familles d'extensions qualifiées.
+Partir des bancs natifs qui changent une variable observable à la fois.
+Comparer ancres, transitions, état physique et reçu final avec leurs
+oracles existants. Un test de changement de repère garde le même trajet
+physique et transforme les valeurs de l'hôte selon le contrat déclaré.
+Le banc mixte conserve la validation des ports et des phases sous une
+autorité. Les canaux de cap et de pose restent ceux du modèle hôte.
 
-Une campagne générale ferait aussi tourner des familles intactes et
-reconstruirait davantage d'exécutables. Un contrôle uniquement côté
-binding laisserait les effets réels et les limites du noyau à déduire
-des statuts. La qualification du modèle d'essai porte sur ses capacités
-déclarées et ses perturbations. Les corps et hôtes supplémentaires
-conservent leurs propres critères. Un changement de révision bloque la
-publication du candidat. Les rappels prennent fin sur le thread propriétaire.
+Exécuter toutes les cartes et tous les hôtes mélangerait les effets des
+repères, des corps et des paramètres physiques. Un test qui compare
+seulement les points du chemin manquerait une erreur d'appui ou de vitesse
+à un port. La qualification exige des variantes positives et des refus
+avant effet pour les capacités étudiées. Les sources servent à vérifier
+les représentations et les raccords. Les valeurs et oracles viennent
+des bancs RGN.
 
-Sources appliquées à la revue
-[Nav2, suivi, progression et observation](https://ros-navigation.github.io/mkdocs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/controller_server/),
-[MuJoCo, séparation lecture, commande et intégration](https://mujoco.readthedocs.io/en/stable/programming/simulation.html#simulation-loop),
-[PX4, commande et limites par étage](https://docs.px4.io/main/en/flight_stack/controller_diagrams).
+[LaValle, espace de configurations](https://lavalle.pl/planning/ch4.pdf),
+[ROS REP 103, repères et rotations](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst),
+[Detour, extrémités de liaison](https://recastnav.com/structdtOffMeshConnection.html).
 
 #### Validation et prochaine action
 
-Utiliser le [périmètre ciblé](tools/test/DEVELOPMENT.md) des demandes
-d'agent. Les cinq catégories passent sur Windows et Linux x64.
-Rattacher ces catégories à D02, D03, D04, D05, D06 et D08.
-Vérifier chaque preuve du noyau et de l'hôte avant de mettre à jour le
-point du backlog. Ouvrir ensuite la qualification dimensionnelle.
+Relier les cinq [témoins ciblés](tools/test/DEVELOPMENT.md) à la matrice
+T148. Les cinq passent sous Windows et Linux x64. Le trajet non cardinal
+existant tourne le repère Volume autour de Y, tandis que le quaternion
+sur un axe oblique n'est vérifié que par un oracle de coordonnées. Ajouter
+un trajet Ground–Volume–Ground avec ce repère oblique et vérifier les
+positions, les vitesses et les reçus aux deux ports. Les ancres et vecteurs
+locaux devront être dérivés indépendamment de la conversion testée.
+Vérifier ensuite la portée des validateurs pour un corps orienté. Les
+refus de repère, de couverture et de capacités doivent conserver leurs
+diagnostics et bloquer les effets.
 
-Clôturer T173 quand les contrats d'exécution, de ressources et d'extensions
-des propriétaires de ce point sont renseignés et qualifiés dans leur
-périmètre physique ou explicitement bornés. Conserver dans docs/ la
-preuve, les limites et les commandes. Les qualifications 2D/2,5D/3D,
-steering et multi-agent suivent sur le même noyau.
+Clôturer T174 lorsque les configurations 2D, 2,5D et 3D et les transitions
+acceptées sont vérifiées dans leurs modèles hôtes, avec la portée et les
+refus explicites. Conserver les preuves dans docs/ avant d'ouvrir la
+qualification du steering.

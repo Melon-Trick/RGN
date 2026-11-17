@@ -1,3 +1,11 @@
+<!-- Scope T174 P01 : repères et transitions dimensionnelles -->
+
+Cibler `rgn.planar-movement-dimensions`, `rgn.planar-movement-frame`,
+`rgn.ground-levels-frame`, `rgn.ground-levels-relief` et
+`rgn.joined-movement-noncardinal` dans les arbres noyau existants. Vérifier
+les comparaisons de corps, les observations sur relief et les reçus aux ports.
+Relier la sélection à la matrice T148 avant d'ajouter un nouveau témoin.
+
 <!-- Scope T173 P04 : qualification de la composition des propriétaires -->
 
 Cibler les cinq cas `rgn.navigation-agent-{composition,ownership,validity,resources,execution}`
