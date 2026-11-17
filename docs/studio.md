@@ -73,6 +73,47 @@ un ancien exécutable. Les choix d'outils restent ceux du [build partagé](build
 Le binaire accepte `--help` sans créer de fenêtre ; les options disponibles y
 figurent. `--capture <nouveau-fichier.ppm>` nécessite `--frames <nombre positif>`.
 
+### Scénarios prêts à lancer
+
+Depuis la racine du dépôt, ces scènes restent interactives. Les boutons
+**Planifier**, **Executer** et **Pas** permettent de comparer le trajet,
+les mouvements appliqués et leurs observations dans l'inspecteur.
+
+```powershell
+$studio = '.\modules\rgn-studio\run.ps1'
+& $studio -StudioArguments '--domain','ground'
+& $studio -StudioArguments '--domain','volume'
+& $studio -StudioArguments '--domain','mixed'
+& $studio -StudioArguments '--domain','ground','--coordination','on'
+& $studio -StudioArguments '--domain','volume','--coordination','simultaneous'
+& $studio -StudioArguments '--domain','volume','--neighbor','detour'
+& $studio -StudioArguments '--domain','ground','--local-steering','retarget'
+```
+
+Les trois premiers parcours couvrent marche, saut et dash au sol, détour
+en vol et trajet sol–vol–sol. Les scènes `--neighbor` se lancent en Volume
+avec `passage`, `conflict`, `detour`, `transition-detour` ou `signal-loss`.
+Les scènes `--local-steering` se lancent en Ground ou Volume avec
+`retarget`, `signal-loss` ou `revoked`.
+
+Les scénarios `--scenario` automatisent les commandes et attendent une limite
+de `--frames`. Par exemple, ce rejeu montre le freinage d'un groupe Ground.
+
+```powershell
+& $studio -StudioArguments '--domain','ground','--scenario','regional-passage-joint-brake','--simulation-delta','0.125','--frames','288'
+```
+
+| Ce que tu veux observer | Scénarios et paramètres |
+| --- | --- |
+| Trajet, retour ou interruption | `forward`, `roundtrip`, `interrupt` |
+| Édition pendant le trajet et nouvelle admission | `edit` avec `--domain volume --coordination on` |
+| Reprise depuis une pose observée en vol | `resume` avec `--domain mixed` |
+| Reprise après déviation | `recovery` avec `--recovery-impulse 0.25` |
+| Reprise régionale et disponibilité du détail | `regional-recovery`, `regional-availability` avec `--domain volume --recovery-impulse 0.25` |
+| Passage régional, reçu inconnu ou révocation | `regional-passage`, `regional-passage-unknown`, `regional-passage-revoked` en Ground ou Volume |
+| Freinage et fermeture du passage | `regional-passage-brake`, `regional-passage-closure` en Ground ou Volume |
+| Passage de groupe, freinage groupé et reprise | `regional-passage-joint`, `regional-passage-joint-brake`, `regional-passage-availability` en Ground ou Volume |
+
 Sous Linux, `modules/rgn-studio/run.sh` utilise le même graphe, avec les headers
 X11/Xi/Xcursor/OpenGL système. La [qualification Linux](#desktop-linux-t23b)
 exerce ce backend sous Xvfb. Le port Metal reste hors du périmètre.
