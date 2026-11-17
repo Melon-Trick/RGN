@@ -11,6 +11,7 @@ function(rgn_add_rust_probe family bridge header cFamily bindingsEnvironment)
     endif()
     set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
     set(bindings "${generated}/bindings.rs")
+    set(dependencies "${generated}/bindings.d")
     set(source "${CMAKE_CURRENT_SOURCE_DIR}/probe.rs")
     set(executable "${CMAKE_CURRENT_BINARY_DIR}/rgn-${family}-rust${CMAKE_EXECUTABLE_SUFFIX}")
     list(JOIN probe_CONTRACTS "|" supportingFamilies)
@@ -22,8 +23,10 @@ function(rgn_add_rust_probe family bridge header cFamily bindingsEnvironment)
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${generated}"
         COMMAND "${RGN_BINDGEN}" "${header}" --allowlist-type "Rgn${types}.*"
             --allowlist-function "rgn${types}.*" --allowlist-var "rgn${types}.*"
-            --no-rustfmt-bindings --output "${bindings}" -- -x c -std=c11 -pedantic-errors
-        DEPENDS "${header}" "${RGN_BINDGEN}" VERBATIM)
+            --no-rustfmt-bindings --output "${bindings}" --depfile "${dependencies}"
+            -- -x c -std=c11 -pedantic-errors
+        DEPENDS "${header}" "${RGN_BINDGEN}"
+        DEPFILE "${dependencies}" VERBATIM)
     add_custom_command(OUTPUT "${executable}"
         COMMAND "${CMAKE_COMMAND}" -E env "${bindingsEnvironment}=${bindings}"
             "${RGN_RUSTC}" --test --edition=2021 "${source}"
