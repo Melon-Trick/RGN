@@ -27214,3 +27214,43 @@ cinq contrôles d'entrées/sorties passent. Le test JNI Changes vérifie
 Le DLL installé contient les 78 exports déclarés. Linux reste à qualifier
 pour ce lot.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="installed-host-model"></a>
+## Modèle hôte dans le catalogue C installé
+
+T172/P46, U25. Le paquet C projette le contrat natif `MovementModel`
+dans le catalogue de profils. Les valeurs de prédiction, de pose
+et d'échantillonnage sont dérivées des déclarations C++. Les handles de
+catalogue, de profil et de session partagent le modèle et le valident
+avec les mêmes propriétaires que les modèles déclaratifs.
+[Décision et sources](architecture.md#installed-host-model-design).
+
+Windows x64, paquet C installé, quatre catégories nouvelles dans le
+banc Session Rust. Les 18 tests de la suite passent, layout compris.
+
+- Le quota mesuré passe à l'octet près. Un octet de moins refuse la
+  création et libère son état. Une révision discordante et un appel
+  sur un thread étranger refusent sans retirer le modèle valide.
+- Une session Volume conserve le modèle après fermeture des handles
+  du modèle, du catalogue et du profil. Elle prédit, valide, échantillonne
+  avec la pose du monde, publie le programme hôte et règle les commandes
+  jusqu'à l'arrivée. L'état est détruit une fois à la fermeture finale.
+- La prédiction qui ignore un débit refusé produit un échec de crédit.
+  Le token expire et le rappel ne peut pas réentrer dans un owner.
+- Un rappel d'échantillonnage qui ignore une erreur de pose imbriquée
+  ne permet pas de valider la phase et la cause remonte au solveur.
+
+Les six contrats du banc Execution Rust passent, y compris la
+propagation d'un changement de déclaration C++ dans les sorties
+générées. Les scénarios Java publics `hostJourney` et `hostRefusals`
+et les cinq contrats JNI Foundation passent avec JDK 25 et `-Xcheck:jni`. C11
+strict et les 82 exports du DLL installé passent. Clang-format 22.1.8
+contrôle 771 fichiers. L'audit de nommage analyse les trois unités
+modifiées et leurs dépendances, 49 fichiers couverts, 722 hors
+portée, aucun diagnostic.
+
+Les empreintes préliminaires Execution, Ground et Session changent.
+Les consommateurs C et Rust régénèrent leurs déclarations avant usage.
+La référence cubique et le reciblage ont des projections mais leur
+parcours via le paquet installé reste à qualifier. Linux reste ouvert.
+[Portée](../tools/test/DEVELOPMENT.md).

@@ -369,6 +369,10 @@ La [copie de trajet du paquet C](docs/build.md#installed-session-path-copy)
 rapporte les révisions, l'effectif et le plafond temporaire requis. La
 copie détaillée du transport Java historique est retirée après transfert
 des cas au paquet C installé. Les deux formes JNI restent vérifiées.
+Le [modèle hôte du paquet C](docs/build.md#installed-host-model) est
+utilisé depuis Rust par un profil Volume jusqu'à l'arrivée. Le lissage
+cubique et le reciblage via ce paquet restent à qualifier avant retrait
+des consommateurs historiques. Linux reste ouvert pour cette tranche.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

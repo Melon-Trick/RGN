@@ -519,13 +519,18 @@ restent des politiques à qualifier, au-delà de la génération des types.
 [Clang, dépendances du préprocesseur](https://clang.llvm.org/docs/ClangCommandLineReference.html#dependency-file-generation),
 [Ninja, depfile](https://ninja-build.org/manual.html#_depfile).
 
-Le paquet C de profil crée actuellement des modèles déclaratifs. Auditer
-le contrat C++ et les [modèles hôtes déjà qualifiés en JNI](docs/build.md#host-movement-model-binding)
-pour raccorder une extension opaque au catalogue installé. Établir la
-propriété des callbacks et de leurs révisions, les crédits des rappels et
-le partage entre profils avant l'ouverture. Tester la reconstruction d'une
-phase réelle et les limites avant de retirer un chemin historique qui porte
-encore une capacité avancée.
+Le [modèle hôte du catalogue C](docs/architecture.md#installed-host-model-design)
+compose maintenant le même contrat C++ que JNI. Le catalogue vérifie
+la révision, les rappels partagent le crédit de l'opération et le
+dernier détenteur libère l'état hôte.
+La [preuve Windows](docs/build.md#installed-host-model) couvre l'exécution
+jusqu'à l'arrivée, les refus et le chemin JNI public préexistant.
+Qualifier ensuite la référence cubique et le reciblage depuis le paquet C.
+Relever les opérations que requièrent les consommateurs C/FFM existants
+avant de supprimer l'ancien adaptateur. Une capacité optionnelle projetée
+doit être exercée par le lissage ou l'autorité qui l'utilise. Un simple
+appel manuel du callback n'atteste pas la conservation du parcours ou des
+reçus. Linux reste à qualifier.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

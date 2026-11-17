@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : modèle opaque du catalogue C -->
+
+Installer le paquet C et rejouer le banc Session depuis Rust. Vérifier les
+refus au quota exact, la révision et le thread, la durée de vie par catalogue,
+profil et session, puis les rappels de prédiction, d'enveloppe et de pose avec
+les mêmes crédits. Vérifier le refus de la requête physique imbriquée et le
+règlement de l'arrivée. Rejouer Execution depuis Rust, les scénarios Java
+`hostJourney` et `hostRefusals` et les cinq contrats JNI Foundation.
+Vérifier C11, les exports, le formatage et le nommage des unités touchées.
+
 <!-- Scope T172 P46 : dépendances du générateur C installé -->
 
 Sur l'arbre C existant, comparer les six headers et leurs codecs avant et

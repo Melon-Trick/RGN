@@ -10216,6 +10216,43 @@ consommateurs sont couverts par les produits actuels.
 [Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
 [bindgen](https://rust-lang.github.io/rust-bindgen/).
 
+<a id="installed-host-model-design"></a>
+#### Modèle hôte opaque dans le paquet C
+
+Un handle C de modèle possède un `shared_ptr<const MovementModel>`.
+Le catalogue emprunte ce handle pour résoudre l'entrée du même type
+variant qu'en C++. Il conserve le modèle et vérifie sa révision.
+Le profil et la session épinglent cette même instance. L'état hôte
+muni d'un destructeur est transféré dès l'appel de création, même
+face à un refus. Un état fourni sans destructeur reste à l'appelant.
+Le dernier détenteur libère l'état sur le thread propriétaire.
+Le plafond du modèle couvre le handle et l'allocation partagée.
+L'état propre à l'hôte, le contrôle du quota et les métadonnées
+d'allocateur sont hors de cette mesure. Inclure le callback dans
+chaque catalogue dupliquerait son état et rendrait la destruction
+ambiguë lorsque deux profils sélectionnent le même mouvement.
+[C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[SQLite, callbacks et destructeur d'état](https://sqlite.org/c3ref/create_function.html),
+[Rust FFI, callbacks synchrones](https://doc.rust-lang.org/nomicon/ffi.html#callbacks-from-c-code-to-rust-functions).
+
+Les valeurs de prédiction, d'échantillonnage et de statut sont
+générées depuis le contrat C++. Les capacités sans contexte restent
+synchrones et sont invoquées sous un guard sans jeton. Les rappels de
+prédiction, d'échantillonnage et d'enveloppe débitent le crédit
+cumulatif de leur opération. Le modèle qui échantillonne dans le
+monde peut demander ses métadonnées et sa pose depuis le même scope.
+Une requête de pose imbriquée masque le prêt parent et conserve le
+crédit. Le modèle ne peut pas acquitter un ordre depuis un callback.
+Une erreur de pose ou de crédit reste visible même si le rappel renvoie
+un résultat prêt. Les valeurs retournées restent des propositions
+soumises à la validation physique native. Donner un handle de monde
+durable ou une seconde autorité au callback permettrait de dépasser
+la durée du prêt. JNI garde ses objets et références JVM et appelle
+le même contrat `MovementModel`.
+[Oracle JNI, références et threads](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust FFI, durées de vie](https://doc.rust-lang.org/nomicon/ffi.html),
+[C++ objet et durée de vie](https://eel.is/c++draft/basic.life).
+
 ### Diagnostic concret
 
 Le transport historique C/FFM contient 92 fichiers. Le répertoire JNI qualifié contient
