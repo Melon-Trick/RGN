@@ -28360,6 +28360,23 @@ passent sur le paquet installé Windows. Le pic partagé des parcours
 ordinaires de 4 et 12 fenêtres est de 2 048 octets dans la fixture.
 Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-route-public-pages"></a>
+
+## Pages publiques du chemin régional
+
+T172/P46, U14/U25, JNI98. A* et Dijkstra exposent la même page sur le
+guide existant. Le parcours vérifie l'absence du chemin pendant la
+recherche, le refus par plafond d'octets, la borne hors chemin, la page
+vide en fin de chemin et le refus après un changement de révision. La
+première page de trois lignes débite la longueur du chemin plus trois,
+puis la dernière page courte ne débite qu'une ligne. La copie intégrale
+donne les mêmes étapes et réutilise le cache natif.
+[Contrat et sources](architecture.md#regional-route-page-design).
+
+`testRegionalRoutePackage`, `testJniRegionalRouteQueryJava` et
+`testJniRegionalPlanConsumersPackage` passent avec le paquet Windows
+installé. Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

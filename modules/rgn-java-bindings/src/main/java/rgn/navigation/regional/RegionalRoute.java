@@ -116,6 +116,11 @@ public interface RegionalRoute extends AutoCloseable {
 
     public PathCopy copyPath();
 
+    /** Copy up to {@code maximumSteps} from the zero-based offset of the found path.
+     * The byte cap covers the native path records represented by this page. The guide
+     * retains its own path cap and charges materialization once, then each copied row. */
+    public PathCopy copyPathPage(long offset, int maximumSteps, long maximumBytes);
+
     public Resolution resolve(long index, Revision window, long maximumLookupBytes);
 
     /** Prepare a physical plan for one guide step, with a separately granted work budget. */

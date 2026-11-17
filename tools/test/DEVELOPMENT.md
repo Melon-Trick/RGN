@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : lecture publique du chemin régional par pages -->
+
+Cibler `testRegionalRoutePackage` et `testJniRegionalRouteQueryJava`.
+Vérifier les pages A* et Dijkstra, le refus avant résultat, la fin vide,
+l'offset hors plage, le plafond de copie et la révocation lors d'une
+nouvelle révision. La première page débite la matérialisation et les
+pages suivantes ne débitent que les lignes copiées. La copie intégrale
+rejoue le même contrat. Rejouer le consommateur de reprise régionale.
+
 <!-- Scope T172 P46 : reprise avec un port et un connecteur profilés -->
 
 Cibler `testJniRegionalPlanConsumersPackage` et `testRegionalRoutePackage`.

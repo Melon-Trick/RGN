@@ -77,7 +77,11 @@ public final class BoundRegionalRoute implements RegionalRoute {
         var previous = report();
         if (previous.pathSteps() > Integer.MAX_VALUE)
             return new PathCopy(Status.MEMORY_LIMIT, previous, List.of());
-        var copied = query.copyPage(0, (int) previous.pathSteps(), maximumPathBytes);
+        return copyPathPage(0, (int)previous.pathSteps(), maximumPathBytes);
+    }
+    @Override
+    public PathCopy copyPathPage(long offset, int maximumSteps, long maximumBytes) {
+        var copied = query.copyPage(offset, maximumSteps, maximumBytes);
         return new PathCopy(copied.status(), report(), copied.steps());
     }
     @Override public Resolution resolve(long index, Revision window, long maximumLookupBytes) {

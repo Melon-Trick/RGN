@@ -672,10 +672,15 @@ La [source hôte profilée JNI98](docs/build.md#regional-profiled-source-jni98)
 vérifie le modèle exact et les limites résolues sur les guides direct et
 réparable. La [reprise sur port référencé](docs/build.md#regional-profiled-source-port-restart)
 qualifie le connecteur, la transition locale, le port et les refus avant
-chargement sur le paquet installé. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : projeter la
-lecture paginée du chemin régional déjà supportée par JNI, en conservant
-les plafonds et le débit de travail de la première matérialisation.
+chargement sur le paquet installé. La [lecture paginée publique](docs/build.md#regional-route-public-pages)
+conserve les plafonds et le débit natifs. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : rendre
+accessible l'ouverture d'un monde régional alimenté par un `MovementWorld`
+vivant, sous le plafond agrégé existant. Rejouer les parcours de reprise
+avec révision observée par la fabrique publique et vérifier les refus,
+les emprunts et la fermeture. La fabrique publique actuelle encapsule
+des métadonnées fixes ; les fixtures vivantes utilisent le point d'entrée
+interne `NativeRegionalWorld`.
 Vérifier les écarts régionaux restants avant de clore cette portée.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques

@@ -155,15 +155,40 @@ public final class RegionalRouteContract {
     private static void journey(Path library, SearchStrategy strategy) throws Exception {
         var host = new Host(false, false);
         try (var route = RegionalRoute.open(library, input(strategy, true, 2), host)) {
+            var pending = route.report();
+            var absent = route.copyPathPage(0, 3, 128);
+            require(absent.status() == Status.ABSENT && absent.path().isEmpty() &&
+                        absent.route().equals(pending),
+                    "a pending guide cannot publish pages or spend copy work");
             var report = finish(route);
             require(report.status() == Status.READY && report.cost() == REGIONS - 1 &&
                         report.pathSteps() == REGIONS,
                     "search the regional guide");
+            var noMemory = route.copyPathPage(0, 3, 0);
+            var end = route.copyPathPage(REGIONS, 3, 0);
+            var beyond = route.copyPathPage(REGIONS + 1, 3, 128);
+            require(noMemory.status() == Status.MEMORY_LIMIT && noMemory.path().isEmpty() &&
+                        end.status() == Status.READY && end.path().isEmpty() &&
+                        beyond.status() == Status.INVALID && beyond.path().isEmpty() &&
+                        route.report().equals(report),
+                    "empty or refused pages leave the path unmaterialized and preserve work");
+            var first = route.copyPathPage(0, 3, 128);
+            require(first.status() == Status.READY && first.route().pathSteps() == REGIONS &&
+                        first.path().size() == 3 && first.path().getFirst().action().isEmpty() &&
+                        first.path().get(1).action().orElseThrow() == FIRST_ACTION + 1 &&
+                        first.route().work() - report.work() == REGIONS + 3,
+                    "materialize the path once and charge the first three published rows");
+            var last = route.copyPathPage(REGIONS - 1, 3, 128);
+            require(last.status() == Status.READY && last.path().size() == 1 &&
+                        last.path().getFirst().state() == REGIONS - 1 &&
+                        last.route().work() - first.route().work() == 1,
+                    "copy only the remaining row from the cached path");
             var copy = route.copyPath();
             require(copy.status() == Status.READY && copy.path().size() == REGIONS &&
-                        copy.path().getFirst().action().isEmpty() &&
-                        copy.path().get(1).action().orElseThrow() == FIRST_ACTION + 1,
-                    "preserve parallel action IDs");
+                        copy.path().subList(0, 3).equals(first.path()) &&
+                        copy.path().getLast().equals(last.path().getFirst()) &&
+                        copy.route().work() - last.route().work() == REGIONS,
+                    "the complete copy uses the same cached values");
             require(host.anchorCalls == 0 && host.portCalls == 0, "no detail queries in search");
             var result = route.resolve(4, WINDOW, 0);
             var step = result.step().orElseThrow();
@@ -177,8 +202,9 @@ public final class RegionalRouteContract {
                 "lookup only the chosen step");
             require(route.publishRevision(new Revision(3, 2)) == Status.READY &&
                         route.resolve(4, WINDOW, 0).status() == Status.STALE &&
+                        route.copyPathPage(0, 1, 128).status() == Status.STALE &&
                         host.anchorCalls == 2,
-                    "stale before consulting old anchors");
+                    "revision publication retires both lookup and page access");
         }
     }
 
@@ -1003,21 +1029,6 @@ public final class RegionalRouteContract {
                             report.search().pathSize() == REGIONS &&
                             report.search().cost() == REGIONS - 1,
                         "same public topology selects the optimal action under " + strategy);
-                var before = report.work();
-                require(query.copyPage(0, 3, 0).status() == Status.MEMORY_LIMIT &&
-                            query.report().work() == before,
-                        "page capacity is checked before materialization and work");
-                var first = query.copyPage(0, 3, 128);
-                require(first.status() == Status.READY && first.pathSize() == REGIONS &&
-                            first.steps().size() == 3 && first.steps().getFirst().action().isEmpty() &&
-                            first.steps().get(1).action().orElseThrow() == FIRST_ACTION + 1 &&
-                            first.work() - before == REGIONS + 3,
-                        "materialize the shared path once, then publish the first slice");
-                var last = query.copyPage(REGIONS - 1, 3, 128);
-                require(last.status() == Status.READY && last.steps().size() == 1 &&
-                            last.steps().getFirst().state() == REGIONS - 1 &&
-                            last.work() - first.work() == 1,
-                        "the second page reads one existing path step using one credit");
                 var step = query.resolve(0, WINDOW, 0);
                 require(step.status() == Status.READY &&
                             step.step().orElseThrow().port().orElseThrow().model()
@@ -1026,7 +1037,6 @@ public final class RegionalRouteContract {
                         "the kernel builds the public cubic port during the selected lookup");
                 require(query.publishRevision(new Revision(TOPOLOGY.identity(), 2)) == Status.READY &&
                             query.report().search().status() == SearchQuery.Phase.STALE &&
-                            query.copyPage(0, 1, 128).status() == Status.STALE &&
                             query.resolve(0, WINDOW, 0).status() == Status.STALE &&
                             host.portCalls == 1,
                         "revision publication retires access to every cached result");

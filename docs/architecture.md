@@ -15441,3 +15441,27 @@ avec les sources ordinaires.
 [Oracle JNI, références natives](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Projet C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
 [C++ Core Guidelines, responsabilités d'interface](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
+
+<a id="regional-route-page-design"></a>
+
+## Lecture paginée du chemin régional
+
+T172/P46, U14/U25. `RegionalRoute.copyPathPage` expose la lecture JNI
+existante avec une position et deux limites, en lignes et en octets.
+La copie intégrale partage la projection du résultat. Le guide conserve
+ses contrôles de fil propriétaire, de révision et de crédit. Le lecteur
+peut commencer à une position connue et recevoir une page courte ou vide
+à la fin. Un curseur dédié aurait ajouté un état et une durée de vie à
+coordonner avec le guide. Une copie intégrale imposerait une allocation
+Java proportionnelle au chemin à chaque lecture.
+
+Pour P étapes, la première lecture matérialise le chemin natif en O(P)
+temps et mémoire, sous le plafond du guide. La copie de N lignes ajoute
+O(N) travail et mémoire Java, avec O(1) références JNI locales simultanées.
+Les lectures suivantes facturent les seules lignes copiées tant que le
+cache reste valide. Le plafond d'une page couvre les enregistrements
+natifs qu'elle représente. L'empreinte réelle dans la JVM et les coûts du
+solveur sont distincts.
+[Projet C++, sous-vues](https://eel.is/c++draft/span.sub),
+[Oracle JNI, références locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#implementing-local-references),
+[Google AIP-158, plafonds et fin de parcours](https://google.aip.dev/158).
