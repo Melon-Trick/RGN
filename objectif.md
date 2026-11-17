@@ -626,8 +626,7 @@ les sélections qu'ils ne peuvent pas appliquer.
 
 Les [filtres de domaine régionaux](docs/build.md#regional-domain-policy)
 s'appliquent aux sources Ground et Volume typées. Une transition
-entre fenêtres garde la permission de l'autorité admise. Le
-catalogue reste à raccorder aux identités des transitions et ports.
+entre fenêtres garde la permission de l'autorité admise.
 
 Le [registre physique régional](docs/build.md#regional-search-registry)
 accepte les fabriques Java qualifiées sur les fenêtres directes et réparables.
@@ -819,10 +818,12 @@ les consommateurs Rust du paquet C. Le lancement WSL depuis `/`
 permet de rejoindre le dépôt et de réutiliser les arbres existants.
 Le bindgen 0.66.1 sous `build/tools/bindgen/0.66.1/usr/bin` génère
 une déclaration avec le libclang déjà installé.
-Le [volet natif Windows](docs/build.md#binding-package-qualification)
-passe ses 16 CTests, des exports jusqu'aux consommateurs Rust du
-paquet C installé. La sélection publique Linux reste à exécuter
-sur le produit courant.
+La [qualification native des paquets](docs/build.md#binding-package-qualification)
+passe ses 16 CTests sous Windows. Sous Linux, les deux contrats du
+noyau, les exports du paquet C et les douze cas Rust passent.
+Les cinq cibles Linux du lot recherche passent. La sélection JNI
+commune est en cours sur le produit courant et vérifie les exports
+JNI du même build.
 Comparer ensuite les capacités qualifiées et les écarts restants de
 la matrice de parité pour clôturer P46 sur preuves.
 

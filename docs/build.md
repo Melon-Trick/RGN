@@ -28066,6 +28066,15 @@ Rust d'exécution et neuf de session. Les consommateurs compilent
 contre le paquet C installé dans son arbre existant. Les cinq
 catégories de recherche Java du même commit ont leur passe ciblée
 Windows. [Résultats de recherche](#search-callback-resource-order-jni114).
+
+Sous Ubuntu x64 via WSL, le noyau courant est compilé depuis le dépôt.
+Le volet C++/C/Rust du même plan passe ses 15 CTests. Il couvre les
+deux contrats du noyau, les 92 exports de `librgn_c_bindings.so` et
+les douze cas Rust d'exécution et de session. CMake installe les
+six en-têtes et la bibliothèque dans l'arbre du paquet C. Les
+consommateurs externes génèrent leurs déclarations depuis ces
+en-têtes avec le bindgen 0.66.1 local, puis les compilent et les
+exécutent avec le paquet installé.
 [Périmètre de test](../tools/test/DEVELOPMENT.md).
 
 <a id="installed-dsl-parity-witnesses"></a>
@@ -29194,4 +29203,8 @@ ciblé passent avec 25 fichiers couverts et 677 hors portée.
 La même sélection Linux a démarré sous Ubuntu avec `wsl.exe -d Ubuntu
 --cd /`, puis en entrant dans le dépôt. Elle réutilise le cache
 `build/gradle/root/cache` et l'arbre natif Linux.
+Les cinq cibles passent avec OpenJDK 25 et `-Xcheck:jni`. Le test
+de refus charge volontairement le JAR comme binaire et déclenche
+l'avertissement JVM associé. `readelf` confirme une pile ELF
+`GNU_STACK` de permissions `RW` pour les bibliothèques JNI et C.
 [Périmètre](../tools/test/DEVELOPMENT.md).
