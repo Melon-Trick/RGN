@@ -215,6 +215,16 @@ NavigationBuild AgentPlanRequest::open(SourceRevision revision,
     auto builder = context->prototype;
     return builder.open(*this, revision, work, memory);
 }
+NavigationDestinationBuild AgentPlanRequest::rank(std::span<const NavigationDestination> candidates,
+                                                  SourceRevision revision,
+                                                  WorkBudget& work,
+                                                  std::pmr::memory_resource& memory) const {
+    const auto context = context_;
+    if (!context)
+        return {{NavigationIssue::invalidSettings}, {}};
+    auto builder = context->prototype;
+    return builder.rank(*this, candidates, revision, work, memory);
+}
 NavigationSessionBuild AgentPlanRequest::openSession(NavigationSessionRevisions revisions,
                                                      WorkBudget& work,
                                                      std::pmr::memory_resource& memory) const {

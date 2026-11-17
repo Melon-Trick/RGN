@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "detail/source_preparation.h"
 #include "path_preparation.h"
+#include "../planning/search/detail/volume_anchor.h"
 #include <rgn/planning/joined_movement.h>
 #include <algorithm>
 #include <cmath>
@@ -139,6 +140,52 @@ selectionShape(const NavigationSourceComposition& input, WorkBudget& work) {
     return statistics;
 }
 
+template <class Append>
+void appendCandidates(std::span<const NavigationDestination> input,
+                      std::span<DestinationCandidate> canonical,
+                      const NavigationSourcePort& origin,
+                      SearchState start,
+                      WorkBudget& work,
+                      Append&& append) {
+    // O(C) projection for C candidates, plus a geometry query for each
+    // admitted Volume point. Filtered rows never add an intermediate vertex.
+    // IDs are local to this exact anchor table; no lookup by rounded position.
+    for (std::size_t index = 0; index < input.size(); ++index) {
+        charge(work);
+        const auto& candidate = input[index];
+        const auto& endpoint = candidate.endpoint;
+        require(endpoint.state.position.finite() && endpoint.state.velocity.finite()
+                    && (isGround(endpoint.domain) || !endpoint.state.support)
+                    && std::isfinite(candidate.terminalCost) && candidate.terminalCost >= 0,
+                NavigationIssue::invalidInput);
+        std::optional<SearchState> state;
+        if (candidate.allowed)
+            state = endpoint.domain == origin.domain && endpoint.state == origin.state
+                        ? std::optional{start}
+                        : append(endpoint);
+        canonical[index] = {candidate.id,
+                            state.value_or(SearchState{}),
+                            candidate.allowed,
+                            candidate.terminalCost,
+                            state.has_value()};
+    }
+}
+
+bool coveredCandidate(const Volume& volume,
+                      SourceRevision revision,
+                      Vec3 local,
+                      std::size_t maximumScratch,
+                      WorkBudget& work,
+                      std::pmr::memory_resource& upstream) {
+    QuotaResource scratch(maximumScratch, upstream);
+    WorkContext context{work, scratch};
+    const auto presence = search_detail::volumeAnchorPresence(volume, local, revision, context);
+    require(!scratch.exhausted(), NavigationIssue::memoryLimit);
+    require(!scratch.allocationFailed(), NavigationIssue::allocationFailure);
+    sourceStatus(presence.status);
+    return presence.present;
+}
+
 template <class Result, class Health>
 void compose(Result& output,
              const NavigationSourceComposition& input,
@@ -149,7 +196,9 @@ void compose(Result& output,
              SourceRevision revision,
              WorkBudget& work,
              std::pmr::memory_resource& upstream,
-             Health&& healthy) {
+             Health&& healthy,
+             std::span<const NavigationDestination> candidates,
+             std::span<DestinationCandidate> canonical) {
     const auto started = work.used();
     const auto domains = profile.values().routingDomains;
     const auto shape = navigation_detail::checkComposition(input, work, domains);
@@ -176,7 +225,8 @@ void compose(Result& output,
             return id;
         };
         const auto initialAnchor = append(input.initialDomain, initial);
-        const auto terminalAnchor = append(input.terminalDomain, terminal);
+        const auto terminalAnchor =
+            candidates.empty() ? append(input.terminalDomain, terminal) : initialAnchor;
         // P declared ports: O(P) charged projection, O(A) retained IDs for A
         // active ports. Preserve order and all ordinals when transfers are active.
         // A single domain uses no cross-domain links, so no remap table is needed.
@@ -188,6 +238,32 @@ void compose(Result& output,
             else
                 charge(work);
         }
+        std::optional<SourceRevision> volumeRevision;
+        if (!candidates.empty() && volume)
+            volumeRevision = input.volume->volume->revision();
+        std::size_t candidatePorts{};
+        appendCandidates(candidates,
+                         canonical,
+                         {input.initialDomain, initial},
+                         initialAnchor,
+                         work,
+                         [&](const NavigationSourcePort& endpoint) -> std::optional<SearchState> {
+                             const bool useGround = isGround(endpoint.domain);
+                             require(useGround ? ground : volume, NavigationIssue::unsupported);
+                             if (!useGround
+                                 && !coveredCandidate(*input.volume->volume,
+                                                      *volumeRevision,
+                                                      endpoint.state.position,
+                                                      input.volume->limits.maximumScratchBytes,
+                                                      work,
+                                                      scratch))
+                                 return {};
+                             require(candidatePorts
+                                         < input.limits.maximumPorts - input.ports.size(),
+                                     NavigationIssue::memoryLimit);
+                             ++candidatePorts;
+                             return append(endpoint.domain, endpoint.state);
+                         });
         if (ground) {
             root->mesh = input.ground->mesh;
             root->samplers = input.ground->samplers;
@@ -222,6 +298,11 @@ void compose(Result& output,
             sourceStatus(encoded ? SearchSourceStatus::ready : SearchSourceStatus::numericRange);
             return *encoded;
         };
+        charge(work, canonical.size());
+        for (std::size_t index = 0; index < canonical.size(); ++index)
+            if (canonical[index].anchored)
+                canonical[index].state =
+                    tagged(candidates[index].endpoint.domain, canonical[index].state);
         std::size_t activePort{};
         for (const auto& port : input.ports) {
             charge(work);
@@ -301,6 +382,8 @@ void compose(Result& output,
             root->groundSource = std::move(built.source);
         }
         if (!volumeAnchors.empty()) {
+            require(!volumeRevision || root->volume->revision() == *volumeRevision,
+                    NavigationIssue::stale);
             auto built = buildVolumeMovementSource(*root->volume,
                                                    volumeAnchors,
                                                    {0},
@@ -468,27 +551,33 @@ NavigationBuilder::prepareSource(MovementState initial,
                                  MovementState terminal,
                                  SourceRevision revision,
                                  WorkBudget& work,
-                                 std::pmr::memory_resource& upstream) const {
+                                 std::pmr::memory_resource& upstream,
+                                 const RankedEndpoints* ranked) const {
     PreparedSource output{};
     output.initialState = initial;
     output.terminalState = terminal;
     if (composition_) {
         require(!movementsSelected_, NavigationIssue::invalidSettings);
-        compose(output,
-                *composition_,
-                *configuration_,
-                *body_,
-                initial,
-                terminal,
-                revision,
-                work,
-                upstream,
-                [&] { require(!fault_, NavigationIssue::invalidInput); });
+        auto input = *composition_;
+        if (ranked)
+            input.terminalDomain = input.initialDomain;
+        compose(
+            output,
+            input,
+            *configuration_,
+            *body_,
+            initial,
+            terminal,
+            revision,
+            work,
+            upstream,
+            [&] { require(!fault_, NavigationIssue::invalidInput); },
+            ranked ? ranked->input : std::span<const NavigationDestination>{},
+            ranked ? ranked->canonical : std::span<DestinationCandidate>{});
         return output;
     }
-    require(allowsRoutingDomain(configuration_->values().routingDomains,
-                                ground_ ? NavigationSourceDomain::ground
-                                        : NavigationSourceDomain::volume),
+    const auto domain = ground_ ? NavigationSourceDomain::ground : NavigationSourceDomain::volume;
+    require(allowsRoutingDomain(configuration_->values().routingDomains, domain),
             NavigationIssue::unsupported);
     require(movementsSelected_ || configuration_->hasMovements(), NavigationIssue::invalidSettings);
     auto root = std::make_shared<SourceRoot>();
@@ -497,18 +586,46 @@ NavigationBuilder::prepareSource(MovementState initial,
     root->volume = volumeOwner_;
     const auto choices =
         configuration_->hasMovements() ? configuration_->movementChoices() : choices_;
+    std::pmr::vector<MovementState> candidateAnchors(ranked ? &ranked->scratch : &upstream);
+    if (ranked) {
+        const auto volumeRevision = volume_ ? volume_->volume->revision() : SourceRevision{};
+        charge(work);
+        candidateAnchors.push_back(initial);
+        appendCandidates(ranked->input,
+                         ranked->canonical,
+                         {domain, initial},
+                         {0},
+                         work,
+                         [&](const NavigationSourcePort& endpoint) -> std::optional<SearchState> {
+                             require(endpoint.domain == domain, NavigationIssue::unsupported);
+                             if (volume_
+                                 && !coveredCandidate(*volume_->volume,
+                                                      volumeRevision,
+                                                      endpoint.state.position,
+                                                      volume_->limits.maximumScratchBytes,
+                                                      work,
+                                                      ranked->scratch))
+                                 return {};
+                             const SearchState state{candidateAnchors.size()};
+                             candidateAnchors.push_back(endpoint.state);
+                             return state;
+                         });
+        require(!volume_ || volume_->volume->revision() == volumeRevision, NavigationIssue::stale);
+    }
     if (ground_) {
         const std::array anchors{initial, terminal};
-        auto built = buildGroundMovementSource(*ground_->mesh,
-                                               *ground_->sampler,
-                                               choices,
-                                               *body_,
-                                               ground_->settings,
-                                               ground_->limits,
-                                               revision,
-                                               work,
-                                               upstream,
-                                               anchors);
+        auto built =
+            buildGroundMovementSource(*ground_->mesh,
+                                      *ground_->sampler,
+                                      choices,
+                                      *body_,
+                                      ground_->settings,
+                                      ground_->limits,
+                                      revision,
+                                      work,
+                                      upstream,
+                                      ranked ? std::span<const MovementState>(candidateAnchors)
+                                             : std::span<const MovementState>(anchors));
         sourceStatus(built.status);
         require(bool(built.source), NavigationIssue::invalidInput);
         output.residentBytes = built.statistics.residentBytes;
@@ -520,16 +637,27 @@ NavigationBuilder::prepareSource(MovementState initial,
         output.terminal = initial == terminal ? SearchState{0} : SearchState{1};
     } else {
         require(volume_.has_value(), NavigationIssue::invalidSettings);
-        auto built = buildVolumeMovementSource(*volume_->volume,
-                                               initial,
-                                               terminal,
-                                               volume_->variants,
-                                               choices,
-                                               *body_,
-                                               volume_->limits,
-                                               revision,
-                                               work,
-                                               upstream);
+        auto built = ranked ? buildVolumeMovementSource(*volume_->volume,
+                                                        candidateAnchors,
+                                                        {0},
+                                                        {0},
+                                                        volume_->variants,
+                                                        choices,
+                                                        *body_,
+                                                        volume_->limits,
+                                                        revision,
+                                                        work,
+                                                        upstream)
+                            : buildVolumeMovementSource(*volume_->volume,
+                                                        initial,
+                                                        terminal,
+                                                        volume_->variants,
+                                                        choices,
+                                                        *body_,
+                                                        volume_->limits,
+                                                        revision,
+                                                        work,
+                                                        upstream);
         sourceStatus(built.status);
         require(bool(built.source), NavigationIssue::invalidInput);
         output.residentBytes = built.statistics.residentBytes;

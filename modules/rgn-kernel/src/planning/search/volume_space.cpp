@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/volume_search.h>
+#include "detail/volume_anchor.h"
 #include <algorithm>
 #include <array>
 #include <cfenv>
@@ -78,6 +79,28 @@ void requireFree(VolumeRegion region) {
         throw Failure{Status::unsupported};
     require(region == VolumeRegion::free, Status::invalid);
 }
+std::optional<VolumeCell>
+freeAnchor(const Volume& volume, Vec3 point, SourceRevision revision, WorkContext& context) {
+    require(point.finite(), Status::invalid);
+    require(volume.revision() == revision, Status::stale);
+    require(std::fegetround() == FE_TONEAREST, Status::numericRange);
+    const auto located = volume.locate(point, context);
+    require(!context.work.exhausted(), Status::workLimit);
+    require(volume.revision() == revision, Status::stale);
+    require(std::fegetround() == FE_TONEAREST, Status::numericRange);
+    if (located.status == VolumeStatus::outside) {
+        require(volume.bounds().classify(point) != PointRelation::inside, Status::invalid);
+        return {};
+    }
+    require(located.status == VolumeStatus::ready, mapped(located.status));
+    require(bool(located.cell), Status::invalid);
+    valid(volume, *located.cell);
+    require(located.cell->bounds.classify(point) == PointRelation::inside, Status::invalid);
+    if (located.cell->region == VolumeRegion::blocked)
+        return {};
+    requireFree(located.cell->region);
+    return located.cell;
+}
 std::array<double, 3> components(Vec3 value) {
     return {value.x, value.y, value.z};
 }
@@ -98,6 +121,16 @@ SearchState state(VolumeCellId cell, std::uint64_t anchors) {
     return {static_cast<std::uint64_t>(cell.value) + anchors};
 }
 } // namespace
+SearchPresence search_detail::volumeAnchorPresence(const Volume& volume,
+                                                   Vec3 point,
+                                                   SourceRevision revision,
+                                                   WorkContext& context) {
+    bool present{};
+    const auto status = attempt(
+        context, [&] { present = freeAnchor(volume, point, revision, context).has_value(); });
+    return {status, status == Status::ready && present};
+}
+
 SourceRevision VolumeSearchSpace::revision() const noexcept {
     return volume_.revision() == volumeRevision_
                ? revision_
@@ -152,15 +185,9 @@ VolumeSearchSpace::Resolved VolumeSearchSpace::anchor(std::uint64_t index, WorkC
     if (!ports_)
         return index == 0 ? Resolved{anchors_->from, start_} : Resolved{anchors_->to, goal_};
     const auto point = (*ports_)[static_cast<std::size_t>(index)];
-    require(point.finite(), Status::invalid);
-    const auto located = volume_.locate(point, context);
-    guard(context);
-    require(located.status == VolumeStatus::ready, mapped(located.status));
-    require(bool(located.cell), Status::invalid);
-    valid(volume_, *located.cell);
-    requireFree(located.cell->region);
-    require(located.cell->bounds.classify(point) == PointRelation::inside, Status::invalid);
-    return {*located.cell, point};
+    const auto cell = freeAnchor(volume_, point, volumeRevision_, context);
+    require(bool(cell), Status::invalid);
+    return {*cell, point};
 }
 VolumeSearchSpace::Resolved VolumeSearchSpace::resolve(SearchState identity, WorkContext& context) {
     prepare(context);

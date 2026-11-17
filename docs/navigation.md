@@ -1054,9 +1054,57 @@ La validation Linux relie les unités recompilées aux archives du build
 existant. Les deux scènes y donnent les mêmes compteurs. Clang-tidy 22
 analyse les six unités et tous les en-têtes modifiés, sans diagnostic.
 Le coût mesuré du lot oppose moins d'expansions à la mémoire des candidats
-présents simultanément. La résolution des positions dans la composition
-de navigation et sa projection dans les consommateurs restent à réaliser.
+présents simultanément.
 
 [Dijkstra, distances définitives](https://doi.org/10.1007/BF01386390) ·
 [Boost Graph, événement de sommet extrait](https://raw.githubusercontent.com/boostorg/graph/develop/include/boost/graph/dijkstra_shortest_paths.hpp) ·
 [OMPL, objectifs additifs de mouvement](https://ompl.kavrakilab.org/optimalPlanning.html).
+
+<a id="ranked-navigation-destinations"></a>
+
+### Positions candidates dans le DSL C++
+
+`context.agent(body).usingProfile(profile).in(world).from(start).rank(...)`
+compare des `NavigationDestination` contenant un état complet, son domaine,
+un identifiant, le filtre de l'application et son coût terminal. Les états
+Ground utilisent le repère commun et les états Volume le repère local.
+Le graphe utilise la composition et les mouvements sélectionnés du profil.
+Il garde les candidats admissibles comme ancrages de l'itinéraire et
+réutilise l'origine pour un candidat identique. Une position Volume en
+dehors de la fenêtre ou dans une feuille connue bloquée est absente.
+Un manque de couverture interrompt la requête.
+
+`ranking.open(candidateId, revision)` ouvre un seul plan avec la source
+classée, la stratégie statique du profil et le budget de travail d'origine.
+Le plan reprend les ancrages intermédiaires du classement. Il utilise
+l'assemblage, la préparation physique et l'admission ordinaires.
+Les révisions du monde et du graphe sont vérifiées à la sélection.
+Le plan possède la source après l'ouverture. Les lignes du classement
+restent lisibles sur leur révision et la file de Dijkstra est déjà libérée.
+Sans destination accessible, le résultat retient seulement ses lignes.
+
+La préparation des C candidats ajoute O(C) entrées et visites de table,
+plus une recherche de feuille par point Volume admis. La composition
+plafonne les nouveaux ancrages avec les ports déclarés. La table canonique,
+la traversée de classement et la sortie partagent le plafond d'octets
+de recherche. La génération garde ses propres plafonds, et l'ouverture
+du plan conserve les budgets séparés de recherche et de préparation.
+L'ouverture débite au plus une comparaison par candidat accessible pour
+l'identifiant. Elle ne génère aucun second graphe. Les contrôles propriétaires
+et la géométrie déjà partagée sont comptés séparément.
+
+Un banc Ground atteint le candidat lointain en passant par l'autre candidat.
+La même demande avec seulement le but lointain est inaccessible. Les bancs
+Volume et mixtes vérifient la couverture, le coût choisi, les repères déplacés
+et obliques, puis la conservation de la source après fermeture du contexte.
+La matrice couvre aussi les quotas, le refus d'un but explicite et une
+nouvelle révision du monde. La projection Java et Studio reste ouverte.
+Les 21 contrôles ciblés passent sur Windows Release et sur Linux Debug,
+où les unités concernées sont recompilées puis reliées aux archives
+existantes. Le groupement des indicateurs rétablit le pic PMR du banc
+canonique malgré la nouvelle information d'ancrage. Le pic reste de
+664 octets au sol et 13 056 octets en volume pour trois destinations.
+
+[Detour, parcours dans la topologie explorée](https://recastnav.com/classdtNavMeshQuery.html) ·
+[OMPL, identités et propriété du graphe](https://ompl.kavrakilab.org/classompl_1_1base_1_1PlannerData.html) ·
+[C++ Core Guidelines, propriété partagée](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptr).

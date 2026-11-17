@@ -825,9 +825,12 @@ NavigationBuild NavigationBuilder::build(MovementState initial,
 // provider generation, search, PMR and last-owner retirement costs are separate.
 struct NavigationBuilder::AgentScope {
 public:
-    AgentScope(const NavigationBuilder& owner,
-               const AgentPlanRequest& request,
-               bool repair) noexcept
+    enum class Kind {
+        plan,
+        repair,
+        ranking
+    };
+    AgentScope(const NavigationBuilder& owner, const AgentPlanRequest& request, Kind kind) noexcept
         : owner_(owner) {
         if (owner_.busy_) {
             owner_.fault_ = true;
@@ -836,7 +839,11 @@ public:
         }
         owner_.busy_ = true;
         entered_ = true;
-        if (owner_.fault_ || (!request.initial_ && !request.stopped_) || !request.goal_
+        const bool ranking = kind == Kind::ranking;
+        const bool repair = kind == Kind::repair;
+        const bool endpoints = ranking ? request.initial_ && !request.goal_ && !request.stopped_
+                                       : (request.initial_ || request.stopped_) && request.goal_;
+        if (owner_.fault_ || !endpoints
             || (owner_.body_ && owner_.body_->value != request.body_.value)) {
             problem_.issue = NavigationIssue::invalidInput;
             return;
@@ -855,7 +862,7 @@ public:
             return;
         }
         initial_ = request.initial_ ? request.initial_->state : request.stopped_->observation.state;
-        terminal_ = request.goal_->state;
+        terminal_ = ranking ? initial_ : request.goal_->state;
         configured_.emplace(owner_);
         configured_->busy_ = false;
         if (request.initial_ && request.initial_->domain) {
@@ -863,7 +870,7 @@ public:
             if (problem_.issue != NavigationIssue::none)
                 return;
         }
-        if (request.goal_->domain) {
+        if (!ranking && request.goal_->domain) {
             problem_.issue = selectDomain(*request.goal_->domain, false);
             if (problem_.issue != NavigationIssue::none)
                 return;
@@ -985,7 +992,7 @@ NavigationBuild NavigationBuilder::open(const AgentPlanRequest& request,
                                         SourceRevision revision,
                                         WorkBudget& work,
                                         std::pmr::memory_resource& upstream) const {
-    AgentScope scope(*this, request, false);
+    AgentScope scope(*this, request, AgentScope::Kind::plan);
     if (scope.problem().issue != NavigationIssue::none)
         return {scope.problem(), {}};
     if (const auto problem = scope.prepareStop(false, work); problem.issue != NavigationIssue::none)
@@ -998,11 +1005,28 @@ NavigationBuild NavigationBuilder::open(const AgentPlanRequest& request,
     }
     return result;
 }
+NavigationDestinationBuild
+NavigationBuilder::rank(const AgentPlanRequest& request,
+                        std::span<const NavigationDestination> candidates,
+                        SourceRevision revision,
+                        WorkBudget& work,
+                        std::pmr::memory_resource& upstream) const {
+    AgentScope scope(*this, request, AgentScope::Kind::ranking);
+    if (scope.problem().issue != NavigationIssue::none)
+        return {scope.problem(), {}};
+    auto result =
+        scope.builder().rankPrepared(scope.initial(), candidates, revision, work, upstream);
+    if (const auto problem = scope.finish(); problem.issue != NavigationIssue::none) {
+        result.ranking.reset();
+        result.problem = problem;
+    }
+    return result;
+}
 NavigationSessionBuild NavigationBuilder::openSession(const AgentPlanRequest& request,
                                                       NavigationSessionRevisions revisions,
                                                       WorkBudget& work,
                                                       std::pmr::memory_resource& upstream) const {
-    AgentScope scope(*this, request, true);
+    AgentScope scope(*this, request, AgentScope::Kind::repair);
     if (scope.problem().issue != NavigationIssue::none)
         return {scope.problem(), {}};
     if (const auto problem = scope.prepareStop(true, work); problem.issue != NavigationIssue::none)
@@ -1031,7 +1055,8 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                                                WorkBudget& work,
                                                std::pmr::memory_resource& upstream,
                                                std::optional<RegionalMovementWindow> regional,
-                                               const StoppedDeparture* departure) const {
+                                               const StoppedDeparture* departure,
+                                               const RankedOpening* ranked) const {
     if (busy_) {
         fault_ = true;
         return {{NavigationIssue::invalidInput}, {}};
@@ -1042,7 +1067,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
     try {
         require(!fault_, NavigationIssue::invalidInput);
         require(body_ && world_ && configuration_ && search_
-                    && (ground_ || volume_ || composition_ || source_ || regional),
+                    && (ground_ || volume_ || composition_ || source_ || regional || ranked),
                 NavigationIssue::invalidSettings);
         require(!regional || (!ground_ && !volume_ && !composition_ && !source_),
                 NavigationIssue::invalidSettings);
@@ -1077,6 +1102,10 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                     && terminal.velocity.finite(),
                 NavigationIssue::invalidInput);
         require(!work.exhausted(), NavigationIssue::workLimit);
+        if (ranked)
+            require(world_->revision() == ranked->world
+                        && ranked->source.source->revision() == ranked->graph,
+                    NavigationIssue::stale);
         if (const auto& route = configuration_->values().routePreference)
             require(supportsMovementRoute(*route, *world_), NavigationIssue::unsupported);
         navigation_detail::requireFollowingWorld(configuration_->values(), *world_);
@@ -1097,8 +1126,9 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
 
         SearchState start, goal;
         const auto& settings = plan->configuration_.values();
-        if (ground_ || volume_ || composition_) {
-            auto prepared = prepareSource(initial, terminal, revision, work, upstream);
+        if (ground_ || volume_ || composition_ || ranked) {
+            auto prepared = ranked ? ranked->source
+                                   : prepareSource(initial, terminal, revision, work, upstream);
             plan->report_.sourceResidentBytes = prepared.residentBytes;
             plan->report_.sourcePeakBytes = prepared.peakBytes;
             plan->report_.sourceControlBytes = prepared.controlBytes;
@@ -1106,7 +1136,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
             plan->generatedSourceOwner_ = std::move(prepared.source);
             plan->smoothingTransfers_ = std::move(prepared.transfers);
             start = prepared.initial;
-            goal = prepared.terminal;
+            goal = ranked ? ranked->goal : prepared.terminal;
             initial = prepared.initialState;
             terminal = prepared.terminalState;
             plan->request_ = {initial, terminal, *body_};
@@ -1124,6 +1154,9 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
         if (plan->generatedSourceOwner_)
             plan->source_ = plan->generatedSourceOwner_.get();
         plan->sourceRevision_ = plan->source_->revision();
+        if (ranked)
+            require(plan->sourceRevision_ == ranked->graph && plan->worldRevision_ == ranked->world,
+                    NavigationIssue::stale);
         scratch.emplace(settings.sequence.maximumScratchBytes, upstream);
         WorkContext context{work, *scratch};
         const auto healthy = [&] {
@@ -1137,6 +1170,10 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
         const auto to = plan->source_->state(goal, context);
         healthy();
         sourceStatus(to.status);
+        if (ranked && to.state) {
+            terminal = *to.state;
+            plan->request_.terminal = terminal;
+        }
         require(from.state && to.state && *from.state == initial && *to.state == terminal,
                 NavigationIssue::invalidInput);
         if (departure) {

@@ -1571,6 +1571,94 @@ void nativeComposition() {
              .plan,
         "empty selection does not revive referenced role/link models");
 }
+
+void nativeDestinationFrames() {
+    constexpr auto ground = NavigationSourceDomain::ground;
+    constexpr auto volume = NavigationSourceDomain::volume;
+    for (const auto frame : {VolumeFrame::common, VolumeFrame::cardinal, VolumeFrame::oblique}) {
+        NativeSetup setup({1024, -2048, 4096}, {.frame = frame});
+        const auto profile = setup.profile();
+        WorkBudget work(credits);
+        const std::array candidates{
+            NavigationDestination{1, {ground, setup.scene->floor.front()}, true, 100},
+            NavigationDestination{2, {volume, setup.ports[2].state}, true, 0},
+            NavigationDestination{3, {ground, setup.scene->floor.back()}, false, 0}};
+        auto ranked = [&] {
+            const auto captured =
+                setup.contextBuilder(profile).capture({32, 32, 32, 1 << 20}, work, setup.memory);
+            require(bool(captured.context), "captured mixed destination request");
+            return captured.context->agent(body)
+                .usingProfile(profile)
+                .in(setup.world)
+                .from(ground, setup.scene->floor.front())
+                .rank(candidates, {91, 1}, work, setup.memory);
+        }();
+        require(ranked.ranking && ranked.ranking->entries()[0].candidate.id == 2
+                    && ranked.ranking->entries()[0].costs
+                    && ranked.ranking->entries()[2].eligibility == DestinationEligibility::excluded,
+                "ranked mixed destination survives the setup context and keeps domain IDs");
+        const auto selectedCost = ranked.ranking->entries()[0].costs->route;
+        auto selected = ranked.ranking->open(2, {91, 2});
+        require(
+            selected.plan && finish(*selected.plan).phase == NavigationPhase::ready
+                && setup.scene->matchesPort(selected.plan->prepared()->request().terminal,
+                                            setup.scene->airEnd)
+                && selected.plan->report().search.cost == selectedCost
+                && setup.samplers->calls == 1,
+            "a selected cross-domain endpoint uses the same source and common-frame projection");
+    }
+}
+
+void nativeDestinationResources() {
+    constexpr auto ground = NavigationSourceDomain::ground;
+    NativeSetup setup;
+    const auto profile = setup.profile();
+    const std::array candidates{
+        NavigationDestination{5, {ground, setup.scene->floor.back()}, true, 0}};
+    auto request = agent(body).from(setup.scene->floor.front());
+    auto builder = setup.builder(profile);
+    WorkBudget exhausted(0), capped(credits), work(credits);
+    const auto resident = setup.memory.live;
+    require(builder.rank(request, candidates, {92, 1}, exhausted, setup.memory).problem.issue
+                    == NavigationIssue::workLimit
+                && setup.memory.live == resident,
+            "the cumulative grant can refuse a ranking before allocating work buffers");
+    auto input = setup.input();
+    input.limits.maximumPorts = input.ports.size();
+    const auto noPorts = setup.builder(profile).composition(input).rank(
+        request, candidates, {92, 2}, capped, setup.memory);
+    require(!noPorts.ranking && noPorts.problem.issue == NavigationIssue::memoryLimit
+                && setup.memory.live == resident && setup.samplers->calls == 0,
+            "candidate anchors share the composition port limit before provider acquisition");
+    require(builder.rank(AgentPlanRequest(request).goal(setup.scene->floor.back()),
+                         candidates,
+                         {92, 3},
+                         work,
+                         setup.memory)
+                    .problem.issue
+                == NavigationIssue::invalidInput,
+            "a ranking cannot silently override a point-to-point goal");
+    auto ranked = builder.rank(request, candidates, {92, 4}, work, setup.memory);
+    require(ranked.ranking
+                && ranked.ranking->entries()[0].eligibility == DestinationEligibility::reachable,
+            "ranking pins a reachable source on its original world");
+    ++setup.world->version.revision;
+    auto stale = ranked.ranking->open(5, {92, 5});
+    require(!stale.plan && stale.problem.issue == NavigationIssue::stale
+                && ranked.ranking->entries().size() == 1,
+            "a new world epoch prevents opening a plan from stale evidence");
+
+    auto excluded = candidates;
+    excluded.front().allowed = false;
+    auto spareWorld = std::make_shared<Host>(setup.world->origin, false);
+    const std::weak_ptr<MovementWorld> witness = spareWorld;
+    auto filtered = setup.builder(profile)
+                        .body(body, std::move(spareWorld))
+                        .rank(request, excluded, {92, 6}, work, setup.memory);
+    require(filtered.ranking && witness.expired()
+                && filtered.ranking->entries()[0].eligibility == DestinationEligibility::excluded,
+            "with no selectable result, the ranking keeps only its historical rows");
+}
 void nativeOwnership() {
     NativeSetup setup;
     auto profile = setup.profile();
@@ -2349,6 +2437,10 @@ int main(int argc, char** argv) {
             nativeDomains();
         else if (category == "native-chain")
             nativeChain();
+        else if (category == "rank-frames")
+            nativeDestinationFrames();
+        else if (category == "rank-resources")
+            nativeDestinationResources();
         else {
             return 2;
         }

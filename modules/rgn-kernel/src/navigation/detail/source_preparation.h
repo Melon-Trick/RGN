@@ -25,4 +25,14 @@ struct NavigationBuilder::PreparedSource {
     std::span<const SearchState> ports;
     std::shared_ptr<const std::pmr::vector<MovementSourceLink>> transfers;
 };
+struct NavigationBuilder::RankedEndpoints {
+    std::span<const NavigationDestination> input;
+    std::span<DestinationCandidate> canonical;
+    std::pmr::memory_resource& scratch;
+};
+struct NavigationBuilder::RankedOpening {
+    const PreparedSource& source;
+    SearchState goal;
+    SourceRevision graph, world;
+};
 }

@@ -9,6 +9,12 @@ Les tests physiques journalisent expansions, crédits et pic PMR par stratégie.
 Rejouer les régressions directes `rgn.{search,dijkstra}-{paths,identities,resources,invalidation,composition}`,
 `rgn.incremental-destination-{routes,resources}` et `rgn.movement-graph-flow-field`.
 
+Pour les positions du DSL C++, cibler `rgn.navigation-destination-{ground,volume,frames,resources}`.
+Vérifier un trajet passant par un autre candidat, la couverture Volume,
+les repères mixtes, le transfert unique de source et le refus après
+changement de révision. Rejouer `rgn.navigation-source-*` et
+`rgn.volume-search-*` pour la composition et les ancrages existants.
+
 <!-- Scope T177 : inspection des franchissements -->
 
 Cibler `rgn.planar-movement-{links-geometry,links-stop,links-limits,route,plane}`.

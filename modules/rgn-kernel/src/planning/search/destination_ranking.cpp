@@ -105,11 +105,10 @@ DestinationRankingReport rankDestinations(const RevisableSearchGraph& graph,
         for (const auto& candidate : candidates) {
             require(std::isfinite(candidate.terminalCost) && candidate.terminalCost >= 0,
                     SearchStatus::invalidSource);
-            ranking.push_back({{candidate,
-                                candidate.allowed ? DestinationEligibility::unreachable
-                                                  : DestinationEligibility::excluded,
-                                {}},
-                               {}});
+            const auto eligibility = !candidate.allowed   ? DestinationEligibility::excluded
+                                     : candidate.anchored ? DestinationEligibility::unreachable
+                                                          : DestinationEligibility::absent;
+            ranking.push_back({{candidate, eligibility, {}}, {}});
         }
         // In-place sorting keeps preparation and publication O(C log C)
         // charged comparisons, with O(log C) sort stack and one O(C) PMR
@@ -140,7 +139,7 @@ DestinationRankingReport rankDestinations(const RevisableSearchGraph& graph,
         require(work.consume(ranking.size()), SearchStatus::workLimit);
         for (auto& item : ranking) {
             auto& rank = item.rank;
-            if (rank.eligibility == DestinationEligibility::excluded)
+            if (rank.eligibility != DestinationEligibility::unreachable)
                 continue;
             if (lastObserved != rank.candidate.state) {
                 lastObserved = rank.candidate.state;

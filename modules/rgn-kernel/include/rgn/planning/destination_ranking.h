@@ -4,10 +4,23 @@
 
 namespace rgn {
 struct DestinationCandidate {
-    std::uint64_t id; // Unique in this request. Multiple candidates may share a state.
-    SearchState state;
-    bool allowed;
-    double terminalCost; // Finite, nonnegative, in the units of the graph objective.
+    constexpr DestinationCandidate() noexcept = default;
+    constexpr DestinationCandidate(std::uint64_t id,
+                                   SearchState state,
+                                   bool allowed,
+                                   double terminalCost,
+                                   bool anchored = true) noexcept
+        : id(id), state(state), terminalCost(terminalCost), allowed(allowed), anchored(anchored) {}
+
+    std::uint64_t id{}; // Unique in this request. Multiple candidates may share a state.
+    SearchState state{};
+    double terminalCost{}; // Finite, nonnegative, in the units of the graph objective.
+    // Keep both flags together after the aligned fields. O(C) rows for C
+    // destinations, without a second alignment gap per row on x64.
+    bool allowed{};
+    // False when source preparation attached no anchor to this input.
+    // No state lookup then. An application exclusion still takes precedence.
+    bool anchored{true};
 };
 enum class DestinationEligibility {
     reachable,

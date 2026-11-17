@@ -58,6 +58,25 @@ disponible et à son coût additif. Une décision qui dépend de l'histoire du
 trajet nécessite que celle-ci soit représentée dans l'état ou par un autre
 contrat. L'itinéraire partiel et sa reprise relèvent de U28.
 
+Le DSL reçoit des états complets dans le repère du domaine. La préparation
+ajoute seulement les candidats admissibles à sa table d'ancrages. Une
+position Volume hors de la fenêtre ou dans une feuille connue bloquée est
+absente. La couverture inconnue refuse le classement. Ground garde le
+sampler et les conditions physiques de chaque mouvement. L'état complet
+égal à l'origine dans le même domaine conserve l'ID de l'origine.
+
+Le classement rend ses lignes et garde la source générée jusqu'à la
+sélection d'un candidat accessible. L'ouverture transfère cette source
+au plan statique existant, avec la stratégie du profil et le même budget
+de travail. Elle revalide les révisions du monde et de la source. Retenir
+la file et tous les parents de Dijkstra accroîtrait la mémoire entre les
+deux appels. Reconstruire un graphe à deux ancrages pourrait perdre une
+étape intermédiaire utilisée pendant le classement. Le plan recherche
+un chemin vers la destination choisie sur la topologie réellement comparée.
+[Detour, réutilisation des états explorés](https://recastnav.com/classdtNavMeshQuery.html) ·
+[OMPL, identité des sommets et durée de vie du graphe](https://ompl.kavrakilab.org/classompl_1_1base_1_1PlannerData.html) ·
+[C++ Core Guidelines, partage de propriété explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptr).
+
 [Dijkstra, coûts minimaux et relaxation](https://doi.org/10.1007/BF01386390) ·
 [Boost Graph, événement de sommet extrait](https://github.com/boostorg/graph/blob/develop/include/boost/graph/dijkstra_shortest_paths.hpp) ·
 [OMPL, coûts additifs et objectifs composés](https://ompl.kavrakilab.org/optimalPlanning.html).
@@ -80,9 +99,10 @@ dispose de quatre catégories ciblées et de leurs régressions directes.
 La comparaison Ground/Volume conserve les coûts des trois recherches
 indépendantes avec moins de crédits et un surcroît mesuré de mémoire PMR.
 
-La prochaine tranche raccorde les états candidats aux sources de la
-composition Ground, Volume et mixte. Vérifier l'identité des ancrages et
-les repères avant de projeter le contrat dans les bindings et dans Studio.
-Si un trajet classé utilise un autre candidat comme état intermédiaire,
-la préparation du trajet choisi doit retrouver cette même topologie.
-Vérifier ce cas avant de raccorder la sélection à l'ouverture du plan.
+Le [terminal de classement du DSL](docs/navigation.md#ranked-navigation-destinations)
+ouvre la sélection sur le graphe généré, y compris lorsqu'un autre
+candidat sert d'étape intermédiaire. Les tests ciblés valident les
+ancrages directs et mixtes, la couverture, les révisions et les quotas.
+Poursuivre avec la projection de cet unique propriétaire dans les bindings
+Java et Studio. Mesurer aussi le coût croissant des ancrages de Volume
+avec plusieurs destinations par feuille avant de qualifier U27.

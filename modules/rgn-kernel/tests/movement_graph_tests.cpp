@@ -118,6 +118,7 @@ struct OpaqueVolume final : Volume {
     std::uint32_t mask;
     bool variableOrder{true};
     mutable bool reverse{};
+    std::optional<Vec3> missingPoint;
     OpaqueVolume(const Volume& base, std::uint32_t mask) : base(base), mask(mask) {}
     SourceRevision revision() const noexcept override {
         return base.revision();
@@ -143,6 +144,8 @@ struct OpaqueVolume final : Volume {
         return result;
     }
     VolumeCellResult locate(Vec3 p, WorkContext& c) const override {
+        if (missingPoint == p)
+            return {VolumeStatus::missingData, {}, {}};
         return mapped(base.locate(p, c));
     }
     VolumeCellResult cell(VolumeCellId id, std::size_t bytes, WorkContext& c) const override {
@@ -764,6 +767,112 @@ void physicalRanking() {
     VolumeFixture volume;
     nativeRanking(volume);
 }
+
+NavigationConfiguration rankConfiguration() {
+    auto values = settings();
+    values.routePreference = MovementRoutePreference{MovementRouteMode::fastest};
+    auto resolved = NavigationConfigurationBuilder()
+                        .common(values, {83, 1})
+                        .requestPolicy({})
+                        .resolve({83, 2}, 256);
+    require(bool(resolved.configuration), "ranking profile");
+    return *resolved.configuration;
+}
+void rankGroundAnchors() {
+    GroundFixture fixture;
+    class AnchorsOnly final : public GroundStateSampler {
+        SourceRevision revision() const noexcept override {
+            return {84, 1};
+        }
+        SearchSourceStatus
+        sample(const GroundMesh&, std::uint32_t, Vec3, GroundStateSink&, WorkContext&) override {
+            return SearchSourceStatus::ready;
+        }
+    } sampler;
+    const std::array times{2.0};
+    const std::array<MovementChoice, 1> choices{{{model(false), 3, times}}};
+    const auto host = world(1, false);
+    SearchRegistry registry;
+    auto builder = NavigationBuilder()
+                       .body({1}, host)
+                       .configuration(rankConfiguration())
+                       .search(registry)
+                       .movements(choices)
+                       .ground(*fixture.mesh, sampler, {8, 1}, {128, 1 << 20});
+    constexpr auto ground = NavigationSourceDomain::ground;
+    auto intermediate = fixture.initial;
+    intermediate.position.x = 4;
+    std::array candidates{NavigationDestination{24, {ground, fixture.terminal}, true, 0},
+                          NavigationDestination{88, {ground, intermediate}, true, 10}};
+    auto request = agent({1}).from(ground, fixture.initial);
+    WorkBudget disconnected(credits), work(credits);
+    const auto reduced = builder.rank(
+        request, std::span(candidates).first(1), {85, 1}, disconnected, fixture.memory);
+    require(reduced.ranking
+                && reduced.ranking->entries().front().eligibility
+                       == DestinationEligibility::unreachable,
+            "two endpoint anchors do not generate the missing intermediate step");
+    auto ranked = builder.rank(request, candidates, {85, 2}, work, fixture.memory);
+    require(ranked.ranking && ranked.ranking->entries().front().candidate.id == 24
+                && ranked.ranking->entries().front().costs
+                && ranked.ranking->entries().front().costs->route == 4,
+            "terminal penalty chooses the far route through the other candidate");
+    const auto rankedWork = work.used();
+    auto built = ranked.ranking->open(24, {85, 3});
+    require(built.plan && work.used() > rankedWork && ranked.ranking->entries().size() == 2
+                && !ranked.ranking->open(88, {85, 4}).plan,
+            "exactly one static plan opens from the ranking and keeps the same grant");
+    ranked.ranking.reset();
+    const auto report = built.plan->advance(std::numeric_limits<std::uint64_t>::max());
+    const auto* route = built.plan->prepared();
+    require(route && report.search.cost == 4 && route->phases().size() == 2
+                && route->phases().front().candidate.request().terminal == intermediate
+                && route->request().terminal == fixture.terminal,
+            "the prepared itinerary preserves the intermediate candidate after ranking retirement");
+}
+void rankVolumeCoverage() {
+    VolumeFixture fixture;
+    const std::array times{2.0};
+    const std::array variants{VolumeMovementVariant{{}, 0}};
+    const std::array<MovementChoice, 1> choices{{{model(true), 100, times}}};
+    SearchRegistry registry;
+    const auto host = world(1, false);
+    auto builder = NavigationBuilder()
+                       .body({1}, host)
+                       .configuration(rankConfiguration())
+                       .search(registry)
+                       .movements(choices)
+                       .volume(*fixture.opaque, variants, {1 << 20, 1 << 20, 128});
+    constexpr auto volume = NavigationSourceDomain::volume;
+    const MovementState outside{{15, 2, 2}, {}, {}, 0};
+    const std::array candidates{NavigationDestination{1, {volume, outside}, true, 0},
+                                NavigationDestination{2, {volume, fixture.terminal}, true, 0},
+                                NavigationDestination{3, {volume, fixture.initial}, true, 0}};
+    auto request = agent({1}).from(volume, fixture.initial);
+    WorkBudget work(credits), incompleteWork(credits);
+    auto ranked = builder.rank(request, candidates, {86, 1}, work, fixture.memory);
+    require(
+        ranked.ranking && ranked.ranking->entries()[0].candidate.id == 3
+            && ranked.ranking->entries()[0].costs && ranked.ranking->entries()[1].costs
+            && ranked.ranking->entries()[0].costs->route == 0
+            && ranked.ranking->entries()[1].candidate.id == 2
+            && ranked.ranking->entries()[2].eligibility == DestinationEligibility::absent,
+        "only covered Volume positions enter the graph and the origin keeps its exact identity");
+    require(!ranked.ranking->open(1, {86, 2}).plan, "an absent destination has no plan");
+    const auto expected = ranked.ranking->entries()[1].costs->route;
+    auto chosen = ranked.ranking->open(2, {86, 3});
+    require(chosen.plan
+                && chosen.plan->advance(std::numeric_limits<std::uint64_t>::max()).search.cost
+                       == expected
+                && chosen.plan->prepared()
+                && chosen.plan->prepared()->request().terminal == fixture.terminal,
+            "selected Volume endpoint keeps the ranked physical cost and position");
+    fixture.opaque->missingPoint = fixture.terminal.position;
+    const auto incomplete =
+        builder.rank(request, candidates, {86, 4}, incompleteWork, fixture.memory);
+    require(!incomplete.ranking && incomplete.problem.source == SearchSourceStatus::missingData,
+            "unknown Volume coverage refuses the whole ranking");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -784,6 +893,10 @@ int main(int argc, char** argv) {
             flowField();
         else if (category == "destination-ranking")
             physicalRanking();
+        else if (category == "rank-ground")
+            rankGroundAnchors();
+        else if (category == "rank-volume")
+            rankVolumeCoverage();
         else
             return 2;
         std::printf("PASS movement graph %s\n", argv[1]);

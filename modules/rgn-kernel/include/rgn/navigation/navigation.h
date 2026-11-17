@@ -5,6 +5,7 @@
 #include <rgn/navigation/source_composition.h>
 #include <rgn/navigation/steering_execution.h>
 #include <rgn/navigation/steering_configuration.h>
+#include <rgn/planning/destination_ranking.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/planning/volume_movement.h>
@@ -203,6 +204,42 @@ protected:
 struct NavigationBuild {
     NavigationProblem problem;
     std::unique_ptr<NavigationPlan> plan;
+};
+struct NavigationDestination {
+    std::uint64_t id;
+    NavigationSourcePort endpoint;
+    bool allowed;
+    double terminalCost;
+};
+struct NavigationDestinationReport {
+    DestinationRankingReport search{};
+    SourceRevision world{};
+    std::uint64_t work{};
+    std::size_t peakRankingBytes{}, sourceResidentBytes{}, sourcePeakBytes{}, sourceControlBytes{};
+};
+// A read-only ranking with one source transfer on successful selection. Results
+// remain readable afterward. The plan uses the pinned candidate topology and
+// normal search strategy under the SAME work grant and upstream. No actuation.
+// Borrowed builder inputs keep their existing lifetime obligations. Owner-thread
+// and non-reentrant; work and upstream outlive the ranking and resulting plan.
+class NavigationDestinationRanking {
+public:
+    NavigationDestinationRanking(NavigationDestinationRanking&&) noexcept;
+    NavigationDestinationRanking& operator=(NavigationDestinationRanking&&) noexcept;
+    ~NavigationDestinationRanking();
+    [[nodiscard]] std::span<const DestinationRank> entries() const noexcept;
+    [[nodiscard]] NavigationBuild open(std::uint64_t candidateId, SourceRevision planRevision);
+
+private:
+    friend class NavigationBuilder;
+    struct Data;
+    explicit NavigationDestinationRanking(std::unique_ptr<Data>) noexcept;
+    std::unique_ptr<Data> data_;
+};
+struct NavigationDestinationBuild {
+    NavigationProblem problem;
+    std::optional<NavigationDestinationRanking> ranking;
+    NavigationDestinationReport report{};
 };
 struct NavigationSessionRevisions {
     SourceRevision source, graph, request;
@@ -433,6 +470,12 @@ public:
     NavigationBuild open(SourceRevision, WorkBudget&, std::pmr::memory_resource&) const;
     NavigationSessionBuild
     openSession(NavigationSessionRevisions, WorkBudget&, std::pmr::memory_resource&) const;
+    // Captured context terminal. Use from() with domain-tagged candidates; this
+    // query is exclusive with goal(), planning() and afterStop().
+    [[nodiscard]] NavigationDestinationBuild rank(std::span<const NavigationDestination>,
+                                                  SourceRevision,
+                                                  WorkBudget&,
+                                                  std::pmr::memory_resource&) const;
 
 private:
     friend class NavigationBuilder;
@@ -660,6 +703,13 @@ public:
     // existing plan owns preparation and admission; opening applies no command.
     NavigationBuild
     open(const AgentPlanRequest&, SourceRevision, WorkBudget&, std::pmr::memory_resource&) const;
+    // Generated Ground, Volume or joined source. Candidate states are exact
+    // in their domain frame. No candidates or an explicit goal are invalid.
+    [[nodiscard]] NavigationDestinationBuild rank(const AgentPlanRequest&,
+                                                  std::span<const NavigationDestination>,
+                                                  SourceRevision,
+                                                  WorkBudget&,
+                                                  std::pmr::memory_resource&) const;
     // Same owned request, incremental terminal. Selects the profile repair
     // snapshot (or an already incremental primary). No implicit registry,
     // planning snapshot, budget renewal, search advance or authority admission.
@@ -709,13 +759,22 @@ public:
                                         std::pmr::memory_resource&) const;
 
 private:
+    friend class NavigationDestinationRanking;
     struct AgentScope;
     struct PreparedSource;
+    struct RankedEndpoints;
+    struct RankedOpening;
     PreparedSource prepareSource(MovementState,
                                  MovementState,
                                  SourceRevision,
                                  WorkBudget&,
-                                 std::pmr::memory_resource&) const;
+                                 std::pmr::memory_resource&,
+                                 const RankedEndpoints* = nullptr) const;
+    NavigationDestinationBuild rankPrepared(MovementState,
+                                            std::span<const NavigationDestination>,
+                                            SourceRevision,
+                                            WorkBudget&,
+                                            std::pmr::memory_resource&) const;
 
     NavigationBuilder& selectSearch(const SearchRegistry*,
                                     const IncrementalSearchRegistry*,
@@ -787,7 +846,8 @@ private:
                                 WorkBudget&,
                                 std::pmr::memory_resource&,
                                 std::optional<RegionalMovementWindow>,
-                                const StoppedDeparture* = nullptr) const;
+                                const StoppedDeparture* = nullptr,
+                                const RankedOpening* = nullptr) const;
     SteeringEvaluation evaluateSteering(const SteeringRegistry&,
                                         std::span<const SteeringTerm>,
                                         const SteeringRequest*,
