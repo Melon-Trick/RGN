@@ -15339,3 +15339,33 @@ fixes, les objets Java et les allocations hôtes sont hors de cette mesure.
 [C++ Core Guidelines, ressources et durée de vie](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii-resource-acquisition-is-initialization),
 [Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
 [Oracle JNI, références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="regional-host-movement-source-design"></a>
+
+## Capture d'une source hôte dans une fenêtre régionale
+
+T172/P46, U07/U14/U25. `RegionalRoute.refineSource` charge un
+`MovementSource` et son catalogue public sous le même préparateur que
+les fenêtres déclarées et géométriques. Le callback reçoit un
+`QueryContext` synchrone. Le plafond de transfert couvre le descripteur
+natif et le scratch de ce rappel. Le chargement, la capture de la source
+et la préparation conservent les quotas du plan et du monde. Les rappels
+ultérieurs de la source ont leurs propres limites explicites.
+
+La capture partage le catalogue et ses modèles en O(1) côté liaison,
+hors contrôles, allocations et validations du noyau, JVM et allocations
+hôtes. Elle emprunte l'owner pendant la capture et conserve ensuite les
+données natives partagées nécessaires au plan. Les modèles hôtes restent
+sous la responsabilité de leur propriétaire. La révision requise est
+vérifiée par le noyau avant publication.
+
+Transformer l'hôte en graphe déclaré imposerait une énumération absente
+du contrat. Publier l'ancien terminal de banc dupliquerait l'ouverture et
+ses gardes. Le chemin public reprend le convertisseur de source existant
+et le raffinement sur guide vivant. Cette forme accepte les sources à
+domaine non garanti avec la politique Ground et Volume et refuse avant
+rappel les profils qui imposent une sélection de mouvements. La reprise
+réparée et les sources attestant cette sélection ont leur propre contrat.
+[Oracle JNI, portée des références et fils](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
+[C++ Core Guidelines, propriété partagée](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership).

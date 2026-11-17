@@ -658,14 +658,17 @@ utilise la façade publique jusqu'au transfert et à l'arrêt. Le
 l'identité de l'hôte, les IDs complets et les limites du cache natif après
 retrait de la copie privée. Le [plafond public du monde](docs/build.md#regional-world-aggregate-limit)
 couvre maintenant deux plans en concurrence pour la même mémoire et sa
-restitution, ainsi que les transferts déclarés, Ground et Volume. Prochaine
-action de [parité publique](docs/build.md#binding-contract-coverage) :
-comparer le `RegionalMovementProvider` C++ avec les fournisseurs Java.
-La source arbitraire et son catalogue existent pour `NavigationContext`
-et le banc régional brut. Examiner leur capture sous quota dans une fenêtre
-publique avec le même `MovementSource`, puis vérifier le bornage du rappel,
-la conservation des révisions et la séparation des mouvements du profil
-avant de remplacer le terminal du banc.
+restitution, ainsi que les transferts déclarés, Ground et Volume.
+La [source de mouvement hôte JNI95](docs/build.md#regional-host-movement-source-jni95)
+couvre l'acquisition bornée sous guide vivant et la durée de vie du
+catalogue. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : migrer les
+fixtures de déplacement local et de transfert de source brute vers ce
+terminal. Cartographier leurs assertions de révision ou d'identité du
+monde, de crédit déjà consommé et de quantification de contrôle vers
+l'owner public ou le contrat natif source avant de retirer l'export
+`openValue`. La source hôte qui atteste la sélection d'un profil et la
+reprise via cette forme restent à qualifier.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

@@ -5436,7 +5436,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage Java](#owned-stop-restart-binding), [arrêt confirmé de session C](#c-session-confirmed-stop), [phase engagée en C et Rust](#c-live-execution-engagement), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites. La lecture C des bornes exige un reçu encore courant. |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
-| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | [Crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture), [fenêtres publiques](#regional-public-windows-jni92), [filtres de domaines](#regional-domain-policy), [reprise directe](#regional-catalogue-stop-jni) et [reprise sur guide réparable](#regional-repair-stop-jni) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Chargement et identités restent hôtes. |
+| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | [Crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture), [fenêtres publiques](#regional-public-windows-jni92), [source hôte](#regional-host-movement-source-jni95), [filtres de domaines](#regional-domain-policy), [reprise directe](#regional-catalogue-stop-jni) et [reprise sur guide réparable](#regional-repair-stop-jni) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Chargement et identités restent hôtes. |
 
 Le [paquet JNI de session](#ground-session-shortcut-retirement) rejoue
 les cinq catégories publiques. La [copie de trajet installée](#installed-session-path-copy)
@@ -28216,6 +28216,29 @@ consommateurs ainsi que la garde de compatibilité passent sur le paquet
 installé. Les fenêtres du banc brut conservent un pic partagé de
 2 048 octets sur 4 et 12 passages. Le JAR utilise la même signature JNI et les
 mêmes bibliothèques natives. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-host-movement-source-jni95"></a>
+
+## Source de mouvement hôte en fenêtre publique JNI95
+
+T172/P46, U07/U14/U25. `RegionalRoute.refineSource` prépare et exécute
+une fenêtre hébergeant deux sources en rappel et leur catalogue public
+partagé. La planification et le mouvement restent possibles après
+fermeture du guide et du catalogue. L'arrêt observé conserve le vrai but
+et rend la mémoire de détail. Le contexte du rappel expire à son retour.
+Un plafond de transfert nul et un profil avec sélection refusent avant
+appel hôte. Les dépassements du scratch et du travail, ainsi qu'une
+révision inadéquate, refusent la première charge et libèrent ses ressources.
+[Décision et sources](architecture.md#regional-host-movement-source-design).
+
+Les cinq catégories régionales JNI, le parcours `RegionalRoute` et la
+garde de compatibilité passent sous Windows sur le paquet installé.
+Les deux régressions d'ownership des sources et catalogues locaux passent.
+L'export existant prend le nouveau paramètre sous JNI95. L'inventaire du
+binaire vérifie 396 entrées. Le formatage couvre 702 fichiers C++ et les
+modifications Java. Le nommage couvre 84 fichiers autour du terminal,
+618 hors portée, sans diagnostic. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
 <a id="generated-c-session-commands"></a>
