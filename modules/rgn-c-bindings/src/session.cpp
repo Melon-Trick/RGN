@@ -11,6 +11,7 @@
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <limits>
+#include <optional>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -131,6 +132,71 @@ RgnExecutionStatus openSession(const RgnSessionRequest* request,
         return rgnExecutionOk;
     });
 }
+
+template <class Apply>
+RgnExecutionStatus mutatePlanning(RgnSessionHandle& owner,
+                                  std::uint64_t work,
+                                  RgnSessionUpdate& output,
+                                  Apply apply) noexcept {
+    return rgn_c::call([&] {
+        // O(1) bridge storage: two grants coexist only during the call. A
+        // committed episode borrows the new grant until the next adoption.
+        auto nextWork = std::make_unique<rgn::WorkBudget>(work);
+        const auto result = apply(*nextWork);
+        if (result.committed)
+            owner.planningWork = std::move(nextWork);
+        output = wire::encode(result);
+        return rgnExecutionOk;
+    });
+}
+
+RgnExecutionStatus updateWorld(RgnSessionHandle* owner,
+                               RgnExecutionHost planning,
+                               const RgnChangeHandle* changes,
+                               std::optional<rgn::SearchState> initial,
+                               rgn::SourceRevision request,
+                               std::uint64_t work,
+                               RgnSessionUpdate* output) {
+    if (!transferable(planning))
+        return rgnExecutionInvalid;
+    rgn_c::HostState state(planning.state, {planning.retire});
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
+        return status;
+    if (!changes || !output || !usable(planning))
+        return rgnExecutionInvalid;
+    return mutatePlanning(*owner, work, *output, [&](rgn::WorkBudget& grant) {
+        auto snapshot = std::make_shared<rgn_c::HostMovementWorld>(std::move(state), planning);
+        return initial
+                   ? owner->session->update(
+                         std::move(snapshot), changes->value, *initial, request, grant)
+                   : owner->session->update(std::move(snapshot), changes->value, request, grant);
+    });
+}
+
+template <class Apply>
+RgnExecutionStatus reanchor(RgnSessionHandle* owner,
+                            const RgnSessionDeparture* departure,
+                            RgnSessionUpdate* output,
+                            Apply apply) {
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
+        return status;
+    if (!departure || !output || !departure->request.identity || !departure->request.revision)
+        return rgnExecutionInvalid;
+    const auto expected = wire::decode(departure->expected);
+    const auto current = owner->session->report();
+    if (expected.source != current.source || expected.graph != current.search.graph
+        || expected.request != current.search.search.revision) {
+        *output = wire::encode(rgn::NavigationSessionUpdate{
+            {rgn::IncrementalUpdateStatus::invalidUpdate, rgn::SearchStatus::stale, 0},
+            false,
+            {rgn::NavigationIssue::stale}});
+        return rgnExecutionOk;
+    }
+    const auto request = search::decode(departure->request);
+    return mutatePlanning(*owner, departure->work, *output, [&](rgn::WorkBudget& grant) {
+        return apply(*owner->session, request, grant);
+    });
+}
 } // namespace
 
 uint64_t rgnSessionAbiFingerprint() {
@@ -207,23 +273,40 @@ RgnExecutionStatus rgnSessionUpdate(RgnSessionHandle* owner,
                                     RgnSearchRevision request,
                                     uint64_t work,
                                     RgnSessionUpdate* output) {
-    if (!transferable(planning))
-        return rgnExecutionInvalid;
-    rgn_c::HostState state(planning.state, {planning.retire});
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!changes || !output || !usable(planning))
-        return rgnExecutionInvalid;
-    return rgn_c::call([&] {
-        auto nextWork = std::make_unique<rgn::WorkBudget>(work);
-        auto snapshot = std::make_shared<rgn_c::HostMovementWorld>(std::move(state), planning);
-        const auto changed = owner->session->update(
-            std::move(snapshot), changes->value, search::decode(request), *nextWork);
-        if (changed.committed)
-            owner->planningWork = std::move(nextWork);
-        *output = wire::encode(changed);
-        return rgnExecutionOk;
+    return updateWorld(
+        owner, planning, changes, std::nullopt, search::decode(request), work, output);
+}
+
+RgnExecutionStatus rgnSessionUpdateFrom(RgnSessionHandle* owner,
+                                        RgnExecutionHost planning,
+                                        const RgnChangeHandle* changes,
+                                        RgnSearchState initial,
+                                        RgnSearchRevision request,
+                                        uint64_t work,
+                                        RgnSessionUpdate* output) {
+    return updateWorld(
+        owner, planning, changes, search::decode(initial), search::decode(request), work, output);
+}
+
+RgnExecutionStatus rgnSessionReanchor(RgnSessionHandle* owner,
+                                      const RgnSessionDeparture* departure,
+                                      RgnSearchState initial,
+                                      RgnSessionUpdate* output) {
+    return reanchor(owner, departure, output, [&](auto& session, auto request, auto& grant) {
+        return session.reanchor(search::decode(initial), request, grant);
     });
+}
+
+RgnExecutionStatus rgnSessionReanchorFromStop(RgnSessionHandle* owner,
+                                              const RgnSessionDeparture* departure,
+                                              const RgnSessionStoppedDeparture* stopped,
+                                              RgnSessionUpdate* output) {
+    return reanchor(owner,
+                    stopped ? departure : nullptr,
+                    output,
+                    [&](auto& session, auto request, auto& grant) {
+                        return session.reanchorFromStop(wire::decode(*stopped), request, grant);
+                    });
 }
 
 RgnExecutionStatus rgnSessionCopyPath(RgnSessionHandle* owner,

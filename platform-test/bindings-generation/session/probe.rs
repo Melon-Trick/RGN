@@ -19,6 +19,7 @@ use raw::*;
 const WORK: u64 = 1_000_000;
 const MEMORY: usize = 1 << 20;
 const DURATIONS: [f64; 1] = [2.0];
+const STEP: f64 = 0.125;
 const KEY: &[u8] = b"rgn.lpastar";
 const REPAIR_STRATEGIES: [&[u8]; 3] = [KEY, b"rgn.dstarlite", b"rgn.dstar"];
 
@@ -553,7 +554,53 @@ fn propose(
     session: &Session,
     observation: &RgnExecutionMovementObservation,
 ) -> RgnExecutionProposal {
-    output(|out| unsafe { rgnSessionPropose(session.0, observation, 0.125, out) })
+    output(|out| unsafe { rgnSessionPropose(session.0, observation, STEP, out) })
+}
+
+fn begin(
+    session: &Session,
+    observation: &mut RgnExecutionMovementObservation,
+) -> RgnExecutionMovementCommand {
+    let proposal = propose(session, observation);
+    assert!(proposal.present);
+    assert_eq!(proposal.command.kind, rgnExecutionMovementCommandKindBegin);
+    observation.owner = RgnExecutionOptionalSourceRevision {
+        present: true,
+        value: proposal.command.execution,
+    };
+    observation.version += 1;
+    let applied = acknowledge(
+        session,
+        proposal.command,
+        rgnExecutionReceiptStatusApplied,
+        *observation,
+    );
+    assert_eq!(applied.event, rgnExecutionEventBegan);
+    proposal.command
+}
+
+fn apply_advance(
+    session: &Session,
+    observation: &mut RgnExecutionMovementObservation,
+    command: RgnExecutionMovementCommand,
+) -> RgnExecutionUpdate {
+    assert_eq!(command.kind, rgnExecutionMovementCommandKindAdvance);
+    let sample: RgnExecutionMovementSampling = output(|out| unsafe {
+        rgnSessionSamplePending(session.0, command.sequence, command.end, WORK, MEMORY, out)
+    });
+    assert_eq!(sample.status, rgnExecutionMovementStatusReady);
+    observation.state.position = sample.sample.position;
+    observation.state.velocity = sample.sample.velocity;
+    observation.state.hostState = sample.sample.hostState;
+    observation.time += command.end - command.begin;
+    observation.version += 1;
+    observation.owner.present = !command.isFinal;
+    acknowledge(
+        session,
+        command,
+        rgnExecutionReceiptStatusApplied,
+        *observation,
+    )
 }
 
 fn execute_and_stop(session: &mut Session, events: &Events) {
@@ -610,29 +657,7 @@ fn execute_and_stop(session: &mut Session, events: &Events) {
 
     let step = propose(session, &observation);
     assert!(step.present);
-    assert_eq!(step.command.kind, rgnExecutionMovementCommandKindAdvance);
-    let sample: RgnExecutionMovementSampling = output(|out| unsafe {
-        rgnSessionSamplePending(
-            session.0,
-            step.command.sequence,
-            step.command.end,
-            WORK,
-            MEMORY,
-            out,
-        )
-    });
-    assert_eq!(sample.status, rgnExecutionMovementStatusReady);
-    observation.state.position = sample.sample.position;
-    observation.state.velocity = sample.sample.velocity;
-    observation.state.hostState = sample.sample.hostState;
-    observation.time += step.command.end - step.command.begin;
-    observation.version += 1;
-    let applied = acknowledge(
-        session,
-        step.command,
-        rgnExecutionReceiptStatusApplied,
-        observation,
-    );
+    let applied = apply_advance(session, &mut observation, step.command);
     assert_eq!(applied.event, rgnExecutionEventAdvanced);
     assert!(observation.state.position.x > 1.0);
 
@@ -708,6 +733,320 @@ fn repair_with(strategy: &[u8]) {
     execute_and_stop(&mut session, &events);
     drop(session);
     assert_eq!(events.retired.get(), 4);
+}
+
+fn departure(report: RgnSessionReport, next: u64) -> RgnSessionDeparture {
+    RgnSessionDeparture {
+        expected: RgnSessionRevisions {
+            source: report.source,
+            graph: report.search.graph,
+            request: report.search.search.revision,
+        },
+        request: search_revision(41, next),
+        work: WORK,
+    }
+}
+
+fn path(session: &Session, report: RgnSessionReport) -> Vec<RgnSearchStep> {
+    let mut steps = vec![unsafe { mem::zeroed() }; report.search.search.pathSize];
+    let status = output(|out| unsafe {
+        rgnSessionCopyPath(session.0, steps.as_mut_ptr(), steps.len(), out)
+    });
+    assert_eq!(status, rgnSearchCopyCopied);
+    steps
+}
+
+#[test]
+fn mobile_departure() {
+    for strategy in REPAIR_STRATEGIES {
+        let events = Rc::new(Events::default());
+        let (session, _) = open_with_strategy(&events, strategy);
+        let before = session.finish();
+        let anchor = path(&session, before)[1].state;
+        let input = departure(before, 2);
+        let apply = |request: &RgnSessionDeparture| -> RgnSessionUpdate {
+            output(|out| unsafe { rgnSessionReanchor(session.0, request, anchor, out) })
+        };
+        let mut stale = input;
+        stale.expected.graph.revision += 1;
+        let stale_result = apply(&stale);
+        assert_eq!(stale_result.problem.issue, rgnSessionIssueStale);
+        assert!(!stale_result.committed);
+        assert_eq!(stale_result.work, 0);
+
+        let mut short = input;
+        short.work = 0;
+        let refused = apply(&short);
+        assert_eq!(refused.problem.issue, rgnSessionIssueWorkLimit);
+        assert!(!refused.committed);
+        assert_eq!(session.report().search.episode, before.search.episode);
+        assert_eq!(path(&session, before)[0].state.value, before.initial.value);
+        let absent: RgnSessionUpdate = output(|out| unsafe {
+            rgnSessionReanchor(session.0, &input, RgnSearchState { value: u64::MAX }, out)
+        });
+        assert!(!absent.committed);
+        assert_eq!(session.report().initial.value, before.initial.value);
+
+        let result = apply(&input);
+        if strategy == KEY {
+            assert_eq!(
+                result.search.status,
+                rgnSessionIncrementalUpdateStatusRequiresRestart
+            );
+            assert!(!result.committed);
+            assert_eq!(session.report().initial.value, before.initial.value);
+        } else {
+            assert!(result.committed, "{result:?}");
+            let ready = session.finish();
+            assert_eq!(ready.search.episode, before.search.episode + 1);
+            assert_eq!(ready.search.graph.revision, before.search.graph.revision);
+            assert_eq!(ready.search.search.revision.revision, 2);
+            assert_eq!(path(&session, ready)[0].state.value, anchor.value);
+        }
+    }
+}
+
+#[test]
+fn atomic_departure() {
+    let events = Rc::new(Events::default());
+    let (mut session, live) = open_with_strategy(&events, b"rgn.dstarlite");
+    let before = session.finish();
+    let anchor = path(&session, before)[1].state;
+    let changes = Changes::new(1, 2);
+    let update = |session: &Session, work| -> RgnSessionUpdate {
+        output(|out| unsafe {
+            rgnSessionUpdateFrom(
+                session.0,
+                host(&Rc::new(Cell::new(2)), false, &events),
+                changes.0,
+                anchor,
+                search_revision(41, 2),
+                work,
+                out,
+            )
+        })
+    };
+    let short = update(&session, 0);
+    assert!(!short.committed);
+    assert_eq!(short.problem.issue, rgnSessionIssueWorkLimit);
+    let unchanged = session.report();
+    assert_eq!(unchanged.search.graph.revision, 1);
+    assert_eq!(unchanged.search.search.revision.revision, 1);
+    assert_eq!(unchanged.initial.value, before.initial.value);
+    assert_eq!(events.retired.get(), 1);
+
+    assert!(session.admit(1).committed);
+    let mut observation = RgnExecutionMovementObservation {
+        body: RgnExecutionMovementBody { value: 1 },
+        source: world_revision(1),
+        version: 1,
+        time: 0.0,
+        state: state(1.0),
+        owner: unsafe { mem::zeroed() },
+    };
+    begin(&session, &mut observation);
+    let step = propose(&session, &observation);
+    assert!(step.present);
+    let authority: RgnExecutionReport =
+        output(|out| unsafe { rgnSessionExecution(session.0, out) });
+    assert!(update(&session, WORK).committed);
+    let changed = session.report();
+    assert_eq!(changed.initial.value, anchor.value);
+    assert_eq!(changed.search.graph.revision, 2);
+    assert_eq!(changed.search.search.revision.revision, 2);
+    assert_eq!(changed.search.episode, before.search.episode + 1);
+    let pending: RgnExecutionMovementCommand =
+        output(|out| unsafe { rgnSessionPending(session.0, out) });
+    assert_eq!(pending.sequence, step.command.sequence);
+    let retained: RgnExecutionReport = output(|out| unsafe { rgnSessionExecution(session.0, out) });
+    assert_eq!(retained.work, authority.work);
+    assert!(!session.admit(2).committed);
+    assert_eq!(
+        unsafe { rgnSessionClose(&mut session.0) },
+        rgnExecutionUnresolved
+    );
+    assert_eq!(
+        apply_advance(&session, &mut observation, step.command).event,
+        rgnExecutionEventAdvanced
+    );
+    let _: RgnExecutionUpdate = output(|out| unsafe { rgnSessionInterrupt(session.0, out) });
+    let stop = propose(&session, &observation);
+    assert!(stop.present);
+    assert_eq!(stop.command.kind, rgnExecutionMovementCommandKindInterrupt);
+    observation.owner.present = false;
+    observation.state.velocity = vector(0.0, 0.0, 0.0);
+    observation.version += 1;
+    assert_eq!(
+        acknowledge(
+            &session,
+            stop.command,
+            rgnExecutionReceiptStatusApplied,
+            observation
+        )
+        .event,
+        rgnExecutionEventInterrupted
+    );
+    publish(&session, &live, 2);
+    let ready = session.finish();
+    assert_eq!(path(&session, ready)[0].state.value, anchor.value);
+    assert!(session.admit(2).committed);
+}
+
+#[test]
+fn stopped_departure() {
+    for strategy in [KEY, b"rgn.dstarlite"] {
+        for off_graph in [false, true] {
+            resume_after_stop(strategy, off_graph);
+        }
+    }
+}
+
+fn resume_after_stop(strategy: &[u8], off_graph: bool) {
+    let events = Rc::new(Events::default());
+    let (mut session, _) = open_with_strategy(&events, strategy);
+    let before = session.finish();
+    let steps = path(&session, before);
+    let input = departure(before, 2);
+    assert!(session.admit(3).committed);
+    let mut stopped = RgnSessionStoppedDeparture {
+        observation: RgnExecutionMovementObservation {
+            body: RgnExecutionMovementBody { value: 1 },
+            source: world_revision(1),
+            version: 1,
+            time: 0.0,
+            state: state(1.0),
+            owner: unsafe { mem::zeroed() },
+        },
+        anchor: before.initial,
+        connector: unsafe { mem::zeroed() },
+    };
+    let apply = |session: &Session,
+                 input: &RgnSessionDeparture,
+                 value: &RgnSessionStoppedDeparture|
+     -> RgnSessionUpdate {
+        output(|out| unsafe { rgnSessionReanchorFromStop(session.0, input, value, out) })
+    };
+    assert!(!apply(&session, &input, &stopped).committed);
+    let mut observation = stopped.observation;
+    begin(&session, &mut observation);
+    if off_graph {
+        let step = propose(&session, &observation);
+        assert!(step.present);
+        assert_eq!(
+            apply_advance(&session, &mut observation, step.command).event,
+            rgnExecutionEventAdvanced
+        );
+    }
+    let _: RgnExecutionUpdate = output(|out| unsafe { rgnSessionInterrupt(session.0, out) });
+    let stop = propose(&session, &observation);
+    assert!(stop.present);
+    assert_eq!(stop.command.kind, rgnExecutionMovementCommandKindInterrupt);
+    stopped.observation = observation;
+    stopped.observation.owner.present = false;
+    stopped.observation.state.velocity = vector(0.0, 0.0, 0.0);
+    stopped.observation.version += 1;
+    acknowledge(
+        &session,
+        stop.command,
+        rgnExecutionReceiptStatusUnknown,
+        observation,
+    );
+    let uncertain = apply(&session, &input, &stopped);
+    assert!(!uncertain.committed);
+    assert_eq!(
+        uncertain.search.status,
+        rgnSessionIncrementalUpdateStatusBusy
+    );
+    assert_eq!(
+        unsafe { rgnSessionClose(&mut session.0) },
+        rgnExecutionUnresolved
+    );
+    assert_eq!(
+        acknowledge(
+            &session,
+            stop.command,
+            rgnExecutionReceiptStatusApplied,
+            stopped.observation
+        )
+        .event,
+        rgnExecutionEventInterrupted
+    );
+    assert_eq!(stopped.observation.state.position.x > 1.0, off_graph);
+    let mut stale = stopped;
+    stale.observation.version -= 1;
+    assert_eq!(
+        apply(&session, &input, &stale).problem.issue,
+        rgnSessionIssueStale
+    );
+    if off_graph {
+        let missing = apply(&session, &input, &stopped);
+        assert_eq!(
+            missing.search.status,
+            rgnSessionIncrementalUpdateStatusRequiresRestart
+        );
+        assert!(!missing.committed);
+        assert!(steps[1].action.present);
+        stopped.connector = steps[1].action;
+        stopped.connector.value.value = u64::MAX;
+        assert!(!apply(&session, &input, &stopped).committed);
+        stopped.connector = steps[1].action;
+    }
+    assert_eq!(session.report().search.episode, before.search.episode);
+
+    let mut short = input;
+    short.work = 0;
+    let refused = apply(&session, &short, &stopped);
+    assert_eq!(refused.problem.issue, rgnSessionIssueWorkLimit);
+    assert!(!refused.committed);
+    let resumed = apply(&session, &input, &stopped);
+    assert!(resumed.committed, "{resumed:?}");
+    let ready = session.finish();
+    assert_eq!(ready.phase, rgnSessionPhaseReady, "{ready:?}");
+    assert_eq!(ready.search.episode, before.search.episode + 1);
+    assert_eq!(ready.search.search.cost, before.search.search.cost);
+    assert_eq!(ready.stopConnectorCost.present, off_graph);
+    if off_graph {
+        assert!(ready.stopConnectorCost.value.is_finite());
+    }
+    assert!(!session.admit(3).committed);
+    assert!(session.admit(4).committed);
+    let mut observation = stopped.observation;
+    let first_candidate = begin(&session, &mut observation).candidate.request;
+    assert_eq!(observation.owner.value.revision, 4);
+    assert_eq!(
+        first_candidate.initial.position.x,
+        stopped.observation.state.position.x
+    );
+    assert_eq!(
+        first_candidate.terminal.position.x,
+        if off_graph { 1.0 } else { 7.0 }
+    );
+    let ticks_per_phase = (DURATIONS[0] / STEP).ceil() as usize;
+    for _ in 0..steps.len() * (ticks_per_phase + 1) {
+        let next = propose(&session, &observation);
+        assert!(next.present);
+        if next.command.kind == rgnExecutionMovementCommandKindTransition {
+            observation.version += 1;
+            let applied = acknowledge(
+                &session,
+                next.command,
+                rgnExecutionReceiptStatusApplied,
+                observation,
+            );
+            assert_eq!(applied.event, rgnExecutionEventBegan);
+            continue;
+        }
+        let applied = apply_advance(&session, &mut observation, next.command);
+        if applied.event == rgnExecutionEventCompleted {
+            assert!(!observation.owner.present);
+            assert_eq!(observation.state.position.x, 7.0);
+            assert_eq!(observation.state.velocity.x, 0.0);
+            assert_eq!(applied.report.authority, rgnExecutionAuthorityNotOwned);
+            return;
+        }
+        assert_eq!(applied.event, rgnExecutionEventAdvanced);
+    }
+    panic!("resumed route did not reach the goal within its phase durations");
 }
 
 #[test]

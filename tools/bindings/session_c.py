@@ -1,5 +1,5 @@
 # Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-"""Project the Volume navigation session onto the installed C package."""
+"""Project the navigation session onto the installed C package."""
 import argparse
 from pathlib import Path
 
@@ -21,11 +21,14 @@ EXTERNAL = {
     "rgn::MovementStatus": ("RgnExecutionMovementStatus", "execution"),
     "rgn::MovementRefusal": ("RgnExecutionMovementRefusal", "execution"),
     "rgn::Vec3": ("RgnExecutionVec3", "execution"),
+    "rgn::SearchAction": ("RgnSearchAction", "search"),
+    "std::optional<rgn::SearchAction>": ("RgnSearchOptionalAction", "search"),
+    "rgn::MovementObservation": ("RgnExecutionMovementObservation", "execution"),
 }
 NODES = {
     **{name: HEADER for name in (
         "NavigationProblem", "NavigationSessionPhase", "NavigationAdmissionStatus",
-        "NavigationSessionRevisions", "SearchCreationStatus",
+        "NavigationSessionRevisions", "NavigationStoppedDeparture", "SearchCreationStatus",
     )},
     **{name: "rgn/planning/incremental_search.h" for name in (
         "IncrementalCreationStatus", "IncrementalSearchReport",
@@ -50,22 +53,26 @@ VIEWS = {
         "phase", "problem", "search", "source", "initial", "terminal", "sequence", "planningWork",
         "peakPathBytes", "peakAssemblyBytes", "sourceResidentBytes", "sourcePeakBytes",
         "sourceControlBytes", "graphControlBytes", "controlBytes", "peakUpdateBytes",
-        "canonicalStateCount",
+        "canonicalStateCount", "stopConnectorCost",
     ),
     "NavigationSessionUpdate": ("search", "problem", "committed", "work"),
     "NavigationAdmission": ("status", "problem", "committed"),
 }
 ABI_DEPENDENCIES = ("changes", "search", "execution", "volume", "ground")
-OPTIONAL_COUNT = "std::optional<std::uint64_t>"
+OPTIONAL_REPORT_FIELDS = {"std::optional<std::uint64_t>": ("RgnSessionOptionalCount", "uint64_t"),
+                          "std::optional<double>": ("RgnSessionOptionalCost", "double")}
 DECODE_RECORDS = {
-    "rgn::NavigationSessionRevisions", "rgn::NavigationIncrementalResources",
+    "rgn::NavigationSessionRevisions", "rgn::NavigationStoppedDeparture", "rgn::NavigationIncrementalResources",
     "rgn::VolumeMovementLimits", "rgn::VolumeMovementVariant", "rgn::MovementSequenceLimits",
     "rgn::MovementCatalogueLimits",
     "rgn::GroundMovementLimits", "rgn::GroundMovementSettings",
 }
 DECODE_EXTERNAL = {
     "rgn::SourceRevision": "rgn_c::search::decode",
+    "rgn::SearchState": "rgn_c::search::decode",
+    "std::optional<rgn::SearchAction>": "rgn_c::search::decode",
     "rgn::Vec3": "rgn_c::execution::decodeExecutionVec3",
+    "rgn::MovementObservation": "rgn_c::execution::decodeExecutionMovementObservation",
 }
 
 
@@ -78,8 +85,8 @@ def encode(value_type, value):
 
 
 def wire_type(native):
-    if native == OPTIONAL_COUNT:
-        return "RgnSessionOptionalCount"
+    if native in OPTIONAL_REPORT_FIELDS:
+        return OPTIONAL_REPORT_FIELDS[native][0]
     if native in SCALARS:
         return SCALARS[native]
     if native in EXTERNAL:
@@ -97,9 +104,11 @@ def projection(frontend):
         fields = {field.name: field.type for field in surface(frontend, native, HEADER).fields
                   if field.access == "public"}
         graph.nodes[native] = ("record", [(field, graph.qualify(fields[field])) for field in selected])
-    wire = [c_values.record("RgnSessionOptionalCount", (("present", "bool"), ("value", "uint64_t")))]
-    codecs = ["inline RgnSessionOptionalCount encode(const std::optional<std::uint64_t>& value) noexcept { "
-              "return {value.has_value(), value.value_or(0)}; }\n"]
+    wire, codecs = [], []
+    for native, (target, scalar) in OPTIONAL_REPORT_FIELDS.items():
+        wire.append(c_values.record(target, (("present", "bool"), ("value", scalar))))
+        codecs.append(f"inline {target} encode(const {native}& value) noexcept {{ "
+                      "return {value.has_value(), value.value_or(0)}; }\n")
     for native, (kind, values) in graph.nodes.items():
         target = wire_type(native)
         if kind == "enum":
@@ -204,6 +213,11 @@ typedef struct RgnSessionOpening {
     RgnSessionIncrementalCreationStatus strategy;
     RgnSessionProblem problem;
 } RgnSessionOpening;
+typedef struct RgnSessionDeparture {
+    RgnSessionRevisions expected;
+    RgnSearchRevision request;
+    uint64_t work;
+} RgnSessionDeparture;
 
 uint64_t rgnSessionAbiFingerprint(void);
 size_t rgnSessionCatalogueHandleBytes(void);
@@ -242,6 +256,19 @@ RgnExecutionStatus rgnSessionAdvance(RgnSessionHandle* owner, uint64_t maximumSt
 RgnExecutionStatus rgnSessionUpdate(RgnSessionHandle* owner, RgnExecutionHost planning,
                                    const RgnChangeHandle* changes, RgnSearchRevision request,
                                    uint64_t work, RgnSessionUpdate* output);
+/* Same transfer and grant rules as rgnSessionUpdate. Commit the changes and
+   canonical start together, when the strategy accepts a new start. */
+RgnExecutionStatus rgnSessionUpdateFrom(RgnSessionHandle* owner, RgnExecutionHost planning,
+                                       const RgnChangeHandle* changes, RgnSearchState initial,
+                                       RgnSearchRevision request, uint64_t work, RgnSessionUpdate* output);
+/* expected must match the current source, graph and request. A refusal leaves
+   the existing episode grant in place. The new grant is retained on commit. */
+RgnExecutionStatus rgnSessionReanchor(RgnSessionHandle* owner, const RgnSessionDeparture* departure,
+                                     RgnSearchState initial, RgnSessionUpdate* output);
+/* Requires the session's applied stop and an unowned observation. An off-graph
+   start requires a physically validated connector. Admission remains separate. */
+RgnExecutionStatus rgnSessionReanchorFromStop(RgnSessionHandle* owner, const RgnSessionDeparture* departure,
+                                             const RgnSessionStoppedDeparture* stopped, RgnSessionUpdate* output);
 /* No path bytes are written unless the whole copy succeeds. */
 RgnExecutionStatus rgnSessionCopyPath(RgnSessionHandle* owner, RgnSearchStep* output, size_t capacity,
                                      RgnSearchCopyStatus* disposition);
@@ -271,7 +298,7 @@ def main():
     args = parser.parse_args()
     wire, codecs = projection(Frontend(args.clang))
     fingerprint = c_values.fingerprint(wire + ENTRIES)
-    # A session passes values and handles owned by four other C families.
+    # Include every C family that contributes values or handles to this ABI.
     for family in ABI_DEPENDENCIES:
         fingerprint = c_values.fingerprint(fingerprint + (args.output / (family + ".h")).read_text(encoding="utf-8"))
     note = "// Generated from RGN C++ declarations. Preliminary C ABI.\n"

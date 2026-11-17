@@ -77,6 +77,9 @@ def value_records(nodes):
                 codecs.append("inline RgnSearchOptionalAction encode("
                               "const std::optional<rgn::SearchAction>& value) noexcept {\n"
                               "    return {value.has_value(), value ? encode(*value) : RgnSearchAction{}};\n}\n")
+                codecs.append("inline std::optional<rgn::SearchAction> decode("
+                              "RgnSearchOptionalAction value) noexcept {\n"
+                              "    return value.present ? std::optional{decode(value.value)} : std::nullopt;\n}\n")
             fields = ((name, TYPES[member_type]) for name, member_type in members)
             records.append(c_values.record(target, fields))
             if native in INPUT_RECORDS:
