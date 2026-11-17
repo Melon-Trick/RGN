@@ -59,7 +59,7 @@ public record RegionalRefinement(
     }
 
     /** The terminal captures the resolved profile and the selected physical search registry.
-     * The global guide uses its own strategy and regional providers supply their own models. */
+     * The guide uses its own strategy. Profiled providers resolve models against the profile. */
     public record Profiled(Revision world, Revision window, Vec3 gravity, NavigationProfile profile,
                            WindowLimits windowLimits, Optional<SearchRegistry> searchRegistry)
         implements RegionalRefinementInput {

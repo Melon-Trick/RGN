@@ -667,16 +667,21 @@ public final class JniRegionalPlanContract {
         try (var fixture = new Fixture(); var route = sourceGuide(1);
              var profile = fixture.selectedProfile()) {
             var physical = physicalWindow(fixture, profile, window, BYTES);
-            try (var result = route.refineSource(
-                     0, physical,
-                     (revision, context)
-                         -> fixture.loadSource(revision, context,
-                                               Optional.of(revision.identity() == 100
-                                                               ? Domain.GROUND
-                                                               : Domain.VOLUME)),
-                     fixture.world)) {
+            RegionalRefinement.SourceProvider mixed = (revision, context)
+                -> fixture.loadSource(
+                    revision, context,
+                    Optional.of(revision.equals(region(0)) ? Domain.GROUND : Domain.VOLUME));
+            refusedWindow(Status.INVALID,
+                          ()
+                              -> route.refineSource(0, physical, new InDomain(Domain.GROUND, mixed),
+                                                    fixture.world));
+            require(fixture.loads == 2 && fixture.world.residentBytes() == 0,
+                    "rejecting the second region releases the first region's storage");
+            expect(IllegalStateException.class, fixture.borrowed::remainingWork);
+            try (var result = route.refineSource(0, physical, mixed, fixture.world)) {
                 ready(BoundPlan.nativeValue(result.plan()));
-                require(fixture.loads == 2, "mixed provider tags the two regions independently");
+                require(fixture.loads == 4,
+                        "the same guide accepts two independently tagged regions");
             }
             require(fixture.world.residentBytes() == 0, "mixed typed window releases both regions");
         }
@@ -751,6 +756,7 @@ public final class JniRegionalPlanContract {
                 new Revision(1924, 1), physicalWindow(fixture, selected, window, BYTES), 2, BYTES);
             try (var route = RegionalRoute.openRepair(input, new SourceGuideHost(1, 0, 0, 2),
                                                       settings, fixture.world)) {
+                selected.close();
                 require(route.advance(32).status() == Status.READY, "selected repair has a guide");
                 long before = route.report().work();
                 refusedWindow(Status.UNSUPPORTED,
@@ -764,7 +770,6 @@ public final class JniRegionalPlanContract {
                         "repair checks provider role and domain before lookup");
                 try (var result = route.refineRepairSource(0, window,
                                                            new InDomain(Domain.VOLUME, provider))) {
-                    selected.close();
                     fixture.models.close();
                     expect(IllegalStateException.class, route::close);
                     var plan = BoundPlan.nativeValue(result.plan());

@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : domaine et durée de vie des sources régionales installées -->
+
+Cibler `testJniRegionalPlan{Contracts,Ownership,Resources,Consumers}Package`.
+Vérifier le domaine fixe avant acquisition, le contrat de profil réparable
+après fermeture du profil source, le refus d'une seconde région incompatible
+et la libération du premier chargement et des emprunts. Les cibles
+`Resources` et `Consumers` rejoignent le périmètre `bindings` sur les deux OS.
+
 <!-- Scope T172 P46 : témoins installés du DSL et des familles avancées -->
 
 Cibler `testMovementRequestPackage`, `testProfileCompositionPackage`,

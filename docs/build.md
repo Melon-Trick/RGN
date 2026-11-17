@@ -28919,9 +28919,9 @@ Les deux écarts relevés dans cet inventaire sont raccordés dans le paquet
 Windows, l'adoption du guide réparable et les
 [domaines des sources hôtes](#regional-host-source-domain-jni105).
 Le [témoin régional installé](#installed-dsl-parity-witnesses) couvre le
-guide et le transfert coordonné. La qualification Linux du paquet régional
-reste ouverte, et le témoin ne remplace pas le banc `JniRegionalPlan` des
-fournisseurs et fenêtres bornées.
+guide et le transfert coordonné. Le [banc des fenêtres](#installed-regional-host-window-witnesses)
+complète cette preuve avec le domaine des sources et la durée de vie de
+leur capture. La qualification Linux du paquet régional reste ouverte.
 
 <a id="regional-repair-refresh-jni104"></a>
 
@@ -28974,3 +28974,20 @@ Foundation 5/5, clang-format 22.1.8 sur 702 fichiers et format Java
 idempotent. L'audit de nommage des trois unités et de leurs inclusions
 couvre 85 fichiers sans diagnostic, avec 617 fichiers hors portée.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="installed-regional-host-window-witnesses"></a>
+
+### Sources hôtes et profil capturé dans le paquet régional
+
+T172/P46, U08/U25. Les quatre cibles installées `JniRegionalPlan`
+(`Contracts`, `Ownership`, `Resources`, `Consumers`) passent sous
+Windows JDK25 et `-Xcheck:jni`. Un guide réparable accepte son domaine
+Volume et refuse Ground sans acquisition après fermeture du profil
+Java source. En routage mixte, une contradiction sur la deuxième région
+libère la charge de la première. L'emprunt du dernier rappel est expiré.
+Le même guide accepte ensuite les deux régions taguées indépendamment.
+La résidence partagée observée reste à 2 048 octets au pic pour les
+trajets de 4 et 12 fenêtres du corpus. Les mesures sont propres à ces
+fixtures. Les deux cibles `Resources` et `Consumers` sont sélectionnées
+par le périmètre commun Windows/Linux. L'exécution Linux reste à faire.
+[Admission et propriété](architecture.md#regional-host-source-domain-design).

@@ -756,13 +756,19 @@ la phase de steering, le rejeu et la route régionale. Le périmètre
 `bindings` les sélectionne également sous Linux. Le banc Rust du rejeu
 reste une sonde privée de génération. La qualification Linux reste ouverte.
 
-Prochaine action : vérifier les ouvertures régionales par source hôte
-avec `JniRegionalPlanConsumersPackage` et confronter le domaine effectif
-des sources à celui de leurs archives de sélection. Le témoin du guide
-exerce les transferts déjà admis. Le filtre `SourceProvider.InDomain`,
-les ressources des fenêtres et la fermeture de leurs sources sont
-exercés par le banc du plan et doivent être qualifiés avec le même paquet.
-Relier la preuve avancée à la [matrice](docs/build.md#binding-contract-coverage).
+Les [fenêtres régionales hôtes](docs/build.md#installed-regional-host-window-witnesses)
+ont leurs preuves installées Windows, y compris le refus de la deuxième
+région et le domaine du profil réparable après fermeture du profil source.
+Le [contrat public et natif](docs/architecture.md#regional-host-source-domain-design)
+décrit désormais les mêmes conditions. Les deux cibles avancées entrent
+dans le périmètre commun de qualification.
+
+Prochaine action : auditer la frontière d'acquisition des sources hôtes
+pour vérifier l'ordre des causes quand le rappel épuise son crédit ou son
+scratch et renvoie aussi une région invalide. Le pont adapte le retour Java
+avant de lire `QueryScope::failure`. Comparer les précédents contrats de
+refus et de préservation de cause, avec absence de résidence et de charge
+de la région suivante. Corriger un écart seulement s'il est reproduit.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

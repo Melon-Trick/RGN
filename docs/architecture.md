@@ -15354,6 +15354,12 @@ le domaine effectif et le noyau applique sa permission habituelle.
 L'hôte reste responsable de la véracité de cette information. Les
 crédits, les quotas et la validation physique s'appliquent normalement.
 
+Le guide réparable consulte la configuration native qu'il a capturée
+à son ouverture. La fermeture du profil Java d'origine ne change pas
+la permission appliquée avant lookup. Lors d'un refus sur la seconde
+région, le propriétaire de fenêtre libère aussi la première acquisition.
+La durée de vie des deux rappels reste bornée à leur propre appel.
+
 Un champ limité à la région retournée imposerait de charger la région
 pour connaître son domaine. Une méthode virtuelle de métadonnées
 appellerait l'hôte avant le crédit d'acquisition. Une déclaration

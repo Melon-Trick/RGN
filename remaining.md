@@ -684,6 +684,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Les [cinq témoins Java](docs/build.md#installed-dsl-parity-witnesses)
   passent sur le paquet Windows et sont sélectionnés par la commande
   de qualification commune sur les deux plateformes.
+  Les [fenêtres régionales hôtes](docs/build.md#installed-regional-host-window-witnesses)
+  vérifient aussi le domaine du profil capturé et le retrait du premier
+  chargement lorsque la seconde région est refusée.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.
