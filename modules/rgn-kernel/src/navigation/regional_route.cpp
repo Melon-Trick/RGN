@@ -201,8 +201,10 @@ Status RegionalRouteRepair::refreshTopology(SourceRevision published) noexcept {
 RegionalRouteRefinement::RegionalRouteRefinement(RegionalRouteRepair& repair,
                                                  SourceRevision revision,
                                                  std::optional<RegionalRouteEdge> edge,
-                                                 NavigationBuild build) noexcept
-    : repair_(repair), revision_(revision), edge_(edge), build_(std::move(build)) {}
+                                                 NavigationBuild build,
+                                                 std::uint64_t lookupWork) noexcept
+    : repair_(repair), revision_(revision), edge_(edge), build_(std::move(build)),
+      lookupWork_(lookupWork) {}
 
 std::size_t RegionalRouteRefinement::regionalResidentBytes() const noexcept {
     return build_.plan ? build_.plan->regionalResidentBytes() : 0;
@@ -297,8 +299,9 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
                                   RegionalMovementStatistics* windowStatistics) const {
     if (windowStatistics)
         *windowStatistics = {};
+    std::uint64_t lookupWork{};
     const auto failure = [&](NavigationProblem problem) {
-        return RegionalRouteRefinement(repair, search.revision, {}, {problem, {}});
+        return RegionalRouteRefinement(repair, search.revision, {}, {problem, {}}, lookupWork);
     };
     if (busy_) {
         fault_ = true;
@@ -330,6 +333,7 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
     {
         busy_ = true;
         const Leave leave{busy_};
+        const auto beforeLookup = repair.work_.used();
         const auto step = resolveRegionalStep(repair,
                                               search,
                                               path,
@@ -339,6 +343,9 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
                                               limits.maximumLookupBytes,
                                               repair.work_,
                                               memory);
+        // Two O(1) counter reads and one retained scalar. Lookup stays part of
+        // the same grant; stop checks and subsequent load/search are excluded.
+        lookupWork = repair.work_.used() - beforeLookup;
         if (fault_)
             return failure({NavigationIssue::invalidInput});
         if (step.status != Status::ready)
@@ -375,6 +382,6 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
         return failure(sourceProblem(Status::stale));
     if (windowStatistics && build.plan)
         windowStatistics->residentBytes = build.plan->regionalResidentBytes();
-    return RegionalRouteRefinement(repair, search.revision, edge, std::move(build));
+    return RegionalRouteRefinement(repair, search.revision, edge, std::move(build), lookupWork);
 }
 } // namespace rgn

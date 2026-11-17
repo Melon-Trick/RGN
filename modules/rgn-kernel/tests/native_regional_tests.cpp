@@ -2334,9 +2334,9 @@ void repairRevisions() {
             "the repair view cannot renew its cumulative grant");
     auto ready = builder.refineRegional(
         repair, route, path, 0, atlas, {53, 1}, {windowBytes, windowBytes}, memory);
-    require(ready.advance(4096).phase == NavigationPhase::ready
+    require(ready.lookupWork() == 3 && ready.advance(4096).phase == NavigationPhase::ready
                 && repair.exclude(ready) == Status::invalid,
-            "a prepared movement is not a refusal");
+            "two anchors and one link are charged separately from preparation");
     ++world.version.revision;
     require(!ready.takePlan() && ready.advance(4096).problem.source == Status::stale
                 && repair.revision() == SourceRevision{},
@@ -2409,8 +2409,8 @@ void availabilityRefusals() {
             "refresh restores evaluation of the preferred arc under a fresh query revision");
     const auto loadCap = builder.refineRegional(
         repair, current, path, 0, atlas, {53, 2}, {windowBytes, 512}, memory);
-    require(loadCap.report().problem.source == Status::memoryLimit,
-            "a new topology preserves typed memory refusal during refinement");
+    require(loadCap.report().problem.source == Status::memoryLimit && loadCap.lookupWork() == 3,
+            "a loading refusal preserves the lookup already charged to the new route");
     ++world.version.revision;
     ++topology.version.revision;
     const auto beforeWorldRefusal = work.used();

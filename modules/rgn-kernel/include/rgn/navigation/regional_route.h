@@ -92,6 +92,10 @@ public:
 
     NavigationReport report() const noexcept;
     NavigationReport advance(std::uint64_t maximumExpansions);
+    // Work charged while resolving the selected step, included in the shared grant.
+    std::uint64_t lookupWork() const noexcept {
+        return lookupWork_;
+    }
     // Retained window payload while the refinement owns its plan.
     std::size_t regionalResidentBytes() const noexcept;
     [[nodiscard]] std::unique_ptr<NavigationPlan> takePlan() noexcept;
@@ -102,11 +106,13 @@ private:
     RegionalRouteRefinement(RegionalRouteRepair&,
                             SourceRevision,
                             std::optional<RegionalRouteEdge>,
-                            NavigationBuild) noexcept;
+                            NavigationBuild,
+                            std::uint64_t lookupWork) noexcept;
 
     RegionalRouteRepair& repair_;
     SourceRevision revision_;
     std::optional<RegionalRouteEdge> edge_;
     NavigationBuild build_;
+    std::uint64_t lookupWork_;
 };
 } // namespace rgn
