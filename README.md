@@ -169,6 +169,9 @@ JNI les preuves d'assemblage du catalogue possédé et des couches de réparatio
 Le [lot C64](docs/build.md#standalone-catalogue-c-abi-retirement) retire le
 catalogue C autonome après validation des captures JNI, de leurs plafonds
 et de la durée de vie des modèles hôtes.
+Le [lot C65](docs/build.md#movement-request-c-abi-retirement) retire les
+entrées C dédiées aux demandes de mouvement. Le paquet JNI couvre leurs
+permissions, leurs plafonds et les rapports avec réparation.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

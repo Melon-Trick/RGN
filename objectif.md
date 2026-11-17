@@ -278,12 +278,17 @@ seuils de capture et la fermeture du dernier prêt au catalogue JNI. Les
 prêts directs et les modèles consommés depuis une table C sont conservés.
 La qualification Linux reste ouverte.
 
-Auditer `rgnNavigationProfileResolveMovementRequest`. Le banc C des demandes
-de mouvement est son seul appelant. Comparer ses refus, quotas, permissions
-et rapports aux chemins JNI publics, y compris la sélection explicite et
-la réparation. Séparer les dépendances de ce résolveur de celles de
-`rgnNavigationProfileResolveRequest`, encore appelé par les bancs de profil
-et de sections.
+Le [lot C65](docs/build.md#movement-request-c-abi-retirement) retire les deux
+entrées C dédiées aux demandes de mouvement et sept records. Le paquet JNI
+valide les permissions, la provenance et les plafonds cumulés avec et sans
+réparation sous Windows. La qualification Linux reste ouverte.
+
+Auditer `rgnNavigationProfileResolveRequest`. Ses appels restants résident
+dans les bancs C de profil et de sections. Comparer l'héritage du profil,
+le chemin explicitement vide, la provenance commune et les refus de
+révision aux demandes publiques JNI. Garder les preuves C qui ouvrent ou
+composent des sections avec des entrées encore actives. Conserver
+`RgnNavigationResolutionLimits` pour les lecteurs d'assemblage.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

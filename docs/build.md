@@ -26251,3 +26251,39 @@ C obsolètes, soit 1 421 139 octets, ont été supprimés du build Windows.
 Le contrôle automatique a refusé le lancement d'Ubuntu WSL pour éviter
 d'affecter des tâches en cours. La qualification Linux reste ouverte.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="movement-request-c-abi-retirement"></a>
+## Demandes de mouvement résolues par JNI
+
+T172/P46, U25. C65 retire `rgnNavigationProfileResolveMovementRequest`
+et sa fabrique autonome `rgnNavigationProfileCreateWithMovementPolicy`.
+Le banc spécialisé était leur seul appelant externe au transport.
+La création configurée appelle directement le créateur commun. Les
+politiques et le diagnostic de mouvement de l'assemblage C sont conservés.
+Le résolveur C des demandes de profil garde la résolution des limites
+de recherche et de chemin ainsi que l'héritage des tables. Il perd le
+convertisseur des overrides et ses records C devenus orphelins.
+Les garder dans le banc maintiendrait une seconde conversion du même contrat.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+La preuve publique distingue sélection héritée, sous-ensemble choisi et
+sélection vide. Elle vérifie la provenance, les permissions, le refus des
+coûts négatifs ou NaN et d'une durée nulle. Avec et sans réparation, les
+quotas exacts de travail, conversion et tables reproduisent le rapport
+initial. Chacun échoue à une unité près, sans publier de configuration
+partielle. La demande publiée reste lisible après fermeture du parent.
+Les essais physiques conservent les trajets et la réparation Ground,
+Volume, mixte et orientée.
+
+Sous Windows, les dix catégories C de profil et de sections et l'inventaire
+JNI passent, ainsi que les cinq catégories du paquet Java et les deux
+tâches C/FFM de layout et de chargement. jextract retire les sept records
+orphelins et conserve la politique d'assemblage, le rapport général de
+demande et celui des modèles. Le PE C passe de 162 à 160 exports. Les 404 exports JNI
+correspondent aux déclarations `javac -h`. Le formateur 22.1.8 vérifie
+753 fichiers. L'audit de nommage couvre 51 fichiers via quatre unités, avec
+702 fichiers hors de ce contrôle. Le banc et son objet C obsolètes ont
+libéré 146 395 octets. La qualification Linux reste ouverte.
+[Portée](../tools/test/DEVELOPMENT.md).

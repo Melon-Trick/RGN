@@ -1,4 +1,12 @@
-<!-- Scope T172 P46 : retrait du catalogue C autonome -->
+<!-- Scope T172 P46 : retrait du résolveur C des demandes de mouvement -->
+
+Exécuter `testMovementRequestPackage` sur le paquet JNI et vérifier ses cinq
+catégories. Rejouer les bancs C de profil et de sections qui conservent
+`ResolveRequest`. Comparer les exports, compiler les projections jextract
+et exécuter `testNativeAbiJava` et `testBindingRuntimeFfmJava`. Contrôler
+le format et le nommage des unités modifiées dans les arbres existants.
+
+<!-- Scope historique T172 P46 : retrait du catalogue C autonome -->
 
 Vérifier les cinq catégories `testMovementCatalogue*Package`, dont les caps
 de capture et la fermeture du dernier prêt. Rejouer la préparation publique
@@ -6495,7 +6503,8 @@ cette tâche. Pour le créateur commun modifié, ajouter les régressions direct
 `testSteeringJava`. Pas de campagne Studio/Paper ni des autres produits.
 
 
-Pour le transport de mouvements T169, construire
+Portée historique du transport de mouvements T169, avant le retrait C65.
+Le banc autonome utilisait les cibles
 `rgn_java_movement_request_contract`, `rgn_java_profile_request_contract`,
 `rgn_java_contract`, `rgn_java_volume_contract`, `rgn_java_mixed_contract`.
 Cibler `^rgn[.]java-(movement-request-|profile-request-|ground-contract$|volume-contract$|mixed-contract$)`

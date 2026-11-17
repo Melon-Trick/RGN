@@ -310,8 +310,10 @@ résolution C des sections. Le [lot C63](docs/build.md#profile-catalogue-c-abi-r
 retire les deux entrées d'assemblage avancé et les prêts de modèles des
 profils. Le [lot C64](docs/build.md#standalone-catalogue-c-abi-retirement)
 retire neuf exports du catalogue et de l'inspection des mouvements du
-profil. Le paquet JNI couvre la capture et la durée de vie. La résolution
-C des demandes de mouvement et de profil reste à auditer.
+profil. Le paquet JNI couvre la capture et la durée de vie. Le
+[lot C65](docs/build.md#movement-request-c-abi-retirement) retire la
+résolution C des demandes de mouvement et sa fabrique dédiée. Le résolveur
+C des demandes de profil reste à auditer.
 Le [paquet C préliminaire](docs/build.md#installed-change-binding) couvre le
 partage de `SearchChangeSet` par un consommateur Rust externe sur Windows.
 La qualification Linux et le raccord des opérations avec rappels restent ouverts.
