@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : guide et admission du suivi historiques -->
+
+Rejouer les cinq catégories JNI du registre de suivi, la parité JNI interne
+et les parcours publics Ground/Volume sur plan et session. Vérifier le guide,
+la péremption de révision/épisode, le rapport de politique, les limites avant
+effet et la durée de vie des callbacks pendant l'exécution. Rejouer au paquet
+C installé les quatre contrats Rust de suivi/reciblage. Vérifier les bancs C
+Ground, Volume et registre, les projections FFM du registre encore actif,
+l'inventaire des exports et le formatage/nommage.
+
 <!-- Scope T172 P46 : séquences déclarées et captures d'engagement historiques -->
 
 Rejouer les préparations JNI publiques déclarées, échantillonnées et mixtes :

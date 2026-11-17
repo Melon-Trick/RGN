@@ -546,14 +546,18 @@ et de l'engagement C historiques](docs/build.md#legacy-declared-engagement-retir
 qualifie les préparations publiques et les captures de reçus. L'ABI de
 test 66 enlève six exports. Linux reste à qualifier.
 
-Prochaine action : auditer `rgnFollowingGuide` et
-`rgnFollowingAdmitWithRegistry` avec les consommateurs de
-`following_contract.h`. Vérifier le guide, le refus de révision périmée,
-l'admission par stratégie enregistrée et l'exécution depuis un plan et
-une session. Rejouer les rapports et quotas publics JNI et le suivi
-linéaire du paquet C. Retirer les entrées historiques dont la parité
-est établie. Conserver les registres de steering encore consommés et
-suivre la [frontière RFUI](docs/architecture.md#rfui-binding-review).
+Le [retrait du suivi historique](docs/build.md#legacy-following-admission-retirement)
+qualifie la lecture du guide, la péremption et l'admission du registre
+sur les deux propriétaires JNI. L'ABI de test 67 retire aussi les deux
+ouvertures avec options devenues orphelines. Le paquet C conserve la
+preuve de suivi linéaire et reciblage.
+
+Prochaine action : cartographier les opérations autonomes du registre
+de steering et des recettes dans le C historique. Comparer leurs bancs
+C et FFM au registre public JNI, en particulier l'appel hôte, les
+refus de composition et les limites de vie du scope. Chercher les
+consommateurs de clés et de codecs dans les profils avant chaque retrait.
+Conserver la [frontière RFUI](docs/architecture.md#rfui-binding-review).
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

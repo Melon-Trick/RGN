@@ -27408,3 +27408,34 @@ unités ciblées et couvre 53 fichiers avec leurs dépendances, 708 hors
 portée et aucun diagnostic. Le nettoyage du banc retiré et de ses
 objets libère 3 339 373 octets. Linux reste à qualifier.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="legacy-following-admission-retirement"></a>
+## Retrait du guide et de l'admission du suivi C historiques
+
+T172/P46, U25. Sous Windows, les cinq catégories publiques de registre
+de suivi couvrent les parcours Ground/Volume, le rapport d'admission,
+les callbacks, les quotas et la durée de vie. Le guide correspond à
+la proposition et à son épisode. Une révision ou un épisode périmé
+est refusé avant travail natif, sans publier de politique ou appeler
+la stratégie. L'admission suivante conserve les révisions demandées
+et expose l'exécution. Le plan et la session peuvent aller jusqu'à
+l'arrivée avec une stratégie hôte retenue après fermeture de sa façade.
+[Décision et sources](architecture.md#legacy-following-admission-retirement-design).
+
+Les cinq catégories JNI internes et le banc public des propriétaires
+passent également. Ce dernier exerce la récupération Ground/Volume,
+les arrêts observés, le suivi orienté et les propositions protégées.
+Quatre tests Rust depuis le paquet C installé couvrent le reciblage,
+les reçus inconnus et les quotas d'admission.
+
+Onze CTest ciblés passent, dont Ground, Volume, dimension, contexte,
+registre et inventaire JNI. Six contrats FFM couvrent le registre,
+les layouts et le chargement. L'ABI C historique passe de 66 à 67,
+119 à 115 exports. Les trois classes FFM des entrées retirées
+disparaissent. Les inventaires du JNI et du paquet C installé
+comptent 404 et 86 exports.
+
+Clang-format 22.1.8 vérifie 760 fichiers. Le nommage parse les sept
+unités ciblées, couvre 52 fichiers avec leurs dépendances, et laisse
+708 fichiers hors portée. Aucun diagnostic. Linux reste à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).

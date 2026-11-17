@@ -10411,6 +10411,33 @@ une qualification séparée.
 [Oracle JNI, conception](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+<a id="legacy-following-admission-retirement-design"></a>
+### Retrait du guide et de l'admission de suivi du transport C historique
+
+T172/P46, U25. Le guide JNI est lu sur le vrai plan ou la vraie session.
+Les indices désignent les phases de sa révision et de son épisode. La
+vérification de ces identités précède le débit de conversion et tout
+calcul de steering. Le plan garde son crédit d'exécution d'origine.
+La session adopte le crédit d'admission seulement après engagement natif.
+Le registre Java reste retenu par la politique admise et ses callbacks
+gardent leurs scopes natifs.
+
+Les lecteurs, les admissions et les ouvertures avec options qui les
+alimentaient n'avaient plus de consommateur hors de leurs bancs. Un
+déplacement vers le paquet C aurait ajouté une surface de registre
+pour dupliquer ces scénarios. Le paquet C possède déjà son suivi
+linéaire avec reciblage. Les profils du C de test gardent leur
+codec d'options car les tests de configuration le consomment. Le
+registre de steering de ce C n'est plus partagé par une politique
+de suivi. Les évaluations et constructions de recettes y empruntent
+le registre pendant l'appel. Son état fixe devient un membre du handle
+et le rapport compte cette taille, hors allocations de la table.
+La conversion du mode temporel passe par le type C attendu par le
+record, y compris avec le contrôle de rétrécissement Clang.
+[Oracle JNI, threads et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 
