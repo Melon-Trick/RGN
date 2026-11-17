@@ -150,6 +150,14 @@ RgnExecutionStatus mutatePlanning(RgnSessionHandle& owner,
     });
 }
 
+RgnExecutionStatus stalePlanningUpdate(RgnSessionUpdate& output) noexcept {
+    output = wire::encode(rgn::NavigationSessionUpdate{
+        {rgn::IncrementalUpdateStatus::invalidUpdate, rgn::SearchStatus::stale, 0},
+        false,
+        {rgn::NavigationIssue::stale}});
+    return rgnExecutionOk;
+}
+
 RgnExecutionStatus updateWorld(RgnSessionHandle* owner,
                                RgnExecutionHost planning,
                                const RgnChangeHandle* changes,
@@ -164,6 +172,8 @@ RgnExecutionStatus updateWorld(RgnSessionHandle* owner,
         return status;
     if (!changes || !output || !usable(planning))
         return rgnExecutionInvalid;
+    if (changes->value.from() != owner->session->report().search.graph)
+        return stalePlanningUpdate(*output);
     return mutatePlanning(*owner, work, *output, [&](rgn::WorkBudget& grant) {
         auto snapshot = std::make_shared<rgn_c::HostMovementWorld>(std::move(state), planning);
         return initial
@@ -185,13 +195,8 @@ RgnExecutionStatus reanchor(RgnSessionHandle* owner,
     const auto expected = wire::decode(departure->expected);
     const auto current = owner->session->report();
     if (expected.source != current.source || expected.graph != current.search.graph
-        || expected.request != current.search.search.revision) {
-        *output = wire::encode(rgn::NavigationSessionUpdate{
-            {rgn::IncrementalUpdateStatus::invalidUpdate, rgn::SearchStatus::stale, 0},
-            false,
-            {rgn::NavigationIssue::stale}});
-        return rgnExecutionOk;
-    }
+        || expected.request != current.search.search.revision)
+        return stalePlanningUpdate(*output);
     const auto request = search::decode(departure->request);
     return mutatePlanning(*owner, departure->work, *output, [&](rgn::WorkBudget& grant) {
         return apply(*owner->session, request, grant);
@@ -376,6 +381,19 @@ RgnExecutionStatus rgnSessionExecution(RgnSessionHandle* owner, RgnExecutionRepo
     if (!output)
         return rgnExecutionInvalid;
     const auto result = owner->session->execution();
+    if (!result)
+        return rgnExecutionAbsent;
+    *output = exec::encode(*result);
+    return rgnExecutionOk;
+}
+
+RgnExecutionStatus rgnSessionArrival(RgnSessionHandle* owner,
+                                     RgnExecutionMovementObservation* output) {
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
+        return status;
+    if (!output)
+        return rgnExecutionInvalid;
+    const auto result = owner->session->arrival();
     if (!result)
         return rgnExecutionAbsent;
     *output = exec::encode(*result);

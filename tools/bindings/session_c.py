@@ -278,6 +278,8 @@ RgnExecutionStatus rgnSessionPublishWorld(RgnSessionHandle* owner, RgnExecutionS
 RgnExecutionStatus rgnSessionAdmit(RgnSessionHandle* owner, RgnSearchRevision execution, uint64_t work,
                                   RgnSessionAdmission* output);
 RgnExecutionStatus rgnSessionExecution(RgnSessionHandle* owner, RgnExecutionReport* output);
+/* Copies the last confirmed arrival of the current authority, if any. */
+RgnExecutionStatus rgnSessionArrival(RgnSessionHandle* owner, RgnExecutionMovementObservation* output);
 RgnExecutionStatus rgnSessionPropose(RgnSessionHandle* owner, const RgnExecutionMovementObservation* observation,
                                     double step, RgnExecutionProposal* output);
 RgnExecutionStatus rgnSessionPending(RgnSessionHandle* owner, RgnExecutionMovementCommand* output);
