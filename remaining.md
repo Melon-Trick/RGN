@@ -352,6 +352,12 @@ d'exécution que Volume. Les bancs C historiques utilisent désormais la
 [copie détaillée](docs/build.md#legacy-session-detailed-path). La
 [régénération des déclarations](docs/build.md#rust-transitive-header-dependencies)
 suit les inclusions du paquet distribué.
+Le [réancrage du paquet C](docs/build.md#installed-session-departure) ajoute
+le départ mobile, le changement atomique avec départ et la reprise sur
+reçu d'arrêt. Les scénarios Rust couvrent les refus et l'arrivée après
+reprise sous Windows. Le [retrait de la reprise historique](docs/build.md#legacy-stop-reanchor-retirement)
+enlève le premier doublon. Le départ canonique et la réparation combinée
+restent dans les bancs historiques pour leurs autres cas directs.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

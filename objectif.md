@@ -431,14 +431,29 @@ sont lues depuis bindgen par CMake. Une liste de headers manuelle risquait
 d'oublier Ground ou une future famille, et une génération systématique
 recompilerait un client à jour.
 
-Ensuite, relever les écarts du réancrage au départ et après un arrêt observé
-entre la session C installée, le kernel et le JNI public. Vérifier la
-provenance, les révisions, les budgets et l'effet sur un plan admis avant
-de raccorder une opération. Réutiliser les politiques de projection et
-les rapports existants. Préserver les deux contrats s'ils exigent des
-preuves différentes. Vérifier la dérive d'une déclaration et ses refus
-depuis le paquet, puis retirer un ancien terminal seulement si tous ses
-consommateurs et capacités sont couverts.
+Le JNI public et les bancs C historiques distinguent le départ canonique
+et la reprise après reçu d'arrêt. Projeter les deux terminaux du noyau
+et la réparation atomique avec nouveau départ dans le paquet C. Réutiliser
+les révisions et l'observation générées. Vérifier les trois révisions
+attendues avant de demander un nouveau grant de départ. Adopter le grant
+uniquement si le noyau a engagé l'épisode. Le connecteur physique reste
+un acte du noyau et son coût reste distinct de l'objectif de recherche.
+Séparer réparation et réancrage en deux appels publierait un état
+intermédiaire. Déduire un arrêt d'une pose statique perdrait le reçu et
+la preuve d'autorité. Les trois appels partagent le mécanisme de rétention.
+[D* Lite](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf),
+[LPA*](https://www.cs.cmu.edu/~maxim/files/aij04.pdf),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+
+Le [raccord installé](docs/build.md#installed-session-departure) qualifie
+les trois mutations sous Windows. Le [retrait historique](docs/build.md#legacy-stop-reanchor-retirement)
+transfère les preuves de reprise sur et hors graphe au paquet installé.
+Pour les deux opérations historiques restantes, transférer le départ Ground
+sur but déjà atteint, le refus de démarrage hors état canonique en Volume,
+et la combinaison avec un graphe périmé, un passage bloqué et un reçu en
+attente. Conserver les diagnostics et les refus avant effet. Puis enlever
+uniquement les entrées couvertes et vérifier leur inventaire.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

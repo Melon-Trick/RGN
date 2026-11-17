@@ -1,3 +1,19 @@
+<!-- Scope T172 P46 : retrait de l'ancien réancrage sur reçu d'arrêt -->
+
+Rejouer le banc C Volume restant, les contrôles de disposition et de chargement
+FFM, la reprise installée Rust et l'inventaire JNI/exports C. Vérifier que
+jextract ne produit plus le type historique. Formater et auditer les unités
+C et C++ touchées.
+
+<!-- Scope T172 P46 : réancrage et reprise dans le paquet C -->
+
+Installer le paquet C et rejouer Session depuis Rust. Vérifier la provenance
+et les crédits, le départ canonique mobile, l'atomicité changement/départ,
+la preuve d'arrêt et son éventuel connecteur, et l'admission explicite.
+Rejouer les régressions natives mobiles et stop, ainsi que les contrats JNI
+publics de révisions, de propriété et de ressources. Vérifier les exports et
+les headers C11 installés, le format et le nommage des unités touchées.
+
 <!-- Scope T172 P46 : dépendances de la génération Rust -->
 
 Reconstruire le banc Rust Session dans son arbre existant. Vérifier

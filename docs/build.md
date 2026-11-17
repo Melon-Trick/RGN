@@ -5444,7 +5444,7 @@ preuves suivantes restent à migrer depuis le banc C historique.
 | Entrée C | Consommateur direct restant | Preuve JNI correspondante |
 | --- | --- | --- |
 | `rgnSessionCopyPathSteps` | `ground_contract.c` et `volume_contract.c` vérifient capacités, octets et sentinelles | `JniPublicSessionContract` vérifie les deux formes et les limites du tableau Java |
-| `rgnSessionReanchor`, `rgnSessionReanchorFromStop` | `ground_contract.c` et `volume_contract.c` exercent les révisions brutes, l'incident et le budget | Le [contrat JNI public](#jni-public-session) vérifie le changement de départ et l'arrêt observé |
+| `rgnSessionReanchor` | `ground_contract.c` et `volume_contract.c` exercent les départs canoniques | Le [contrat JNI public](#jni-public-session) et le [paquet C installé](#installed-session-departure) vérifient aussi la reprise après arrêt |
 | `rgnPlanSourceComposition`, `rgnSessionSourcePorts` | `source_composition_contract.c` couvre les statistiques et la copie bornée des IDs | `SourceCompositionContract` vérifie les mêmes observations et les limites via les façades JNI |
 
 `NavigationProfile.profile(...)` utilise `BoundProfileBuilder` et
@@ -26966,3 +26966,70 @@ changements repassent aussi. Linux reste à vérifier pour ce raccord de build.
 [Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
 [CMake, DEPFILE](https://cmake.org/cmake/help/latest/command/add_custom_command.html),
 [Ninja, dépendances d'en-têtes](https://ninja-build.org/manual.html#ref_headers).
+
+<a id="installed-session-departure"></a>
+## Départ mobile et reprise d'arrêt dans le paquet C
+
+`rgnSessionReanchor` reprend un départ canonique pour une nouvelle demande.
+Les révisions de source, de graphe et de demande attendues doivent correspondre
+au rapport courant avant de préparer l'épisode. `rgnSessionUpdateFrom`
+soumet le nouveau snapshot, le lot de changements et le point de départ au
+même appel natif. Le changement et le départ sont adoptés ensemble. LPA*
+conserve son départ fixe. D* Lite et D* peuvent le déplacer.
+[D* Lite](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf),
+[LPA*](https://www.cs.cmu.edu/~maxim/files/aij04.pdf),
+[D* original](https://publications.ri.cmu.edu/optimal-and-efficient-path-planning-for-partially-known-environments).
+
+`rgnSessionReanchorFromStop` reçoit l'observation et l'éventuel connecteur
+via les types C de l'exécution et de la recherche. La disposition du départ
+arrêté provient de `NavigationStoppedDeparture`. Le rapport publie le coût
+facultatif du connecteur, séparé du coût canonique. Le noyau exige son propre
+arrêt appliqué, puis valide le corps et le connecteur avant adoption.
+La mutation emploie O(1) contrôles de grant à la frontière. L'ancien grant
+reste vivant durant l'appel et le nouveau est retenu si l'épisode est engagé.
+Le travail du noyau et les callbacks sont facturés séparément de ce coût de
+stockage. L'admission et les reçus utilisent leur propre grant.
+L'ABI C de session est préliminaire. Régénérer les déclarations du client
+pour la nouvelle empreinte et le rapport étendu.
+[Contrat C++ de session](kernel.md#incremental-family),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[bindgen](https://rust-lang.github.io/rust-bindgen/).
+
+Sous Windows, le banc Rust installé vérifie les trois stratégies sur le
+chemin réparable, dont le refus de réancrage mobile avec LPA*. Un départ
+périmé, absent ou sans crédits refuse sans remplacer l'épisode. Le changement
+atomique conserve un ordre de mouvement en attente et son grant, puis le
+nouveau plan nécessite une admission explicite. Le banc reprend sur ou hors
+graphe après arrêt confirmé et atteint le but. Un reçu inconnu, une observation
+trop ancienne et un connecteur absent ou incompatible refusent. Les dix
+catégories Rust et neuf contrôles natifs ciblés passent. Les trois scénarios
+JNI publics de contrats, de propriété et de ressources passent sur le paquet.
+Les headers compilent en C11 strict. Les 74 exports correspondent aux headers
+installés. L'audit de nommage de `session.cpp` couvre 48 fichiers et donne
+zéro diagnostic. Les 717 autres sont hors portée. Linux reste à qualifier.
+Le dernier job consulté est resté sans runner ni étape, et GitHub indique
+un problème de paiement récent ou de plafond de dépenses.
+[Portée](../tools/test/DEVELOPMENT.md),
+[exécution GitHub Actions](https://github.com/Melon-Trick/RGN/actions/runs/44020112809).
+
+<a id="legacy-stop-reanchor-retirement"></a>
+### Retrait de la reprise C historique
+
+Le transport de test Java retire `rgnSessionReanchorFromStop`, son record
+et la sélection jextract correspondante. Les consommateurs de cette
+opération étaient les deux parcours du banc Volume. Le paquet C installé
+reprend leurs cas sur et hors graphe, y compris l'arrêt de résultat inconnu,
+la preuve périmée, le connecteur invalide, les crédits et l'arrivée observée.
+La commande de début confirme le premier tronçon depuis la position d'arrêt.
+Le transport historique conserve le réancrage canonique et la réparation
+avec un nouveau départ pour leurs bancs encore actifs.
+Sous Windows, le banc Volume et les contrats FFM de disposition et de
+chargement passent. La génération jextract retire le record. L'inventaire
+passe de 137 à 136 exports historiques et compte 404 exports JNI. Le formateur
+22.1.8 vérifie 765 fichiers. L'audit des deux unités touche 44 fichiers sans
+diagnostic. Les 721 autres sont hors portée.
+[Portée](../tools/test/DEVELOPMENT.md),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life).
