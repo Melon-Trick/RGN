@@ -146,7 +146,7 @@ def render(frontend, header=contract.HEADER, export_format=None):
         '#ifdef __cplusplus\nextern "C" {\n#endif\n'
         + public + declarations + '#ifdef __cplusplus\n}\n#endif\n#endif\n',
         "changes_codec.h": note + '#pragma once\n#include "changes.h"\n'
-        f'#include <{header}>\n#include <exception>\nnamespace rgn_c {{\n'
+        f'#include <{header}>\n#include <exception>\nnamespace rgn_c::changes {{\n'
         + codec + '}\n',
     }
     if export_format:

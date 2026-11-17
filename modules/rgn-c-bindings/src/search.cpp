@@ -1,10 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "search_codec.h"
+#include "callback_scope.h"
 #include <rgn/planning/search_registry.h>
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
-#include <atomic>
-#include <limits>
 #include <new>
 #include <thread>
 #include <type_traits>
@@ -64,41 +63,30 @@ struct PendingOperation {
     }
 };
 
-class CallbackScope final {
+class SearchCallback final {
 public:
-    explicit CallbackScope(rgn::WorkBudget& work,
-                           PendingOperation* pending = nullptr,
-                           rgn::SearchTransitionSink* sink = nullptr) noexcept
-        : work_(&work), pending_(pending), sink_(sink), token_(nextToken()) {
-        activeScope = this;
-    }
-    explicit CallbackScope(rgn::WorkContext& context,
-                           rgn::SearchTransitionSink* sink = nullptr) noexcept
-        : CallbackScope(context.work, nullptr, sink) {
+    explicit SearchCallback(rgn::WorkBudget& work,
+                            PendingOperation* pending = nullptr,
+                            rgn::SearchTransitionSink* sink = nullptr) noexcept
+        : work_(work), pending_(pending), sink_(sink), scope_(*this) {}
+    explicit SearchCallback(rgn::WorkContext& context,
+                            rgn::SearchTransitionSink* sink = nullptr) noexcept
+        : SearchCallback(context.work, nullptr, sink) {
         source_ = true;
     }
-    ~CallbackScope() {
-        activeScope = previous_;
-    }
-    CallbackScope(const CallbackScope&) = delete;
-    CallbackScope& operator=(const CallbackScope&) = delete;
-
     [[nodiscard]] RgnSearchScope token() const noexcept {
-        return token_;
-    }
-    [[nodiscard]] static bool active() noexcept {
-        return activeScope != nullptr;
+        return scope_.token();
     }
     [[nodiscard]] static bool available(RgnSearchScope token, std::uint64_t* remaining) noexcept {
         const auto* scope = find(token);
         if (!scope || !remaining)
             return false;
-        *remaining = scope->work_->limit() - scope->work_->used();
+        *remaining = scope->work_.limit() - scope->work_.used();
         return true;
     }
     [[nodiscard]] static bool consume(RgnSearchScope token, std::uint64_t work) noexcept {
         auto* scope = find(token);
-        return scope && scope->source_ && scope->work_->consume(work);
+        return scope && scope->source_ && scope->work_.consume(work);
     }
     [[nodiscard]] static PendingOperation* pending(RgnSearchScope token) noexcept {
         const auto* scope = find(token);
@@ -109,7 +97,7 @@ public:
         if (!scope || !scope->sink_ || scope->emissionClosed_)
             return false;
         try {
-            if (scope->sink_->offer(rgn_c::decode(transition)))
+            if (scope->sink_->offer(rgn_c::search::decode(transition)))
                 return true;
         } catch (const rgn::QuotaResource::LimitExceeded&) {
             scope->failure_ = rgn::SearchSourceStatus::memoryLimit;
@@ -123,79 +111,50 @@ public:
     }
     [[nodiscard]] rgn::SearchSourceStatus
     sourceStatus(RgnSearchSourceStatus status) const noexcept {
-        return failure_.value_or(rgn_c::decode(status));
-    }
-    static void retire(RgnSearchRetire callback, void* state) noexcept {
-        const CallbackScope guard;
-        callback(state);
+        return failure_.value_or(rgn_c::search::decode(status));
     }
 
 private:
-    CallbackScope() noexcept {
-        activeScope = this;
+    [[nodiscard]] static SearchCallback* find(RgnSearchScope token) noexcept {
+        return rgn_c::CallbackScope::find<SearchCallback>(token);
     }
-    static CallbackScope* find(RgnSearchScope token) noexcept {
-        return activeScope && token != 0 && activeScope->token_ == token ? activeScope : nullptr;
-    }
-    static RgnSearchScope nextToken() noexcept {
-        // One monotonically increasing identity per scope. No registry or
-        // retained entry. O(1) lookup; racing owners can retry the CAS.
-        auto token = nextScope.load(std::memory_order_relaxed);
-        const auto maximum = std::numeric_limits<RgnSearchScope>::max();
-        while (token != maximum) {
-            if (nextScope.compare_exchange_weak(token, token + 1, std::memory_order_relaxed))
-                return token;
-        }
-        return 0;
-    }
-
-    inline static std::atomic<RgnSearchScope> nextScope{1};
-    inline static thread_local CallbackScope* activeScope{};
-    CallbackScope* const previous_{activeScope};
-    rgn::WorkBudget* const work_{};
-    PendingOperation* const pending_{};
-    rgn::SearchTransitionSink* const sink_{};
-    const RgnSearchScope token_{};
+    rgn::WorkBudget& work_;
+    PendingOperation* const pending_;
+    rgn::SearchTransitionSink* const sink_;
+    const rgn_c::CallbackScope scope_;
     std::optional<rgn::SearchSourceStatus> failure_;
     bool emissionClosed_{};
     bool source_{};
 };
-
-struct RetireHost {
-    RgnSearchRetire callback;
-    void operator()(void* state) const noexcept {
-        CallbackScope::retire(callback, state);
-    }
-};
-using HostState = std::unique_ptr<void, RetireHost>;
 
 class HostSpace final : public rgn::SearchSpace {
 public:
     explicit HostSpace(const RgnSearchHost& host) noexcept : host_(host) {}
 
     rgn::SourceRevision revision() const noexcept override {
-        return rgn_c::decode(host_.revision);
+        return rgn_c::search::decode(host_.revision);
     }
 
     rgn::SearchEvaluation evaluate(rgn::SearchState state, rgn::WorkContext& context) override {
-        CallbackScope scope(context);
+        SearchCallback scope(context);
         if (scope.token() == 0)
             return {rgn::SearchSourceStatus::callbackFailure, false, 0};
-        return rgn_c::decode(host_.evaluate(host_.state, scope.token(), rgn_c::encode(state)));
+        return rgn_c::search::decode(
+            host_.evaluate(host_.state, scope.token(), rgn_c::search::encode(state)));
     }
 
     rgn::SearchSourceStatus expand(rgn::SearchState state,
                                    rgn::SearchTransitionSink& sink,
                                    rgn::WorkContext& context) override {
-        CallbackScope scope(context, &sink);
+        SearchCallback scope(context, &sink);
         if (scope.token() == 0)
             return rgn::SearchSourceStatus::callbackFailure;
-        const auto status = host_.expand(host_.state, scope.token(), rgn_c::encode(state));
+        const auto status = host_.expand(host_.state, scope.token(), rgn_c::search::encode(state));
         return scope.sourceStatus(status);
     }
 
     rgn::SearchSourceStatus exhaustionStatus() const noexcept override {
-        return rgn_c::decode(host_.exhaustion);
+        return rgn_c::search::decode(host_.exhaustion);
     }
 
 private:
@@ -216,7 +175,7 @@ rgn::SearchStatus creationFailure(rgn::SearchCreationStatus status) noexcept {
 
 struct RgnSearchHandle {
     // Destroy the delegate before its source, grant, and host state.
-    const HostState state;
+    const rgn_c::HostState state;
     const RgnSearchHost host;
     const std::thread::id owner{std::this_thread::get_id()};
     HostSpace source{host};
@@ -225,12 +184,15 @@ struct RgnSearchHandle {
     std::unique_ptr<rgn::SearchQuery> delegate;
     std::optional<rgn::SearchStatus> failure;
 
-    RgnSearchHandle(HostState state, RgnSearchHost host, std::uint64_t credits, std::size_t bytes)
+    RgnSearchHandle(rgn_c::HostState state,
+                    RgnSearchHost host,
+                    std::uint64_t credits,
+                    std::size_t bytes)
         : state(std::move(state)), host(host), work(credits),
           memory(bytes, *std::pmr::new_delete_resource()) {}
 
     [[nodiscard]] bool accessible() const noexcept {
-        return !CallbackScope::active() && owner == std::this_thread::get_id();
+        return !rgn_c::CallbackScope::active() && owner == std::this_thread::get_id();
     }
 
     template <class Callback, class... Args>
@@ -238,7 +200,7 @@ struct RgnSearchHandle {
         if (failure)
             return false;
         if (callback) {
-            CallbackScope scope(work, &operation);
+            SearchCallback scope(work, &operation);
             if (scope.token() != 0 && callback(state.get(), scope.token(), args...) && operation.ran
                 && !operation.failure)
                 return true;
@@ -297,7 +259,7 @@ struct RgnSearchHandle {
             if (operation.copied != copied)
                 return operation.copied;
             std::transform(staging.begin(), staging.end(), output.begin(), [](const auto& step) {
-                return rgn_c::encode(step);
+                return rgn_c::search::encode(step);
             });
             return copied;
         } catch (const rgn::QuotaResource::LimitExceeded&) {
@@ -326,8 +288,8 @@ RgnSearchOpened rgnSearchOpen(RgnSearchHost host,
                               std::uint64_t credits) {
     if (!host.retire)
         return {rgnSearchInvalidSource, nullptr};
-    HostState state(host.state, {host.retire});
-    if (!state || !host.create || !host.evaluate || !host.expand || CallbackScope::active())
+    rgn_c::HostState state(host.state, {host.retire});
+    if (!state || !host.create || !host.evaluate || !host.expand || rgn_c::CallbackScope::active())
         return {rgnSearchInvalidSource, nullptr};
     if (maximumHandleBytes < sizeof(RgnSearchHandle))
         return {rgnSearchMemoryLimit, nullptr};
@@ -341,7 +303,7 @@ RgnSearchOpened rgnSearchOpen(RgnSearchHost host,
         if (!query->work.consume(1))
             return {rgnSearchWorkLimit, nullptr};
         const auto choice = [&] {
-            CallbackScope scope(query->work);
+            SearchCallback scope(query->work);
             return scope.token() ? host.create(host.state, scope.token(), initial, limits)
                                  : rgnSearchReject;
         }();
@@ -353,14 +315,14 @@ RgnSearchOpened rgnSearchOpen(RgnSearchHost host,
                                                           : rgn::searchAlgorithms::dijkstra;
         auto result = registry.create(strategy,
                                       query->source,
-                                      rgn_c::decode(initial),
+                                      rgn_c::search::decode(initial),
                                       query->work,
-                                      rgn_c::decode(limits),
+                                      rgn_c::search::decode(limits),
                                       query->memory);
         if (!result.query)
-            return {rgn_c::encode(creationFailure(result.status)), nullptr};
+            return {rgn_c::search::encode(creationFailure(result.status)), nullptr};
         query->delegate = std::move(result.query);
-        const auto status = rgn_c::encode(query->report().status);
+        const auto status = rgn_c::search::encode(query->report().status);
         if (query->failure)
             return {status, nullptr};
         return {status, query.release()};
@@ -372,28 +334,28 @@ RgnSearchOpened rgnSearchOpen(RgnSearchHost host,
 }
 
 bool rgnSearchAvailable(RgnSearchScope scope, std::uint64_t* remaining) {
-    return CallbackScope::available(scope, remaining);
+    return SearchCallback::available(scope, remaining);
 }
 
 bool rgnSearchConsume(RgnSearchScope scope, std::uint64_t work) {
-    return CallbackScope::consume(scope, work);
+    return SearchCallback::consume(scope, work);
 }
 
 bool rgnSearchOffer(RgnSearchScope scope, RgnSearchTransition transition) {
-    return CallbackScope::offer(scope, transition);
+    return SearchCallback::offer(scope, transition);
 }
 
 bool rgnSearchRun(RgnSearchScope scope) {
-    auto* pending = CallbackScope::pending(scope);
+    auto* pending = SearchCallback::pending(scope);
     return pending && pending->run();
 }
 
 bool rgnSearchReadStep(RgnSearchScope scope, std::size_t index, RgnSearchStep* value) {
-    const auto* pending = CallbackScope::pending(scope);
+    const auto* pending = SearchCallback::pending(scope);
     if (!pending || pending->copied != rgn::SearchCopyStatus::copied
         || index >= pending->staging.size() || !value)
         return false;
-    *value = rgn_c::encode(pending->staging[index]);
+    *value = rgn_c::search::encode(pending->staging[index]);
     return true;
 }
 
@@ -404,14 +366,14 @@ void rgnSearchRelease(RgnSearchHandle* query) {
 
 RgnSearchReport rgnSearchAdvance(RgnSearchHandle* query, std::uint64_t maximumExpansions) {
     if (!query || !query->accessible())
-        return rgn_c::encode(rgn::SearchReport{{}, rgn::SearchStatus::invalidSource});
-    return rgn_c::encode(query->advance(maximumExpansions));
+        return rgn_c::search::encode(rgn::SearchReport{{}, rgn::SearchStatus::invalidSource});
+    return rgn_c::search::encode(query->advance(maximumExpansions));
 }
 
 RgnSearchReport rgnSearchReportQuery(RgnSearchHandle* query) {
     if (!query || !query->accessible())
-        return rgn_c::encode(rgn::SearchReport{{}, rgn::SearchStatus::invalidSource});
-    return rgn_c::encode(query->report());
+        return rgn_c::search::encode(rgn::SearchReport{{}, rgn::SearchStatus::invalidSource});
+    return rgn_c::search::encode(query->report());
 }
 
 void rgnSearchCancel(RgnSearchHandle* query) {
@@ -425,5 +387,5 @@ rgnSearchCopyPath(RgnSearchHandle* query, RgnSearchStep* output, std::size_t cap
         return rgnSearchCopyNotReady;
     if ((!output && capacity != 0) || capacity > PTRDIFF_MAX / sizeof(RgnSearchStep))
         return rgnSearchCopyBufferTooSmall;
-    return rgn_c::encode(query->copy({output, capacity}));
+    return rgn_c::search::encode(query->copy({output, capacity}));
 }

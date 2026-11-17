@@ -206,7 +206,7 @@ def render(frontend, query_header=QUERY_HEADER, registry_header=REGISTRY_HEADER)
         '#ifdef __cplusplus\nextern "C" {\n#endif\n'
         + records + entries + functions + '#ifdef __cplusplus\n}\n#endif\n#endif\n',
         "search_codec.h": note + '#pragma once\n#include "search.h"\n'
-        '#include <rgn/planning/search.h>\n#include <exception>\nnamespace rgn_c {\n'
+        '#include <rgn/planning/search.h>\n#include <exception>\nnamespace rgn_c::search {\n'
         + codecs + '}\n',
     }
 
