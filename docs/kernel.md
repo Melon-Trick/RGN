@@ -5538,6 +5538,25 @@ convergence. La plus grande variation discrète d'accélération observée est 7
 au sol ; elle n'est pas une mesure de jerk continu. EVADE augmente la distance
 dans ce corpus sans garantir l'absence de collision avec une cible physique.
 
+**Rejeu T175.** Les cinq recettes et les cinq contrats d'exécution de
+cette tranche passent sur Windows et Linux x64. Sur la même balise et
+avec les mêmes limites, 65 observations par parcours permettent de
+calculer la norme de l'écart entre vitesse du corps et vitesse de la
+balise au dernier reçu. Les deux plateformes donnent les mêmes valeurs.
+
+| Préférence | Vitesse relative finale au sol | En Volume | Inversions Ground / Volume |
+| --- | ---: | ---: | ---: |
+| `PURSUE` | 2,15345 | 1,42775 | 2 / 3 |
+| `MAINTAIN_RANGE` | 0,01385 | 0,01411 | 1 / 1 |
+| `MAINTAIN_BAND` | 1,24 × 10⁻¹⁶ | 1,24 × 10⁻¹⁶ | 1 / 1 |
+
+PURSUE vise la position prédite avec la préférence SEEK.
+La régulation vise une distance ou une bande déclarée et ajuste aussi
+la vitesse relative. Ces objectifs distincts expliquent pourquoi la
+distance finale seule ne qualifie pas le suivi d'une cible mobile. Les
+traces ont été traitées en mémoire, avec le plafond de 66 lignes du banc.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md).
+
 **Traces et vérification visuelle.** CLI du seul binaire de développement :
 `trace ground|volume rgn.<stratégie> <plafond-de-lignes-positif>`. Catalogue de
 format possédé par trace_format dans le pilote ; plafond incluant l'en-tête,

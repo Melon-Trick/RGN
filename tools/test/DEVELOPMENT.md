@@ -1,3 +1,15 @@
+<!-- Scope T175 P01 : contrats des recettes de steering -->
+
+Cibler `rgn.steering-recipe-{axes,ownership,validity,resources,composition}`
+dans les arbres noyau existants. Vérifier le mélange des axes, les emprunts
+de données, les refus de paramètres, les plafonds et la composition imbriquée.
+Rapprocher les résultats des preuves du [catalogue](../../docs/steering_coverage.csv)
+avant d'élargir aux parcours physiques de la famille concernée.
+Pour le témoin PURSUE documenté, cibler `rgn.steering-realization-`
+avec les catégories `realization`, `composition`, `refusals`, `authority`
+et `resources`. Comparer les distances, inversions et limites observées
+avec le corpus de forces existant avant de modifier la poursuite.
+
 <!-- Scope T174 P03 : capacités physiques des jonctions dans Studio -->
 
 Cibler `rgn.studio-yaw-journey-{ground,volume,refusals}` ainsi que

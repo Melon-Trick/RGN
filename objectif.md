@@ -2,53 +2,53 @@
 
 Conduire la refonte du [cahier des charges](cahier_des_charges.md) selon
 [l'organisation](docs/architecture.md) et les [contrats](docs/navigation.md).
-[Backlog global](remaining.md) **19/22**, objectif actif.
+[Backlog global](remaining.md) **20/22**, objectif actif.
 
-## Tâche courante — T174 — Qualification physique en 2D, 2,5D et 3D
+## Tâche courante — T175 — Qualification du steering composable
 
-### P03 — Vérifier les capacités physiques aux jonctions d'hôtes
+### P01 — Vérifier les contrats des compositions et les limites du catalogue
 
 #### Contexte
 
-U03, U07, U19–U22 et D07. Les mêmes propriétaires assurent la préparation,
-l'admission et les reçus en plan, sur relief et en volume. La
-[matrice T148](docs/build.md#dimensional-qualification) couvre les
-dimensions et les raccords initiaux. Le
-[repère Volume oblique](docs/kernel.md#oblique-movement-ports) conserve
-les observations aux ports. Le [corps sur un axe oblique](docs/kernel.md#oblique-body-attitude)
-est contrôlé en Volume avec séparation entre pose candidate et reçu physique.
-L'hôte Studio accepte des profils orientés par domaine. Sa validation de
-profil refuse la combinaison avec le parcours mixte.
+U06, U07, U16, U19 et U25. Le [catalogue](docs/steering_coverage.csv) recense
+les 126 intentions du [document utilisateur](docs/edgn/steering.txt). Les IDs
+et noms correspondent à la référence. L'état du catalogue compte 31 entrées
+natives, 67 composées et 28 responsabilités hôtes. Ces statuts décrivent la
+répartition des responsabilités. Ils n'établissent ni la réalisation physique
+du comportement ni la compatibilité de toutes les combinaisons.
 
 #### Décision, alternatives et limites
 
-Éprouver les profils et les jonctions Studio avec les bancs Windows et
-Linux existants. Utiliser les positions, vitesses, appuis et identités
-d'autorité réellement observés. Le noyau transporte l'état hôte opaque
-avec ses valeurs géométriques. Le modèle et le validateur de l'hôte
-possèdent sa sémantique d'orientation et ses capacités aux jonctions.
+Prendre les contrats exécutables et leurs cas d'échec comme preuves de
+compatibilité. Vérifier les axes de translation et d'orientation, les
+pondérations, les gardes avec données hôtes et la continuité du mouvement
+admis sous les quotas du profil. Conserver les préférences dans le registre
+et le contrôle du corps dans l'admission. Les tactiques du jeu restent dans
+l'application et les compositions réutilisent leurs primitives. Une factory
+par intention multiplierait les chemins publics sans apporter de preuve
+sur les axes, l'actionneur ou les collisions. Une trace de préférence seule
+ne permettrait pas de qualifier le mouvement réel. La réciprocité et les
+garanties des groupes restent dans le point multi-agent.
 
-Ajouter au parcours mixte natif un état de pose hôte explicite et une
-validation liée au corps qu'il représente. Comparer les deux ports
-observés et le rejet d'une pose hors capacité ou bloquée. Traiter
-séparément le support du repère et la capacité d'actionner le corps.
-Déduire une pose des coordonnées du port masquerait un contrat manquant.
-Autoriser un profil Studio mixte et orienté sans actes et validations
-compatibles ferait accepter un parcours que son hôte ne sait pas réaliser.
-
-[LaValle, géométrie et transformations du corps](https://lavalle.pl/planning/ch3.pdf),
-[ROS REP 103, repères et rotations](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst),
-[FCL, validation continue](https://github.com/flexible-collision-library/fcl).
+[Reynolds, combinaison et locomotion](https://www.red3d.com/cwr/steer/gdc99/),
+[Arkin, composition des schémas moteurs](https://sites.cc.gatech.edu/ai/robot-lab/online-publications/ieee/motor89.pdf),
+[Van den Berg et al., vitesse préférée et vitesses admissibles](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf).
 
 #### Validation et prochaine action
 
-Rejouer les cinq [témoins Studio](tools/test/DEVELOPMENT.md) puis ajouter
-un témoin ciblé au parcours Ground–Volume–Ground qui garde l'état hôte
-aux deux jonctions. Relever les reçus, les refus et la restitution des
-propriétaires sous limites constantes. Les profils non exécutables dans
-un hôte doivent être refusés avant commande.
+Les cinq contrats de recette et les cinq contrats d'exécution physique
+ciblés passent sur Windows et Linux. Le banc de forces reproduit deux
+inversions de vitesse au sol et trois en volume pour PURSUE. La distance
+finale est respectivement de 0,9166 et 0,1371 après huit secondes. La
+préférence appelle SEEK sur la position prédite, à vitesse maximale
+tant que l'écart est non nul. Le contrat du banc vérifie la réduction
+de distance. Il permet encore les inversions.
 
-Clôturer T174 lorsque les configurations 2D, 2,5D et 3D et les transitions
-acceptées sont vérifiées dans leurs modèles hôtes, avec la portée et les
-refus explicites. Conserver les preuves dans docs/ avant d'ouvrir la
-qualification du steering.
+Le [rejeu des traces](docs/kernel.md#steering-realization) distingue la
+poursuite d'une cible prédite et le maintien d'une distance ou d'une
+bande. Dans ce banc, les régulations annulent presque la vitesse relative
+à la cible au dernier reçu. Vérifier le passage de la poursuite au suivi
+via les gardes du DSL et les mêmes paramètres de profil. Établir les
+conditions de transition, la continuité et le comportement sur une cible
+périmée avec les propriétaires existants. Documenter les compositions
+compatibles et leurs limites dans les pages existantes.

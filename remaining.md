@@ -127,7 +127,7 @@ La [tâche active](objectif.md) détaille le travail en cours.
   arrondie et ses anciennes gardes de terminaison, retirées du code.
   Oracles indépendants, refus numériques/PMR et surcoûts mémoire/CPU mesurés ;
   Les garanties générales hors des contrats/scopes déclarés restent ouvertes.
-- [ ] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
+- [x] Qualifier les mêmes contrats en 2D, 2,5D et 3D, y compris repères, corps,
   relief/niveaux, capacités et transitions de domaine supportées. Les tests Ground
   [sur paliers superposés](docs/kernel.md#ground-physical-levels) qualifient
   une descente physique au bord et un repère translaté à verticale −Z.
@@ -177,9 +177,11 @@ La [tâche active](objectif.md) détaille le travail en cours.
   les empreintes tournantes sur une carte, en Ground ou Volume.
   [T174](docs/kernel.md#oblique-movement-ports) qualifie aussi les deux ports
   dans un repère oblique et la [rotation physique sur un axe oblique](docs/kernel.md#oblique-body-attitude)
-  en Volume avec collision intérieure et arrivée observée.
-  Les orientations générales et les jonctions dans les autres
-  hôtes cibles restent ouvertes.
+  en Volume avec collision intérieure et arrivée observée. La
+  [clôture dimensionnelle](docs/kernel.md#physical-dimensions-qualification)
+  vérifie la pose hôte aux deux ports, le balayage et la libération de
+  l'autorité. Studio refuse le profil mixte et orienté avant effet ;
+  la réalisation de cette combinaison dépend d'un actionneur compatible.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.
   [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;
   [premier lot natif](docs/kernel.md#steering-preferences) `stop/seek/arrive`,
