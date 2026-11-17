@@ -612,13 +612,15 @@ La [qualification des paquets](docs/build.md#binding-package-qualification)
 réunit les sessions JNI, leur compatibilité et leurs exports, deux
 contrats du noyau et les bancs exécutés depuis le paquet C installé.
 Le workflow existant propose l'option `bindings` pour Linux. Le résultat
-Linux reste ouvert jusqu'à l'exécution effective d'un runner.
+Linux reste ouvert après le [refus du runner avant exécution](https://github.com/Melon-Trick/RGN/actions/runs/44055770248).
 
 Prochaine action : auditer les étapes restantes de la
 [matrice de parité publique](docs/build.md#binding-contract-coverage).
 Commencer par la liaison entre le DSL `AgentPlanRequest` et les
-propriétaires régionaux. Distinguer les entrées directes déjà qualifiées
-des parcours qui exigent encore une composition dans la façade.
+propriétaires régionaux. `AgentPlanRequest` ouvre aujourd'hui un plan
+local ou une session en C++ comme en Java. Auditer d'abord le passage
+du trajet régional au raffinement et à l'exécution natifs, puis
+déterminer quelle composition commune manque réellement.
 Poursuivre la qualification Linux lorsque le runner peut démarrer.
 Les seuls anciens adaptateurs ne bloquent plus le passage par le
 produit JNI. Les critères de fin P46 s'appliquent encore.

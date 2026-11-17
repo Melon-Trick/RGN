@@ -27771,5 +27771,7 @@ doit exister. Le build réutilise les répertoires par plateforme.
 Le lancement complet passe sous Windows avec quatre contrôles Java, deux
 contrats du noyau, deux inventaires d'exports et neuf cas Rust. Windows
 et Linux ont chacun un plan de 22 commandes. Le plan Linux est vérifié
-sans exécuter ses binaires sous Windows.
+sans exécuter ses binaires sous Windows. Le déclenchement Linux a bien
+sélectionné `installed-bindings`. GitHub l'a arrêté avant exécution
+avec une annotation de facturation. [Exécution Linux](https://github.com/Melon-Trick/RGN/actions/runs/44055770248).
 [Périmètre de test](../tools/test/DEVELOPMENT.md).
