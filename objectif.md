@@ -750,13 +750,19 @@ sous Windows. Le périmètre `bindings` inclut désormais les copies C et
 Java et leurs refus. Le [dernier run GitHub](https://github.com/Melon-Trick/RGN/actions/runs/44130909931)
 a été arrêté avant compilation pour facturation.
 
-Prochaine action : rapprocher la [matrice de parité](docs/build.md#binding-contract-coverage)
-des sorties et bancs actuels. En priorité, l'inspection du modèle effectif,
-le steering sur profil et le couple coordination/régional ont des preuves
-Windows par lot absentes du périmètre Linux installé. Relier chaque trajet
-public, extension directe et propriétaire natif à son banc pertinent.
-Traiter les écarts observés et compléter la qualification sur les deux OS
-sans réintroduire les transports retirés ni publier les sondes privées.
+Les [cinq témoins du paquet JNI](docs/build.md#installed-dsl-parity-witnesses)
+rejouent sous Windows la demande de mouvement, la composition du profil,
+la phase de steering, le rejeu et la route régionale. Le périmètre
+`bindings` les sélectionne également sous Linux. Le banc Rust du rejeu
+reste une sonde privée de génération. La qualification Linux reste ouverte.
+
+Prochaine action : vérifier les ouvertures régionales par source hôte
+avec `JniRegionalPlanConsumersPackage` et confronter le domaine effectif
+des sources à celui de leurs archives de sélection. Le témoin du guide
+exerce les transferts déjà admis. Le filtre `SourceProvider.InDomain`,
+les ressources des fenêtres et la fermeture de leurs sources sont
+exercés par le banc du plan et doivent être qualifiés avec le même paquet.
+Relier la preuve avancée à la [matrice](docs/build.md#binding-contract-coverage).
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

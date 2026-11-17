@@ -1343,6 +1343,8 @@ public final class RegionalRouteContract {
             queryContract(library);
             return;
         }
+        if (args.length == 2)
+            BindingPackageContract.verifyPackage(args);
         foreignWorld(library);
         physicalSettings(library);
         profiledRefinement(library);

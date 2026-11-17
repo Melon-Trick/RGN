@@ -356,6 +356,8 @@ public final class JniCoordinationReplayContract {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
         switch (args[args.length - 1]) {
         case "composition" -> composition();

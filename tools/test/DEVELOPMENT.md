@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : témoins installés du DSL et des familles avancées -->
+
+Cibler `testMovementRequestPackage`, `testProfileCompositionPackage`,
+`testJniPublicPhaseConsumersPackage`, `testJniCoordinationReplayConsumersPackage`
+et `testRegionalRoutePackage`. Vérifier le modèle effectif et ses plafonds,
+le builder et la phase publique sur profil, la poursuite physique de phase,
+le rejeu sous registre avec reçus, puis la fenêtre et le freinage coordonné.
+Contrôler l'isolation du JAR et les exports JNI. Vérifier que le périmètre
+`bindings` sélectionne exactement ces témoins sur chaque plateforme hôte.
+
 <!-- Scope T172 P46 : sorties disjointes des copies de session C -->
 
 Réutiliser le paquet C installé et le banc `rgn_session_rust`. Cibler

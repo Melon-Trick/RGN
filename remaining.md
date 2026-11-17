@@ -681,6 +681,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [copie de trajet C](docs/build.md#installed-session-path-copy)
   partage le même refus avant écriture et avant débit. Les copies de
   session sont inscrites au périmètre de qualification des paquets.
+  Les [cinq témoins Java](docs/build.md#installed-dsl-parity-witnesses)
+  passent sur le paquet Windows et sont sélectionnés par la commande
+  de qualification commune sur les deux plateformes.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

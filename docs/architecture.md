@@ -15231,6 +15231,15 @@ commandes entre la CI et le poste local rendrait les sélections et
 les chemins d'installation susceptibles de diverger. Le périmètre
 ouvre une qualification répétable pour ces contrats. La matrice
 complète et l'exécution Linux restent des preuves distinctes.
+
+Les témoins du DSL, du steering, du calendrier coordonné et du guide
+régional réutilisent les tâches Gradle du paquet JNI. Ils vérifient le
+JAR effectivement chargé et exercent la bibliothèque installée dans
+l'environnement isolé des tâches `Package`. Ceci ajoute des contrats de
+parcours observés au contrôle des symboles. Le contrôle d'exports seul
+donne la forme de l'ABI. La campagne complète couvrirait aussi des
+composants au-delà de cette qualification ciblée. Le banc C/Rust de
+rejeu reste un test de projection indépendant, hors du paquet C installé.
 [GitHub Actions, workflow_dispatch et entrées](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax),
 [Gradle, tâches explicites et options](https://docs.gradle.org/current/userguide/command_line_interface.html),
 [CTest, sélection et erreur en l'absence de test](https://cmake.org/cmake/help/latest/manual/ctest.1.html),

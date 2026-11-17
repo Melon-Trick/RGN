@@ -28060,6 +28060,30 @@ leur preuve ciblée Windows. Le dernier run de `main` consulté a également
 été refusé avant toute étape. [Run GitHub](https://github.com/Melon-Trick/RGN/actions/runs/44130909931).
 [Périmètre de test](../tools/test/DEVELOPMENT.md).
 
+<a id="installed-dsl-parity-witnesses"></a>
+
+### Témoins installés du DSL et des familles avancées
+
+T172/P46, U25. Cinq tâches passent sous Windows JDK25 avec `-Xcheck:jni`.
+Chacune utilise le JAR et la bibliothèque du paquet, avec vérification
+de l'isolation du JAR. Le [périmètre commun](#binding-package-qualification)
+sélectionne les mêmes tâches une fois par plateforme. Les plans Windows
+et Linux ont chacun 25 commandes. La qualification Linux reste ouverte.
+
+| Tâche | Opérations et preuve du parcours |
+| --- | --- |
+| `testMovementRequestPackage` | Profil et modèle effectifs, origines, capture et refus aux plafonds, phases correspondantes du trajet Ground. |
+| `testProfileCompositionPackage` | Chaînes du profil et de ses réglages, permissions, callbacks et phase créée depuis le profil sur Ground/Volume. |
+| `testJniPublicPhaseConsumersPackage` | Phase locale, poursuite sur le même propriétaire et crédit, modèle sélectionné et refus d'une observation périmée. |
+| `testJniCoordinationReplayConsumersPackage` | Registre hôte, progression à l'ouverture, deux autorités et reçus réconciliés après changement de révision. |
+| `testRegionalRoutePackage` | Fenêtres Ground/Volume, registre du guide, transfert coordonné, maintien et arrêt, reprise vers le but initial. |
+
+Les 399 exports du paquet JNI correspondent aux déclarations, et les
+contrôles Foundation passent 5/5. Le banc Rust de rejeu confirme une
+projection de génération distincte. Les preuves fines du domaine d'une
+source régionale et des plafonds de fenêtres restent dans le
+[banc du plan régional](#regional-jni-parity-audit).
+
 <a id="regional-refinement-lookup-work"></a>
 
 ## Crédits de résolution d'une étape régionale
@@ -28894,7 +28918,10 @@ et `navigation/regional_route.h` consommées via le paquet Java.
 Les deux écarts relevés dans cet inventaire sont raccordés dans le paquet
 Windows, l'adoption du guide réparable et les
 [domaines des sources hôtes](#regional-host-source-domain-jni105).
-La qualification Linux du paquet régional reste ouverte.
+Le [témoin régional installé](#installed-dsl-parity-witnesses) couvre le
+guide et le transfert coordonné. La qualification Linux du paquet régional
+reste ouverte, et le témoin ne remplace pas le banc `JniRegionalPlan` des
+fournisseurs et fenêtres bornées.
 
 <a id="regional-repair-refresh-jni104"></a>
 
