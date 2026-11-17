@@ -2,9 +2,9 @@
 
 Le [DSL C++ et les bindings Java](docs/build.md#binding-dsl-milestone) sont
 qualifiés sur Windows et Linux x64 dans le périmètre U25. Le [backlog](remaining.md)
-compte **18/22** points. La [tâche courante](objectif.md) reprend les contrats
-d'exécution, de ressources et d'extensions avant la qualification des dimensions,
-du steering et du multi-agent.
+compte **19/22** points. Les [contrats des propriétaires](docs/kernel.md#navigation-owner-qualification)
+sont qualifiés sur les deux plateformes. La [tâche courante](objectif.md)
+reprend les dimensions 2D, 2,5D et 3D avant le steering et le multi-agent.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 partagent leurs propriétaires JNI, jusqu'aux suivis orientés et aux permis
@@ -680,8 +680,8 @@ Les fenêtres et le détail sont rendus après les reçus, sous un plafond commu
 Les mesures séparent la résidence des crédits de construction, dont la
 croissance sur des scènes plus grandes reste à traiter.
 
-Les contrats d'exécution, de ressources et d'extensions, la couverture physique
-des dimensions, le steering et le multi-agent restent au [backlog](remaining.md).
+La couverture physique des dimensions, le steering et le multi-agent
+restent au [backlog](remaining.md).
 La navigation très longue distance garde ses objectifs de résidence, de coût et
 de précision dans ces qualifications.
 

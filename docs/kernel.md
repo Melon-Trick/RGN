@@ -16395,3 +16395,38 @@ réutilise ce propriétaire et les modèles partagés avec `readPeer` commun, sa
 prêt C temporaire ou conservation des façades. L'inspection de patches doit
 séparer métadonnées et entrées pouvant fournir un modèle, sans propriétaire caché
 à fermer. [Qualification ciblée](build.md#owned-movement-selection).
+
+<a id="navigation-owner-qualification"></a>
+
+## Contrats d'exécution, de ressources et d'extensions — clôture T173
+
+U03, U05, U07, U19–U22. Les règles d'assemblage, d'ownership et de
+ressources sont celles des [contrats D01–D08](navigation.md). Le builder
+C++ compose une vue du monde, une configuration, un modèle de mouvement,
+un service de recherche et une exécution après admission explicite.
+La session conserve le graphe et son état de réparation. Une commande
+et son reçu restent sous l'autorité déjà engagée pendant une réparation.
+
+| Propriétaire | Contrat vérifié | Preuves et limites |
+| --- | --- | --- |
+| Monde | Le provider possède la géométrie. La vue de planning garde son identité et sa révision. L'admission compare les faits du monde courant. | [Ground public](#ground-public-t08), [Volume sparse](#volume-provider), [providers et sources hôtes](#geometry-source-parity). Les modèles de corps et les données disponibles déterminent la garantie physique. |
+| Mouvement | Le modèle propose coût, durée et trajectoire. Le monde valide le balayage, les contacts et l'état complet. Les refus de callbacks restent visibles. | [Modèles hôtes](#movement-models), [corps composé](#compound-body-search), [balayage orienté](#compound-body-rotation), [préparation multi-phase](#movement-phases), [révision de gravité](#movement-gravity-revision). |
+| Recherche | Les stratégies sélectionnées partagent les sources et distinguent clés, révisions, données manquantes, limites et chemin. La réparation conserve les identités et garde le monde courant distinct. | [Recherche et quotas](#recherche-et-ressources-communes-t07), [famille incrémentale](#incremental-family), [contrats de session](#snapshot-authority). Une révision sans correspondance exige une nouvelle demande. |
+| Préparation et suivi | Lissage et politique de phase réutilisent le modèle et sa validation sous le budget applicable. Une étape qui refuse bloque les extensions en aval. | [Chaînes de lissage](#smoothing-chains), [validation composée](#composed-movement-validation), [registre de lissage](#java-smoothing-registry). La couverture des stratégies de steering reste un jalon distinct. |
+| Navigation | Une autorité obtient l'observation, propose et attend le reçu. Un reçu inconnu garde la commande en attente. L'arrêt observé permet de repartir depuis le monde courant. | [Exécution observée](#observed-execution), [séquences et reçus](#sequence-authority), [arrêt en vol dans l'hôte de test](studio.md#free-control-native), [connecteur et révision](#stopped-connector-live-revision). |
+| Ressources et configuration | Le profil résolu porte choix, provenance et plafonds. Le budget cumule le travail visité. Le scratch, la mémoire retenue et le contrôle sont comptés dans les propriétaires qui les détiennent. | [Configuration et composition](#navigation-composition), [allocation des modèles](#owned-movement-allocation), [paquets et consommateurs](build.md#binding-dsl-milestone). Les octets comptés sont ceux des contrats, avec les coûts de l'hôte et de l'allocateur explicités dans leurs mesures. |
+
+Les cinq cas `rgn.navigation-agent-*` ont été relinkés avec les corrections
+T173 et passent chacun sous Windows et Linux x64. Ils vérifient le plan et
+la session en Ground et Volume avec parcours direct et détour, la restitution
+des providers après fermeture, le refus de réentrance et des entrées incohérentes,
+l'ouverture sous crédit exact et un crédit de moins, puis la réparation après
+blocage et réouverture du monde jusqu'aux reçus physiques. Sous Linux, le banc
+mesure l'ouverture à 22 crédits Ground et 10 Volume sur ses fixtures, avec
+560 octets pour la demande et 768 pour le builder sur cette ABI.
+
+Ces preuves ferment le contrat des propriétaires composés et de leurs points
+d'extension dans les modèles couverts. Les garanties dimensionnelles, les
+compositions de steering et la coordination multi-agent sont qualifiées
+par leurs propres scénarios. [Backlog](../remaining.md),
+[périmètre de test](../tools/test/DEVELOPMENT.md).

@@ -1,6 +1,6 @@
 # Travail restant — refonte depuis zéro
 
-État du 17 novembre 2026. **18/22** points qualifiés dans leur périmètre.
+État du 17 novembre 2026. **19/22** points qualifiés dans leur périmètre.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
 La [tâche active](objectif.md) détaille le travail en cours.
 
@@ -15,55 +15,12 @@ La [tâche active](objectif.md) détaille le travail en cours.
   et composition à la racine des familles, avec régressions ciblées qualifiées.
 - [x] Qualifier le [socle Gradle/CMake](docs/build.md) : consommateur C++20 et
   package autonome sur deux OS, incrémentalité, refus sans perte et clean borné.
-- [ ] Définir et qualifier les contrats d’exécution, de ressources et d’extensions
-  de ces propriétaires ; l’organisation des dossiers ne les prouve pas.
-  [Contrats approuvés](docs/navigation.md), [premières valeurs communes qualifiées](docs/kernel.md).
-  Les [corps composés en translation](docs/kernel.md#compound-body-search) changent
-  le chemin et l'admission dans le graphe d'essai. Le [balayage en
-  rotation](docs/kernel.md#compound-body-rotation) y refuse un contact
-  entre deux poses libres. L'hôte Studio partage désormais le
-  [balayage par forme](docs/studio.md#studio-body-boxes) entre préparation
-  et intégration. Les [parcours composés Studio](docs/studio.md#studio-compound-journeys)
-  qualifient la forme de scène, le changement de route Ground et Volume,
-  l'édition, les quotas et l'affichage Windows pour des boîtes à orientation fixe.
-  Le [balayage en lacet T61](docs/studio.md#studio-yaw-box-sweep) qualifie
-  une borne continue de translation et de rotation sur support et en
-  volume. Le [raccord ForceHost](docs/studio.md#studio-yaw-execution)
-  qualifie l'exécution d'une phase déclarée, les reçus et le retour au
-  repos sous la même autorité, dans le modèle de forces Studio.
-  Le [banc T62](docs/studio.md#studio-yaw-planned-journeys) passe par
-  la recherche et exécute deux phases avec une jonction orientée,
-  sur support et en volume. `SceneJourney` accepte le profil hôte
-  orienté et préserve la pose lors d'une édition compatible.
-  [Recherche A*/ressources partagées qualifiées sur graphes](docs/kernel.md#recherche-et-ressources-communes-t07).
-  Les [premiers parcours Studio observés](docs/studio.md#volume-studio) sont
-  qualifiés dans leurs modèles ; les contrats des familles restantes restent ouverts.
-  Le [provider Volume sparse](docs/kernel.md#volume-provider) est qualifié pour
-  construction/localisation/enveloppes, révisions et ressources ; son
-  [voisinage et raccord à A*](docs/kernel.md#volume-search) sont qualifiés dans le
-  graphe conservatif déclaré (fin de T11). Cela ne qualifie pas les mouvements de vol.
-  La [première primitive de vol contrôlé](docs/kernel.md#flight-model) est qualifiée
-  en préparation/validation, avec poussée configurable sous gravité. Le
-  [service générique de mouvements Volume](docs/kernel.md#volume-movement) est
-  qualifié en génération/recherche/validation du corps. La frontière déclarative
-  des builders est [corrigée pour les mouvements à une portion](docs/kernel.md#declarative-movement) ;
-  la [préparation multi-phase](docs/kernel.md#movement-phases) est qualifiée ;
-  l'[autorité commune des phases](docs/kernel.md#sequence-authority) est qualifiée
-  avec jonctions non stationnaires et interruptions sur l'hôte supporté de test.
-  Le [premier builder commun](docs/kernel.md#navigation-composition) relie désormais
-  ces services à une autorité native Ground/Volume. L'[arrêt aérien et le maintien
-  natifs](docs/studio.md#free-control-native) sont qualifiés dans l'hôte physique
-  de développement ; le [raccord du vol à Studio](docs/studio.md#volume-studio)
-  clôt ensuite T12 dans le périmètre des deux parcours initiaux.
-  Le backend privé de génération Ground et son propriétaire mémoire sont
-  [validés dans leur périmètre](docs/kernel.md#ground-backend) ;
-  la [façade publique Ground et son adaptation à A*](docs/kernel.md#ground-public-t08)
-  sont qualifiées sur trois corpus et leurs éditions, dans leur périmètre topologique.
-  T08 est terminé dans ce périmètre : [grands contours, refus et réallocations](docs/kernel.md#fermeture-des-contours-et-fin-de-t08) qualifiés.
-  [Modèles hôtes marche/saut/dash](docs/kernel.md#movement-models)
-  qualifiés en préparation/validation ; [opportunités Ground et recherche mixte](docs/kernel.md#ground-movement-search)
-  qualifiées pour le modèle discret décrit. Le [protocole d'exécution observée](docs/kernel.md#observed-execution)
-  est qualifié dans la tranche native ; ce lot ne clôt pas tous les contrats du produit.
+- [x] Qualifier les contrats d’exécution, de ressources et d’extensions des
+  propriétaires. Le builder compose la configuration, les providers, la
+  recherche et la validation physique. La session conserve son autorité
+  et les reçus pendant une réparation. Les tests vérifient refus de révision,
+  quotas, durées de vie et reprise observée en Ground et Volume.
+  [Clôture T173 et preuves](docs/kernel.md#navigation-owner-qualification).
 - [x] Qualifier la première tranche native Ground marche/saut/dash : génération,
   recherche partagée, corps validé, commandes physiques et arrivée observée,
   perturbations/interruption et ressources. [Fin de T09](docs/kernel.md#observed-execution) :
