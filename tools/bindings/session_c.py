@@ -141,7 +141,7 @@ def projection(frontend):
                              f"{DECODE_EXTERNAL[typ]}(value.{field})" for field, typ in values)
             signature = "" if any(typ == "std::string_view" for _, typ in values) else " noexcept"
             codecs.append(f"inline {native} decode(const {target}& value){signature} {{ return {{{args}}}; }}\n")
-        else:
+        if native not in DECODE_RECORDS or native == "rgn::NavigationSessionRevisions":
             args = ", ".join(encode(typ, f"value.{field}") for field, typ in values)
             codecs.append(f"inline {target} encode(const {native}& value) noexcept {{ return {{{args}}}; }}\n")
     return "".join(wire), "".join(codecs)
@@ -268,6 +268,11 @@ typedef struct RgnSessionPortCopy {
     size_t count;
     RgnSearchCopyStatus status;
 } RgnSessionPortCopy;
+typedef struct RgnSessionPathCopy {
+    RgnSessionRevisions revisions;
+    size_t count, requiredTemporaryBytes;
+    RgnSearchCopyStatus status;
+} RgnSessionPathCopy;
 typedef struct RgnSessionOpening {
     RgnSessionIncrementalCreationStatus strategy;
     RgnSessionProblem problem;
@@ -342,9 +347,12 @@ RgnExecutionStatus rgnSessionReanchor(RgnSessionHandle* owner, const RgnSessionD
    start requires a physically validated connector. Admission remains separate. */
 RgnExecutionStatus rgnSessionReanchorFromStop(RgnSessionHandle* owner, const RgnSessionDeparture* departure,
                                              const RgnSessionStoppedDeparture* stopped, RgnSessionUpdate* output);
-/* No path bytes are written unless the whole copy succeeds. */
+/* A ready report describes the whole path even when capacity or the temporary
+   byte cap is short. The cap covers only native bridge staging in the session
+   PMR; solver scratch retains its own limits. The steps and report must be
+   disjoint. Refusals write no steps. A copy uses the retained planning grant. */
 RgnExecutionStatus rgnSessionCopyPath(RgnSessionHandle* owner, RgnSearchStep* output, size_t capacity,
-                                     RgnSearchCopyStatus* disposition);
+                                     size_t maximumTemporaryBytes, RgnSessionPathCopy* report);
 RgnExecutionStatus rgnSessionPublishWorld(RgnSessionHandle* owner, RgnExecutionSourceRevision revision,
                                          RgnExecutionVec3 gravity);
 /* Admission grants an authority. It does not apply commands to the host. */

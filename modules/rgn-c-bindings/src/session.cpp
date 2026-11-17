@@ -21,12 +21,13 @@ struct RgnSessionHandle {
     const std::thread::id owner{std::this_thread::get_id()};
     std::shared_ptr<rgn_c::HostMovementWorld> current;
     std::unique_ptr<rgn::WorkBudget> planningWork, admissionWork;
+    const std::size_t maximumMemoryBytes;
     rgn::QuotaResource memory;
     // The session borrows both grants and memory; tear it down first.
     std::unique_ptr<rgn::NavigationSession> session;
 
     RgnSessionHandle(std::uint64_t work, std::size_t memoryBytes)
-        : planningWork(std::make_unique<rgn::WorkBudget>(work)),
+        : planningWork(std::make_unique<rgn::WorkBudget>(work)), maximumMemoryBytes(memoryBytes),
           memory(memoryBytes, *std::pmr::new_delete_resource()) {}
 };
 
@@ -395,31 +396,51 @@ RgnExecutionStatus rgnSessionReanchorFromStop(RgnSessionHandle* owner,
 }
 
 RgnExecutionStatus rgnSessionCopyPath(RgnSessionHandle* owner,
-                                      RgnSearchStep* output,
+                                      RgnSearchStep* steps,
                                       size_t capacity,
-                                      RgnSearchCopyStatus* disposition) {
+                                      size_t maximumTemporaryBytes,
+                                      RgnSessionPathCopy* output) {
     if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
         return status;
-    if (!disposition || (!output && capacity)
-        || capacity > std::numeric_limits<std::ptrdiff_t>::max() / sizeof(RgnSearchStep))
+    if (!output || !rgn_c::readable(steps, capacity))
         return rgnExecutionInvalid;
+    const auto report = owner->session->report();
+    *output = {wire::encode(rgn::NavigationSessionRevisions{
+                   report.source, report.search.graph, report.search.search.revision}),
+               0,
+               0,
+               rgnSearchCopyNotReady};
+    if (report.phase != rgn::NavigationSessionPhase::ready)
+        return rgnExecutionOk;
+    const auto count = report.search.search.pathSize;
+    output->count = count;
+    output->status = rgnSearchCopyBufferTooSmall;
+    if (count > std::numeric_limits<std::ptrdiff_t>::max() / sizeof(rgn::SearchPathStep)) {
+        output->requiredTemporaryBytes = std::numeric_limits<std::size_t>::max();
+        return rgnExecutionOk;
+    }
+    const auto bytes = count * sizeof(rgn::SearchPathStep);
+    output->requiredTemporaryBytes = bytes;
+    if (capacity < count || maximumTemporaryBytes < bytes
+        || owner->maximumMemoryBytes - owner->memory.resident() < bytes)
+        return rgnExecutionOk;
     return rgn_c::call([&] {
-        const auto report = owner->session->report();
-        const auto count = report.search.search.pathSize;
-        if (report.phase != rgn::NavigationSessionPhase::ready || capacity < count) {
-            *disposition = search::encode(owner->session->copyPath({}));
-            return rgnExecutionOk;
-        }
         // O(K) time and K temporary native steps, charged to the owner PMR.
         // Copy uses the retained planning grant. Caller storage and allocator
         // metadata are separate. A refusal leaves the wire buffer untouched.
-        std::pmr::vector<rgn::SearchPathStep> staging(count, &owner->memory);
+        rgn::QuotaResource temporary(bytes, owner->memory);
+        std::pmr::vector<rgn::SearchPathStep> staging(&temporary);
+        try {
+            staging.resize(count);
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            return rgnExecutionOk;
+        }
         const auto copied = owner->session->copyPath(staging);
         if (copied == rgn::SearchCopyStatus::copied)
-            std::transform(staging.begin(), staging.end(), output, [](const auto& step) {
+            std::transform(staging.begin(), staging.end(), steps, [](const auto& step) {
                 return search::encode(step);
             });
-        *disposition = search::encode(copied);
+        output->status = search::encode(copied);
         return rgnExecutionOk;
     });
 }

@@ -770,11 +770,24 @@ fn departure(report: RgnSessionReport, next: u64) -> RgnSessionDeparture {
 
 fn path(session: &Session, report: RgnSessionReport) -> Vec<RgnSearchStep> {
     let mut steps = vec![unsafe { mem::zeroed() }; report.search.search.pathSize];
-    let status = output(|out| unsafe {
-        rgnSessionCopyPath(session.0, steps.as_mut_ptr(), steps.len(), out)
+    let copied: RgnSessionPathCopy = output(|out| unsafe {
+        rgnSessionCopyPath(session.0, steps.as_mut_ptr(), steps.len(), MEMORY, out)
     });
-    assert_eq!(status, rgnSearchCopyCopied);
+    assert_eq!(copied.status, rgnSearchCopyCopied);
+    assert_eq!(copied.count, steps.len());
     steps
+}
+
+fn assert_path_provenance(copied: RgnSessionPathCopy, source: RgnSessionReport) {
+    let check = |actual: RgnSearchRevision, expected: RgnSearchRevision| {
+        assert_eq!(
+            (actual.identity, actual.revision),
+            (expected.identity, expected.revision)
+        );
+    };
+    check(copied.revisions.source, source.source);
+    check(copied.revisions.graph, source.search.graph);
+    check(copied.revisions.request, source.search.search.revision);
 }
 
 #[test]
@@ -1147,29 +1160,65 @@ fn resume_after_stop(strategy: &[u8], off_graph: bool) {
     panic!("resumed route did not reach the goal within its phase durations");
 }
 
+fn untouched_path(step: &MaybeUninit<RgnSearchStep>) -> bool {
+    // The refusal and unused tail are inspected as bytes. No Rust bool or
+    // native padding in the sentinel is interpreted as an initialized value.
+    unsafe { std::slice::from_raw_parts(step.as_ptr().cast::<u8>(), mem::size_of_val(step)) }
+        .iter()
+        .all(|&byte| byte == 0xa5)
+}
+
 #[test]
 fn path_copy() {
     let events = Rc::new(Events::default());
     let (session, _) = open(&events);
     let ready = session.finish();
     assert_eq!(ready.phase, rgnSessionPhaseReady);
-    let mut sentinel = RgnSearchStep {
-        state: RgnSearchState { value: u64::MAX },
-        action: unsafe { mem::zeroed() },
-        cost: -1.0,
+    let count = ready.search.search.pathSize;
+    assert!(count > 1);
+    let mut steps = vec![MaybeUninit::<RgnSearchStep>::uninit(); count + 1];
+    unsafe { ptr::write_bytes(steps.as_mut_ptr(), 0xa5, steps.len()) };
+    let report: RgnSessionPathCopy =
+        output(|out| unsafe { rgnSessionCopyPath(session.0, ptr::null_mut(), 0, 0, out) });
+    assert_eq!(report.status, rgnSearchCopyBufferTooSmall);
+    assert_eq!(report.count, count);
+    assert!(report.requiredTemporaryBytes > 0);
+    assert_path_provenance(report, ready);
+    let copy = |steps: &mut [MaybeUninit<RgnSearchStep>], capacity, bytes| -> RgnSessionPathCopy {
+        output(|out| unsafe {
+            rgnSessionCopyPath(session.0, steps.as_mut_ptr().cast(), capacity, bytes, out)
+        })
     };
-    let status = output(|out| unsafe { rgnSessionCopyPath(session.0, &mut sentinel, 1, out) });
-    assert_eq!(status, rgnSearchCopyBufferTooSmall);
-    assert_eq!(sentinel.state.value, u64::MAX);
-    assert_eq!(sentinel.cost, -1.0);
-    let mut path = vec![sentinel; ready.search.search.pathSize];
-    let status =
-        output(|out| unsafe { rgnSessionCopyPath(session.0, path.as_mut_ptr(), path.len(), out) });
-    assert_eq!(status, rgnSearchCopyCopied);
-    assert_eq!(path[0].state.value, ready.initial.value);
-    assert!(!path[0].action.present);
-    assert_eq!(path.last().unwrap().state.value, ready.terminal.value);
-    assert_eq!(path.last().unwrap().cost, ready.search.search.cost);
+    for (capacity, bytes) in [
+        (count - 1, report.requiredTemporaryBytes),
+        (count + 1, report.requiredTemporaryBytes - 1),
+    ] {
+        let refused = copy(&mut steps, capacity, bytes);
+        assert_eq!(refused.status, rgnSearchCopyBufferTooSmall);
+        assert_eq!(
+            (refused.count, refused.requiredTemporaryBytes),
+            (report.count, report.requiredTemporaryBytes)
+        );
+        assert_path_provenance(refused, ready);
+        assert!(steps.iter().all(untouched_path));
+        assert_eq!(session.report().planningWork, ready.planningWork);
+    }
+
+    let copied = copy(&mut steps, count + 1, report.requiredTemporaryBytes);
+    assert_eq!(copied.status, rgnSearchCopyCopied);
+    assert_path_provenance(copied, ready);
+    let root = unsafe { steps[0].assume_init_ref() };
+    let destination = unsafe { steps[count - 1].assume_init_ref() };
+    assert_eq!(root.state.value, ready.initial.value);
+    assert!(!root.action.present);
+    assert!(destination.action.present);
+    assert_eq!(destination.state.value, ready.terminal.value);
+    assert_eq!(destination.cost, ready.search.search.cost);
+    assert!(untouched_path(&steps[count]));
+    assert_eq!(
+        session.report().planningWork,
+        ready.planningWork + count as u64
+    );
 
     let update = session.update(
         host(&Rc::new(Cell::new(2)), false, &events),
@@ -1178,15 +1227,50 @@ fn path_copy() {
         WORK,
     );
     assert!(update.committed);
-    // The new search can settle before the live epoch is published.
-    // Its path still cannot become a prepared or admitted movement.
     let stale = session.finish();
     assert_eq!(stale.phase, rgnSessionPhaseFailed);
     assert_eq!(stale.problem.issue, rgnSessionIssueStale);
-    let status = output(|out| unsafe { rgnSessionCopyPath(session.0, &mut sentinel, 1, out) });
-    assert_eq!(status, rgnSearchCopyNotReady);
-    assert_eq!(sentinel.state.value, u64::MAX);
+    let absent: RgnSessionPathCopy = output(|out| unsafe {
+        rgnSessionCopyPath(session.0, steps[count].as_mut_ptr(), 1, MEMORY, out)
+    });
+    assert_eq!(absent.status, rgnSearchCopyNotReady);
+    assert_eq!((absent.count, absent.requiredTemporaryBytes), (0, 0));
+    assert_path_provenance(absent, stale);
+    assert!(untouched_path(&steps[count]));
     assert!(!session.admit(1).committed);
+}
+
+#[test]
+fn path_copy_work() {
+    let events = Rc::new(Events::default());
+    let (baseline, _) = open(&events);
+    let measured = baseline.finish();
+    assert_eq!(measured.phase, rgnSessionPhaseReady);
+    drop(baseline);
+
+    let configured = profile(KEY);
+    let mut limited = setup(&configured);
+    limited.request.work = measured.planningWork + measured.search.search.pathSize as u64 - 1;
+    let epoch = Rc::new(Cell::new(1));
+    let (session, opening) = Session::open(
+        limited,
+        host(&epoch, false, &events),
+        host(&epoch, false, &events),
+    );
+    assert_eq!(opening.problem.issue, rgnSessionIssueNone);
+    let ready = session.finish();
+    assert_eq!(ready.phase, rgnSessionPhaseReady);
+    let count = ready.search.search.pathSize;
+    let mut steps = vec![MaybeUninit::<RgnSearchStep>::uninit(); count];
+    unsafe { ptr::write_bytes(steps.as_mut_ptr(), 0xa5, steps.len()) };
+    let refused: RgnSessionPathCopy = output(|out| unsafe {
+        rgnSessionCopyPath(session.0, steps.as_mut_ptr().cast(), count, MEMORY, out)
+    });
+    assert_eq!(refused.status, rgnSearchCopyWorkLimit);
+    assert_eq!(refused.count, count);
+    assert_path_provenance(refused, ready);
+    assert!(steps.iter().all(untouched_path));
+    assert_eq!(session.report().phase, rgnSessionPhaseFailed);
 }
 
 #[test]
@@ -1595,9 +1679,12 @@ fn ground() {
     samples.epoch.set(2);
     let blank: RgnSearchStep = unsafe { mem::zeroed() };
     let mut path = vec![blank; reached.search.search.pathSize];
-    let status =
-        output(|out| unsafe { rgnSessionCopyPath(session.0, path.as_mut_ptr(), path.len(), out) });
-    assert_eq!(status, rgnSearchCopyStale);
+    let copied: RgnSessionPathCopy = output(|out| unsafe {
+        rgnSessionCopyPath(session.0, path.as_mut_ptr(), path.len(), MEMORY, out)
+    });
+    assert_eq!(copied.status, rgnSearchCopyStale);
+    assert_eq!(copied.count, 1);
+    assert_path_provenance(copied, reached);
     assert_eq!(session.report().problem.issue, rgnSessionIssueStale);
     drop(session);
     assert_eq!(samples.retired.get(), 1);
