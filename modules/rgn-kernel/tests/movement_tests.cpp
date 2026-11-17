@@ -98,6 +98,8 @@ public:
         return source_;
     }
     Vec3 gravity() const noexcept override {
+        if (reviseDuringGravity)
+            ++source_.revision;
         return {0, -10, 0};
     }
     MovementPoseSample samplePose(SourceRevision model,
@@ -127,11 +129,11 @@ public:
     }
 
     unsigned samples{}, validations{};
-    bool wrongEndpoint{}, reviseDuringSample{};
+    bool wrongEndpoint{}, reviseDuringSample{}, reviseDuringGravity{};
     MovementStatus interiorStatus{MovementStatus::ready};
 
 private:
-    SourceRevision source_;
+    mutable SourceRevision source_;
     std::uint64_t pose_;
 };
 
@@ -716,6 +718,32 @@ void validity() {
     expect(
         prepare(*flyer, world, flying), MovementStatus::unsupported, MovementRefusal::capability);
     world.hook = {};
+    {
+        PoseWorld changingGravity(0);
+        changingGravity.reviseDuringGravity = true;
+        const auto revision = changingGravity.revision();
+        unsigned predictions = 0;
+        model.onPredict = [&](WorkContext&) { ++predictions; };
+        const auto prepareWith = [&](WorkBudget& work) {
+            return prepareMovement(model,
+                                   request(),
+                                   changingGravity,
+                                   {1 << 18, 1e-8, 1e-8},
+                                   work,
+                                   *std::pmr::new_delete_resource());
+        };
+        WorkBudget empty(0), one(1);
+        expect(prepareWith(empty), MovementStatus::workLimit);
+        require(changingGravity.revision() == revision && empty.used() == 0,
+                "an exhausted attempt does not query gravity");
+        const auto stale = prepareWith(one);
+        require(predictions == 0,
+                "gravity from a changed revision cannot reach the movement model");
+        expect(stale, MovementStatus::stale);
+        require(changingGravity.revision() != revision && changingGravity.validations == 0
+                    && stale.statistics.work == one.used() && one.used() == 1,
+                "a changed world stops before validation and preserves the visited work");
+    }
     model.onPredict = [&](WorkContext&) { ++world.version.revision; };
     expect(prepare(model, world), MovementStatus::stale);
     model.onPredict = {};

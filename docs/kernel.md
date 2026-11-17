@@ -742,6 +742,37 @@ appliquée et aucune arrivée n'est observée par cette première unité. T09 re
 appliqué/observé. Studio, Minecraft, Volume, multi-agent et longue distance ne
 sont pas qualifiés par ces modèles.
 
+<a id="movement-gravity-revision"></a>
+
+### Révision de la gravité avant la prédiction — T173 P02
+
+La préparation commune lit la gravité après la réservation initiale de
+travail, puis contrôle la révision du monde et du modèle avant `predict`.
+L'hôte peut avancer la révision pendant la lecture. Le témoin Windows a
+reproduit l'appel au modèle sur cette révision périmée. L'appel pouvait
+épuiser le budget de prédiction et rendre le diagnostic de révision moins
+précis. Après correction, le témoin reçoit `stale`, avec le travail déjà
+consommé, zéro prédiction et zéro validation. Un budget initial vide
+refuse sans lire la gravité. La préparation stable conserve les crédits
+mesurés par les tests à budget exact.
+
+Le contrôle réutilise la garde de la tentative, en O(1) temps et espace
+hors accès aux révisions du modèle et du monde. Laisser le seul contrôle
+après `predict` permettrait de poursuivre après une invalidation détectable.
+Figer la gravité dans la configuration déplacerait une donnée du monde
+vers le profil et changerait les services hôtes. La propriété de thread et
+les révisions publiées définissent la cohérence de ces lectures.
+[MuJoCo, modèle de simulation et gravité](https://mujoco.readthedocs.io/en/stable/programming/simulation.html),
+[OMPL, validation des mouvements par l'hôte](https://ompl.kavrakilab.org/stateValidation.html),
+[Nav2, fraîcheur des entrées du contrôleur](https://api.nav2.org/nav2-rolling/html/controller__server_8cpp_source.html).
+
+Les cinq CTests `movement` de la sélection passent sous Windows et Linux
+x64 dans les arbres existants. Le connecteur de reprise repasse aussi après
+relien du noyau sur les deux plateformes. Clang-tidy analyse les deux unités
+et couvre 20 fichiers sans diagnostic, avec 682 hors portée. Clang-format
+22.1.8 vérifie les 702 fichiers concernés par le formateur.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="movement-local-curves"></a>
 
 ### Courbes relatives et coût des scènes translatées

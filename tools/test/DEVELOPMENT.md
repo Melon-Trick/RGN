@@ -1,3 +1,9 @@
+<!-- Scope T173 P03 : validation des politiques de phase -->
+
+Cibler les cinq cas `rgn.phase-policy-{composition,barriers,authority,resources,integration}`
+dans les arbres noyau existants. Vérifier les requêtes de trajectoire et les
+refus mémorisés avant la politique, les crédits et l'absence de commande.
+
 <!-- Scope T173 P02 : frontière des extensions de mouvement -->
 
 Dans les arbres noyau Windows et Linux existants, cibler
@@ -5,6 +11,10 @@ Dans les arbres noyau Windows et Linux existants, cibler
 `rgn.movement-resources` et `rgn.movement-world-pose`. Utiliser
 `rgn.movement-contracts` et vérifier le modèle hôte, la révision du monde,
 les ressources cumulées et les validations du corps.
+Dans `validity`, faire avancer la révision pendant la lecture de la gravité.
+Vérifier la prédiction et la validation évitées, le statut et le travail consommé.
+Rejouer `rgn.navigation-session-stop-connector` comme consommateur direct
+de la préparation physique, avec le noyau relinké.
 
 <!-- Scope T173 P01 : reprise physique et autorité de session -->
 

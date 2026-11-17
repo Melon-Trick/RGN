@@ -34,9 +34,14 @@ MovementPreparation prepareMovement(const MovementModel& model,
             return MovementStatus::invalidInput;
         if (!work.consume(1))
             return attempt.status();
-        const auto prediction = model.predict(request, world.gravity(), context);
-        if (attempt.status() != MovementStatus::ready)
-            return attempt.status();
+        const auto gravity = world.gravity();
+        // A host lookup can advance the world before the model is entered.
+        // This adds O(1) work and storage, excluding host revision lookups.
+        if (const auto status = attempt.status(); status != MovementStatus::ready)
+            return status;
+        const auto prediction = model.predict(request, gravity, context);
+        if (const auto status = attempt.status(); status != MovementStatus::ready)
+            return status;
         result.refusal = prediction.refusal;
         if (prediction.status != MovementStatus::ready)
             return prediction.status;

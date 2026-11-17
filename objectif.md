@@ -6,7 +6,7 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md) selon
 
 ## Tâche courante — T173 — Contrats d'exécution, de ressources et d'extensions
 
-### P02 — Qualifier la frontière des extensions physiques
+### P03 — Propager les refus entre la validation du corps et la politique de phase
 
 #### Contexte
 
@@ -17,17 +17,20 @@ distinctes. Le point des contrats reste ouvert dans le backlog.
 Le [contrat d'exécution](docs/kernel.md#observed-execution), le
 [raccord incrémental approuvé](docs/navigation.md#raccord-incrémental-haut-niveau--accord-t15-p09p12)
 et la [reprise depuis le monde courant](docs/kernel.md#stopped-connector-live-revision)
-définissent le comportement de référence. La préparation physique appelle un
-modèle substituable puis délègue la validation du corps à l'hôte.
+définissent le comportement de référence. La [préparation](docs/kernel.md#movement-gravity-revision)
+appelle un modèle substituable puis délègue la validation du corps à l'hôte.
+L'exécution peut ajouter une politique de phase après cette validation. La
+tentative physique garde les erreurs d'échantillonnage et de ressources.
 
 #### Décision, alternatives et limites
 
-Rejouer les témoins de préparation existants dans les arbres C++ Windows
-et Linux. Vérifier l'admission entre la lecture du monde, la prédiction,
-les requêtes de trajectoire et la validation. Relever la révision contrôlée
-et le budget à chaque frontière. Corriger les défauts reproductibles dans
-le propriétaire commun et reprendre ses tests directs, avec un consommateur
-installé si la projection Java est touchée.
+Vérifier la frontière entre la validation du corps et le rappel de politique
+de phase. Utiliser un modèle et une exécution réels avec un hôte instrumenté.
+Les refus de trajectoire et de scratch font partie du résultat de préparation.
+Confirmer le statut, les crédits et l'absence de commande. Corriger les défauts
+reproductibles dans les propriétaires existants et rejouer les contrats
+directs. Une politique ne valide un candidat que si les contrôles qui la
+précèdent ont réussi.
 
 Une campagne générale ferait aussi tourner des familles intactes et
 reconstruirait davantage d'exécutables. Un contrôle uniquement côté
@@ -44,13 +47,14 @@ Sources appliquées à la revue
 
 #### Validation et prochaine action
 
-Utiliser le [périmètre ciblé](tools/test/DEVELOPMENT.md) des mouvements.
-Comparer l'extension de modèle, la validation physique, la validité après
-soumission des résultats, la limite de ressources et l'échantillonnage de
-pose hôte. Dans `prepareMovement`, la gravité est lue dans le même appel
-que `predict`. Vérifier avec un hôte instrumenté si un changement de
-révision pendant cette lecture atteint la prédiction. Observer les appels,
-le statut et les crédits réels avant de décider du point de contrôle.
+Utiliser le [périmètre ciblé](tools/test/DEVELOPMENT.md) des politiques de
+phase. Les cinq cas existants passent sous Windows et Linux x64. Dans
+`PhaseWorld`, le validateur du corps peut retourner `ready`
+après un échec d'une requête de trajectoire. Vérifier si `validatePrepared`
+est alors appelé malgré le refus mémorisé par la tentative physique.
+Ajouter le témoin à `phase-policy-barriers` avec une vue physique de test
+qui ignore le refus d'un échantillon. Relever le résultat avant de choisir
+le raccord commun pour la politique et les autres validations composées.
 
 Clôturer T173 quand les contrats d'exécution, de ressources et d'extensions
 des propriétaires de ce point sont renseignés et qualifiés dans leur
