@@ -660,15 +660,17 @@ retrait de la copie privée. Le [plafond public du monde](docs/build.md#regional
 couvre maintenant deux plans en concurrence pour la même mémoire et sa
 restitution, ainsi que les transferts déclarés, Ground et Volume.
 La [source de mouvement hôte JNI95](docs/build.md#regional-host-movement-source-jni95)
-couvre l'acquisition bornée sous guide vivant et la durée de vie du
-catalogue. Prochaine action de
+couvre l'acquisition bornée et la durée de vie du catalogue. Les
+[transferts de source hôte](docs/build.md#regional-host-source-rolling)
+exercent la fenêtre locale et les chaînes de 4 et 12 fenêtres via le
+terminal public. Prochaine action de
 [parité publique](docs/build.md#binding-contract-coverage) : migrer les
-fixtures de déplacement local et de transfert de source brute vers ce
-terminal. Cartographier leurs assertions de révision ou d'identité du
-monde, de crédit déjà consommé et de quantification de contrôle vers
-l'owner public ou le contrat natif source avant de retirer l'export
-`openValue`. La source hôte qui atteste la sélection d'un profil et la
-reprise via cette forme restent à qualifier.
+refus, la durée de vie des prêts et la mutation du monde encore
+exercés via `openValue`. Comparer les gardes de contrôle du fournisseur
+et le crédit consommé aux tests natifs et aux contrats de réparation.
+Retirer l'ouverture et les projections privées devenues orphelines
+après ce transfert. La sélection attestée et la reprise de cette source
+restent à qualifier.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

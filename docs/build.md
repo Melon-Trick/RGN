@@ -28241,6 +28241,34 @@ modifications Java. Le nommage couvre 84 fichiers autour du terminal,
 618 hors portée, sans diagnostic. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-host-source-rolling"></a>
+
+## Transferts de fenêtres depuis la source hôte publique
+
+T172/P46, U07/U25, JNI95. Les parcours utilisent `RegionalRoute.refineSource`
+pour préparer une fenêtre locale à deux phases, un port qui saute une
+région et des chaînes de quatre et douze fenêtres. Ils partagent le
+catalogue natif du fournisseur. Le port à cinq phases reste exécutable
+après fermeture du guide et du catalogue. L'annulation publique conserve
+un plan sans phases préparées.
+[Contrat et sources](architecture.md#regional-host-movement-source-design).
+
+Le passage sous une même autorité vérifie la limite exacte de mémoire
+pour deux fenêtres et le refus à un octet de moins. Les reçus inconnus
+gardent l'autorité et les ressources jusqu'au règlement. Le renouvellement
+utilise une déviation observée explicitement injectée dans la tolérance du
+profil, afin que le test ne dépende pas d'une différence d'arrondi.
+La fenêtre transférée ne survit que par l'autorité qui la retient.
+Les parcours atteignent le but et restituent la mémoire. Les chaînes de
+quatre et douze fenêtres mesurent chacune 2 048 octets de pic partagé
+dans cette fixture, comme le banc brut précédent.
+
+Les cinq catégories régionales JNI, le parcours public régional et les
+quatre régressions plan/session/steering passent sous Windows. Les
+refus de transfert vers une session, vers un suivi sans fenêtre régionale
+et entre deux mondes de même révision sont vérifiés. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C
