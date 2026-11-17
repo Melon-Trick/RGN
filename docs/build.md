@@ -9516,6 +9516,20 @@ Le nommage des unités JNI modifiées passe. La base de compilation
 ciblée couvre 74 fichiers et en laisse 629 hors portée.
 [Périmètre des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="java-steering-passive-recipe"></a>
+
+### Compatibilité de la roue libre via JNI — T175 P03
+
+La façade Java restitue `INCOMPATIBLE_AXIS` dès la construction d'une
+recette qui ajoute une correction tangentielle à COAST. Une recette
+avec orientation seule publie bien son axe angulaire. La décision vient
+du [registre C++](kernel.md#steering-coast). Les trois contrats ciblés
+`testSteeringRecipeJava`, `testSteeringCompositionJava` et
+`testJniSteeringExecutionConsumersJava` passent sur Windows et Linux x64
+avec JDK 25 et `-Xcheck:jni`. Le rejeu Linux utilise sa bibliothèque
+native et les mêmes classes Java que Windows.
+[Rôles de composition](navigation.md#steering-role-compatibility).
+
 
 <a id="native-agent-request"></a>
 ## Composition de la requête native — T172 P36a

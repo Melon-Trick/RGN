@@ -110,6 +110,17 @@ public final class SteeringRecipeContract {
         require(unknown.recipe().isEmpty() && unknown.report().issue() == Issue.UNKNOWN_STRATEGY, "unknown");
         var incompatible = SteeringRecipe.builder(SETUP).linear("rgn.seek").radial("rgn.seek").build();
         require(incompatible.recipe().isEmpty() && incompatible.report().status() == Status.INVALID, "bases");
+        var passiveCorrection = SteeringRecipe.builder(SETUP)
+                                    .drive("rgn.coast").tangential("rgn.strafe").build();
+        require(passiveCorrection.recipe().isEmpty() &&
+                    passiveCorrection.report().issue() == Issue.INCOMPATIBLE_AXIS,
+                "JNI rejects passive drive with an active translation correction at setup");
+        try (var passiveTurn = SteeringRecipe.builder(SETUP)
+                                   .drive("rgn.coast").facing("rgn.face-target")
+                                   .build().recipe().orElseThrow()) {
+            require(passiveTurn.axes().facing().orElseThrow().equals("rgn.face-target"),
+                    "passive drive accepts an independent angular strategy");
+        }
         var malformed = SteeringRecipe.builder(SETUP).linear("\ud800").build();
         require(malformed.recipe().isEmpty() && malformed.report().status() == Status.INVALID, "UTF16 refusal");
     }
