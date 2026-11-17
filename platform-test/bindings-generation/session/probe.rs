@@ -46,46 +46,27 @@ fn state(x: f64) -> RgnExecutionMovementState {
     }
 }
 
-fn setup() -> RgnSessionVolumeSetup {
-    RgnSessionVolumeSetup {
-        strategy: KEY.as_ptr().cast(),
-        strategyLength: KEY.len(),
-        maximumKeyBytes: KEY.len(),
-        configurationRevision: search_revision(60, 1),
-        search: RgnSearchLimits {
-            maximumStates: 64,
-            maximumQueuedEntries: 64,
-            maximumBytes: MEMORY,
-        },
-        checks: RgnExecutionMovementChecks {
-            maximumBytes: MEMORY,
-            positionTolerance: 1e-7,
-            velocityTolerance: 1e-7,
-        },
-        sequence: RgnSessionMovementSequenceLimits {
-            maximumPhases: 64,
-            maximumScratchBytes: MEMORY,
-            maximumRetainedBytes: MEMORY,
-        },
-        execution: RgnExecutionSettings {
-            positionTolerance: 1e-6,
-            velocityTolerance: 1e-6,
-            timeTolerance: 1e-6,
-            maximumStep: 0.125,
-            maximumSamplingBytes: MEMORY,
-            recovery: unsafe { mem::zeroed() },
-        },
-        maximumPathBytes: MEMORY,
-        incremental: RgnSessionIncrementalResources {
-            maximumScratchBytes: MEMORY,
-            maximumChangedStates: 64,
-        },
-        sourceLimits: RgnSessionVolumeMovementLimits {
-            maximumRetainedBytes: MEMORY,
-            maximumScratchBytes: MEMORY,
-            maximumProposalsPerState: 64,
-        },
-        movement: RgnExecutionMovementDescription {
+const MAIN: &[u8] = b"host.main";
+const VARIANTS: [RgnSessionVolumeMovementVariant; 1] = [RgnSessionVolumeMovementVariant {
+    velocity: RgnExecutionVec3 {
+        x: 0.0,
+        y: 0.0,
+        z: 0.0,
+    },
+    hostState: 0,
+}];
+
+fn key(bytes: &[u8]) -> RgnSessionKey {
+    RgnSessionKey {
+        bytes: bytes.as_ptr().cast(),
+        length: bytes.len(),
+    }
+}
+
+fn movement(name: &[u8], identity: u64, cost: f64) -> RgnSessionCatalogueEntry {
+    RgnSessionCatalogueEntry {
+        key: key(name),
+        description: RgnExecutionMovementDescription {
             limits: RgnExecutionMovementLimits {
                 maximumRange: 20.0,
                 maximumSpeed: 40.0,
@@ -94,7 +75,7 @@ fn setup() -> RgnSessionVolumeSetup {
             },
             metric: rgnExecutionMovementMetricSpatial,
             objective: RgnExecutionMovementObjective {
-                costPerSecond: 1.0,
+                costPerSecond: cost,
                 fixedCost: 0.0,
                 priority: 0,
             },
@@ -108,14 +89,138 @@ fn setup() -> RgnSessionVolumeSetup {
             poseFromWorld: false,
         },
         model: RgnExecutionSourceRevision {
-            identity: 71,
+            identity,
             revision: 1,
         },
         durations: DURATIONS.as_ptr(),
         durationCount: DURATIONS.len(),
         maximumDistance: 20.0,
-        volumeVelocity: vector(0.0, 0.0, 0.0),
-        volumeHostState: 0,
+    }
+}
+
+const CATALOGUE_LIMITS: RgnSessionMovementCatalogueLimits = RgnSessionMovementCatalogueLimits {
+    maximumEntries: 8,
+    maximumKeyBytes: 128,
+    maximumDurations: 8,
+    maximumBytes: MEMORY,
+};
+
+struct Catalogue(*mut RgnSessionCatalogueHandle);
+
+impl Catalogue {
+    fn create(entries: &[RgnSessionCatalogueEntry]) -> (Self, RgnSessionCatalogueReport) {
+        assert_eq!(
+            unsafe { rgnSessionAbiFingerprint() },
+            rgnSessionAbiFingerprintValue as u64
+        );
+        let setup = RgnSessionCatalogueSetup {
+            entries: entries.as_ptr(),
+            count: entries.len(),
+            revision: search_revision(59, 1),
+            limits: CATALOGUE_LIMITS,
+            work: WORK,
+            maximumAdapterBytes: MEMORY,
+            maximumHandleBytes: unsafe { rgnSessionCatalogueHandleBytes() },
+        };
+        let mut owner = Self(ptr::null_mut());
+        let report = output(|out| unsafe { rgnSessionCatalogueCreate(&setup, &mut owner.0, out) });
+        (owner, report)
+    }
+}
+
+impl Drop for Catalogue {
+    fn drop(&mut self) {
+        assert_eq!(
+            unsafe { rgnSessionCatalogueRelease(self.0) },
+            rgnExecutionOk
+        );
+    }
+}
+
+struct Profile(*mut RgnSessionProfileHandle);
+
+impl Profile {
+    fn create(
+        catalogue: &Catalogue,
+        strategy: &[u8],
+        selection: &[RgnSessionKey],
+    ) -> (Self, RgnSessionProfileReport) {
+        let setup = RgnSessionProfileSetup {
+            strategy: key(strategy),
+            maximumStrategyKeyBytes: strategy.len(),
+            commonRevision: search_revision(60, 1),
+            profileRevision: search_revision(61, 1),
+            effectiveRevision: search_revision(62, 1),
+            search: RgnSearchLimits {
+                maximumStates: 64,
+                maximumQueuedEntries: 64,
+                maximumBytes: MEMORY,
+            },
+            checks: RgnExecutionMovementChecks {
+                maximumBytes: MEMORY,
+                positionTolerance: 1e-7,
+                velocityTolerance: 1e-7,
+            },
+            sequence: RgnSessionMovementSequenceLimits {
+                maximumPhases: 64,
+                maximumScratchBytes: MEMORY,
+                maximumRetainedBytes: MEMORY,
+            },
+            execution: RgnExecutionSettings {
+                positionTolerance: 1e-6,
+                velocityTolerance: 1e-6,
+                timeTolerance: 1e-6,
+                maximumStep: 0.125,
+                maximumSamplingBytes: MEMORY,
+                recovery: unsafe { mem::zeroed() },
+            },
+            maximumPathBytes: MEMORY,
+            incremental: RgnSessionIncrementalResources {
+                maximumScratchBytes: MEMORY,
+                maximumChangedStates: 64,
+            },
+            selection: selection.as_ptr(),
+            selectionCount: selection.len(),
+            selectionLimits: CATALOGUE_LIMITS,
+            work: WORK,
+            maximumAdapterBytes: MEMORY,
+            maximumHandleBytes: unsafe { rgnSessionProfileHandleBytes() },
+        };
+        let mut owner = Self(ptr::null_mut());
+        let report = output(|out| unsafe {
+            rgnSessionProfileCreate(&setup, catalogue.0, &mut owner.0, out)
+        });
+        (owner, report)
+    }
+}
+
+impl Drop for Profile {
+    fn drop(&mut self) {
+        assert_eq!(unsafe { rgnSessionProfileRelease(self.0) }, rgnExecutionOk);
+    }
+}
+
+fn profile(strategy: &[u8]) -> Profile {
+    let (catalogue, built) = Catalogue::create(&[movement(MAIN, 71, 1.0)]);
+    assert_eq!(built.status, rgnSessionMovementCatalogueStatusReady);
+    let (profile, resolved) = Profile::create(&catalogue, strategy, &[key(MAIN)]);
+    assert_eq!(
+        resolved.status, rgnSessionConfigurationStatusReady,
+        "{resolved:?}"
+    );
+    profile
+}
+
+fn setup(profile: &Profile) -> RgnSessionVolumeSetup {
+    RgnSessionVolumeSetup {
+        profile: profile.0,
+        sourceLimits: RgnSessionVolumeMovementLimits {
+            maximumRetainedBytes: MEMORY,
+            maximumScratchBytes: MEMORY,
+            maximumProposalsPerState: 64,
+        },
+        variants: VARIANTS.as_ptr(),
+        variantCount: VARIANTS.len(),
         body: RgnExecutionMovementBody { value: 1 },
         initial: state(1.0),
         terminal: state(7.0),
@@ -329,6 +434,15 @@ impl Session {
             rgnSessionAbiFingerprintValue as u64
         );
         let volume = Volume::build();
+        Self::open_on(&volume, setup, current, planning)
+    }
+
+    fn open_on(
+        volume: &Volume,
+        setup: RgnSessionVolumeSetup,
+        current: RgnExecutionHost,
+        planning: RgnExecutionHost,
+    ) -> (Self, RgnSessionOpening) {
         let mut slot = Self(ptr::null_mut());
         let result = output(|out| unsafe {
             rgnSessionOpenVolume(&setup, volume.0, current, planning, &mut slot.0, out)
@@ -392,12 +506,9 @@ fn open(events: &Rc<Events>) -> (Session, Rc<Cell<u64>>) {
 fn open_with_strategy(events: &Rc<Events>, strategy: &[u8]) -> (Session, Rc<Cell<u64>>) {
     let current = Rc::new(Cell::new(1));
     let planning = Rc::new(Cell::new(1));
-    let mut configured = setup();
-    configured.strategy = strategy.as_ptr().cast();
-    configured.strategyLength = strategy.len();
-    configured.maximumKeyBytes = strategy.len();
+    let configured = profile(strategy);
     let (session, result) = Session::open(
-        configured,
+        setup(&configured),
         host(&current, false, events),
         host(&planning, false, events),
     );
@@ -658,17 +769,112 @@ fn ownership() {
 }
 
 #[test]
+fn catalogue() {
+    const SHORT: &[u8] = b"host.short";
+    const UNSELECTED: &[u8] = b"host.unselected";
+    let entries = [
+        movement(MAIN, 71, 2.0),
+        movement(SHORT, 72, 1.0),
+        movement(UNSELECTED, 73, 0.0),
+    ];
+    let (catalogue, built) = Catalogue::create(&entries);
+    assert!(!catalogue.0.is_null());
+    assert_eq!(built.status, rgnSessionMovementCatalogueStatusReady);
+    assert_eq!(built.statistics.entries, 3);
+    let (duplicate, refused) = Catalogue::create(&[entries[0], entries[0]]);
+    assert!(duplicate.0.is_null());
+    assert_eq!(
+        refused.status,
+        rgnSessionMovementCatalogueStatusDuplicateKey
+    );
+    let (unknown, refused) = Profile::create(&catalogue, KEY, &[key(b"host.absent")]);
+    assert!(unknown.0.is_null());
+    assert_eq!(
+        refused.movementIssue,
+        rgnSessionMovementCatalogueStatusUnknownKey
+    );
+
+    let (both, resolved) = Profile::create(&catalogue, KEY, &[key(MAIN), key(SHORT)]);
+    assert_eq!(resolved.status, rgnSessionConfigurationStatusReady);
+    let (main_only, resolved) = Profile::create(&catalogue, KEY, &[key(MAIN)]);
+    assert_eq!(resolved.status, rgnSessionConfigurationStatusReady);
+    drop(catalogue);
+
+    let topology = Volume::build();
+    let events = Rc::new(Events::default());
+    let alternate = [
+        VARIANTS[0],
+        RgnSessionVolumeMovementVariant {
+            velocity: vector(0.5, 0.0, 0.0),
+            ..VARIANTS[0]
+        },
+    ];
+    let open = |profile: &Profile| {
+        let epoch = Rc::new(Cell::new(1));
+        let mut request = setup(profile);
+        request.variants = alternate.as_ptr();
+        request.variantCount = alternate.len();
+        let (owner, opening) = Session::open_on(
+            &topology,
+            request,
+            host(&epoch, false, &events),
+            host(&epoch, false, &events),
+        );
+        assert_eq!(opening.problem.issue, rgnSessionIssueNone, "{opening:?}");
+        owner
+    };
+    let first = open(&both);
+    let second = open(&both);
+    let third = open(&main_only);
+    drop(topology);
+    drop(both);
+    drop(main_only);
+
+    let plans = [first.finish(), second.finish(), third.finish()];
+    for plan in &plans {
+        assert_eq!(plan.phase, rgnSessionPhaseReady, "{plan:?}");
+    }
+    assert_eq!(plans[0].search.search.cost, 2.0);
+    assert_eq!(plans[1].search.search.cost, 2.0);
+    assert_eq!(plans[2].search.search.cost, 4.0);
+    assert_eq!(first.admit(1).status, rgnSessionAdmissionStatusReady);
+    let observation = RgnExecutionMovementObservation {
+        body: RgnExecutionMovementBody { value: 1 },
+        source: world_revision(1),
+        version: 1,
+        time: 0.0,
+        state: state(1.0),
+        owner: unsafe { mem::zeroed() },
+    };
+    let begin = propose(&first, &observation);
+    assert!(begin.present);
+    assert_eq!(begin.command.candidate.modelRevision.identity, 72);
+    let declined = acknowledge(
+        &first,
+        begin.command,
+        rgnExecutionReceiptStatusDeclined,
+        observation,
+    );
+    assert_eq!(declined.event, rgnExecutionEventDeclined);
+    for owner in [first, second, third] {
+        drop(owner);
+    }
+    assert_eq!(events.retired.get(), 6);
+}
+
+#[test]
 fn resources() {
     for (work, handle_bytes, issue) in [
         (WORK, 0, rgnSessionIssueMemoryLimit),
         (
-            (KEY.len() - 1) as u64,
+            0,
             unsafe { rgnSessionHandleBytes() },
             rgnSessionIssueWorkLimit,
         ),
     ] {
         let events = Rc::new(Events::default());
-        let mut limited = setup();
+        let configured = profile(KEY);
+        let mut limited = setup(&configured);
         limited.work = work;
         limited.maximumHandleBytes = handle_bytes;
         let epoch = Rc::new(Cell::new(1));

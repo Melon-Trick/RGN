@@ -16,9 +16,9 @@ foreach(relative IN ITEMS rgn/planning/search_change_page.h rgn/planning/search_
     rgn/planning/search.h rgn/planning/search_registry.h rgn/support/source_revision.h
     rgn/support/work_budget.h rgn/support/work_context.h
     rgn/navigation/execution.h rgn/navigation/execution_release.h
-    rgn/navigation/navigation.h rgn/navigation/configuration.h
+    rgn/navigation/navigation.h rgn/navigation/configuration.h rgn/navigation/profile.h
     rgn/movement/movement.h rgn/movement/movement_builder.h rgn/world/geometry.h
-    rgn/movement/movement_sequence.h rgn/planning/volume_movement.h
+    rgn/movement/movement_sequence.h rgn/movement/movement_catalogue.h rgn/planning/volume_movement.h
     rgn/planning/incremental_search.h rgn/world/volume.h)
     set(source "${sourceHeaders}/${relative}")
     set(imported "${kernelHeaders}/${relative}")
@@ -61,7 +61,7 @@ add_custom_command(OUTPUT "${exports}"
     DEPENDS "${tools}/probe_exports.py" ${headers} VERBATIM)
 add_library(rgn_c_bindings SHARED
     src/changes.cpp src/search.cpp src/execution.cpp src/movement_world.cpp src/volume.cpp
-    src/session.cpp ${headers} ${codecs})
+    src/session.cpp src/profile.cpp ${headers} ${codecs})
 target_compile_features(rgn_c_bindings PRIVATE cxx_std_20)
 target_include_directories(rgn_c_bindings PRIVATE "${generated}"
     INTERFACE "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")

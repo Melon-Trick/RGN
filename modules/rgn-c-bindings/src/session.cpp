@@ -2,13 +2,12 @@
 #include "change_handle.h"
 #include "execution_boundary.h"
 #include "movement_world.h"
+#include "profile_handle.h"
 #include "session_codec.h"
 #include "volume_handle.h"
-#include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/execution_release.h>
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
-#include <array>
 #include <limits>
 #include <thread>
 #include <utility>
@@ -41,82 +40,43 @@ bool usable(const RgnExecutionHost& host) noexcept {
 }
 
 RgnSessionOpening refused(rgn::NavigationIssue issue) noexcept {
-    return {wire::encode(rgn::ConfigurationStatus::ready),
-            wire::encode(rgn::IncrementalCreationStatus::ready),
+    return {wire::encode(rgn::IncrementalCreationStatus::ready),
             wire::encode(rgn::NavigationProblem{issue})};
 }
 
 bool valid(const RgnSessionVolumeSetup& setup) noexcept {
-    return setup.strategy && setup.strategyLength && setup.strategyLength <= setup.maximumKeyBytes
-           && setup.strategyLength <= std::string{}.max_size() && setup.durations
-           && setup.durationCount
-           && setup.durationCount <= std::numeric_limits<std::ptrdiff_t>::max() / sizeof(double);
+    return (!setup.variantCount || setup.variants)
+           && setup.variantCount <= std::numeric_limits<std::ptrdiff_t>::max()
+                                        / sizeof(RgnSessionVolumeMovementVariant);
 }
 
-RgnExecutionStatus openVolume(RgnSessionHandle& owner,
-                              const RgnSessionVolumeSetup& setup,
-                              const RgnVolumeHandle& volume,
-                              const std::shared_ptr<rgn_c::HostMovementWorld>& snapshot,
-                              RgnSessionOpening& output) {
+RgnSessionOpening openVolume(RgnSessionHandle& owner,
+                             const RgnSessionVolumeSetup& setup,
+                             const RgnVolumeHandle& volume,
+                             const std::shared_ptr<rgn_c::HostMovementWorld>& snapshot) {
     auto& work = *owner.planningWork;
-    if (!work.consume(setup.strategyLength)) {
-        output = refused(rgn::NavigationIssue::workLimit);
-        return rgnExecutionOk;
-    }
-    // Bounds the only variable-width configuration value at the bridge.
-    // Copy of K key bytes costs O(K) time and bytes, excluding allocator metadata.
-    const rgn::NavigationSettings settings{
-        std::string(setup.strategy, setup.strategyLength),
-        search::decode(setup.search),
-        exec::decodeExecutionMovementChecks(setup.checks),
-        wire::decode(setup.sequence),
-        exec::decodeExecutionSettings(setup.execution),
-        setup.maximumPathBytes,
-        wire::decode(setup.incremental),
-    };
-    const auto config =
-        rgn::NavigationConfigurationBuilder{}
-            .common(settings, search::decode(setup.configurationRevision))
-            .requestPolicy({})
-            .resolve(search::decode(setup.configurationRevision), setup.maximumKeyBytes);
-    output = {wire::encode(config.status), wire::encode(rgn::IncrementalCreationStatus::ready), {}};
-    if (!config.configuration) {
-        output.problem =
-            wire::encode(rgn::NavigationProblem{rgn::NavigationIssue::invalidSettings});
-        return rgnExecutionOk;
-    }
-    // Choices share the native model. Its allocator belongs to this handle,
-    // which destroys the session and its model before the PMR resource.
-    auto modelMemory =
-        std::shared_ptr<std::pmr::memory_resource>(std::shared_ptr<void>{}, &owner.memory);
-    const auto model =
-        rgn::MovementBuilder(exec::decodeExecutionMovementDescription(setup.movement))
-            .build(exec::decodeExecutionSourceRevision(setup.model), {}, modelMemory);
-    if (!model.model) {
-        output.problem = wire::encode(
-            rgn::NavigationProblem{rgn::NavigationIssue::movement, {}, {}, model.status});
-        return rgnExecutionOk;
-    }
-    const std::array choices{rgn::MovementChoice{
-        model.model, setup.maximumDistance, {setup.durations, setup.durationCount}}};
-    const std::array variants{rgn::VolumeMovementVariant{
-        exec::decodeExecutionVec3(setup.volumeVelocity), setup.volumeHostState}};
+    if (!work.consume(setup.variantCount))
+        return refused(rgn::NavigationIssue::workLimit);
+
+    // For V wire variants, O(V) time and V temporary native records in
+    // the session PMR. The source charges its own validation and retention.
+    std::pmr::vector<rgn::VolumeMovementVariant> variants(&owner.memory);
+    variants.reserve(setup.variantCount);
+    for (const auto& variant : std::span(setup.variants, setup.variantCount))
+        variants.push_back(wire::decode(variant));
+
     const rgn::IncrementalSearchRegistry registry;
     rgn::NavigationBuilder builder;
-    builder.configuration(*config.configuration)
-        .search(registry)
-        .movements(choices)
-        .volume(volume.value, variants, wire::decode(setup.sourceLimits));
+    builder.search(registry).volume(volume.value, variants, wire::decode(setup.sourceLimits));
     auto request = rgn::AgentPlanRequest{exec::decodeExecutionMovementBody(setup.body)};
-    request.in(owner.current)
+    request.usingProfile(setup.profile->value)
+        .in(owner.current)
         .planning(snapshot)
         .from(exec::decodeExecutionMovementState(setup.initial))
         .goal(exec::decodeExecutionMovementState(setup.terminal));
     auto built = builder.openSession(request, wire::decode(setup.revisions), work, owner.memory);
-    output.problem = wire::encode(built.problem);
-    output.strategy = wire::encode(built.strategy);
     owner.session = std::move(built.session);
-    return rgnExecutionOk;
+    return {wire::encode(built.strategy), wire::encode(built.problem)};
 }
 } // namespace
 
@@ -144,6 +104,8 @@ RgnExecutionStatus rgnSessionOpenVolume(const RgnSessionVolumeSetup* setup,
     if (!setup || !volume || !slot || *slot || !output || !usable(current) || !usable(planning)
         || !valid(*setup))
         return rgnExecutionInvalid;
+    if (const auto status = rgn_c::access(setup->profile); status != rgnExecutionOk)
+        return status;
     if (setup->maximumHandleBytes < sizeof(RgnSessionHandle)) {
         *output = refused(rgn::NavigationIssue::memoryLimit);
         return rgnExecutionOk;
@@ -153,12 +115,17 @@ RgnExecutionStatus rgnSessionOpenVolume(const RgnSessionVolumeSetup* setup,
         owner->current = std::make_shared<rgn_c::HostMovementWorld>(std::move(liveState), current);
         const auto snapshot =
             std::make_shared<rgn_c::HostMovementWorld>(std::move(snapshotState), planning);
-        RgnSessionOpening result{};
-        const auto status = openVolume(*owner, *setup, *volume, snapshot, result);
-        if (owner->session)
-            *slot = owner.release();
-        *output = result;
-        return status;
+        try {
+            const auto result = openVolume(*owner, *setup, *volume, snapshot);
+            if (owner->session)
+                *slot = owner.release();
+            *output = result;
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            *output = refused(rgn::NavigationIssue::memoryLimit);
+        } catch (const std::bad_alloc&) {
+            *output = refused(rgn::NavigationIssue::allocationFailure);
+        }
+        return rgnExecutionOk;
     });
 }
 

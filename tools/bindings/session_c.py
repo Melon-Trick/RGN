@@ -19,6 +19,7 @@ EXTERNAL = {
     "rgn::SearchSourceStatus": ("RgnSearchSourceStatus", "search"),
     "rgn::MovementStatus": ("RgnExecutionMovementStatus", "execution"),
     "rgn::MovementRefusal": ("RgnExecutionMovementRefusal", "execution"),
+    "rgn::Vec3": ("RgnExecutionVec3", "execution"),
 }
 NODES = {
     **{name: HEADER for name in (
@@ -34,8 +35,12 @@ NODES = {
     )},
     "NavigationIssue": HEADER,
     "VolumeMovementLimits": "rgn/planning/volume_movement.h",
+    "VolumeMovementVariant": "rgn/planning/volume_movement.h",
     "MovementSequenceLimits": "rgn/movement/movement_sequence.h",
     "MovementSequenceStatistics": "rgn/movement/movement_sequence.h",
+    **{name: "rgn/movement/movement_catalogue.h" for name in (
+        "MovementCatalogueLimits", "MovementCatalogueStatus", "MovementCatalogueStatistics",
+    )},
 }
 VIEWS = {
     "NavigationSessionReport": (
@@ -47,6 +52,15 @@ VIEWS = {
     "NavigationAdmission": ("status", "problem", "committed"),
 }
 ABI_DEPENDENCIES = ("changes", "search", "execution", "volume")
+DECODE_RECORDS = {
+    "rgn::NavigationSessionRevisions", "rgn::NavigationIncrementalResources",
+    "rgn::VolumeMovementLimits", "rgn::VolumeMovementVariant", "rgn::MovementSequenceLimits",
+    "rgn::MovementCatalogueLimits",
+}
+DECODE_EXTERNAL = {
+    "rgn::SourceRevision": "rgn_c::search::decode",
+    "rgn::Vec3": "rgn_c::execution::decodeExecutionVec3",
+}
 
 
 def encode(value_type, value):
@@ -85,10 +99,9 @@ def projection(frontend):
             codecs.append(codec)
             continue
         wire.append(c_values.record(target, ((field, wire_type(typ)) for field, typ in values)))
-        if native in {"rgn::NavigationSessionRevisions", "rgn::NavigationIncrementalResources",
-                      "rgn::VolumeMovementLimits", "rgn::MovementSequenceLimits"}:
+        if native in DECODE_RECORDS:
             args = ", ".join(f"value.{field}" if typ in SCALARS else
-                             f"rgn_c::search::decode(value.{field})" for field, typ in values)
+                             f"{DECODE_EXTERNAL[typ]}(value.{field})" for field, typ in values)
             codecs.append(f"inline {native} decode(const {target}& value) noexcept {{ return {{{args}}}; }}\n")
         else:
             args = ", ".join(encode(typ, f"value.{field}") for field, typ in values)
@@ -96,25 +109,58 @@ def projection(frontend):
     return "".join(wire), "".join(codecs)
 
 
-ENTRIES = """typedef struct RgnSessionHandle RgnSessionHandle;
-typedef struct RgnSessionVolumeSetup {
-    const char* strategy;
-    size_t strategyLength, maximumKeyBytes;
-    RgnSearchRevision configurationRevision;
+ENTRIES = """typedef struct RgnSessionCatalogueHandle RgnSessionCatalogueHandle;
+typedef struct RgnSessionProfileHandle RgnSessionProfileHandle;
+typedef struct RgnSessionHandle RgnSessionHandle;
+typedef struct RgnSessionKey {
+    const char* bytes;
+    size_t length;
+} RgnSessionKey;
+typedef struct RgnSessionCatalogueEntry {
+    RgnSessionKey key;
+    RgnExecutionSourceRevision model;
+    RgnExecutionMovementDescription description;
+    const double* durations;
+    size_t durationCount;
+    double maximumDistance;
+} RgnSessionCatalogueEntry;
+typedef struct RgnSessionCatalogueSetup {
+    const RgnSessionCatalogueEntry* entries;
+    size_t count;
+    RgnSearchRevision revision;
+    RgnSessionMovementCatalogueLimits limits;
+    uint64_t work;
+    size_t maximumAdapterBytes, maximumHandleBytes;
+} RgnSessionCatalogueSetup;
+typedef struct RgnSessionCatalogueReport {
+    RgnSessionMovementCatalogueStatus status;
+    RgnSessionMovementCatalogueStatistics statistics;
+} RgnSessionCatalogueReport;
+typedef struct RgnSessionProfileSetup {
+    RgnSessionKey strategy;
+    size_t maximumStrategyKeyBytes;
+    RgnSearchRevision commonRevision, profileRevision, effectiveRevision;
     RgnSearchLimits search;
     RgnExecutionMovementChecks checks;
     RgnSessionMovementSequenceLimits sequence;
     RgnExecutionSettings execution;
     size_t maximumPathBytes;
     RgnSessionIncrementalResources incremental;
+    const RgnSessionKey* selection;
+    size_t selectionCount;
+    RgnSessionMovementCatalogueLimits selectionLimits;
+    uint64_t work;
+    size_t maximumAdapterBytes, maximumHandleBytes;
+} RgnSessionProfileSetup;
+typedef struct RgnSessionProfileReport {
+    RgnSessionConfigurationStatus status;
+    RgnSessionMovementCatalogueStatus movementIssue;
+} RgnSessionProfileReport;
+typedef struct RgnSessionVolumeSetup {
+    const RgnSessionProfileHandle* profile;
     RgnSessionVolumeMovementLimits sourceLimits;
-    RgnExecutionMovementDescription movement;
-    RgnExecutionSourceRevision model;
-    const double* durations;
-    size_t durationCount;
-    double maximumDistance;
-    RgnExecutionVec3 volumeVelocity;
-    uint64_t volumeHostState;
+    const RgnSessionVolumeMovementVariant* variants;
+    size_t variantCount;
     RgnExecutionMovementBody body;
     RgnExecutionMovementState initial, terminal;
     RgnSessionRevisions revisions;
@@ -122,17 +168,28 @@ typedef struct RgnSessionVolumeSetup {
     size_t memoryBytes, maximumHandleBytes;
 } RgnSessionVolumeSetup;
 typedef struct RgnSessionOpening {
-    RgnSessionConfigurationStatus configuration;
     RgnSessionIncrementalCreationStatus strategy;
     RgnSessionProblem problem;
 } RgnSessionOpening;
 
 uint64_t rgnSessionAbiFingerprint(void);
+size_t rgnSessionCatalogueHandleBytes(void);
+size_t rgnSessionProfileHandleBytes(void);
 size_t rgnSessionHandleBytes(void);
+/* Inputs are borrowed for construction. Handles are confined to their opening
+   thread. Published choices retain the selected native entries. */
+RgnExecutionStatus rgnSessionCatalogueCreate(const RgnSessionCatalogueSetup* setup,
+                                            RgnSessionCatalogueHandle** slot, RgnSessionCatalogueReport* output);
+RgnExecutionStatus rgnSessionCatalogueRelease(RgnSessionCatalogueHandle* owner);
+RgnExecutionStatus rgnSessionProfileCreate(const RgnSessionProfileSetup* setup,
+                                          const RgnSessionCatalogueHandle* catalogue,
+                                          RgnSessionProfileHandle** slot, RgnSessionProfileReport* output);
+RgnExecutionStatus rgnSessionProfileRelease(RgnSessionProfileHandle* owner);
 /* Sessions are confined to the opening thread. The pair transfers its states
    even on refusal once each nonnull state has a retire function and the states
    are distinct. Otherwise neither state transfers. Planning state
-   must remain immutable. Volume and input arrays are borrowed during the call. */
+   must remain immutable. Volume, profile and variants are borrowed during
+   the call; the session retains the native snapshots it uses. */
 RgnExecutionStatus rgnSessionOpenVolume(const RgnSessionVolumeSetup* setup, const RgnVolumeHandle* volume,
                                        RgnExecutionHost current, RgnExecutionHost planning,
                                        RgnSessionHandle** slot, RgnSessionOpening* output);
