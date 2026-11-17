@@ -8276,3 +8276,9 @@ wire et de conversion. Vérifier les listes ignorées ou incohérentes, les
 types effacés, l'identité des exceptions d'itérateur, le parcours borné
 et le curseur avant/après admission. Vérifier les paquets JNI78, les
 exports C conservés et la suppression de `TargetWire` et de ses layouts.
+
+<!-- Scope T172 P46 : isolation du support JNI -->
+Réutiliser l'arbre natif du binding Java. Compiler le paquet JNI et le
+banc C. Inspecter les commandes de compilation des deux cibles et de l'archive
+commune. Comparer leurs exports à la révision précédente et rejouer le contrat
+de catalogue Java avec rappels hôtes et les cinq catégories du modèle C.

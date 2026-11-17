@@ -26192,3 +26192,25 @@ La validation Linux reste en attente de la reprise de WSL.
 [ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="jni-support-build-isolation"></a>
+## Isolation du support JNI à la compilation
+
+T172/P46, U25. La cible JNI compile les appels JVM, les références globales
+et les contextes de requête. L'archive commune garde les adaptateurs typés
+et la comptabilité des records. Une archive JNI supplémentaire aurait un
+seul consommateur. Le projet CMake Java demande toujours le JDK lors de
+sa configuration. Les autres langages peuvent partir du
+[paquet C indépendant](#installed-change-binding).
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/501a16c479a64bd77ca1db37f088e8ee81b49b91/bindings/README.md),
+[CMake, portée des includes](https://cmake.org/cmake/help/latest/command/target_include_directories.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Sous Windows, les 30 unités du banc C et les cinq unités communes ne
+reçoivent plus les répertoires des en-têtes JDK et JNI générés. Les 122
+unités de la cible JNI conservent ces chemins. Les ensembles de 404 exports
+JNI et 171 exports C restent identiques. Les cinq catégories du modèle C
+et celles du catalogue Java passent, ces dernières sous JDK 25 avec
+`-Xcheck:jni` sur la DLL reconstruite. Les trois scénarios du consommateur
+Rust de `SearchChangeSet` passent à nouveau avec un PATH système sans JDK.
+La relance Linux attend la reprise de WSL.

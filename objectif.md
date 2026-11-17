@@ -267,6 +267,12 @@ avec les prêts de profils. Le paquet JNI couvre la propriété des deux
 instantanés et la réparation mixte après fermeture du catalogue. Rejouer
 le lot sous Linux quand WSL répond.
 
+La [séparation du support JNI](docs/build.md#jni-support-build-isolation)
+met les conversions JVM dans la cible qui les utilise. Le banc C et
+l'archive commune compilent sans en-têtes JDK. Les exports et les tests
+ciblés C, Java et Rust passent sous Windows. Rejouer le lot sous Linux
+quand WSL répond.
+
 Auditer le catalogue C autonome et `rgnMovementCatalogueCaptureModel`.
 Transférer les preuves encore liées au modèle capturé avec le vrai
 propriétaire JNI, notamment les états hôtes, les limites de handle et
