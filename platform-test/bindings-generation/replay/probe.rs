@@ -54,16 +54,31 @@ impl Probe {
         [self.authority(0), self.authority(1)]
     }
 
-    fn open(&self, authorities: &[Authority<'_>; MEMBERS]) -> RgnReplayProbeStatus {
+    fn open(
+        &self,
+        authorities: &[Authority<'_>; MEMBERS],
+        progress: &mut [u64],
+    ) -> RgnReplayProbeStatus {
         let inputs = borrowed(authorities);
-        unsafe { rgnReplayProbeOpen(self.ptr(), inputs.as_ptr(), inputs.len()) }
+        // Both slices are live for the call. The native probe checks capacity
+        // before touching authority state and only writes the route prefix.
+        unsafe {
+            rgnReplayProbeOpen(
+                self.ptr(),
+                inputs.as_ptr(),
+                inputs.len(),
+                progress.as_mut_ptr(),
+                progress.len(),
+            )
+        }
     }
 
     fn approve(&self, index: usize, authority: &Authority<'_>) -> RgnReplayProbeStatus {
-        let Ok(index) = index.try_into() else {
-            return rgnReplayProbeInvalid;
-        };
-        unsafe { rgnReplayProbeApprove(self.ptr(), index, authority.handle.as_ptr()) }
+        index
+            .try_into()
+            .map_or(rgnReplayProbeInvalid, |member| unsafe {
+                rgnReplayProbeApprove(self.ptr(), member, authority.handle.as_ptr())
+            })
     }
 
     fn settle(&self, authorities: &[Authority<'_>; MEMBERS]) -> RgnReplayProbeStatus {
@@ -159,7 +174,12 @@ fn parity() {
         (0, 0, 3)
     );
     assert_eq!((slot.begin, slot.end), (0.0, 2.0));
-    assert_eq!(probe.open(&probe.members()), rgnReplayProbeReady);
+    let mut progress = [11, 12, 13];
+    assert_eq!(
+        probe.open(&probe.members(), &mut progress),
+        rgnReplayProbeReady
+    );
+    assert_eq!(progress, [slot.firstProgress, slot.secondProgress, 13]);
     assert_eq!(probe.next(), 0);
     probe.prepare();
     for (index, authority) in probe.members().iter().enumerate() {
@@ -189,6 +209,12 @@ fn parity() {
     probe.reconcile(true);
     assert_eq!(probe.settle(&probe.members()), rgnReplayProbeCompleted);
     assert_eq!(probe.next(), 1);
+    let mut stale = [14, 15];
+    assert_eq!(
+        probe.open(&probe.members(), &mut stale),
+        rgnReplayProbeStale
+    );
+    assert_eq!(stale, [14, 15]);
     assert_eq!(probe.read(0).unwrap_err(), rgnReplayProbeStale);
     let a = probe.observed(0);
     let b = probe.observed(1);
@@ -199,7 +225,7 @@ fn parity() {
     println!(
         "coordination-replay-parity rev={}/{} slot={} time={:.3}-{:.3} progress={},{} moving={} open=READY approve=READY,READY unknown=AWAITING_RECEIPT wrong=AWAITING_RECEIPT close=REFUSED receipt=COMPLETED next=1 stale=STALE arrivals={}:{:.3}:{:.3}:{},{}:{:.3}:{:.3}:{}",
         slot.identity, slot.revision, slot.index, slot.begin, slot.end,
-        slot.firstProgress, slot.secondProgress, slot.movingMask,
+        progress[0], progress[1], slot.movingMask,
         a.body, a.time, a.x, a.effects, b.body, b.time, b.x, b.effects,
     );
 }
@@ -208,11 +234,21 @@ fn parity() {
 fn ownership() {
     let probe = Probe::new(WORK);
     let other = Probe::new(WORK);
-    assert_eq!(probe.open(&other.members()), rgnReplayProbeInvalid);
+    let mut progress = [18, 19];
+    assert_eq!(
+        probe.open(&other.members(), &mut progress),
+        rgnReplayProbeInvalid
+    );
+    assert_eq!(progress, [18, 19]);
     let [first, second] = probe.members();
     let swapped = [second, first];
-    assert_eq!(probe.open(&swapped), rgnReplayProbeInvalid);
-    assert_eq!(probe.open(&probe.members()), rgnReplayProbeReady);
+    assert_eq!(probe.open(&swapped, &mut progress), rgnReplayProbeInvalid);
+    assert_eq!(progress, [18, 19]);
+    assert_eq!(
+        probe.open(&probe.members(), &mut progress),
+        rgnReplayProbeReady
+    );
+    assert_eq!(progress, [0, 0]);
     assert_eq!(probe.settle(&swapped), rgnReplayProbeStale);
     assert_eq!(probe.approve(0, &swapped[0]), rgnReplayProbeStale);
     assert_eq!(probe.next(), 0);
@@ -221,13 +257,48 @@ fn ownership() {
 #[test]
 fn credits() {
     let measured = Probe::new(WORK);
-    assert_eq!(measured.open(&measured.members()), rgnReplayProbeReady);
+    let before = measured.work();
+    let mut short_output = [17];
+    assert_eq!(
+        measured.open(&measured.members(), &mut short_output),
+        rgnReplayProbeStateLimit
+    );
+    assert_eq!(short_output, [17]);
+    let inputs = borrowed(&measured.members());
+    assert_eq!(
+        unsafe {
+            rgnReplayProbeOpen(
+                measured.ptr(),
+                inputs.as_ptr(),
+                inputs.len(),
+                std::ptr::null_mut(),
+                MEMBERS,
+            )
+        },
+        rgnReplayProbeInvalid,
+    );
+    assert_eq!(measured.work(), before);
+    assert_eq!(measured.next(), 0);
+    let mut progress = [16, 17];
+    assert_eq!(
+        measured.open(&measured.members(), &mut progress),
+        rgnReplayProbeReady
+    );
     let exact = measured.work();
     let full = Probe::new(exact);
-    assert_eq!(full.open(&full.members()), rgnReplayProbeReady);
+    assert_eq!(
+        full.open(&full.members(), &mut progress),
+        rgnReplayProbeReady
+    );
+    assert_eq!(full.work(), exact);
     assert_eq!(full.settle(&full.members()), rgnReplayProbeWorkLimit);
     let short = Probe::new(exact - 1);
-    assert_eq!(short.open(&short.members()), rgnReplayProbeWorkLimit);
+    progress = [16, 17];
+    assert_eq!(
+        short.open(&short.members(), &mut progress),
+        rgnReplayProbeWorkLimit
+    );
+    assert_eq!(progress, [16, 17]);
     assert_eq!(short.next(), 0);
     assert_eq!(short.observed(0).effects, 0);
 }

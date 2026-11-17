@@ -11358,6 +11358,34 @@ curseur peut déjà être ouvert, comme avec l'entrée historique.
 [Oracle JNI, copie d'une région de tableau](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#setprimitivetypearrayregion-routines),
 [C++ Core Guidelines, réemploi d'un tableau d'appelant](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f20-for-out-output-values-prefer-return-values-to-output-parameters).
 
+<a id="generated-replay-open-progress-design"></a>
+
+### Projection C et Rust de la progression du rejeu
+
+T172/P46, U06/U25. La politique de génération reconnaît le
+`std::span<std::uint64_t>` mutable d'`open` et projette un pointeur
+et une capacité dans l'en-tête C du banc. Bindgen dérive les
+déclarations Rust de cet en-tête. La façade Rust prête une tranche
+mutable pour la durée de l'appel. La politique indique explicitement
+que seul READY autorise la copie. Le pont vérifie la capacité avant
+dépense et facture un crédit par route sur le grant du rejeu.
+Comme dans JNI, le tampon du noyau reste séparé de la sortie
+pendant les refus possibles sur l'autorité et la révision.
+
+Passer directement le tableau externe au noyau pourrait l'écrire
+avant la fin de l'admission. Répéter la lecture de créneau
+redécoderait l'arête et pourrait constater une autre révision.
+Une signature Rust écrite à la main dupliquerait les largeurs et
+la direction du prêt. Le générateur utilise également les constantes
+de statut non signées déjà partagées par les ponts C du produit.
+Leur type reste cohérent avec le retour `uint32_t` sur Windows
+et Linux. Pour A routes, la copie prend O(A) travail et réutilise
+le scratch O(A) du banc, sans allocation ni maintien du tableau.
+[Clang, lecture des déclarations](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
+[Projet C++, vues bornées](https://eel.is/c++draft/views.span),
+[Rustonomicon, frontières FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[Bindgen, génération depuis C](https://rust-lang.github.io/rust-bindgen/).
+
 <a id="generated-owner-probe"></a>
 ### Première preuve : owner natif généré et politiques de binding
 

@@ -660,6 +660,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [rejeu JNI109](docs/build.md#jni-replay-open-progress-109)
   expose la progression calculée à l'ouverture sous le crédit
   initial, avec validation Windows jusqu'aux reçus.
+  La [projection C/Rust](docs/build.md#coordination-replay-open-progress-rust)
+  vérifie la même progression et le même règlement sur le banc
+  Windows, avec la largeur et la mutabilité contrôlées à la génération.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

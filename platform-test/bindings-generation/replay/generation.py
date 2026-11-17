@@ -18,7 +18,9 @@ def main():
     before = (generated / "replay_probe.h").read_text(encoding="utf-8")
     native = contract.read_text(encoding="utf-8")
     target = "approve(std::size_t member,"
-    assert native.count(target) == 1
+    output = "std::span<std::uint64_t> progress"
+    assert native.count(target) == native.count(output) == 1
+    assert "uint64_t* progress, size_t progressCapacity);" in before
     with TemporaryDirectory(prefix="width-", dir=generated) as directory:
         directory = Path(directory)
         variant = directory / contract.name
@@ -49,17 +51,20 @@ def main():
         run([rustc, "--test", "--edition=2021", "--emit=metadata", str(witness),
              "-o", str(directory / "probe.rmeta")],
             env=dict(os.environ, RGN_REPLAY_BINDINGS=str(bindings)))
-        variant.write_text(native.replace(target, "approve(std::int32_t member,"), encoding="utf-8")
         refused = directory / "unsupported"
-        check = subprocess.run(
-            [sys.executable, "-B", generator, "--header", str(variant), "--output", str(refused),
-             "--clang", clang, "--export-format", export_format],
-            capture_output=True, text=True, timeout=60)
-        assert check.returncode and "Unclassified replay parameter: approve" in check.stderr
-        assert not refused.exists()
+        for text, operation in (
+                (native.replace(target, "approve(std::int32_t member,"), "approve"),
+                (native.replace(output, "std::span<const std::uint64_t> progress"), "open")):
+            variant.write_text(text, encoding="utf-8")
+            check = subprocess.run(
+                [sys.executable, "-B", generator, "--header", str(variant), "--output", str(refused),
+                 "--clang", clang, "--export-format", export_format],
+                capture_output=True, text=True, timeout=60)
+            assert check.returncode and f"Unclassified replay parameter: {operation}" in check.stderr
+            assert not refused.exists()
     assert contract.read_text(encoding="utf-8") == native
     assert (generated / "replay_probe.h").read_text(encoding="utf-8") == before
-    print("C++ index width propagated to strict C and Rust; the baseline and export inventory are intact")
+    print("C++ index width and mutable progress contract checked in strict C and Rust")
 
 
 if __name__ == "__main__":

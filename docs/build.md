@@ -24886,6 +24886,34 @@ Le nommage de `replay.cpp` passe sans diagnostic, avec 69 fichiers
 couverts et 633 hors portée. Le paquet Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="coordination-replay-open-progress-rust"></a>
+
+### Mise à disposition de la progression à l'ouverture dans le banc C/Rust
+
+T172/P46, U06/U25. Le contrat C du banc projette le span mutable
+de `CoordinationReplay::open` en tampon et capacité d'appelant.
+La façade Rust reçoit une tranche mutable. Un refus de capacité,
+de clé d'autorité, de crédit ou de révision laisse la sortie intacte.
+Sur succès, le seul préfixe actif est copié, sous le crédit initial.
+La trace Rust et la trace Java lisent désormais cette progression
+à l'ouverture. Les deux hôtes ont publié 17 effets par agent, puis
+réglé un reçu inconnu après révision avec les mêmes temps et poses.
+[Projection et sources](architecture.md#generated-replay-open-progress-design).
+
+Sur Windows x64, les quatre cas Rust `parity`, `ownership`,
+`credits` et `slot_output` passent, ainsi que le layout et la
+génération. La mutation d'un index propage sa largeur en C et
+Rust. Un span devenu const refuse la génération sans publier.
+Les 14 exports de la DLL concordent avec le manifeste. La
+comparaison avec le JAR installé et `-Xcheck:jni` produit une
+trace identique. `testJniCoordinationReplayConsumersPackage`
+passe aussi. Foundation 5/5, format C++, Java et Rust vérifié.
+Nommage sans diagnostic du fichier modifié et de ses inclusions,
+43 fichiers couverts et 659 hors portée. Linux reste à rejouer
+pour cette projection. Le banc Windows dédié garde ses objets
+réutilisables et son exécutable de validation a été retiré.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="coordination-replay-java-rust"></a>
 ## Parité Java et Rust du rejeu coordonné
 

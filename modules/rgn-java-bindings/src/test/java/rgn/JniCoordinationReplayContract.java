@@ -346,7 +346,7 @@ public final class JniCoordinationReplayContract {
                     Locale.ROOT,
                     "coordination-replay-parity rev=%d/%d slot=%d time=%.3f-%.3f progress=%d,%d moving=%d open=%s approve=%s,%s unknown=%s wrong=%s close=REFUSED receipt=%s next=%d stale=%s arrivals=%d:%.3f:%.3f:%d,%d:%.3f:%.3f:%d%n",
                     revision.identity(), revision.revision(), slot.index(), slot.begin(),
-                    slot.end(), slot.progress()[0], slot.progress()[1], mask, opened.status(),
+                    slot.end(), progress[0], progress[1], mask, opened.status(),
                     firstApproved.status(), secondApproved.status(), unknown.status(),
                     wrong.status(), settled.status(), cursor.nextSlot(), stale.status(), a.body(),
                     a.time(), a.state().position().x(), firstDriver.effects, b.body(), b.time(),

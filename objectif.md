@@ -713,13 +713,17 @@ JNI109](docs/build.md#jni-replay-open-progress-109) restitue la
 progression dès l'ouverture, dans le tableau fourni et sous le
 crédit initial.
 
-Le [banc C/Rust du rejeu](docs/build.md#coordination-replay-java-rust)
-valide déjà la composition physique partagée. Sa projection de
-`CoordinationReplay::open` reconnaît le `span` de sortie dans l'AST
-mais le garde comme scratch interne. Étendre cette projection au
-tampon d'appelant, sous quota, à partir de la politique de prêt
-existante. Vérifier que bindgen et la façade Rust consomment cette
-sortie et que le scénario garde la parité jusqu'au règlement des reçus.
+Le [banc C/Rust du rejeu](docs/build.md#coordination-replay-open-progress-rust)
+projette le span mutable de `CoordinationReplay::open` dans la
+tranche Rust et passe la comparaison Windows de l'ouverture
+jusqu'aux reçus. Reprendre l'audit de parité des profils composés.
+`NavigationProfile.movementConfiguration()` expose la provenance
+et les compteurs de la sélection. Le noyau sait aussi lire une
+entrée résolue par clé, sous crédit, avec
+`NavigationConfiguration::findMovement`. Vérifier l'écart sur
+les limites et durées effectives après surcharge de requête.
+Projeter une lecture bornée sur le propriétaire existant et
+vérifier son accord avec la préparation physique.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

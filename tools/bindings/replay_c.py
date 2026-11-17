@@ -11,11 +11,12 @@ from cpp_values import ValueGraph
 HEADER = "rgn/navigation/coordination_replay.h"
 STATUS = "rgn::CoordinationReplayStatus"
 SCALARS = {"std::size_t": "size_t", "std::uint32_t": "uint32_t"}
+PROGRESS = {"std::span<std::uint64_t>": "uint64_t"}
 
 # Policy for the four operations. The span/pointer/reference forms determine
 # which values are borrowed or provided by the fixture. New forms fail closed.
 OPERATIONS = {
-    "open": ("std::span<const CoordinationReplayInput>", "std::span<std::uint64_t>", "WorkBudget &"),
+    "open": ("std::span<const CoordinationReplayInput>", PROGRESS, "WorkBudget &"),
     "approve": (SCALARS, "const MovementExecution &", "const MovementObservation &", "WorkBudget &"),
     "settle": ("std::span<const MovementExecution *const>", "WorkBudget &"),
     "nextSlot": (),
@@ -45,9 +46,12 @@ def operations(frontend, header):
 
 def projection(selected):
     member = selected["approve"].parameters[0]
+    progress = PROGRESS[selected["open"].parameters[1].type]
     policy = {
-        "open": "RgnReplayProbeStatus {name}(RgnReplayProbe* probe, "
-                "const RgnReplayProbeAuthority* const* authorities, size_t count);",
+        "open": "/* READY copies the route prefix into the caller's progress buffer. */\n"
+                "RgnReplayProbeStatus {name}(RgnReplayProbe* probe, "
+                "const RgnReplayProbeAuthority* const* authorities, size_t count, "
+                f"{progress}* progress, size_t progressCapacity);",
         "approve": "RgnReplayProbeStatus {name}(RgnReplayProbe* probe, "
                    f"RgnReplayProbeMember {member.name or 'member'}, "
                    "const RgnReplayProbeAuthority* authority);",
@@ -65,7 +69,8 @@ def emit(frontend, header, directory, export_format):
     kind, enumerators = values.nodes[STATUS]
     if kind != "enum":
         raise RuntimeError("Expected native replay status")
-    status, conversion = c_values.status(STATUS, "RgnReplayProbeStatus", "rgnReplayProbe", enumerators)
+    status, conversion = c_values.status(
+        STATUS, "RgnReplayProbeStatus", "rgnReplayProbe", enumerators, unsigned_constants=True)
     member_type = SCALARS[selected["approve"].parameters[0].type]
     declarations = projection(selected) + """
 RgnReplayProbe* rgnReplayProbeCreate(uint64_t work);

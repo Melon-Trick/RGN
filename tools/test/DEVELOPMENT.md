@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : progression du rejeu générée pour C/Rust -->
+
+Réutiliser le noyau et les outils Windows ou Linux déjà présents. Construire
+`rgn_replay_rust` dans l'arbre dédié de la plateforme. Cibler l'ouverture
+et le règlement des reçus, les prêts d'autorités, les plafonds et les sorties,
+ainsi que la génération d'un en-tête C strict et de ses déclarations Rust.
+Rejouer `testJniCoordinationReplayConsumersPackage` et comparer Java/Rust
+avec `platform-test/bindings-generation/replay/compare.py`.
+
 <!-- Scope T172 P46 : progression à l'ouverture du rejeu Java -->
 
 Cibler `testJniCoordinationReplayCompositionPackage`,

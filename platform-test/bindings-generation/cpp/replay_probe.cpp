@@ -285,9 +285,19 @@ RgnReplayProbeAuthorityView rgnReplayProbeAuthority(const RgnReplayProbe* probe,
 
 RgnReplayProbeStatus rgnReplayProbeOpen(RgnReplayProbe* probe,
                                         const RgnReplayProbeAuthority* const* authorities,
-                                        size_t count) {
+                                        size_t count,
+                                        uint64_t* output,
+                                        size_t capacity) {
     if (!probe || !authorities || count != memberCount)
         return encode(Status::invalid);
+    if (probe->cursor->nextSlot() < probe->path.size() - 1) {
+        if (capacity < count)
+            return encode(Status::stateLimit);
+        if (!output)
+            return encode(Status::invalid);
+        if (!probe->work.consume(count))
+            return encode(Status::workLimit);
+    }
     std::array<CoordinationReplayInput, memberCount> inputs;
     for (std::size_t member = 0; member < count; ++member) {
         const auto* authority = probe->authenticate(authorities[member]);
@@ -296,7 +306,12 @@ RgnReplayProbeStatus rgnReplayProbeOpen(RgnReplayProbe* probe,
         inputs[member] = {&*authority->execution, authority->host.snapshot()};
     }
     std::array<std::uint64_t, memberCount> progress;
-    return encode(probe->cursor->open(inputs, progress, probe->work));
+    const auto result = probe->cursor->open(inputs, progress, probe->work);
+    // A routes: O(A) copy from the existing scratch, after the cursor validates
+    // all members. The fixed fixture scratch costs O(A) stack and no allocation.
+    if (result == Status::ready)
+        std::ranges::copy(progress, output);
+    return encode(result);
 }
 
 RgnReplayProbeStatus rgnReplayProbeApprove(RgnReplayProbe* probe,
