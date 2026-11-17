@@ -10058,6 +10058,43 @@ Les deux consommateurs des SDK installés compilent et appellent la
 nouvelle API. Le format et les huit fichiers C++ modifiés passent
 les contrôles du dépôt. [Périmètre des tests](../tools/test/DEVELOPMENT.md)
 
+<a id="oblique-movement-ports"></a>
+
+### Transitions observées avec un repère Volume oblique — T174 P01
+
+La qualification dimensionnelle passe les cinq témoins initiaux sur
+Windows et Linux x64. Ils couvrent les empreintes en plan, la projection
+dans un repère translaté, les paliers et le relief, et une jonction mixte
+sous rotation autour de la verticale. [Matrice T148](build.md#dimensional-qualification).
+
+Le trajet Ground–Volume–Ground ajoute le quaternion `(1, 2, 3, 4)` au
+repère Volume. Les deux ports mondiaux et leurs vitesses non nulles restent
+ceux du trajet de référence. L'oracle obtient les coordonnées locales par
+produit de quaternions rationnel indépendant, en appliquant la translation
+aux positions et la rotation seule aux vitesses. Les bornes du banc restent
+de `1e-10` en position et `1e-12` en vitesse. Appui, état hôte, raccord exact
+entre phases et identité de l'autorité sont vérifiés séparément jusqu'à
+l'arrivée. Un obstacle bloque la transition avant l'ouverture de l'exécution.
+
+La fenêtre régionale et les requêtes du DSL avec extrémités typées
+réutilisent le même repère. Les régressions cardinales et les refus de
+perte numérique passent avec la sélection de cinq CTests sur chaque OS.
+Le trajet dans ce banc utilise 1 902 crédits et un pic PMR de 2 936 octets
+au-dessus de la fixture, comme les deux autres repères du même scénario.
+La fenêtre mesure 80 octets de baux et 19 crédits de chargement. Le corps
+du banc conserve son orientation physique dans le monde commun. Sa
+rotation en mouvement relève d'un témoin distinct.
+
+Les ancres rationnelles et l'oracle indépendant contrôlent la conversion.
+Comparer deux transports produits par RGN avec les mêmes formules pourrait
+laisser une erreur commune aux deux. Incliner le monde physique entier
+ferait varier aussi les appuis et la gravité de l'hôte dans cette comparaison.
+[LaValle, transformations](https://lavalle.pl/planning/ch3.pdf),
+[Drake, rotation et inverse](https://drake.mit.edu/doxygen_cxx/classdrake_1_1math_1_1_rotation_matrix.html),
+[Detour, extrémités de liaison](https://recastnav.com/structdtOffMeshConnection.html).
+L'audit de nommage de l'unité couvre 41 fichiers sans diagnostic,
+avec 662 hors portée. Clang-format 22.1.8 vérifie les 703 fichiers concernés.
+
 <a id="long-distance-baseline"></a>
 
 ## Référence de longue distance sous quotas — T19a/D85

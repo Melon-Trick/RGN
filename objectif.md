@@ -6,52 +6,49 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md) selon
 
 ## Tâche courante — T174 — Qualification physique en 2D, 2,5D et 3D
 
-### P01 — Vérifier les changements de repère et les transitions
+### P02 — Vérifier un corps en rotation autour d'un axe oblique
 
 #### Contexte
 
 U03, U07, U19–U22 et D07. Les mêmes propriétaires assurent la préparation,
 l'admission et les reçus en plan, sur relief et en volume. La
 [matrice T148](docs/build.md#dimensional-qualification) couvre déjà le plan,
-les paliers et rampes, le vol et des jonctions mixtes. Le point dimensionnel
-reste ouvert pour les orientations générales et les jonctions dans les
-hôtes cibles. Un repère de géométrie et la pose d'un corps ont des rôles
-distincts. Un raccord doit conserver la position, la vitesse et les
-capacités à partir des observations de l'hôte.
+les paliers et rampes, le vol et des jonctions mixtes. Un
+[trajet avec repère Volume oblique](docs/kernel.md#oblique-movement-ports)
+conserve les observations aux ports. La pose d'un corps a son propre
+contrat. Le [banc d'attitude](docs/kernel.md#relative-pose-steering)
+exerce une rotation du corps autour d'un axe cardinal.
 
 #### Décision, alternatives et limites
 
-Partir des bancs natifs qui changent une variable observable à la fois.
-Comparer ancres, transitions, état physique et reçu final avec leurs
-oracles existants. Un test de changement de repère garde le même trajet
-physique et transforme les valeurs de l'hôte selon le contrat déclaré.
-Le banc mixte conserve la validation des ports et des phases sous une
-autorité. Les canaux de cap et de pose restent ceux du modèle hôte.
+Étendre le banc de locomotion angulaire avec un axe oblique unitaire et
+un bras perpendiculaire. L'hôte continue de porter sa loi de mouvement,
+ses limites de vitesse et d'accélération et la validation du corps.
+Comparer la commande et la pose observée aux valeurs attendues du modèle.
+Une paroi doit intercepter l'extrémité du corps à l'intérieur de la phase
+alors que les deux poses extrêmes la dégagent. Une seconde exécution
+élargit le dégagement et vérifie le reçu final.
 
-Exécuter toutes les cartes et tous les hôtes mélangerait les effets des
-repères, des corps et des paramètres physiques. Un test qui compare
-seulement les points du chemin manquerait une erreur d'appui ou de vitesse
-à un port. La qualification exige des variantes positives et des refus
-avant effet pour les capacités étudiées. Les sources servent à vérifier
-les représentations et les raccords. Les valeurs et oracles viennent
-des bancs RGN.
+Changer le repère de tout le banc conserverait un mouvement cardinal dans
+le repère physique de référence et laisserait la représentation de
+l'attitude moins exercée. Tester seulement le centre ou les poses
+extrêmes manquerait un contact en cours de rotation. Ce banc garantit
+une trajectoire angulaire autour d'un axe choisi par l'hôte. Les
+rotations à axe variable, les corps d'autres hôtes et leurs transitions
+gardent leurs preuves physiques à établir.
 
-[LaValle, espace de configurations](https://lavalle.pl/planning/ch4.pdf),
-[ROS REP 103, repères et rotations](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst),
-[Detour, extrémités de liaison](https://recastnav.com/structdtOffMeshConnection.html).
+[Lynch et Park, rotation autour d'un axe](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-3-exponential-coordinates-of-rotation-part-2-of-2/),
+[Lee et al., position et attitude en SE(3)](https://arxiv.org/abs/1003.2005),
+[FCL, collision continue](https://github.com/flexible-collision-library/fcl).
 
 #### Validation et prochaine action
 
-Relier les cinq [témoins ciblés](tools/test/DEVELOPMENT.md) à la matrice
-T148. Les cinq passent sous Windows et Linux x64. Le trajet non cardinal
-existant tourne le repère Volume autour de Y, tandis que le quaternion
-sur un axe oblique n'est vérifié que par un oracle de coordonnées. Ajouter
-un trajet Ground–Volume–Ground avec ce repère oblique et vérifier les
-positions, les vitesses et les reçus aux deux ports. Les ancres et vecteurs
-locaux devront être dérivés indépendamment de la conversion testée.
-Vérifier ensuite la portée des validateurs pour un corps orienté. Les
-refus de repère, de couverture et de capacités doivent conserver leurs
-diagnostics et bloquer les effets.
+Cibler les [tests d'attitude et de pose](tools/test/DEVELOPMENT.md) des
+bancs existants. Vérifier le suivi en Volume, le refus d'une rotation
+hors de la capacité Ground, le balayage continu en Volume et l'arrivée
+sur observation. Relever l'erreur de position et d'attitude, les
+diagnostics et le nombre d'effets. Vérifier ensuite l'orientation
+déclarée du corps aux jonctions entre providers et les limites des hôtes.
 
 Clôturer T174 lorsque les configurations 2D, 2,5D et 3D et les transitions
 acceptées sont vérifiées dans leurs modèles hôtes, avec la portée et les

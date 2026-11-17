@@ -1,3 +1,10 @@
+<!-- Scope T174 P02 : corps tournant autour d'un axe oblique -->
+
+Cibler `rgn.steering-execution-relative-pose-{ground,volume,refusals}` et
+`rgn.steering-execution-attitude-{align,match}` avec l'exécutable existant.
+Comparer l'attitude et la position obtenues, le refus d'un contact intérieur
+avec des extrémités libres et le reçu final du parcours dégagé.
+
 <!-- Scope T174 P01 : repères et transitions dimensionnelles -->
 
 Cibler `rgn.planar-movement-dimensions`, `rgn.planar-movement-frame`,
@@ -5,6 +12,10 @@ Cibler `rgn.planar-movement-dimensions`, `rgn.planar-movement-frame`,
 `rgn.joined-movement-noncardinal` dans les arbres noyau existants. Vérifier
 les comparaisons de corps, les observations sur relief et les reçus aux ports.
 Relier la sélection à la matrice T148 avant d'ajouter un nouveau témoin.
+Pour le repère Volume oblique, cibler aussi `rgn.joined-movement-noncardinal-errors`,
+`rgn.joined-movement-rotated`, `rgn.joined-movement-regional-noncardinal` et
+`rgn.navigation-source-frames`. Vérifier les deux ports après reçus, l'arrivée
+libérée et le refus sur obstacle dans le repère oblique, sans augmenter les limites.
 
 <!-- Scope T173 P04 : qualification de la composition des propriétaires -->
 

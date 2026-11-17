@@ -150,9 +150,17 @@ model(SourceRevision revision, EndpointSupport support, double maximumDuration =
     return std::move(result.model);
 }
 
+enum class VolumeFrame {
+    common,
+    cardinal,
+    yaw,
+    oblique
+};
+
 struct SceneVariant {
-    bool blocked{}, missing{}, coincident{}, rotated{}, nonCardinal{}, inclinedVelocity{};
-    bool alternateLaunch{};
+    bool blocked{}, missing{}, coincident{};
+    VolumeFrame frame{VolumeFrame::common};
+    bool inclinedVelocity{}, alternateLaunch{};
 };
 
 struct Fixture {
@@ -182,7 +190,8 @@ struct Fixture {
                    {},
                    0},
           airEnd{origin + Vec3{12, 4, 4}, {0, -1, 0}, {}, 0} {
-        if (variant.nonCardinal || variant.inclinedVelocity) {
+        if (variant.frame == VolumeFrame::yaw || variant.frame == VolumeFrame::oblique
+            || variant.inclinedVelocity) {
             airStart.velocity = {0.6, 1, -0.8};
             airEnd.velocity = {0.6, -1, -0.8};
         }
@@ -229,7 +238,7 @@ struct Fixture {
         auto localStart = airStart, localEnd = airEnd;
         localStart.position = localStart.position - origin;
         localEnd.position = localEnd.position - origin;
-        if (variant.rotated) {
+        if (variant.frame == VolumeFrame::cardinal) {
             using enum CardinalAxis;
             constexpr auto rotation = CardinalRotation::fromAxes(positiveY, negativeZ, negativeX);
             static_assert(rotation.has_value());
@@ -243,7 +252,7 @@ struct Fixture {
             localStart.velocity = inverse(airStart.velocity);
             localEnd.position = inverse(airEnd.position - volumeOrigin);
             localEnd.velocity = inverse(airEnd.velocity);
-        } else if (variant.nonCardinal) {
+        } else if (variant.frame == VolumeFrame::yaw) {
             const auto rotation = RigidRotation::fromQuaternion(2, {0, 1, 0});
             require(rotation.has_value(), "the noncardinal frame is a proper rotation");
             volumeRotation = *rotation;
@@ -255,6 +264,20 @@ struct Fixture {
             localEnd.position = {24. / 5, 4, 32. / 5};
             localStart.velocity = {1, 1, 0};
             localEnd.velocity = {1, -1, 0};
+            positionError = 1e-10;
+            velocityError = 1e-12;
+        } else if (variant.frame == VolumeFrame::oblique) {
+            const auto rotation = RigidRotation::fromQuaternion(1, {2, 3, 4});
+            require(rotation.has_value(), "the oblique frame is a proper rotation");
+            volumeRotation = *rotation;
+            volumeOrigin = origin + Vec3{4, 4, 4};
+            localBounds = box({-8, -8, -8}, {8, 10, 10});
+            // Integer quaternion sandwich q*(0,v)q / 30 for world-to-local.
+            // Apply it independently to the chord (8,0,0) and both velocities.
+            localStart.position = {};
+            localEnd.position = {-16. / 3, 16. / 15, 88. / 15};
+            localStart.velocity = {0, -1, 1};
+            localEnd.velocity = {-4. / 3, -1. / 3, -1. / 3};
             positionError = 1e-10;
             velocityError = 1e-12;
         }
@@ -311,6 +334,12 @@ struct Fixture {
             body,
             joinedRevision,
             context);
+    }
+
+    bool matchesPort(const MovementState& observed, const MovementState& expected) const {
+        return (observed.position - expected.position).length() <= positionError.value_or(0)
+               && (observed.velocity - expected.velocity).length() <= velocityError.value_or(0)
+               && observed.support == expected.support && observed.hostState == expected.hostState;
     }
 
     static NavigationConfiguration configuration(std::string_view algorithm) {
@@ -405,9 +434,8 @@ MovementObservation observeJourney(Fixture&,
                                    std::optional<SourceRevision> = {},
                                    std::optional<MixedRelay> = {});
 
-void regional(bool nonCardinal = false) {
-    auto fixture = std::make_shared<Fixture>(
-        Vec3{1024, -2048, 4096}, SceneVariant{.rotated = !nonCardinal, .nonCardinal = nonCardinal});
+void regional(VolumeFrame frame = VolumeFrame::cardinal) {
+    auto fixture = std::make_shared<Fixture>(Vec3{1024, -2048, 4096}, SceneVariant{.frame = frame});
     RegionalProvider provider(fixture);
     WorkBudget work(credits);
     const RegionalMovementRequest request{
@@ -419,15 +447,16 @@ void regional(bool nonCardinal = false) {
     auto built = RegionalMovementWindow::build(provider, request, 1 << 16, work, fixture->memory);
     require(built.status == SearchSourceStatus::ready && built.window,
             "loaded regional window over native Ground and Volume");
-    if (nonCardinal)
-        std::printf("noncardinal regional load=%zu peak=%zu control=%zu work=%llu\n",
+    if (frame != VolumeFrame::cardinal)
+        std::printf("%s regional load=%zu peak=%zu control=%zu work=%llu\n",
+                    frame == VolumeFrame::oblique ? "oblique" : "noncardinal",
                     built.statistics.residentBytes,
                     built.statistics.peakBytes,
                     built.statistics.controlBytes,
                     static_cast<unsigned long long>(built.statistics.work));
     const auto& endpoints = built.window->endpoints();
     require(endpoints.request.initial == fixture->floor.front()
-                && endpoints.request.terminal == fixture->airEnd,
+                && fixture->matchesPort(endpoints.request.terminal, fixture->airEnd),
             "native frames preserve canonical body state");
     auto plan = fixture->plan(std::move(*built.window), work);
     require(plan.plan && plan.plan->advance(512).search.status == SearchStatus::found
@@ -435,22 +464,22 @@ void regional(bool nonCardinal = false) {
             "physical regional path found");
     const auto phases = plan.plan->prepared()->phases();
     require(phases.size() == 3 && phases[1].candidate.modelRevision() == linkModel
-                && phases[1].candidate.request().terminal == fixture->airStart
-                && phases[2].candidate.request().initial == fixture->airStart,
+                && fixture->matchesPort(phases[1].candidate.request().terminal, fixture->airStart)
+                && phases[2].candidate.request().initial == phases[1].candidate.request().terminal,
             "native regions connect at the declared nonzero world velocity");
     auto execution = plan.plan->execution({57, 1});
     require(bool(execution), "native passage transfers its regional lease");
     constexpr std::array models{groundModel, linkModel, airModel};
     const auto observed =
         observeJourney(*fixture, *execution, fixture->floor.front(), models, joinedRevision);
-    require(observed.state == fixture->airEnd && observed.time == 5 && execution->arrival()
-                && execution->arrival()->state == fixture->airEnd,
+    require(fixture->matchesPort(observed.state, fixture->airEnd) && observed.time == 5
+                && execution->arrival() && execution->arrival()->state == observed.state,
             "native crossing reports the actual airborne terminal state");
 }
 
 void regionalRelay(bool revoke) {
-    auto fixture =
-        std::make_shared<Fixture>(Vec3{1024, -2048, 4096}, SceneVariant{.rotated = true});
+    auto fixture = std::make_shared<Fixture>(Vec3{1024, -2048, 4096},
+                                             SceneVariant{.frame = VolumeFrame::cardinal});
     RegionalProvider provider(fixture);
     WorkBudget work(credits);
     const auto baseline = fixture->memory.live;
@@ -630,7 +659,8 @@ MovementObservation observeJourney(Fixture& fixture,
                     "canonical state and owner are preserved at the junction");
             if (phase == 2 || phase == 3) {
                 const auto expected = phase == 2 ? fixture.airStart : fixture.airEnd;
-                require(observed.state == expected && observed.state.velocity != Vec3{},
+                require(fixture.matchesPort(observed.state, expected)
+                            && observed.state.velocity != Vec3{},
                         "world anchor preserves nonzero physical velocity");
             }
             require(candidate.program().initialVelocityChange == Vec3{}
@@ -928,8 +958,8 @@ void revisableJourney(std::string_view strategy, bool observeAuthority) {
 
 void nonCardinalJourney() {
     constexpr Vec3 origin{1024, -2048, 4096};
-    Fixture cardinal(origin, {.rotated = true, .inclinedVelocity = true});
-    Fixture general(origin, {.nonCardinal = true});
+    Fixture cardinal(origin, {.frame = VolumeFrame::cardinal, .inclinedVelocity = true});
+    Fixture general(origin, {.frame = VolumeFrame::yaw});
     const auto measured = [](Fixture& fixture) {
         const auto baseline = fixture.memory.live;
         fixture.memory.peak = baseline;
@@ -947,8 +977,19 @@ void nonCardinalJourney() {
                 generalPeak,
                 sizeof(CardinalRotation),
                 sizeof(RigidRotation));
-    Fixture blocked(origin, {.blocked = true, .nonCardinal = true});
-    blockedRoute(blocked);
+    {
+        Fixture oblique(origin, {.frame = VolumeFrame::oblique});
+        const auto [obliqueWork, obliquePeak] = measured(oblique);
+        require(cardinal.airStart == oblique.airStart && cardinal.airEnd == oblique.airEnd,
+                "the oblique frame preserves both physical port targets");
+        std::printf("oblique planning_work=%llu journey_peak=%zu\n",
+                    static_cast<unsigned long long>(obliqueWork),
+                    obliquePeak);
+    }
+    for (const auto frame : {VolumeFrame::yaw, VolumeFrame::oblique}) {
+        Fixture blocked(origin, {.blocked = true, .frame = frame});
+        blockedRoute(blocked);
+    }
 }
 
 void refusals() {
@@ -980,7 +1021,7 @@ void refusals() {
 }
 
 void revisions() {
-    Fixture fixture({1024, -2048, 4096}, {.rotated = true});
+    Fixture fixture({1024, -2048, 4096}, {.frame = VolumeFrame::cardinal});
     WorkBudget work(credits);
     auto joined = fixture.join(fixture.links, work);
     require(bool(joined.source), "source for revision check");
@@ -1120,7 +1161,7 @@ void nonCardinalErrors() {
                 && (oblique->unrotate(expected) - vector).length() < 1e-14,
             "a rotation with three nonzero axis components preserves the oracle");
 
-    Fixture fixture({1024, -2048, 4096}, {.nonCardinal = true});
+    Fixture fixture({1024, -2048, 4096}, {.frame = VolumeFrame::yaw});
     WorkBudget work(credits);
     WorkContext context{work, fixture.memory};
     const auto join =
@@ -1268,7 +1309,7 @@ struct NativeSetup {
                      {1, 0, "transfer", 2},
                      {2, 3, "transfer", 2},
                      {3, 2, "transfer", 2}};
-        if (!variant.rotated && !variant.nonCardinal) {
+        if (variant.frame == VolumeFrame::common) {
             auto extra = scene->airStart;
             extra.position = origin + Vec3{2, 4, 4};
             extra.velocity = {};
@@ -1740,9 +1781,9 @@ void nativeResources() {
         static_cast<unsigned long long>(opening));
 }
 void nativeFrames() {
-    for (auto variant :
-         {SceneVariant{}, SceneVariant{.rotated = true}, SceneVariant{.nonCardinal = true}}) {
-        NativeSetup setup({1024, -2048, 4096}, variant);
+    for (const auto frame :
+         {VolumeFrame::common, VolumeFrame::cardinal, VolumeFrame::yaw, VolumeFrame::oblique}) {
+        NativeSetup setup({1024, -2048, 4096}, {.frame = frame});
         const auto profile = setup.profile();
         WorkBudget work(credits);
         auto both = setup.plan(profile, work);
@@ -1755,7 +1796,8 @@ void nativeFrames() {
         auto mixed = setup.builder(profile).composition(input).build(
             setup.ports[1].state, setup.scene->floor.back(), {74, 2}, work, setup.memory);
         require(mixed.plan && finish(*mixed.plan).phase == NavigationPhase::ready
-                    && mixed.plan->prepared()->request().initial == setup.scene->airStart,
+                    && setup.scene->matchesPort(mixed.plan->prepared()->request().initial,
+                                                setup.scene->airStart),
                 "Volume request endpoint is transported once before physical preparation");
         auto captured =
             setup.contextBuilder(profile).capture({32, 32, 32, 1 << 20}, work, setup.memory);
@@ -1768,8 +1810,10 @@ void nativeFrames() {
                            .goal(NavigationSourceDomain::ground, setup.scene->floor.back());
         auto tagged = request.open({74, 5}, work, setup.memory);
         require(tagged.plan && finish(*tagged.plan).phase == NavigationPhase::ready
-                    && tagged.plan->prepared()->request().initial == setup.scene->airStart,
+                    && setup.scene->matchesPort(tagged.plan->prepared()->request().initial,
+                                                setup.scene->airStart),
                 "tagged request uses the captured Volume transform");
+        const auto taggedStart = tagged.plan->prepared()->request().initial;
         auto reverse = context.agent(body)
                            .usingProfile(profile)
                            .in(setup.world)
@@ -1777,13 +1821,14 @@ void nativeFrames() {
                            .goal(NavigationSourceDomain::volume, setup.ports[2].state)
                            .open({74, 6}, work, setup.memory);
         require(reverse.plan && finish(*reverse.plan).phase == NavigationPhase::ready
-                    && reverse.plan->prepared()->request().terminal == setup.scene->airEnd,
+                    && setup.scene->matchesPort(reverse.plan->prepared()->request().terminal,
+                                                setup.scene->airEnd),
                 "the same context opens a second route with the opposite endpoint domains");
         request.from(setup.scene->floor.front()).goal(setup.scene->floor.back());
         auto defaults = request.open({74, 7}, work, setup.memory);
         require(defaults.plan && finish(*defaults.plan).phase == NavigationPhase::ready
                     && defaults.plan->prepared()->request().initial == setup.scene->floor.front()
-                    && tagged.plan->prepared()->request().initial == setup.scene->airStart,
+                    && tagged.plan->prepared()->request().initial == taggedStart,
                 "untagged setters restore defaults without changing existing plans");
         request.from(static_cast<NavigationSourceDomain>(9), setup.scene->floor.front());
         const auto spent = work.used();
@@ -2227,7 +2272,8 @@ int main(int argc, char** argv) {
         } else if (category == "regional") {
             regional();
         } else if (category == "regional-noncardinal") {
-            regional(true);
+            regional(VolumeFrame::yaw);
+            regional(VolumeFrame::oblique);
         } else if (category == "regional-relay") {
             regionalRelay(false);
         } else if (category == "regional-revoked") {
@@ -2237,9 +2283,9 @@ int main(int argc, char** argv) {
             journey(fixture, searchAlgorithms::dijkstra);
         } else if (category == "rotated") {
             constexpr Vec3 origin{1024, -2048, 4096};
-            Fixture fixture(origin, {.rotated = true});
+            Fixture fixture(origin, {.frame = VolumeFrame::cardinal});
             journey(fixture, searchAlgorithms::aStar);
-            Fixture blocked(origin, {.blocked = true, .rotated = true});
+            Fixture blocked(origin, {.blocked = true, .frame = VolumeFrame::cardinal});
             blockedRoute(blocked);
         } else if (category == "axes") {
             axes();
