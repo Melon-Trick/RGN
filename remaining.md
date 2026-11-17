@@ -635,8 +635,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [réparation JNI100](docs/build.md#regional-repair-raw-retirement-jni100)
   conserve ses plafonds et ses preuves après le retrait de l'ouverture
   brute du banc. La [résidence agrégée publique](docs/build.md#regional-world-public-resident)
-  suit les plans sous le plafond du monde. L'inspection directe d'un port
-  sous sélection et la qualification Linux restent ouvertes.
+  suit les plans sous le plafond du monde. L'[inspection JNI101](docs/build.md#regional-direct-selected-lookup-jni101)
+  vérifie les ports d'un guide direct contre le profil. Le transfert
+  régional coordonné en Java et la qualification Linux restent ouverts.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

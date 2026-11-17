@@ -681,14 +681,15 @@ conserve sa sélection lors des reprises et reste indépendant de la
 recherche physique. Le [retrait de l'ouverture brute du guide réparable](docs/build.md#regional-repair-raw-retirement-jni100)
 conserve les plafonds, les preuves d'exclusion et les règles de
 fermeture sur la fabrique publique. La [résidence agrégée du monde régional](docs/build.md#regional-world-public-resident)
-est lisible sur ce même propriétaire. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : examiner
-l'inspection directe d'une étape sous sélection de mouvements. La
-lecture abstraite renvoie l'identité de port déclarée, alors que le
-raffinement direct sait déjà vérifier la clé, la révision et la durée
-dans un profil. Sur un guide réparable, la lecture utilise déjà la
-configuration capturée par le propriétaire natif. Préserver la lecture
-abstraite et vérifier comment exposer le contrôle direct avant chargement.
+est lisible sur ce même propriétaire. L'[inspection directe sous sélection](docs/build.md#regional-direct-selected-lookup-jni101)
+vérifie un port sous le crédit du guide, avant chargement. Prochaine
+action de [parité publique](docs/build.md#binding-contract-coverage) :
+raccorder le transfert régional coordonné à l'autorité Java existante.
+`NavigationPlan::stageCoordinatedRegional` et
+`MovementExecution::proposeCoordinatedRegionalContinuation` ont des
+consommateurs C++ et Studio. Java expose les terminaux régionaux
+ordinaires. Vérifier le transfert du plan, les deux permis, la frontière
+observée et le règlement du reçu avec les propriétaires Java existants.
 Vérifier les écarts régionaux restants avant de clore cette portée.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques

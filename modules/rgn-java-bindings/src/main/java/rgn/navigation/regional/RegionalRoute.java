@@ -13,6 +13,7 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.regional.RegionalRefinement.Departure;
 import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.search.SearchStrategy;
@@ -200,6 +201,12 @@ public interface RegionalRoute extends AutoCloseable {
     public PathCopy copyPathPage(long offset, int maximumSteps, long maximumBytes);
 
     public Resolution resolve(long index, Revision window, long maximumLookupBytes);
+
+    /** Resolve a direct guide step against the supplied profile's movement selection.
+     * This shares the guide's work and lookup limits, without loading regions or
+     * validating physical motion. Repair guides use their captured profile via resolve. */
+    public Resolution resolveSelected(long index, Revision window, long maximumLookupBytes,
+                                      NavigationProfile profile);
 
     /** Prepare a physical plan for one guide step, with a separately granted work budget. */
     public RegionalRefinement.Result refine(long index, RegionalRefinementInput input,

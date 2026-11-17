@@ -451,7 +451,13 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_copyPageValue
 
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_resolveValue(
-    JNIEnv* env, jclass, jlong handle, jlong index, jobject window, jlong maximumLookupBytes) {
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jlong index,
+    jobject window,
+    jlong maximumLookupBytes,
+    jobject profile) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         auto& owner = regional::route(handle);
@@ -464,10 +470,19 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_resolveValue(
                 optional(*env, step),
                 static_cast<jlong>(owner.work.used()));
         };
+        std::optional<rgn::NavigationConfiguration> configuration;
+        if (profile) {
+            if (owner.repair)
+                return done(status(*env, "INVALID"));
+            configuration.emplace(regional::captureProfileConfiguration(*env, profile));
+            if (!configuration->hasMovements())
+                return done(status(*env, "UNSUPPORTED"));
+        }
         const auto resolved = regional::resolveStep(owner,
                                                     navigation::size(index),
                                                     movement::readRevision(*env, window),
-                                                    navigation::size(maximumLookupBytes));
+                                                    navigation::size(maximumLookupBytes),
+                                                    configuration ? &*configuration : nullptr);
         const auto& request = resolved.step.request;
         return done(regional::lookupStatus(*env, resolved),
                     request ? regional::step(*env, *request) : nullptr);

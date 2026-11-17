@@ -30,6 +30,7 @@ rgn::ResolvedMovementLookup readMovementReference(JNIEnv&,
                                                   std::pmr::memory_resource&);
 Refinement readRefinement(JNIEnv&, jobject);
 rgn::SearchSourceStatus checkWorld(movement::World&, const Refinement&) noexcept;
+rgn::NavigationConfiguration captureProfileConfiguration(JNIEnv&, jobject profile);
 rgn::NavigationConfigurationResult
 resolveConfiguration(JNIEnv&, jobject input, jobject profile, rgn::SourceRevision);
 }

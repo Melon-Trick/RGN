@@ -28476,6 +28476,26 @@ fixtures de 4 et 12 fenêtres conservent un pic partagé de 2 048 octets.
 Linux reste à qualifier. WSL échoue avant le démarrage de la commande.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-direct-selected-lookup-jni101"></a>
+
+## Inspection publique d'un port sélectionné
+
+T172/P46, U03/U14/U25, JNI101. `resolveSelected` vérifie les ports
+Ground et Volume sur le guide direct sous le crédit cumulé du guide.
+Le banc compare l'étape au résultat déclaratif, exerce la clé absente,
+la révision périmée, la durée hors sélection et le plafond de lookup.
+Un profil sans sélection refuse avant lookup. Un guide réparable refuse
+un profil supplémentaire et continue à résoudre les ports avec sa
+capture. La lecture n'accroît pas la résidence du monde. Les parcours
+physiques passent après inspection. [Contrat et sources](architecture.md#regional-direct-selected-lookup-design).
+
+`testRegionalRoutePackage`, `testJniRegionalRouteQueryJava`,
+`testJniRegionalPlanConsumersPackage` et `testJniCompatibilityJava`
+passent sur Windows. La vérification C++ de nommage couvre les deux
+unités modifiées et l'en-tête partagé sans diagnostic, soit 74 fichiers
+analysés et 628 hors portée. Clang-format 22.1.8 passe sur 702 fichiers.
+Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

@@ -4,11 +4,13 @@ package rgn.internal.jni.navigation.regional;
 import java.util.List;
 import java.util.Objects;
 import rgn.internal.jni.navigation.plan.BoundPlan;
+import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.BoundSearchRegistry;
 import rgn.internal.jni.navigation.search.QueryReports;
 import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
@@ -101,6 +103,13 @@ public final class BoundRegionalRoute implements RegionalRoute {
     }
     @Override public Resolution resolve(long index, Revision window, long maximumLookupBytes) {
         var resolved = query.resolve(index, window, maximumLookupBytes);
+        return new Resolution(resolved.status(), report(), resolved.step());
+    }
+    @Override
+    public Resolution resolveSelected(long index, Revision window, long maximumLookupBytes,
+                                      NavigationProfile profile) {
+        var resolved =
+            query.resolve(index, window, maximumLookupBytes, NativeProfile.nativeValue(profile));
         return new Resolution(resolved.status(), report(), resolved.step());
     }
     @Override public Status publishRevision(Revision topology) { return query.publishRevision(topology); }

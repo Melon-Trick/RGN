@@ -116,20 +116,20 @@ rgn::SearchSourceStatus checkWorld(movement::World& world, const Refinement& inp
     return gravity == input.gravity ? ready : invalid;
 }
 
+rgn::NavigationConfiguration captureProfileConfiguration(JNIEnv& env, jobject selectedProfile) {
+    // O(1) snapshot of shared settings and the selected movement table. This
+    // keeps the data alive for callbacks without retaining the Java peer.
+    return readPeer<profile::ProfilePeer>(
+               env, selectedProfile, "rgn/internal/jni/navigation/profile/NativeProfile")
+        .value.configuration;
+}
+
 rgn::NavigationConfigurationResult resolveConfiguration(JNIEnv& env,
                                                         jobject input,
                                                         jobject selectedProfile,
                                                         rgn::SourceRevision revision) {
-    if (selectedProfile) {
-        // Copy the immutable snapshot in O(1) time and control storage. It
-        // retains shared settings, not the Java profile peer; later model
-        // retirement and allocator/host costs are outside this copy.
-        const auto& configuration =
-            readPeer<profile::ProfilePeer>(
-                env, selectedProfile, "rgn/internal/jni/navigation/profile/NativeProfile")
-                .value.configuration;
-        return {rgn::ConfigurationStatus::ready, configuration};
-    }
+    if (selectedProfile)
+        return {rgn::ConfigurationStatus::ready, captureProfileConfiguration(env, selectedProfile)};
     const auto settings = explicitSettings(env, input);
     return rgn::NavigationConfigurationBuilder()
         .common(settings, revision)

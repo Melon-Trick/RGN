@@ -9,6 +9,7 @@ import rgn.RegionalRouteContract.Host;
 import rgn.movement.MovementValidator;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.profile.NavigationProfile;
@@ -42,15 +43,20 @@ final class RegionalCatalogueContract {
 
     private RegionalCatalogueContract() {}
 
-    record SelectedHost(Host source, RegionalMovementReference reference)
+    record SelectedHost(Host source, RegionalMovementReference reference, double duration)
         implements RegionalRoute.Host {
+        SelectedHost(Host source, RegionalMovementReference reference) {
+            this(source, reference, 2);
+        }
+
         public Evaluation evaluate(long state, long work) { return source.evaluate(state, work); }
         public Expansion expand(long state, long capacity, long work) {
             return source.expand(state, capacity, work);
         }
         public AnchorLookup anchor(long state, long work) { return source.anchor(state, work); }
         public PortLookup port(long from, long target, long action, long work) {
-            return PortLookup.selected(new RegionalRoute.CataloguePort(1, 0, reference, 2), 1);
+            return PortLookup.selected(new RegionalRoute.CataloguePort(1, 0, reference, duration),
+                                       1);
         }
     }
 
@@ -114,8 +120,9 @@ final class RegionalCatalogueContract {
             new RegionalRefinement.WindowLimits(WORK, lookup, 4096, WINDOW_BYTES));
     }
 
-    private static SelectedHost host(RegionalMovementReference move) {
-        return new SelectedHost(new Host(false, false, 0L, GOAL), move);
+    private static SelectedHost host(RegionalMovementReference move) { return host(move, 2); }
+    private static SelectedHost host(RegionalMovementReference move, double duration) {
+        return new SelectedHost(new Host(false, false, 0L, GOAL), move, duration);
     }
 
     private static void expect(RegionalRoute route, RegionalWorld world,
@@ -133,20 +140,38 @@ final class RegionalCatalogueContract {
                                  RegionalMovementReference current) {
         var old = new RegionalMovementReference(KEY, new Revision(current.model().identity(), 2));
         var unknown = new RegionalMovementReference("absent", current.model());
-        for (var invalid : List.of(old, unknown)) {
-            try (var route = RegionalRoute.open(guideInput(), host(invalid))) {
+        for (var invalid : List.of(host(old), host(unknown), host(current, 1))) {
+            var expected = invalid.reference().equals(old) ? Status.STALE : Status.UNSUPPORTED;
+            try (var route = RegionalRoute.open(guideInput(), invalid)) {
                 require(finish(route).status() == Status.READY,
                         "metadata remains an abstract guide");
                 var loads = new AtomicInteger();
-                expect(route, world, refinement(profile, 0, 4096),
-                       provider(DetailKind.VOLUME, current, loads),
-                       invalid == old ? Status.STALE : Status.UNSUPPORTED);
+                var input = refinement(profile, 0, 4096);
+                require(route.resolve(0, input.window(), 4096).status() == Status.READY,
+                        "the declaration remains readable without verification");
+                var resolved = route.resolveSelected(0, input.window(), 4096, profile);
+                require(resolved.status() == expected && resolved.step().isEmpty(),
+                        "selected inspection rejects an invalid port reference");
+                long before = resolved.route().work();
+                expect(route, world, input, provider(DetailKind.VOLUME, current, loads), expected);
+                require(route.report().work() > before,
+                        "physical preflight uses the same guide's cumulative credit");
                 require(loads.get() == 0, "invalid port must precede all region acquisitions");
             }
         }
         try (var route = RegionalRoute.open(guideInput(), host(current))) {
             require(finish(route).status() == Status.READY, "guide for key limits");
             var loads = new AtomicInteger();
+            var input = refinement(profile, 0, 0);
+            var refused = route.resolveSelected(0, input.window(), 0, profile);
+            require(refused.status() == Status.MEMORY_LIMIT && refused.step().isEmpty(),
+                    "bounded inspection refuses before publishing a partial step");
+            try (var noSelection = RegionalRouteContract.refinementProfile(2048, Domain.VOLUME)) {
+                var before = route.report();
+                var missing = route.resolveSelected(0, input.window(), 4096, noSelection);
+                require(missing.status() == Status.UNSUPPORTED && missing.route().equals(before),
+                        "a profile without a movement table opens no lookup");
+            }
             expect(route, world, refinement(profile, 0, 0),
                    provider(DetailKind.VOLUME, current, loads), Status.MEMORY_LIMIT);
             require(loads.get() == 0, "port lookup quota does not load regions");
@@ -168,14 +193,23 @@ final class RegionalCatalogueContract {
                                       world)
                                 : RegionalRoute.open(guideInput(), host(movement))) {
             require(finish(route).status() == Status.READY, "catalogued guide");
-            require(route.resolve(0, input.window(), 4096)
-                        .step()
-                        .orElseThrow()
-                        .port()
-                        .orElseThrow()
-                        .model()
-                        .equals(movement.model()),
-                    "abstract port reports the expected model revision");
+            var declared = route.resolve(0, input.window(), 4096);
+            require(declared.status() == Status.READY &&
+                        declared.step().orElseThrow().port().orElseThrow().model().equals(
+                            movement.model()),
+                    "the guide reports the expected model revision");
+            var selected = route.resolveSelected(0, input.window(), 4096, profile);
+            if (repair) {
+                require(selected.status() == Status.INVALID && selected.step().isEmpty() &&
+                            selected.route().equals(declared.route()),
+                        "the repair guide refuses an override of its captured selection");
+            } else {
+                require(selected.status() == Status.READY &&
+                            selected.step().equals(declared.step()) &&
+                            selected.route().work() > declared.route().work(),
+                        "direct inspection reports the verified step under the guide credit");
+            }
+            require(world.residentBytes() == 0, "inspecting a port acquires no regional window");
             var loads = new AtomicInteger();
             var provider = provider(kind, movement, loads);
             try (var first = repair ? route.refineRepairGeometry(0, input.window(), provider)

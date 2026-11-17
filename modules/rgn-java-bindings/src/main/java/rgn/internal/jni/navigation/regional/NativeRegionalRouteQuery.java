@@ -93,11 +93,16 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
         }
     }
     public Resolution resolve(long index, Revision window, long maximumLookupBytes) {
+        return resolve(index, window, maximumLookupBytes, null);
+    }
+    Resolution resolve(long index, Revision window, long maximumLookupBytes,
+                       NativeProfile profile) {
         if (index < 0 || maximumLookupBytes < 0)
             throw new IllegalArgumentException("Negative regional lookup limit");
         long handle = enter();
         try {
-            return resolveValue(handle, index, Objects.requireNonNull(window), maximumLookupBytes);
+            return resolveValue(handle, index, Objects.requireNonNull(window), maximumLookupBytes,
+                                profile);
         } finally {
             leave();
         }
@@ -137,7 +142,7 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
     private static native Page copyPageValue(long handle, long offset, int maximumSteps,
                                              long maximumBytes);
     private static native Resolution resolveValue(long handle, long index, Revision window,
-                                                   long maximumLookupBytes);
+                                                  long maximumLookupBytes, NativeProfile profile);
     private static native void invalidateValue(long handle);
     private static native boolean destroyValue(long handle);
 }

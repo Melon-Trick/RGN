@@ -15253,6 +15253,28 @@ pour une implémentation externe.
 [Oracle JNI, fil et durée de vie](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [jemalloc, statistiques de mémoire allouée et résidente](https://jemalloc.net/jemalloc.3.html).
 
+<a id="regional-direct-selected-lookup-design"></a>
+
+## Inspection d'un port par la sélection de mouvements
+
+T172/P46, U03/U14/U25. `resolveSelected` emprunte la configuration
+native du profil pour une seule lecture du guide direct. Il passe par
+le même résolveur que le raffinement physique, avec le plafond de lookup
+et le crédit cumulé du guide. Le résolveur vérifie la clé, la révision
+du modèle et la durée. La sortie contient l'étape et l'identité du port.
+Le chargement et l'admission de la fenêtre restent des appels distincts.
+
+Changer `resolve` aurait retiré l'inspection des déclarations avant
+sélection. Refaire la vérification en Java aurait dupliqué les règles de
+catalogue et le débit. La capture de la configuration partagée coûte
+O(1) en temps et en espace, hors rappels, lecture du chemin et recherche
+des clés. Le guide ne garde aucun emprunt après le retour. Le guide
+réparable utilise sa propre capture dans `resolve` et refuse une seconde
+sélection. L'appel typé exige un profil doté d'une table de mouvements.
+[Oracle JNI, références et durée d'appel](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Projet C++, durée de vie des objets](https://eel.is/c++draft/basic.life),
+[Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
+
 <a id="published-profile-openings-design"></a>
 
 ## Ouvertures du profil publié et reprise sur le terminal commun

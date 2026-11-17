@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : inspection directe d'un port sous profil -->
+
+Cibler `testRegionalRoutePackage`, `testJniRegionalRouteQueryJava`,
+`testJniRegionalPlanConsumersPackage` et `testJniCompatibilityJava`.
+Exercer les ports sélectionnés Ground et Volume avant chargement, la
+lecture déclarative, le refus de clé, révision, durée et mémoire, le
+crédit cumulé et le rejet d'un changement de profil sur guide réparable.
+Rejouer les chargements, transferts et reprises après inspection.
+
 <!-- Scope T172 P46 : résidence publique du monde régional -->
 
 Cibler `testRegionalRoutePackage`, `testJniRegionalPlanOwnershipPackage`,
