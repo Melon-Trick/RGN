@@ -1,3 +1,21 @@
+<!-- Scope T172 P46 : retrait des vues d'inspection C61 -->
+
+Sur Windows et Linux, vérifier les valeurs, la possession et les ressources
+des profils de récupération et communs sur leurs tâches `Package`. Vérifier
+aussi les parcours et les révisions du profil de récupération. Vérifier
+aussi la permission et le parcours physique du profil commun, la provenance
+des stratégies de réparation, puis les fabriques de recherche et de
+réparation jusqu'à l'exécution. Rejouer `testNaturalCubicPackage` et
+`testProfileCompositionPackage` pour le lissage et les profils possédés.
+Reconstruire les bancs C sections, contexte et couches de réparation. Rejouer
+`section-request-*`, `repair-layers-*`, `context-registry-{keys,journeys}`,
+`context-repair-layers` et `jni-exports`.
+Vérifier `testIncrementalFfmContractsJava`, `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`. Contrôler les exports C61, JNI et l'inventaire
+jextract. Garder la disposition partagée du rapport de lissage en comparant
+les quotas du registre sur `testSmoothingRegistryResourcesPackage`.
+[Résultats](../../docs/build.md#profile-inspection-c-abi-retirement).
+
 <!-- Scope T172 P46 : sections de profil et choix de stratégies C60 -->
 
 Sur Windows et Linux, exécuter `testSectionRequestPackage`,

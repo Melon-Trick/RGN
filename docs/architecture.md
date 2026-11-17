@@ -10452,7 +10452,7 @@ et le packaging d'un SDK Rust restent à qualifier.
 
 RGN reprend de RFUI la cible CMake et le packaging propres à chaque binding.
 Chaque cible lie le produit C++. Les aides de l'hôte vivent dans leur intégration.
-La relecture locale au commit `3869075ac4d93316a4293738b70648abb0ea632a`
+La relecture locale au commit `2cda2411b8414da7a685c5b58d0961eccd428af9`
 confirme cette organisation. `bindings/java` contient l'API Java de bas
 niveau, les conversions JNI, la cible liée à `RFUI::Kernel` et le packaging.
 Les aides applicatives vivent sous `java/`. `generateNativeSources` reconstruit
@@ -10460,9 +10460,9 @@ l'arbre dérivé depuis les méthodes Java et leurs fragments natifs, puis une
 étape distincte rend les sources portables. L'arbre `bindings/` contient un
 seul binding et documente l'ajout de futures cibles par langage. La revue a
 porté sur les sources du checkout, en lecture seule.
-[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/3869075ac4d93316a4293738b70648abb0ea632a/bindings/README.md),
-[cible CMake RFUI](https://github.com/Melon-Trick/RFUI/blob/3869075ac4d93316a4293738b70648abb0ea632a/bindings/java/CMakeLists.txt),
-[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/3869075ac4d93316a4293738b70648abb0ea632a/gradle/java-native.gradle).
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/2cda2411b8414da7a685c5b58d0961eccd428af9/bindings/README.md),
+[cible CMake RFUI](https://github.com/Melon-Trick/RFUI/blob/2cda2411b8414da7a685c5b58d0961eccd428af9/bindings/java/CMakeLists.txt),
+[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/2cda2411b8414da7a685c5b58d0961eccd428af9/gradle/java-native.gradle).
 
 La sélection d'exports décrit les choix que le type ne suffit pas à exprimer,
 par exemple la portée d'un emprunt ou le transfert d'un owner. Le backend JNI
@@ -10514,6 +10514,29 @@ Le paquet JNI est déjà lié séparément. Copier ce transport ou prendre les
 signatures JNI comme entrée du générateur créerait un contrat parallèle.
 L'exécution et la fermeture conditionnelle demandent une qualification propre
 avant distribution.
+
+#### Premier paquet hors JVM
+
+La première tranche distribuable doit partir du parcours `SearchChangeSet`
+déjà éprouvé. Le générateur existant doit déduire les signatures et codecs
+depuis le même header C++ pour le paquet Java et le pont C à livrer. Une
+façade Rust borne le tampon fourni par l'appelant, expose les statuts via
+`Result` et possède le handle partagé. Le consommateur de test doit compiler
+et s'exécuter depuis le paquet installé, sans JDK ni cible historique
+`rgn_java_c_contract`. Sur Windows et Linux, il vérifie le partage après
+fermeture, les limites et les refus, les layouts et symboles du paquet, puis
+la propagation d'une mutation C++ sans retouche des codecs. L'ABI publique
+devra définir ses largeurs, sa version et les modifications compatibles.
+Les opérations avec rappels hôtes et règlement d'effets rejoignent cette
+frontière après qualification de leur propre durée de vie. Les pilotes
+[de recherche](build.md#search-rust-query-state-probe) et
+[d'exécution](build.md#generated-execution-rust-parity) couvrent ces risques
+en développement. La qualification du paquet et la politique de compatibilité
+restent à réaliser.
+[Wasmtime, diffusion d'une API C](https://docs.wasmtime.dev/lang.html),
+[CMake, paquets installés](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
 
 <a id="binding-native-product-boundaries"></a>
 #### Séparer le paquet JNI et les bancs C historiques

@@ -235,11 +235,21 @@ transfère les preuves de requête et les choix de stratégies au paquet JNI,
 avec les quotas de conversion mesurés par le profil natif. Le C conserve une
 entrée de résolution pour les bancs qui exercent encore les stratégies hôtes.
 
-Auditer les consommateurs restants de l'inspection C des sections et de la
-provenance de réparation dans la construction de contextes et les profils.
-Transférer les preuves encore utiles au produit, puis retirer les
-projections FFM propres aux structures devenues sans consommateur. Garder
-les largeurs partagées encore utilisées dans les calculs de crédits JNI.
+Le [lot C61](docs/build.md#profile-inspection-c-abi-retirement) retire les
+deux vues d'inspection C des sections et de la provenance de réparation.
+Le paquet JNI couvre les valeurs, le confinement, les clés et la provenance
+après fermeture. La disposition partagée utilisée pour les crédits du
+registre de lissage reste dans le support.
+
+Sur Windows, la portée ciblée C61 passe. Rejouer les bancs Linux de ce lot
+quand WSL répond, puis appliquer le contrôle de formatage après les deux
+dernières corrections de tests C/C++.
+
+Auditer la dernière entrée C de résolution des sections avec stratégies
+et les assemblages C des profils qui la préparent. Repérer les preuves
+propres aux rappels et à l'admission dans les contextes, transférer leurs
+consommateurs réels ou conserver les garanties au bon niveau natif.
+Enlever les sélecteurs jextract des entrées qui n'ont plus de consommateur.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
@@ -275,6 +285,10 @@ peuvent fermer indépendamment.
   cible CMake propre au binding. Les langages qui appellent du C partageront
   une projection générée des opérations qualifiées. Les bancs Rust vérifient
   déjà la génération, les exports et les politiques sur trois ponts privés.
+  La première qualification hors JVM réutilisera `SearchChangeSet` et son
+  générateur en testant un consommateur externe sur le paquet installé.
+  Les [critères du paquet](docs/architecture.md#premier-paquet-hors-jvm)
+  distinguent la preuve du banc de la qualification d'une ABI distribuée.
   Le [pilote validé](docs/architecture.md#binding-maintenance-pilot) rend
   les sorties JNI et C dérivables des mêmes types natifs. Garder les
   traductions de bord et les coûts de copies propres à chaque langage. Une

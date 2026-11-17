@@ -26030,3 +26030,40 @@ sources C/C++ modifiées, sans diagnostic. L'audit couvre 54 sources et
 laisse 704 fichiers hors périmètre. Le formatage des plages Java modifiées
 préserve les tokens et donne le même résultat au deuxième passage.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="profile-inspection-c-abi-retirement"></a>
+## Inspection des sections de profil et provenance sur JNI
+
+T172/P46, U25. C61 retire `rgnNavigationProfileInspectSections`,
+`rgnNavigationProfileInspectRepairChoice` et leurs structures de sortie
+dupliquées. Les bancs du paquet JNI lisent les axes, les paramètres de
+récupération, les sections communes et les clés de stratégie du profil
+effectivement résolu. Les preuves de possession vérifient le refus sur un
+autre thread et la lecture de la copie après fermeture des deux propriétaires,
+avec une clé de réparation de 100 octets et les origines profil et requête.
+Les fabriques hôtes sont suivies jusqu'à l'exécution.
+
+Les bancs C qui exercent encore la conversion de leurs propres entrées
+vérifient le statut, les permissions, les compteurs et les origines dans le
+rapport de résolution. Ce rapport évite d'ajouter une autre vue de lecture des
+pointeurs. Le coût de copie du registre JNI de lissage garde la disposition
+partagée de `RgnNavigationSmoothingInfo` dans le support et l'exercice de quota
+exact. Les sorties jextract retirent le descripteur de provenance et les
+structures d'inspection, y compris la projection du record de taille conservé.
+
+Le banc de spline naturelle vérifie la politique d'exception du paquet JNI.
+Un rappel de référence qui lève une exception restitue sa cause et retire le
+plan. Un rappel de retarget en échec restitue sa cause et laisse l'autorité
+engagée jusqu'à l'arrêt observé. Les cas où l'hôte décline une capacité et
+ceux où il lève une exception exercent ces deux contrats séparément.
+
+Sur Windows, les 18 tâches du paquet JNI, les 14 tests CTest ciblés et les
+trois tâches FFM passent. Le binaire de test expose 176 points d'entrée C
+contre 178 auparavant. La bibliothèque installée expose les 404 symboles
+attendus par `javac -h`. Les projections jextract Windows et Linux suivent
+les retraits. La relance Linux après correction des bancs reste à faire, car
+WSL ne renvoie plus de résultat, même pour une commande minimale.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

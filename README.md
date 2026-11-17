@@ -160,6 +160,8 @@ Le [lot C59](docs/build.md#integrated-smoothing-c-abi-retirement)
 retire les entrées C de lissage intégré vérifiées sur le paquet JNI.
 Le [lot C60](docs/build.md#profile-section-request-c-abi-consolidation)
 vérifie les choix de stratégies de profil sur le paquet JNI sans projection FFM.
+Le [lot C61](docs/build.md#profile-inspection-c-abi-retirement) transfère
+l'inspection des sections et de la provenance de réparation au paquet JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
