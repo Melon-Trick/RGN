@@ -1,3 +1,15 @@
+<!-- Scope T172 P46 : dernier banc C/FFM historique -->
+
+Rejouer les contrats JNI Ground, Volume, mixte, dimensions, sections
+et runtime, dont le paquet installé. Vérifier aussi la spline naturelle
+et les refus de lissage. Comparer les trois corpus de parité Java aux exécutables C++
+du noyau. Vérifier le chargement JNI avec la révision actuelle, un
+fixture à révision ancienne et un fixture sans révision, et exercer
+l'engagement dans le source set JNI. Rejouer les cas Rust du paquet C
+installé sur Volume, chemins Ground/mixte, mise à jour des sessions et
+effets d'exécution. Vérifier les exports, le JAR et l'absence de tâches,
+cibles ou sources FFM du banc retiré.
+
 <!-- Scope T172 P46 : contextes, demandes d'agent et preuves d'arrêt C -->
 
 Rejouer les cinq catégories JNI des contextes intégrés, des demandes

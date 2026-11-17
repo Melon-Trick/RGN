@@ -33,8 +33,7 @@ Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 retrouve son inspection fixe et compose la demande publique JNI jusqu'aux
 reçus d'arrivée.
 Les [anciens adaptateurs Java FFM des profils](docs/build.md#java-ffm-profile-adapters-retired)
-et leurs dépendances exclusives sont retirés. Les bancs C/FFM directs
-consomment toujours les exports historiques dont ils ont besoin.
+et le [banc C/FFM direct](docs/build.md#legacy-c-ffm-retired) sont retirés.
 Les [contrats Java de propriétaires et de captures](docs/build.md#jni-owner-snapshot-contracts)
 exercent désormais le chemin JNI public.
 Le [retrait C31](docs/build.md#profile-openings-c-abi-retirement) enlève six
@@ -84,9 +83,8 @@ projections Java FFM sont retirées, avec les points d'entrée C des bancs conse
 La [capture publique de modèle](docs/build.md#jni-catalogue-model-owner) appartient
 au propriétaire du catalogue. Les deux bancs FFM créent leurs propriétaires
 via le protocole C qu'ils exercent.
-Le [JAR de production JNI](docs/build.md#ffm-test-source-set) et ses contrôles
-isolés se construisent sans jextract. Les projections C/FFM sont compilées
-dans le source set des bancs.
+Le [JAR de production JNI](docs/build.md#legacy-c-ffm-retired) et ses
+contrôles se construisent sans jextract ni source set FFM.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -584,11 +582,17 @@ qualifie la capture statique, réparable et après arrêt sur JNI. Le plan
 ou la session reste responsable de l'autorité pendant le règlement d'un
 arrêt, même si la demande ferme. L'ABI de test 73 retire dix-huit exports.
 
-Prochaine action : inventorier les vingt-cinq exports C de test restants.
-Comparer les ouvertures directes Ground, Volume, mixte, sections de profil et
-les suites de parité aux APIs JNI et au paquet C installé, jusqu'aux reçus.
-Vérifier les consommateurs FFM restants et leurs dépendances réelles avant
-le retrait de la bibliothèque et de sa génération.
+Le [dernier retrait C/FFM](docs/build.md#legacy-c-ffm-retired) supprime
+les vingt-cinq exports restants du banc, sa bibliothèque et sa
+génération jextract. Les trois corpus Java/C++ passent sous Windows.
+JNI garde ses deux fixtures de compatibilité. Rust exerce le paquet C
+installé dans ses familles de géométrie, session et exécution.
+
+Prochaine action : achever l'audit de la [matrice de parité publique](docs/build.md#binding-contract-coverage).
+Établir les entrées et garanties encore incomplètes pour chaque façade
+du DSL et le paquet C, puis qualifier les écarts et les binaires Linux.
+Les seuls anciens adaptateurs ne bloquent plus le passage par le
+produit JNI. Les critères de fin P46 s'appliquent encore.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la
@@ -605,8 +609,8 @@ distincte du monde courant. La preuve d'arrêt reste dans l'autorité native.
 [OpenJDK jextract](https://github.com/openjdk/jextract).
 Pour chaque retrait JNI, comparer le binaire aux déclarations `javac -h` avec
 le [contrôle d'exports repris de RFUI](docs/build.md#jni-export-inventory), en
-plus des scénarios qui couvrent les comportements. Les tests C/FFM conservent
-leur propre frontière et leurs vérifications.
+plus des scénarios qui couvrent les comportements. La projection C installée
+garde ses propres vérifications d'exports et ses consommateurs Rust.
 Garder le refus précoce des profils sans réparation et les seuils qualifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune

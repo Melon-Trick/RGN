@@ -3,8 +3,10 @@
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 partagent leurs propriétaires JNI, jusqu'aux suivis orientés et aux permis
 Ground/Volume. Le [lot JNI67/C29](docs/build.md#preparation-c-abi-retirement)
-retire les sept exports C de préparation générique couverts par JNI. Le retrait
-des autres consommateurs C/FFM se poursuit.
+retire les sept exports C de préparation générique couverts par JNI. Le
+[dernier banc C/FFM historique](docs/build.md#legacy-c-ffm-retired) est
+retiré. Les comparaisons de parité JNI utilisent le noyau C++ et
+le paquet C indépendant reste exercé par Rust.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout son catalogue et ouvre ses plans via JNI. Ses trois exports C historiques
 sont [retirés en C30](docs/build.md#specialized-ground-c-abi-retirement).

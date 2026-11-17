@@ -10496,6 +10496,28 @@ autres contrats C. Linux reste à qualifier.
 [Oracle JNI, types et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+<a id="legacy-c-ffm-retirement-design"></a>
+### Produits de liaison et témoins de parité après la migration Java
+
+T172/P46, U25. La cible Java assemble JNI et utilise les déclarations
+`javac -h` pour vérifier le binaire. Les contrats Java comparent leurs
+trajets aux trois exécutables C++ du noyau. Le paquet C installé expose
+ses propres déclarations et son propre cycle de vie, exercés par Rust.
+Les modules conservent ainsi des tests pour leurs utilisateurs respectifs.
+Le contrôle de chargement JNI utilise deux bibliothèques minimales, l'une
+avec une ancienne révision JNI et l'autre avec seulement `JNI_OnLoad`.
+[Spécification JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[contrats FFI Rust](https://doc.rust-lang.org/nomicon/ffi.html),
+[paquet C/C++ de Wasmtime](https://docs.wasmtime.dev/c-api/).
+
+Conserver jextract dans le module Java aurait gardé les dispositions et
+fonctions d'un protocole de test devenu sans consommateur. Un futur binding
+FFM pourrait générer des appels depuis le paquet C et qualifier les rappels,
+les emprunts et les coûts correspondants. La preuve Windows porte sur les
+cas de cette migration, tandis que la matrice et Linux restent à qualifier.
+[Guide jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[validation du retrait](build.md#legacy-c-ffm-retired).
+
 <a id="legacy-context-opening-retirement-design"></a>
 ### Propriété de l'ouverture et de l'arrêt après le retrait du banc C
 

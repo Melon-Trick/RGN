@@ -24203,6 +24203,8 @@ Les deux exécutables natifs de test ont été retirés, soit 2 939 186 octets.
 <a id="ffm-test-source-set"></a>
 ## FFM dans les bancs C
 
+> Résultats historiques. Le banc C/FFM du module Java est [retiré en P46](#legacy-c-ffm-retired).
+
 T172/P46, U03/U04/U05/U07/U14/U25. Le source set `main` compile le
 binding JNI. `bindingContract` compile les contrats qui testent ce
 produit seul. `ffmContract` compile la génération jextract, les
@@ -24360,6 +24362,8 @@ révision JNI autonome introduite dans le lot précédent.
 
 <a id="binding-separate-native-products"></a>
 ## Paquet JNI et bibliothèque C de vérification séparés
+
+> Résultats historiques. Le banc C/FFM du module Java est [retiré en P46](#legacy-c-ffm-retired).
 
 T172/P46, U03/U04/U05/U07/U14/U25. Le paquet installe `rgn_java`, issu des
 objets JNI et de leur support. La cible passe sur Linux le contrôle de lien
@@ -27631,3 +27635,33 @@ quatre unités et couvre 45 fichiers avec leurs dépendances, 681 hors
 portée, sans diagnostic. Le nettoyage libère 7 936 103 octets dans
 l'arbre Windows. Linux reste à qualifier.
 [Périmètre de test](../tools/test/DEVELOPMENT.md).
+
+<a id="legacy-c-ffm-retired"></a>
+## Retrait du dernier banc C/FFM du module Java
+
+T172/P46, U25. Le dernier banc a perdu ses vingt-cinq exports,
+ses fixtures de requêtes, ses projections de layout et le générateur
+jextract. Le source set JNI reprend les contrats d'engagement. Le diagnostic
+d'entrée trop grande de lissage vit avec les deux validateurs Java qui
+l'utilisent. Le JAR reconstruit contient 1 323 classes et aucun package
+interne de l'ancien transport.
+[Décision et sources](architecture.md#legacy-c-ffm-retirement-design).
+
+Sous Windows avec JDK 25 et `-Xcheck:jni`, les contrats publics Ground,
+Volume, mixte, dimensions, sections, spline naturelle, runtime et engagement
+passent. Les trois corpus donnent 21 traces identiques à celles du noyau
+C++, dont dix Ground, huit Volume et trois mixtes. Les quatre CTest
+qualifient les trois exécutables C++ de parité et les exports JNI.
+Les deux tâches Gradle vérifient la compatibilité JNI et le chargement
+depuis le paquet installé. La révision actuelle est acceptée et une
+révision ancienne ou absente est refusée. Le produit JNI et le paquet C
+gardent 404 et 86 exports. Les 18 cas Rust du paquet C couvrent
+classification Volume, sessions Ground/mixtes, réparation, départ,
+lissage et règlement des commandes.
+
+Clang-format 22.1.8 contrôle 705 fichiers. Le nommage analyse les deux
+fixtures C de chargement, 703 fichiers hors portée, sans diagnostic.
+Le nettoyage des anciens objets, binaires et sorties jextract libère
+169 976 172 octets dans les arbres Windows et Linux. La qualification
+Linux de ce lot et l'audit exhaustif de parité restent ouverts.
+[Périmètre](../tools/test/DEVELOPMENT.md).

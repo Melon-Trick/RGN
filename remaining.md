@@ -395,6 +395,9 @@ qualifie ensuite les contextes et leurs parcours sur JNI.
 Les [ouvertures de contexte, demandes d'agent et preuves d'arrêt C](docs/build.md#legacy-context-opening-retirement)
 sont retirées après qualification des propriétaires JNI. Le paquet C installé
 garde ses opérations de session et sa reprise exercée par Rust.
+Le [dernier banc C/FFM](docs/build.md#legacy-c-ffm-retired) et la génération
+jextract sont retirés. Les trois corpus Java/C++ passent sous Windows.
+La qualification Linux et l'audit exhaustif des façades publiques restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.
