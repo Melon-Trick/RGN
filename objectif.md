@@ -323,15 +323,19 @@ Le slot survit à un reçu inconnu. Six tests d'exécution, douze régressions
 Rust et trois tests JNI passent sous Windows. Linux et les séquences
 restent hors de cette qualification.
 
-Reprendre la fermeture de P46 par l'audit des anciens assemblages C
-`rgnNavigationProfileAssembleWithMovementModels` et
-`rgnNavigationProfileAssembleWithRoutingDomains`. Identifier leurs appels
-réels et la part du banc qui se répète avec
-`rgnNavigationProfileAssembleWithSearchKeys`. Qualifier les domaines,
-les extensions hôtes et les refus du paquet Java avant tout retrait.
-Mettre à jour la couverture des terminaux publics Java avec les routes
-JNI actuelles. Les vues MemorySegment empruntées par JNI restent des
-types de transport Java, à distinguer des downcalls jextract des bancs.
+Le [lot C70](docs/build.md#profile-assembly-shortcuts-retirement) retire
+les trois raccourcis C d'assemblage. Les 30 vérifications natives et
+les scénarios Java/JNI et FFM ciblés passent sous Windows. Les parcours
+vérifiés sont reportés dans la [matrice](docs/build.md#binding-contract-coverage).
+Les vues MemorySegment des callbacks JNI restent empruntées. Les
+downcalls jextract appartiennent aux bancs. Linux reste à qualifier.
+
+Le relevé statique des 147 exports C historiques pointe vers un seul
+nom sans consommateur de banc ou de build, `rgnSteeringRecipeShare`.
+Auditer cette projection et son helper interne, puis les entrées de
+recette qui ne servent qu'aux bancs C. Comparer les preuves de possession,
+de composition avec registre et de refus au paquet Java. Garder les
+appels C/FFM dont les scénarios couvrent encore une frontière propre.
 
 La relecture locale de RFUI confirme trois éléments à appliquer ensemble :
 une cible par binding, la génération renouvelée au build et un inventaire

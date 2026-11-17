@@ -321,7 +321,10 @@ retire la création configurée et l'ouverture Ground historiques. Le
 ouvertures C des profils Volume et mixtes. Le paquet JNI couvre les
 ports, les réparations et les refus de ressources avant rappel. Le
 [lot C69](docs/build.md#repair-profile-c-abi-retirement) retire deux
-entrées réservées aux bancs et garde un seul chemin d'assemblage.
+entrées réservées aux bancs et garde un seul chemin d'assemblage. Le
+[lot C70](docs/build.md#profile-assembly-shortcuts-retirement) retire
+trois raccourcis de ce même assembleur et réconcilie les terminaux
+publics Java vérifiés dans la matrice de couverture.
 Le paquet C préliminaire couvre `SearchChangeSet`, la
 [recherche statique](docs/build.md#installed-search-binding) et
 [l'exécution déclarative](docs/build.md#installed-execution-binding) avec un

@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : retrait des raccourcis C de l'assemblage de profil -->
+
+Sur le paquet Java, rejouer `SourceCompositionContract` pour `domains`,
+`gravity`, `gravityRefusals`, `hostJourney` et `hostRefusals`. Exécuter
+`testSearchLayerPublicationPackage`. Relier les trois exécutables C du
+contexte, de la composition et des sections, puis exécuter les catégories
+`context-*`, `composition-*` et `section-request-*`. Comparer les
+inventaires C et JNI et exécuter `testNativeAbiJava`,
+`testBindingRuntimeFfmJava` et `testSearchFfmContractsJava`. Formater et
+auditer le nommage des unités touchées avec les arbres en place.
+
 <!-- Scope T172 P46 : autorité d'exécution C installée -->
 
 Compiler le paquet C et son client Rust depuis le préfixe existant.

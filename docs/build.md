@@ -5404,13 +5404,14 @@ Audit initial du 9 novembre 2026, sur les déclarations et consommateurs du
 commit `2fd4951fa`, réconcilié le 11 novembre par T172 P37c5 sur le socle
 `9eff595b7`. Les lignes de registres/catalogue/champ sont ensuite actualisées
 par leurs lots P40–P43a ; l’audit P43b précise géométrie et sources physiques.
-Les preuves citées sont celles des lots concernés : cet inventaire ne les rejoue pas et
-ne qualifie pas une parité exhaustive. Le C
-ci-dessous est le transport `src/main/cpp/transport/navigation.h` du module
-`rgn-java-bindings` ; son `build.gradle.kts` sélectionne les déclarations FFM.
-Les façades résident dans `src/main/java/rgn` du même module. Une chaîne
-absente peut utiliser une entrée Java directe ; une capacité native absente
-du transport reste un écart U25.
+La colonne Java décrit les terminaux actuellement vérifiés. Les liens vers
+le C/FFM documentent les étapes historiques ou les appels directs des bancs.
+`build.gradle.kts` sélectionne leur surface jextract. Le JAR de production
+charge `rgn_java` avec ses déclarations JNI. Les vues `MemorySegment` des
+rappels restent des emprunts Java vers la mémoire fournie par JNI.
+L'inventaire rassemble la preuve des lots cités. Une capacité avancée peut
+être disponible via une entrée Java directe et un écart U25 reste ouvert
+lorsque le contrat natif manque côté Java.
 
 Le [transport de composition natif T172](#native-profile-composition-transport)
 expose la capture/setup bornée, les sections et leurs diagnostics en C/FFM.
@@ -5422,25 +5423,29 @@ les écarts avancés de registres et de propriétaires encore constatés.
 
 | Propriétaire C++ | Transport / façade Java | Composition et preuve disponible | Limite constatée |
 | --- | --- | --- | --- |
-| `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; voir les lignes dédiées aux autres familles de registres |
+| `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie sur les [propriétaires JNI](#jni-public-factory-cutover) | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; voir les lignes dédiées aux autres familles de registres |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `GroundMesh`, `VolumeGeometry`, `NavigationContext`, `NavigationSourceComposition` et géométrie régionale | [Lectures paginées, fournisseur externe et capture JNI](#binding-advanced-parity-c35), [précontrôle public des sources](#jni-public-source-selection), ports, transferts et sampler par corps | La sélection qualifie les rôles et transferts. L'ouverture vérifie ensuite la géométrie et l'admission physique. |
-| Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, `MovementCatalogue` et sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Catalogue autonome partagé](#java-movement-catalogue), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
-| `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
+| Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences et `MovementCatalogue` sur JNI, sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Capture JNI du modèle de catalogue](#jni-catalogue-model-owner), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
+| `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport), sa capture et ses [clés par couche C](#repair-layer-transport) sont qualifiés jusqu'aux commandes/reçus et réparations physiques ; [protocole FFM](#incremental-search-ffm) et [session Java directe](#public-incremental-query) qualifiés ; [registre custom Java](#public-incremental-registry) qualifié ; [capture Java](#captured-java-incremental-registry) qualifiée ; [couches Java qualifiées](#java-repair-layers) ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | [Registre Java et paramètres de passe](#java-smoothing-registry) qualifiés avec ordre/doublons, callbacks multiples et plans/sessions ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
-| `planning/destination_field.h` | Handle C commun ; `DestinationTable` sur graphe et `DestinationField` physique | [Table générique et compteurs complets](#generic-destination-table), [champs Ground/Volume physiques](#java-shared-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
+| `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites ; aucune politique de reprise arbitraire Java ni renouvellement automatique de l'autorité |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
 
-Les profils utilisent `NavigationProfile.profile(...)`, puis les sous-chaînes
-de famille. `NavigationContext` capture les sources et produit les demandes
-`agent(...).usingProfile(...).in(...).from(...).goal(...)`. Le terminal ouvre
-un plan ou une session. Les services Java directs du tableau constituent
-le chemin actuel pour les capacités avancées. Les lots récents de recherche,
+`NavigationProfile.profile(...)` utilise `BoundProfileBuilder` et
+`NativeProfile`. `NavigationContext` capture les sources avec
+`BoundContext`. Le terminal de
+`agent(...).usingProfile(...).in(...).from(...).goal(...)` passe par
+`BoundAgentRequest` pour ouvrir le plan ou la session JNI.
+`NavigationSourceComposition.checkSelection` garde son précontrôle propre
+via `NativeComposition`. Les entrées directes du tableau exposent les
+capacités avancées. Les [preuves ciblées de P46](#profile-assembly-shortcuts-retirement)
+rejouent les domaines et les extensions de ces parcours. Les lots récents de recherche,
 smoothing et catalogue sont liés dans la matrice ; le champ générique est
 [raccordé](#generic-destination-table). Certaines sources/propriétaires avancés
 restent à vérifier dans l'audit du point bindings de `remaining.md`.
@@ -26539,4 +26544,42 @@ sont valides en C11 strict. La DLL de 954 368 octets après strip expose
 `msvcrt`. Le formateur vérifie 753 fichiers. L'audit de nommage couvre
 25 fichiers reliés aux trois unités C, sans diagnostic. Les 728 autres
 sont hors portée. Linux reste à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="profile-assembly-shortcuts-retirement"></a>
+## Assembleur C unique pour les bancs de profils
+
+T172/P46, U04/U05/U07/U25. C70 retire `rgnNavigationProfileAssemble`,
+`rgnNavigationProfileAssembleWithMovementModels` et
+`rgnNavigationProfileAssembleWithRoutingDomains` du transport historique.
+Ils déléguaient à `rgnNavigationProfileAssembleWithSearchKeys`. Les
+fixtures de contexte, de sections et de composition passent leurs
+entrées au même assembleur. Les lignes de modèles hôtes et de transferts
+sous gravité, la politique de domaines et les clés de recherche gardent
+leurs types, l'ordre de validation et les plafonds. Le banc FFM conserve
+sa sélection directe de cet assembleur.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Sur Windows, 30 vérifications natives passent. Les cinq scénarios JNI
+de composition vérifient les domaines, les rappels de modèle hôte et
+leurs refus, ainsi que les transferts et refus liés à la gravité. La
+publication des couches de recherche vérifie dans le paquet le modèle
+hôte, les deux domaines et le steering dans un même parcours. Elle
+passe avant et après le retrait. Les trois contrôles FFM de disposition,
+de chargement et de contrat de recherche passent après régénération.
+L'inventaire PE confirme exactement 147 exports C contre 150 et
+404 JNI. Le JAR inspecté contient 1 324 classes RGN et les entrées
+natives JNI du profil, du contexte, du catalogue et de la session. Les
+déclarations jextract restent dans le source set des bancs.
+
+Le formateur 22.1.8 vérifie 753 fichiers. L'audit de nommage de quatre
+unités couvre 54 fichiers sans diagnostic. Les 699 autres restent hors
+de ce contrôle. Linux reste à qualifier.
+La [matrice de couverture](#binding-contract-coverage) indique les
+terminaux JNI vérifiés et les entrées directes. Le relevé de références
+du transport historique trouve 146 noms cités dans les bancs ou le build.
+Il reste à vérifier l'ancienne projection `rgnSteeringRecipeShare` et à
+examiner par famille la pertinence des autres preuves directes.
 [Portée](../tools/test/DEVELOPMENT.md).
