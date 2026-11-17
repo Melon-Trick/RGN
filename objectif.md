@@ -769,13 +769,18 @@ qualifie le scratch, la première exception hôte et la libération de la
 fenêtre sous Windows. Les [décisions](docs/architecture.md#regional-acquisition-failure-order-design)
 placent la consultation du scope avant l'adaptation.
 
-Prochaine action : vérifier la même frontière dans les acquisitions
-Ground et les fournisseurs Volume. Le premier décode le sampler avant
-de projeter `QueryScope::failure`, le second peut décoder la région
-avant son bilan de ressources. Rejouer les ressources et causes sur
-les bancs installés de ces deux familles. Partager le mécanisme si les
-contrats concordent et s'il réduit la duplication, sans changer la
-cause d'une véritable exception hôte.
+Les [fournisseurs Ground et Volume](docs/build.md#geometry-provider-resource-order-jni114)
+consultent aussi le scope avant de valider leur résultat brut, sans
+changer l'ABI ni le nombre d'appels. Les cas de ressources réussissent
+sous Windows et entrent dans la qualification commune.
+[Décisions et coûts](docs/architecture.md#geometry-provider-resource-order-design).
+
+Prochaine action : vérifier `MovementSource` local et profilé, qui partage
+le `Source::run` natif mais valide chaque retour Java avant le bilan du
+scope. Exercer la lecture d'état, la description et l'énumération sur
+les vrais plans, avec cause, quota et absence d'effet après refus.
+Si un écart est reproduit, centraliser l'admission des résultats bornés
+de cette famille et conserver les contrats distincts de ses métadonnées.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

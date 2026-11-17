@@ -179,13 +179,15 @@ public:
             return {Status::memoryLimit, {}};
         try {
             QueryScope scope(context);
+            const rgn::GroundSamplerAcquisition failed{Status::callbackFailure, {}};
             auto result = dispatch_.call(
-                rgn::GroundSamplerAcquisition{Status::callbackFailure, {}},
+                failed,
                 [&](JNIEnv& env, jclass type, jobject callback) -> rgn::GroundSamplerAcquisition {
                     const auto value = env.CallStaticObjectMethod(
                         type, acquire_, callback, std::bit_cast<jlong>(body.value), scope.token());
                     pending(env);
-                    required(env, value);
+                    if (scope.failure() != ResourceFailure::none)
+                        return failed;
                     Record acquired(env, value);
                     const auto status = readAvailability(
                         env,

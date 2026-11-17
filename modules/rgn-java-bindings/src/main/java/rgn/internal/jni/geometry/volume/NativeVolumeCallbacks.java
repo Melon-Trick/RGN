@@ -19,27 +19,27 @@ public final class NativeVolumeCallbacks extends NativeCallback {
     private static VolumeProvider.CellResult locate(VolumeProvider provider, Vec3 point,
                                                     long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(provider.locate(point, context));
+            return provider.locate(point, context);
         }
     }
     private static VolumeProvider.CellResult cell(VolumeProvider provider, long id, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(provider.cell(id, context));
+            return provider.cell(id, context);
         }
     }
     private static VolumeProvider.RegionResult classify(VolumeProvider provider, Bounds bounds,
                                                         long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(provider.classify(bounds, context));
+            return provider.classify(bounds, context);
         }
     }
     private static VolumeProvider.VisitResult visit(VolumeProvider provider, Bounds bounds,
                                                     long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(provider.visit(bounds, value -> {
+            return provider.visit(bounds, value -> {
                 long active = context.token();
                 return offer(active, Objects.requireNonNull(value));
-            }, context));
+            }, context);
         }
     }
     private static native boolean offer(long token, Cell value);

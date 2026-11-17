@@ -15395,6 +15395,26 @@ vers C++ dupliquerait les conversions déjà utilisées par l'adaptation.
 [WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
 [C++ Core Guidelines, erreurs d'opération](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-exception).
 
+<a id="geometry-provider-resource-order-design"></a>
+
+### Validation des résultats des fournisseurs Ground et Volume
+
+Le fournisseur renvoie sa valeur brute à la frontière JNI. Le pont
+traite d'abord l'exception pendante, puis le `QueryScope` avant de lire
+ou de retenir la valeur. Chaque famille projette son statut natif avec
+son rapport existant. Le contrôle prend O(1) temps et mémoire et ne
+crée aucun appel JNI supplémentaire. Quand Volume refuse pour le quota,
+les offres et mesures natives restent disponibles. Le décompte des
+cellules visitées de l'hôte nécessite un retour admis au décodage.
+
+Une validation Java préalable pouvait attribuer à l'hôte une exception
+produite par le pont. Intercepter toutes les exceptions après un refus
+supprimerait les véritables causes hôtes. Le maintien des signatures
+existantes permet de réutiliser `CallbackDispatch` et le scope natif.
+[Oracle JNI, exception pendante](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exception-handling),
+[WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
+[C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
+
 <a id="coordination-schedule-search-registry-design"></a>
 
 ## Sélection d'un registre de recherche pour le calendrier Java

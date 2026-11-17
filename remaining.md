@@ -690,6 +690,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [raccord JNI114](docs/build.md#regional-acquisition-failure-order-jni114)
   conserve `WORK_LIMIT` et `MEMORY_LIMIT` face à un retour hôte invalide,
   et garde les véritables exceptions hôtes dans le rapport.
+  Les [fournisseurs Ground et Volume](docs/build.md#geometry-provider-resource-order-jni114)
+  vérifient aussi cet ordre, avec leurs cas de ressources dans la
+  qualification commune des paquets.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

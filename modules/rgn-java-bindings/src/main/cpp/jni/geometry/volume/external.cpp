@@ -366,6 +366,8 @@ private:
             dispatch_.call(Kind::callbackFailure, [&](JNIEnv& env, jclass type, jobject callback) {
                 const auto value = operation(env, type, callback, scope);
                 pending(env);
+                if (scope.query.failure() != ResourceFailure::none)
+                    return Kind::callbackFailure;
                 Record output(env, value);
                 const auto status = readDetail(
                     env, output.object("detail", "Lrgn/geometry/volume/VolumeGeometry$Detail;"));

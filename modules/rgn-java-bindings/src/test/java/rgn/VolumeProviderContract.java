@@ -235,19 +235,31 @@ public final class VolumeProviderContract {
                                 .status() == Status.WORK_LIMIT,
                         "cumulative work refusal");
             provider.overdraw = true;
-            require(volume.locate(new Vec3(1, 2, 1), QUERY).report().status() == Status.WORK_LIMIT,
-                    "ignored work overdraw");
+            provider.nullResult = true;
+            var overdrawn = volume.locate(new Vec3(1, 2, 1), QUERY);
+            require(overdrawn.report().status() == Status.WORK_LIMIT &&
+                        overdrawn.report().failure().isEmpty() && overdrawn.cell().isEmpty(),
+                    "work refusal precedes validation of the null cell result");
+            var marker = new IllegalArgumentException("provider error after overdraw");
+            provider.error = marker;
+            var failed = volume.locate(new Vec3(1, 2, 1), QUERY);
+            require(failed.report().status() == Status.CALLBACK_FAILURE &&
+                        failed.report().failure().orElseThrow() == marker,
+                    "actual host exception is preserved even after work overdraw");
+            provider.error = null;
             provider.overdraw = false;
+            provider.nullResult = false;
             provider.scratchBytes = 16;
             var query = volume.locate(new Vec3(1, 2, 1), QUERY);
             long scratch = query.report().peakTemporaryBytes();
             require(query.report().status() == Status.READY && scratch > 0,
                     "native callback scratch observed");
-            require(volume.classify(provider.domain.localBounds(),
-                                    new QueryLimits(WORK, scratch - 1, WIRE))
-                            .report()
-                            .status() == Status.MEMORY_LIMIT,
-                    "ignored scratch refusal latched");
+            provider.nullResult = true;
+            var denied = volume.classify(provider.domain.localBounds(),
+                                         new QueryLimits(WORK, scratch - 1, WIRE));
+            require(denied.report().status() == Status.MEMORY_LIMIT &&
+                        denied.report().failure().isEmpty() && denied.region().isEmpty(),
+                    "scratch refusal precedes validation of the null region result");
             expired(() -> provider.scratch.get(ValueLayout.JAVA_BYTE, 0));
         }
         System.out.println("provider Java control=" + control + " creationWire=" +
@@ -385,6 +397,8 @@ public final class VolumeProviderContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NavigationContext.load(Path.of(args[0]));
         String category = args[args.length - 1];
         switch (category) {

@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : ordre des refus des fournisseurs Ground et Volume -->
+
+Cibler `testJniComposition{Resources,Consumers}Package`,
+`testVolumeProvider{Resources,Contracts}Package` et
+`testJniRegionalPlanResourcesPackage`. Vérifier le refus de ressources
+face à un résultat nul, la préservation des véritables causes hôtes,
+l'expiration des prêts et la reprise lors d'une nouvelle requête.
+Le périmètre `bindings` sélectionne les cas `Resources` des deux familles.
+
 <!-- Scope T172 P46 : causes de refus lors de l'acquisition régionale -->
 
 Cibler `testJniRegionalPlan{Contracts,Ownership,Resources,Consumers}Package`

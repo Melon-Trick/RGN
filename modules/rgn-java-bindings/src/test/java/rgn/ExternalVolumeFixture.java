@@ -28,7 +28,7 @@ final class ExternalVolumeFixture implements VolumeProvider {
     QueryContext expired;
     MemorySegment scratch;
     long scratchBytes;
-    boolean overdraw, absent, ignoreStop, invalidCell, wrongRegionBranch;
+    boolean overdraw, absent, ignoreStop, invalidCell, wrongRegionBranch, nullResult;
     RuntimeException error, metadataError;
     Runnable duringQuery, duringMetadata;
     ExternalVolumeFixture(Revision revision, Domain domain, boolean known) {
@@ -84,6 +84,8 @@ final class ExternalVolumeFixture implements VolumeProvider {
             duringQuery.run();
     }
     CellResult answer(Cell value, long visited) {
+        if (nullResult)
+            return null;
         if (absent)
             return new CellResult(Detail.READY, Optional.empty(), visited);
         if (invalidCell)
@@ -114,6 +116,8 @@ final class ExternalVolumeFixture implements VolumeProvider {
     @Override
     public RegionResult classify(Bounds bounds, QueryContext context) {
         begin(context);
+        if (nullResult)
+            return null;
         if (wrongRegionBranch)
             return new RegionResult(Detail.MISSING_DATA, Optional.of(Region.FREE), 3);
         return new RegionResult(

@@ -527,6 +527,10 @@ for (category in listOf("composition", "contracts", "ownership", "resources", "c
     bindingTest("testJniComposition${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniCompositionContract", category = category)
 }
+for (category in listOf("resources", "consumers")) {
+    bindingTest("testJniComposition${category.replaceFirstChar { it.uppercase() }}Package",
+        "rgn.JniCompositionContract", packaged = true, category = category)
+}
 
 for (category in listOf("geometry", "contracts", "ownership", "resources", "consumers")) {
     bindingTest("testJniGround${category.replaceFirstChar { it.uppercase() }}Java",

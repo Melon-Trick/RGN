@@ -29012,3 +29012,23 @@ correspondent aux déclarations. Format C++/Java, Foundation 5/5 et
 nommage de `world.cpp` passent, avec 77 fichiers couverts et 625 hors
 portée. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="geometry-provider-resource-order-jni114"></a>
+
+### Refus de ressources des fournisseurs Ground et Volume
+
+T172/P46, U07/U25. Les deux témoins `Resources` échouaient avec un retour
+nul après dépassement du travail. L'acquisition du sampler Ground et les
+requêtes du Volume externe consultent maintenant le scope avant de
+valider le retour. Volume vérifie aussi le scratch et l'identité d'une
+exception réelle après dépassement de travail. [Ordre et coûts](architecture.md#geometry-provider-resource-order-design).
+
+Sous Windows, cinq tâches du paquet passent avec JDK25 et `-Xcheck:jni`.
+Elles couvrent les quotas et consommateurs de composition Ground, les
+contrats et ressources du fournisseur Volume, ainsi que la régression
+des ressources du plan régional. Le périmètre commun sélectionne les
+deux tests de ressources sur chaque OS. Les 399 exports JNI correspondent
+aux déclarations. Foundation 5/5, formats C++/Java vérifiés, nommage
+des deux unités C++ sans diagnostic (54 couverts, 648 hors portée).
+Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).

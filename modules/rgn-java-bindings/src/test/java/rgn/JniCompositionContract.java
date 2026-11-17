@@ -118,7 +118,7 @@ public final class JniCompositionContract {
                 nested.run();
             if (work) {
                 context.consume(context.remainingWork() + 1);
-                return new GroundSampling.Acquisition(Availability.READY, Optional.empty());
+                return null;
             }
             if (memory) {
                 context.allocate(BYTES * 2, 8);
@@ -610,6 +610,7 @@ public final class JniCompositionContract {
                                     (memory ? Status.MEMORY_LIMIT : Status.WORK_LIMIT) &&
                                 refused.failure().isEmpty(),
                             "provider work/scratch refusal");
+                    expect(IllegalStateException.class, limited.borrowed::remainingWork);
                 }
             }
         }
@@ -696,8 +697,11 @@ public final class JniCompositionContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
@@ -705,6 +709,6 @@ public final class JniCompositionContract {
         case "consumers" -> consumers();
         default -> throw new IllegalArgumentException("Unknown composition category");
         }
-        System.out.println("JNI composition " + args[1] + ": passed");
+        System.out.println("JNI composition " + category + ": passed");
     }
 }
