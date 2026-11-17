@@ -802,11 +802,17 @@ Les [acquisitions de steering et de contingence](docs/build.md#steering-continge
 qualifient les refus de recette, de crédits et de scratch et leurs rapports
 sous Windows. [Ordre d'admission et coûts](docs/architecture.md#steering-contingency-resource-order-design).
 
-La prochaine action porte sur le lissage ponctuel et sur les adaptateurs
-de topologie régionale et de calendrier. Vérifier la réponse sans valeur
-après épuisement et la conservation de la révision du guide ou du monde.
-Les adaptateurs de recherche gardent leurs scopes à vérifier. Les
-callbacks sans scope suivent leurs contrats propres.
+Le [lissage direct et les créneaux](docs/build.md#direct-smoothing-schedule-refusal-jni114)
+passent leurs trois témoins et deux régressions sous Windows. Les ancres et
+liens de topologie régionale débitent le travail déclaré avant adaptation.
+[Contrats d'admission](docs/architecture.md#direct-smoothing-schedule-refusal-design).
+
+La prochaine action porte sur la recherche Java, ses sources, ses fabriques
+et leurs états délégués. Reproduire le retour absent après refus du scope
+dans les bancs statiques et incrémentaux. Préserver le refus, la publication
+de chemin et le retrait de l'état, ainsi que le diagnostic d'un résultat
+absent sous quota disponible. Les callbacks sans scope suivent leurs
+contrats propres.
 
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)

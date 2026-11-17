@@ -315,12 +315,14 @@ public final class JniCoordinationScheduleContract {
                     "full path must fit publication cap");
         }
         world.proof = (slot, context) -> {
-            context.consume(context.remainingWork() + 1);
-            return allowed(true);
+            require(!context.consume(context.remainingWork() + 1), "proof grant exhausted");
+            return null;
         };
         try (var query = open(world, TWO, SERIAL, A_STAR, LIMITS)) {
             require(query.advance(64).phase() == Phase.WORK_LIMIT,
                     "ignored work refusal still latches");
+            require(query.select() == Availability.INVALID && query.slot(0).slot().isEmpty(),
+                    "work refusal exposes no selected slot");
         }
         var capped = new World();
         try (var query = open(capped, TWO, SERIAL, A_STAR,

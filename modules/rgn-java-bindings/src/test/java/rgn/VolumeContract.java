@@ -585,6 +585,15 @@ public final class VolumeContract {
             var excessive = plan.smooth(input, (pass, available) -> new SmoothingPass.Result(Status.READY, available + 1));
             require(excessive.status() == Status.WORK_LIMIT && !excessive.committed() && plan.report().equals(original),
                 "host work shares the smoothing grant");
+            var refused = plan.smooth(input, (pass, available) -> {
+                require(pass.configuration(new SmoothingPass.InspectionLimits(0, 0, 0)).status() ==
+                            Status.MEMORY_LIMIT,
+                        "direct HOST inspection exceeds its cap");
+                return null;
+            });
+            require(refused.status() == Status.MEMORY_LIMIT && !refused.committed() &&
+                        plan.smoothingRevision().orElseThrow().equals(sequence),
+                    "direct HOST reports its native refusal and preserves the sequence");
             var result = plan.smooth(input, (pass, available) -> runHostPass(host, pass));
             require(result.status() == Status.READY && result.changed() == chain &&
                         result.committed() && result.completedPasses() == strategies.size() &&

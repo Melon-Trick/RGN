@@ -708,6 +708,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Les [acquisitions de steering et de contingence](docs/build.md#steering-contingency-resource-order-jni114)
   préservent les refus de recette, de travail et de scratch jusqu'au
   rapport de préférence ou de préparation.
+  Le [lissage direct et les créneaux](docs/build.md#direct-smoothing-schedule-refusal-jni114)
+  vérifient la révision du guide et l'absence de sélection après refus.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

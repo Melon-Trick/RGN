@@ -20,6 +20,5 @@ struct RegistryPeer {
     std::optional<GlobalReference> callbackFailure;
     rgn::SmoothingRegistry value;
 };
-rgn::SmoothingFunction
-callback(JNIEnv&, jobject, std::optional<GlobalReference>* publicFailure = nullptr);
+rgn::SmoothingFunction callback(JNIEnv&, jobject, std::optional<GlobalReference>&, bool registered);
 }

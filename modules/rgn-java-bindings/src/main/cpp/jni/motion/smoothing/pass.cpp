@@ -77,38 +77,40 @@ Status returnedStatus(JNIEnv& env, jobject value) {
 }
 class Callback {
 public:
-    Callback(JNIEnv& env, jobject function, std::optional<GlobalReference>* publicFailure)
+    Callback(JNIEnv& env,
+             jobject function,
+             std::optional<GlobalReference>& failure,
+             bool registered)
         : dispatch_(env, function, "rgn/internal/jni/motion/smoothing/NativeSmoothingPass", 96),
-          publicFailure_(publicFailure) {
+          failure_(failure), registered_(registered) {
         run_ = dispatch_.method(
             env, "run", "(Lrgn/motion/smoothing/SmoothingPass$Strategy;JZ)Ljava/lang/Object;");
     }
     Status operator()(rgn::SmoothingPass& pass, rgn::WorkContext& context) const {
-        const auto publicPass = publicFailure_ != nullptr;
-        if (publicPass && !context.work.consume(1))
+        if (registered_ && !context.work.consume(1))
             return Status::workLimit;
-        PassScope scope(pass, context, publicPass);
+        PassScope scope(pass, context, registered_);
         auto result = dispatch_.call(
             Status::callbackFailure, [&](JNIEnv& env, jclass type, jobject function) {
                 const auto output = env.CallStaticObjectMethod(
-                    type, run_, function, scope.query.token(), jboolean(publicPass));
+                    type, run_, function, scope.query.token(), jboolean(registered_));
                 pending(env);
-                if (publicFailure_ && output) {
+                if (output) {
                     const auto throwable = checked(env, env.FindClass("java/lang/Throwable"));
                     if (env.IsInstanceOf(output, throwable)) {
-                        if (!*publicFailure_)
-                            publicFailure_->emplace(env, output);
+                        if (!failure_)
+                            failure_.emplace(env, output);
                         return Status::callbackFailure;
                     }
                 }
                 if (const auto refusal = scope.outcome(); refusal != Status::ready)
                     return refusal;
-                if (publicFailure_ && !output) {
+                if (!output) {
                     // Reject a missing result under a live grant through the same diagnostic
                     // as a host error, so the final world revision check can still run.
-                    if (!*publicFailure_)
-                        publicFailure_->emplace(
-                            env, construct(env, "java/lang/NullPointerException", "()V"));
+                    if (!failure_)
+                        failure_.emplace(env,
+                                         construct(env, "java/lang/NullPointerException", "()V"));
                     return Status::callbackFailure;
                 }
                 Record record(env, output);
@@ -124,7 +126,8 @@ public:
 
 private:
     CallbackDispatch dispatch_;
-    std::optional<GlobalReference>* const publicFailure_;
+    std::optional<GlobalReference>& failure_;
+    const bool registered_;
     jmethodID run_{};
 };
 jobject trial(JNIEnv& env, rgn::SmoothingTrial value) {
@@ -155,9 +158,9 @@ rgn::SmoothingTrial apply(PassScope& scope, Function&& function) {
 }
 }
 rgn::SmoothingFunction
-callback(JNIEnv& env, jobject value, std::optional<GlobalReference>* publicFailure) {
+callback(JNIEnv& env, jobject value, std::optional<GlobalReference>& failure, bool registered) {
     required(env, value);
-    auto owner = std::make_shared<Callback>(env, value, publicFailure);
+    auto owner = std::make_shared<Callback>(env, value, failure, registered);
     return [owner = std::move(owner)](rgn::SmoothingPass& pass, rgn::WorkContext& context) {
         return (*owner)(pass, context);
     };

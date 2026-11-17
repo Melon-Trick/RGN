@@ -29140,3 +29140,25 @@ déclarations, les formats passent et le nommage ciblé couvre 50 fichiers
 avec 652 hors portée. Sous Linux, WSL échoue à l'exécution et le job
 installé GitHub Actions a été sauté.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="direct-smoothing-schedule-refusal-jni114"></a>
+
+### Refus du lissage direct et du contrôle de créneau
+
+T172/P46, U07/U25. Les trois reproductions échouaient lorsqu'un rappel
+rendait une valeur absente après le refus de son scope. Le lissage
+direct partage maintenant la capture JNI des causes avec le registre.
+Le plan Volume préserve la révision du guide et la session conserve
+`MEMORY_LIMIT` sans cause artificielle. Le calendrier conserve
+`WORK_LIMIT` à l'avancement et aucune sélection n'est publiée.
+Les catégories de contrats et de propriété vérifient les causes
+hôtes réelles et l'expiration des prêts.
+[Contrat et coûts](architecture.md#direct-smoothing-schedule-refusal-design).
+
+Cinq cibles passent sous Windows JDK25 avec `-Xcheck:jni`. Le lissage
+Volume et les ressources et prêts du calendrier passent depuis le
+paquet installé. Les ressources et contrats de lissage passent avec
+le produit de développement. Les 399 exports correspondent aux
+déclarations. Formats et nommage ciblé vérifiés avec 72 fichiers
+couverts et 630 hors portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).

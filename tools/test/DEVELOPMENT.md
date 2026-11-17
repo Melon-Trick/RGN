@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : lissage direct et contrôle des créneaux sous quota -->
+
+Cibler `testVolumeHostSmoothingPackage`, `testJniSmoothingResourcesJava`,
+`testJniSmoothingContractsJava`, `testJniCoordinationScheduleResourcesPackage`
+et `testJniCoordinationScheduleOwnershipPackage`. Vérifier le refus sur
+retour absent, les causes hôtes et l'expiration des prêts, ainsi que la
+révision de lissage et l'absence de créneau sélectionné après refus.
+Le périmètre `bindings` sélectionne le lissage Volume et les ressources du calendrier.
+
 <!-- Scope T172 P46 : acquisitions de steering et contingence sous quota -->
 
 Cibler `testJniChoiceCompositionResourcesPackage`,

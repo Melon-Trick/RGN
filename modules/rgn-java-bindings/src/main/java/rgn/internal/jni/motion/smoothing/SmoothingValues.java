@@ -15,12 +15,7 @@ public final class SmoothingValues {
     public static PlanSmoothing.Report
     standalone(SmoothingPass.Strategy host,
                Function<SmoothingPass.Strategy, NativeSmoothing.Report> run) {
-        // Keep the Java cause while C++ checks the live world, then return
-        // through the public exception policy. The existing grant is unchanged.
-        var strategy = new NativeSmoothingPass.StandaloneStrategy(host);
-        var value = run.apply(strategy);
-        strategy.rethrowFailure();
-        return report(value);
+        return report(run.apply(new NativeSmoothingPass.StandaloneStrategy(host)));
     }
 
     public static PlanSmoothing.Report report(NativeSmoothing.Report value) {

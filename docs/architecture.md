@@ -15521,6 +15521,33 @@ une cause hôte et de masquer le diagnostic avant publication.
 [WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
 [C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
 
+<a id="direct-smoothing-schedule-refusal-design"></a>
+
+### Admission du lissage direct et des créneaux
+
+Le lissage direct et le registre partagent la capture JNI de la première
+cause et le contrôle du scope avant décodage. La cause éventuelle est
+détenue jusqu'au rapport pour permettre la vérification finale de la
+révision du monde. Le lissage direct la conserve dans l'appel de
+plan ou de session. Le registre conserve son emplacement par opération
+et ses crédits d'inspection. Java garde la politique de présentation de
+l'exception et de validité du prêt.
+
+Le calendrier lit la réponse du monde seulement après l'exception
+pendante et le bilan du scope. Sur refus, il conserve le diagnostic de
+recherche et aucun créneau ne peut être sélectionné. La topologie
+régionale publique utilise pour ses ancres et liens un compte de crédits
+et un retour qui déclare le travail dépensé. Ce débit a lieu avant
+l'adaptation des données de résultat.
+
+Les contrôles ajoutent O(1) temps et espace par réponse, hors callback,
+décodeur et coûts VM. Garder un deuxième stockage de cause côté Java
+ferait dépendre le diagnostic du chemin d'appel et ferait passer un
+résultat absent sous quota épuisé pour une exception de l'hôte.
+[Oracle JNI, exceptions pendantes](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exception-handling),
+[WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
+[C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
+
 <a id="coordination-schedule-search-registry-design"></a>
 
 ## Sélection d'un registre de recherche pour le calendrier Java

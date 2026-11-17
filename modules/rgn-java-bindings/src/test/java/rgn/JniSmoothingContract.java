@@ -475,8 +475,10 @@ public final class JniSmoothingContract {
         }
         try (var fixture = new Fixture(List.of(HOST), true)) {
             SmoothingPass.Strategy ignoredInspection = (pass, work) -> {
-                pass.configuration(new SmoothingPass.InspectionLimits(0, 0, 0));
-                return new SmoothingPass.Result(Status.READY, 0);
+                require(pass.configuration(new SmoothingPass.InspectionLimits(0, 0, 0)).status() ==
+                            Status.MEMORY_LIMIT,
+                        "direct session inspection exceeds its cap");
+                return null;
             };
             var session = fixture.session();
             var sequence = session.sequence().orElseThrow();

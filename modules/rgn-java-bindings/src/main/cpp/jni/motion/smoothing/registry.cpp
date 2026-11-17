@@ -139,7 +139,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_smoothing_NativeSmoothing
                 // O(K) transient bytes and O(N+sum(K)) logical retained payload.
                 // Dispatch/VM/tree costs are separate, with one dispatch per accepted entry.
                 try {
-                    auto function = smoothing::callback(*env, strategy, &owner.callbackFailure);
+                    auto function =
+                        smoothing::callback(*env, strategy, owner.callbackFailure, true);
                     if (!owner.value.add(std::string(bytes.data(), count), std::move(function)))
                         return finish("INVALID");
                     ++owner.strategies;

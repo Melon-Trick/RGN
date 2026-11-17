@@ -93,10 +93,12 @@ rgn::CoordinationSlotCheck ScheduleWorld::check(const rgn::CoordinationSlot& slo
     const auto result = dispatch_.call(
         rgn::CoordinationSlotCheck{Availability::callbackFailure, false},
         [&](JNIEnv& env, jclass type, jobject world) {
-            Record reply(env,
-                         checked(env,
-                                 env.CallStaticObjectMethod(
-                                     type, check_, world, slotValue(env, slot), scope.token())));
+            const auto value = env.CallStaticObjectMethod(
+                type, check_, world, slotValue(env, slot), scope.token());
+            pending(env);
+            if (scope.failure() != ResourceFailure::none)
+                return rgn::CoordinationSlotCheck{Availability::callbackFailure, false};
+            Record reply(env, value);
             const auto status = readAvailability(
                 env, reply.object("status", "Lrgn/navigation/search/SearchSpace$Availability;"));
             const auto admissible = reply.flag("admissible");

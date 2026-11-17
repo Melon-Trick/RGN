@@ -75,6 +75,8 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input, jobje
                 peer->callbackFailure.reset();
         }
     } retireFailure{registryPeer};
+    std::optional<GlobalReference> directFailure;
+    auto& callbackFailure = registryPeer ? registryPeer->callbackFailure : directFailure;
     Record values(env, input);
     rgn::WorkBudget work(size(values.wide("work")));
     rgn::QuotaResource memory(size(values.wide("maximumInputBytes")),
@@ -138,7 +140,7 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input, jobje
                 fallback.emplace();
                 if (host
                     && !fallback->add(std::string(rgn_java::hostSmoothingKey),
-                                      smoothing::callback(env, host))) {
+                                      smoothing::callback(env, host, callbackFailure, false))) {
                     fail(rgn::NavigationIssue::invalidInput, rgn::MovementStatus::invalidInput);
                 } else
                     selected = &*fallback;
@@ -177,9 +179,8 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input, jobje
     if constexpr (requires { owner.settled(); })
         owner.settled();
     result.work = work.used();
-    const auto failure = registryPeer && registryPeer->callbackFailure
-                             ? static_cast<jthrowable>(registryPeer->callbackFailure->get())
-                             : nullptr;
+    const auto failure =
+        callbackFailure ? static_cast<jthrowable>(callbackFailure->get()) : nullptr;
     return smoothingReport(env, result, memory.peak(), failure);
 }
 }

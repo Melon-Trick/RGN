@@ -16,33 +16,20 @@ public final class NativeSmoothingPass extends NativeCallback implements Smoothi
     private boolean reportScopeStatus;
     private boolean operationActive;
     private NativeSmoothingPass(long token) { context = NativeQueryContext.open(token); }
-    /** The direct pass reports failure without blocking the plan's final world revision check. */
+    /** Preserve the public scoped-view contract for the direct pass. */
     static final class StandaloneStrategy implements Strategy {
         private final Strategy strategy;
-        private Throwable failure;
         StandaloneStrategy(Strategy strategy) { this.strategy = Objects.requireNonNull(strategy); }
         @Override
         public Result run(SmoothingPass pass, long work) {
-            ((NativeSmoothingPass)pass).reportScopeStatus = true;
-            try {
-                return Objects.requireNonNull(strategy.run(pass, work));
-            } catch (Throwable error) {
-                failure = error;
-                return new Result(Status.CALLBACK_FAILURE, 0);
-            }
-        }
-        public void rethrowFailure() {
-            if (failure != null)
-                throw new IllegalStateException("RGN smoothing callback failed", failure);
+            return strategy.run(pass, work);
         }
     }
-    private static Object run(Strategy callback, long token, boolean publicPass) {
+    private static Object run(Strategy callback, long token, boolean registered) {
         var pass = new NativeSmoothingPass(token);
-        pass.reportScopeStatus = publicPass;
+        pass.reportScopeStatus = registered || callback instanceof StandaloneStrategy;
         try (pass.context) {
             long available = pass.context.remainingWork();
-            if (!publicPass)
-                return Objects.requireNonNull(callback.run(pass, available));
             try {
                 return callback.run(pass, available);
             } catch (Throwable failure) {
