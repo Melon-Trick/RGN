@@ -61,6 +61,9 @@ class Trajectory final : public MovementTrajectory {
 public:
     Trajectory(Attempt& attempt, const MovementCandidate& candidate)
         : attempt_(attempt), candidate_(candidate) {}
+    MovementStatus status() {
+        return attempt_.status();
+    }
     double duration() const noexcept override {
         return candidate_.request().duration;
     }

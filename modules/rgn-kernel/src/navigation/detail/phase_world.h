@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/navigation/execution.h>
+#include "../../movement/detail/validation.h"
 #include "steering_world.h"
 
 namespace rgn::navigation_detail {
@@ -28,11 +29,11 @@ public:
     MovementBodyCheck validate(const MovementCandidate& candidate,
                                MovementTrajectory& trajectory,
                                WorkContext& work) override {
-        const auto body = validateBody(candidate, trajectory, work);
+        const auto body = movement_detail::checkedValidation(
+            trajectory, validateBody(candidate, trajectory, work));
         if (body.status != MovementStatus::ready || body.refusal != MovementRefusal::none
             || body.coverage != MovementCoverage::wholeMovement
-            || body.source != candidate.sourceRevision() || revision() != body.source
-            || work.work.exhausted())
+            || body.source != candidate.sourceRevision() || revision() != body.source)
             return body;
         const auto admitted = policy_.validatePrepared(phase_, candidate, trajectory, work);
         if (static_cast<unsigned>(admitted.status)

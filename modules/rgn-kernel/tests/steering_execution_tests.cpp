@@ -250,6 +250,11 @@ public:
                                        MovementTrajectory& t,
                                        WorkContext&) override {
         ++sweeps;
+        if (ignoreInvalidSample) {
+            require(t.sample(-1).status == MovementStatus::invalidInput,
+                    "body validation observed a failed sample");
+            return checked(MovementStatus::ready, MovementRefusal::none);
+        }
         if (endpointsOnly)
             return {
                 MovementStatus::ready, MovementRefusal::none, MovementCoverage::endpoints, source};
@@ -304,6 +309,7 @@ public:
                                             MovementTrajectory&,
                                             SourceRevision boundary,
                                             WorkContext& work) override {
+        ++boundaryChecks;
         if (!work.work.consume(1))
             return MovementStatus::workLimit;
         if (!authorizedBoundary)
@@ -473,8 +479,8 @@ public:
     double wall{100};
     Vec3 terminalVelocityBias{};
     bool unsupported{}, endpointsOnly{}, memoryFailure{}, mutateRevision{}, deviate{},
-        neutralGuide{}, reverseForbidden{};
-    unsigned resolutions{}, sweeps{}, ordinaryChecks{};
+        neutralGuide{}, reverseForbidden{}, ignoreInvalidSample{};
+    unsigned resolutions{}, sweeps{}, ordinaryChecks{}, boundaryChecks{};
     std::optional<double> coastDamping;
     unsigned passiveChecks{}, passiveTicks{};
     std::optional<ExecutionReceipt> lastReceipt;
@@ -4060,11 +4066,24 @@ void standaloneResources() {
     }
 }
 void standaloneContinuation() {
+    {
+        Fixture refused;
+        seekDirect(refused);
+        const auto settings = standaloneConfiguration(refused);
+        refused.host.authorizedBoundary = boundaryPermit;
+        refused.host.ignoreInvalidSample = true;
+        const auto rejected = buildStandalone(refused, settings, boundaryPermit);
+        require(rejected.status == MovementStatus::invalidInput && refused.host.sweeps > 0
+                    && refused.host.boundaryChecks == 0 && !refused.execution
+                    && !refused.host.current.owner,
+                "a failed body sample prevents a boundary check and authority publication");
+    }
     Fixture f;
     seekDirect(f);
     const auto config = standaloneConfiguration(f);
     f.host.authorizedBoundary = boundaryPermit;
-    require(buildStandalone(f, config, boundaryPermit).status == MovementStatus::ready,
+    require(buildStandalone(f, config, boundaryPermit).status == MovementStatus::ready
+                && f.host.boundaryChecks == 1,
             "local retained opening");
     f.tick(ExecutionEvent::began);
     f.tick(ExecutionEvent::advanced);

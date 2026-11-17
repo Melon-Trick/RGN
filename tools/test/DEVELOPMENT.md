@@ -1,8 +1,17 @@
+<!-- Scope T173 P04 : qualification de la composition des propriétaires -->
+
+Cibler les cinq cas `rgn.navigation-agent-{composition,ownership,validity,resources,execution}`
+dans les arbres noyau existants. Relier cette sélection aux preuves des
+providers, du planning, de la préparation physique et de l'autorité observée.
+
 <!-- Scope T173 P03 : validation des politiques de phase -->
 
 Cibler les cinq cas `rgn.phase-policy-{composition,barriers,authority,resources,integration}`
 dans les arbres noyau existants. Vérifier les requêtes de trajectoire et les
 refus mémorisés avant la politique, les crédits et l'absence de commande.
+Rejouer aussi `rgn.steering-execution-standalone-continuation` et
+`rgn.steering-execution-direct-avoidance-permit` pour les suites de validation
+orientées, avec et sans évitement.
 
 <!-- Scope T173 P02 : frontière des extensions de mouvement -->
 

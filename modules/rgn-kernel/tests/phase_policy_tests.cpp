@@ -111,10 +111,23 @@ struct Model final : MovementModel {
         return base->bounds(c, a, b, work);
     }
 };
+struct PolicyWorld final : SceneWorld {
+    using SceneWorld::SceneWorld;
+    std::function<void(MovementTrajectory&, WorkContext&)> duringValidation;
+
+    MovementBodyCheck validate(const MovementCandidate& candidate,
+                               MovementTrajectory& trajectory,
+                               WorkContext& work) override {
+        if (!duringValidation)
+            return SceneWorld::validate(candidate, trajectory, work);
+        duringValidation(trajectory, work);
+        return physics.answer(MovementStatus::ready);
+    }
+};
 struct Fixture {
     Memory memory;
     bool flight;
-    SceneWorld world;
+    PolicyWorld world;
     std::shared_ptr<Policy> policy = std::make_shared<Policy>();
     std::shared_ptr<Model> model = std::make_shared<Model>();
     std::array<MovementState, 4> states;
@@ -274,6 +287,39 @@ Metrics composition() {
     return metrics;
 }
 void barriers() {
+    for (const auto failure :
+         {MovementStatus::invalidInput, MovementStatus::memoryLimit, MovementStatus::workLimit}) {
+        Fixture f;
+        WorkBudget work(credits);
+        const MovementChecks checks{65536, 1e-7, 1e-7};
+        auto execution = f.execution(work, checks);
+        unsigned validations = 0, policyChecks = 0;
+        f.world.duringValidation = [&](MovementTrajectory& trajectory, WorkContext& context) {
+            ++validations;
+            if (failure == MovementStatus::invalidInput) {
+                require(trajectory.sample(-1).status == failure, "invalid trajectory sample");
+            } else if (failure == MovementStatus::memoryLimit) {
+                try {
+                    auto* scratch = context.memory.allocate(checks.maximumBytes + 1);
+                    context.memory.deallocate(scratch, checks.maximumBytes + 1);
+                    throw std::runtime_error("scratch overrun accepted");
+                } catch (const std::bad_alloc&) {}
+            } else {
+                require(!context.work.consume(context.work.limit()), "work overrun refused");
+            }
+        };
+        f.policy->preparedCheck = [&](const auto&, const auto&, auto&, auto&) {
+            ++policyChecks;
+            return f.world.physics.answer(MovementStatus::ready);
+        };
+        const auto result = f.propose(execution);
+        require(validations == 1 && policyChecks == 0,
+                "failed body validation must stop before the phase policy");
+        require(!result.command && execution.report().phase == ExecutionPhase::failed
+                    && execution.report().problem.movement == failure && work.used() > 0
+                    && !f.host.snapshot().owner && f.host.snapshot().time == 0,
+                "the preparation keeps the original refusal and publishes no command");
+    }
     for (unsigned invalid = 0; invalid < 11; ++invalid) {
         Fixture f;
         WorkBudget work(credits);

@@ -6,7 +6,7 @@ Conduire la refonte du [cahier des charges](cahier_des_charges.md) selon
 
 ## Tâche courante — T173 — Contrats d'exécution, de ressources et d'extensions
 
-### P03 — Propager les refus entre la validation du corps et la politique de phase
+### P04 — Qualifier l'assemblage des propriétaires depuis une demande d'agent
 
 #### Contexte
 
@@ -19,18 +19,16 @@ Le [contrat d'exécution](docs/kernel.md#observed-execution), le
 et la [reprise depuis le monde courant](docs/kernel.md#stopped-connector-live-revision)
 définissent le comportement de référence. La [préparation](docs/kernel.md#movement-gravity-revision)
 appelle un modèle substituable puis délègue la validation du corps à l'hôte.
-L'exécution peut ajouter une politique de phase après cette validation. La
-tentative physique garde les erreurs d'échantillonnage et de ressources.
+Les [validations composées](docs/kernel.md#composed-movement-validation)
+gardent les refus de la tentative avant leurs rappels de politique.
 
 #### Décision, alternatives et limites
 
-Vérifier la frontière entre la validation du corps et le rappel de politique
-de phase. Utiliser un modèle et une exécution réels avec un hôte instrumenté.
-Les refus de trajectoire et de scratch font partie du résultat de préparation.
-Confirmer le statut, les crédits et l'absence de commande. Corriger les défauts
-reproductibles dans les propriétaires existants et rejouer les contrats
-directs. Une politique ne valide un candidat que si les contrôles qui la
-précèdent ont réussi.
+Relier les contrats signés des propriétaires aux preuves de leurs parcours
+réels depuis les mêmes builders C++. Comparer les plans et sessions Ground
+et Volume, le partage et la restitution des entrées, les refus avant rappel
+et les effets physiques observés. Documenter les limites des providers et
+de l'hôte, les ressources contrôlées et les familles d'extensions qualifiées.
 
 Une campagne générale ferait aussi tourner des familles intactes et
 reconstruirait davantage d'exécutables. Un contrôle uniquement côté
@@ -47,14 +45,11 @@ Sources appliquées à la revue
 
 #### Validation et prochaine action
 
-Utiliser le [périmètre ciblé](tools/test/DEVELOPMENT.md) des politiques de
-phase. Les cinq cas existants passent sous Windows et Linux x64. Dans
-`PhaseWorld`, le validateur du corps peut retourner `ready`
-après un échec d'une requête de trajectoire. Vérifier si `validatePrepared`
-est alors appelé malgré le refus mémorisé par la tentative physique.
-Ajouter le témoin à `phase-policy-barriers` avec une vue physique de test
-qui ignore le refus d'un échantillon. Relever le résultat avant de choisir
-le raccord commun pour la politique et les autres validations composées.
+Utiliser le [périmètre ciblé](tools/test/DEVELOPMENT.md) des demandes
+d'agent. Les cinq catégories passent sur Windows et Linux x64.
+Rattacher ces catégories à D02, D03, D04, D05, D06 et D08.
+Vérifier chaque preuve du noyau et de l'hôte avant de mettre à jour le
+point du backlog. Ouvrir ensuite la qualification dimensionnelle.
 
 Clôturer T173 quand les contrats d'exécution, de ressources et d'extensions
 des propriétaires de ce point sont renseignés et qualifiés dans leur

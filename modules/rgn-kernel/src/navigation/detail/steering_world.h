@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/navigation/steering_execution.h>
 #include "phase_avoidance.h"
+#include "../../movement/detail/validation.h"
 
 namespace rgn::navigation_detail {
 // The common preparation owns trajectory checks and quotas. This scoped view
@@ -41,11 +42,11 @@ public:
                    > static_cast<unsigned>(MovementRefusal::endpoint))
             return {MovementStatus::invalidInput, MovementRefusal::none, {}, revision()};
         const auto valid = [&] {
+            checked = movement_detail::checkedValidation(trajectory, checked);
             return checked.status == MovementStatus::ready
                    && checked.refusal == MovementRefusal::none
                    && checked.coverage == MovementCoverage::wholeMovement
-                   && checked.source == candidate.sourceRevision() && checked.source == revision()
-                   && !context.work.exhausted();
+                   && checked.source == candidate.sourceRevision() && checked.source == revision();
         };
         if (avoidance_ && valid())
             checked = avoidance_->verify(candidate, trajectory, context);

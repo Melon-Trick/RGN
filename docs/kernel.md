@@ -1927,6 +1927,49 @@ résolution des profils, sélection de routes composées et vol observé restent
 ouverts dans T12. Le multi-agent, les autres stratégies et la longue distance
 restent des exigences du même produit.
 
+<a id="composed-movement-validation"></a>
+
+### Refus entre validations physiques composées — T173 P03
+
+La tentative de mouvement mémorise déjà les refus d'échantillonnage, de
+scratch et de travail. Si le validateur du corps les ignore et répond
+`ready`, la politique de phase et les validations de steering consultent
+maintenant le résultat de cette même tentative avant de poursuivre. Le
+steering applique aussi ce contrôle entre la preuve d'évitement et le
+contrôle de frontière. Le code relit l'état à partir de la trajectoire
+empruntée par la préparation. Les extensions gardent leur interface
+publique et aucun contrôle ne demande un nouvel échantillon.
+
+La garde interne reconnaît la trajectoire finale de préparation. Son coût
+est O(1) en temps et espace pour ce type à une base, hors lectures des
+révisions hôtes. Elle retourne un refus sur une trajectoire étrangère à la
+préparation. Modifier le contrat public de toutes les trajectoires étendrait
+l'interface aux hôtes qui ne détiennent pas le budget de la tentative.
+Relire un échantillon coûterait du travail supplémentaire. Rejeter au seul
+retour de la préparation permettrait toujours un rappel de politique ou de
+frontière sur une trajectoire déjà refusée. Le modèle d'exécution reste
+synchrone et lié à son thread propriétaire.
+
+OMPL confie la validité de mouvement au validateur du domaine. LLVM
+décrit la propagation d'une erreur avant l'étape qui dépend du résultat.
+La séquence BehaviorTree.CPP s'arrête sur un enfant en échec. RGN applique
+ce principe aux validations d'une même tentative et conserve sa cause.
+[OMPL, validité des mouvements](https://ompl.kavrakilab.org/stateValidation.html),
+[LLVM, traitement des erreurs](https://llvm.org/docs/ProgrammersManual.html#error-handling),
+[BehaviorTree.CPP, SequenceNode](https://github.com/BehaviorTree/BehaviorTree.CPP/blob/master/src/controls/sequence_node.cpp).
+
+Le témoin Windows a reproduit un appel à la politique après un échec de
+trajectoire avant la correction. Il vérifie maintenant trois refus
+distincts, une requête d'échantillon invalide, un dépassement de scratch
+intercepté par l'hôte et un crédit épuisé. La cause remonte jusqu'au
+rapport d'exécution, avec zéro commande. Le témoin de steering vérifie
+qu'un échantillon refusé bloque le contrôle de frontière et qu'une
+validation saine l'appelle. Les cinq CTests de politique de phase et les
+deux régressions steering et évitement passent sous Windows et Linux x64.
+Clang-tidy analyse neuf unités et couvre 79 fichiers sans diagnostic, avec
+624 hors portée. Clang-format 22.1.8 vérifie les 703 fichiers concernés.
+[Périmètre exact](../tools/test/DEVELOPMENT.md).
+
 <a id="navigation-composition"></a>
 
 ## Builder commun et configuration effective — composition native dans T12

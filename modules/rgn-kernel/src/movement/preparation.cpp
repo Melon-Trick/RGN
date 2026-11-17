@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement.h>
 #include "attempt.h"
+#include "detail/validation.h"
 #include <cmath>
 
 namespace rgn {
@@ -8,6 +9,17 @@ namespace {
 bool valid(const MovementState& state) {
     return state.position.finite() && state.velocity.finite();
 }
+}
+
+MovementBodyCheck movement_detail::checkedValidation(MovementTrajectory& trajectory,
+                                                     MovementBodyCheck reported) {
+    // The preparation lends one final trajectory type with a single base.
+    // O(1) time and space on this path, excluding the host revision lookups.
+    auto* prepared = dynamic_cast<Trajectory*>(&trajectory);
+    const auto status = prepared ? prepared->status() : MovementStatus::invalidInput;
+    if (status == MovementStatus::ready)
+        return reported;
+    return {status, MovementRefusal::none, {}, reported.source};
 }
 
 MovementPreparation prepareMovement(const MovementModel& model,
