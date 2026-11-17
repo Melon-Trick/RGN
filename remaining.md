@@ -15,6 +15,16 @@ L'[objectif](objectif.md) suit le lot courant.
   [Objectifs natifs et extension C++](docs/navigation.md#corridor-route-objectives).
   Restent la projection Java et l'utilisation des modes dans Studio.
 
+Ordre de réalisation de l'objectif Codex. Achever U29 sur le contrat C++
+existant, puis U27 et U28 sur la préparation physique et les budgets
+communs. Qualifier chaque tranche fonctionnelle et son coût avant de la
+cocher. Pour finir l'objectif, vérifier aussi les parcours représentatifs
+du projet entier selon [U07 et le protocole de mesure](cahier_des_charges.md#5-ressources-mesures-et-critères-dacceptation).
+Inclure le sol et le volume, les modifications du monde, la longue
+distance, la coordination multi-agent, les traversées Java/JNI et le
+temps de frame Studio. Traiter les coûts dominants confirmés par les
+mesures et consigner les limites restantes avec les résultats.
+
 ## Qualification de la refonte
 
 - [x] Retirer l’ancien moteur, les bindings et les automatismes obsolètes ;

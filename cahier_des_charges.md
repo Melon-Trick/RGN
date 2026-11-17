@@ -63,7 +63,11 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   mouvement tangentiel et orientation. Prévoir l’implémentation et le builder
   en C++ ; exposer ensuite les mêmes capacités aux bindings retenus.
 - **U07 — Sobriété.** Faible mémoire, peu d’allocations et petit socle de code.
-  Aucune cible artificielle de fichiers ou de lignes ne remplace les mesures.
+  La performance est un critère d'acceptation de chaque lot et du projet
+  entier. Mesurer et optimiser les chemins dominants du noyau, des bindings
+  Java/JNI et de Studio, y compris les volumes retenus par les outils de
+  développement. Le nombre de fichiers ou de lignes reste un indicateur
+  d'organisation.
 - **U08 — Très longue distance.** Prévoir des destinations éloignées sans charger
   le monde entier ni détailler tout le déplacement dans la mémoire de chaque agent.
 - **U09 — Studio et profilage.** Conserver les matériaux utiles de Studio,
@@ -349,11 +353,24 @@ et par recherche, ainsi que pic et régime établi. Les tailles des entrées et
 coûts des callbacks font partie des mesures. Ne pas inventer ici des plafonds
 universels ni augmenter des défauts pour faire passer une scène.
 
-Conserver FlameGraph pour les coûts CPU, compléter par allocations/pic mémoire
-et mesures non instrumentées. Comparer à travail, résultat, machine et
-configuration identiques ; une flamme réduite seule n’est pas un gain prouvé.
-Les sorties de développement sont explicites, possédées et bornées ; pas de
-copies de SDK par essai ni d’écriture automatique du runtime.
+Prendre une référence reproductible avant la modification. À machine,
+compilation optimisée, entrées, quotas et résultats comparables, mesurer la
+latence médiane et de queue hors profilage, puis relever travail, allocations,
+pic mémoire et mémoire retenue. Augmenter la taille ou le nombre d'agents
+pour observer la croissance avec des entrées déclarées. Noter le nombre de
+répétitions et la dispersion. Mesurer les traversées JNI et les temps de
+frame Studio quand ces couches sont concernées.
+
+Utiliser FlameGraph pour localiser les coûts CPU et les outils existants
+pour isoler les allocations natives et JVM. L'amélioration se vérifie sur
+la mesure répétée hors instrumentation. Pour une capacité nouvelle, établir
+son coût sur un cas représentatif et vérifier aussi le chemin existant où
+elle est désactivée. Corriger les régressions reproductibles et documenter
+le coût nécessaire des nouvelles garanties. Conserver les résultats et les
+commandes utiles. Les sorties de développement sont explicites et bornées.
+[FlameGraph](https://www.brendangregg.com/flamegraphs.html) ·
+[Google Benchmark, protocole de mesure](https://google.github.io/benchmark/user_guide.html) ·
+[Oracle, Java Flight Recorder](https://docs.oracle.com/en/java/javase/25/troubleshoot/diagnostic-tools.html).
 
 Chaque lot qualifie **trois à cinq catégories pertinentes**, avec variations
 utiles, sans lancer les campagnes de composants non modifiés. Exemples à adapter :

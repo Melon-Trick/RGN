@@ -51,6 +51,20 @@ Les 13 catégories natives ciblées passent sous Windows et Linux. Elles vérifi
 les deux routes, les poids, la durée de vie du score personnalisé dans
 le DSL, l'absence de capacité hôte, le refus au lissage et le coût de
 la réparation LPA*. Le [contrat natif](docs/navigation.md#corridor-route-objectives)
-décrivent leurs garanties. Il reste à exposer les stratégies et le
-diagnostic dans Studio, à projeter la sélection et le callback hors
-C++, puis à qualifier ces entrées sur le même contrat.
+décrit leurs garanties.
+
+Prendre la référence sur les parcours sol et volume existants, sans
+préférence, avec un build optimisé. Exposer ensuite les modes intégrés et
+l'objectif personnalisé dans Java, et les modes intégrés dans Studio.
+Réutiliser le noyau pour le score et le contrôle physique. Studio fournit
+la mesure hôte du dégagement et rend visible un refus ou une donnée
+manquante.
+
+Qualifier cinq catégories ciblées. Vérifier le choix et la provenance du
+mode, la durée de vie et les erreurs du callback Java, le refus de lissage
+en cas de dégradation du score, les vrais parcours Studio et le coût à
+échelle croissante. Suivre le [protocole de mesure](cahier_des_charges.md#5-ressources-mesures-et-critères-dacceptation).
+Comparer les parcours existants avec la préférence désactivée et mesurer
+le coût ajouté en l'activant. Isoler les appels et allocations JNI et le
+temps de frame. Profiler avec FlameGraph les postes dominants et confirmer
+les gains hors instrumentation.
