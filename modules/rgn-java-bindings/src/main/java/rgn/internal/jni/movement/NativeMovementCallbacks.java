@@ -24,27 +24,26 @@ public final class NativeMovementCallbacks extends NativeCallback {
     private static MovementPoseSampler.Sample pose(MovementPoseSampler callback, Revision model,
                                                    Request request, double elapsed, long token) {
         try (var context = new NativeMovementCall(token)) {
-            return Objects.requireNonNull(callback.sample(model, request, elapsed, context));
+            return callback.sample(model, request, elapsed, context);
         }
     }
     private static Result<Program> predict(Callbacks callback, Request request, Vec3 gravity,
                                            long token) {
         try (var context = new NativeMovementCall(token)) {
-            return Objects.requireNonNull(callback.predict(request, gravity, context));
+            return callback.predict(request, gravity, context);
         }
     }
     private static Result<Sample> sample(Callbacks callback, Candidate candidate, double elapsed,
                                          long token, boolean inWorld) {
         try (var context = new NativeMovementCall(token)) {
-            return Objects.requireNonNull(
-                inWorld ? callback.sampleInWorld(candidate, elapsed, context, context)
-                        : callback.sample(candidate, elapsed, context));
+            return inWorld ? callback.sampleInWorld(candidate, elapsed, context, context)
+                           : callback.sample(candidate, elapsed, context);
         }
     }
     private static Result<Bounds> bounds(Callbacks callback, Candidate candidate, double begin,
                                          double end, long token) {
         try (var context = new NativeMovementCall(token)) {
-            return Objects.requireNonNull(callback.bounds(candidate, begin, end, context));
+            return callback.bounds(candidate, begin, end, context);
         }
     }
     private static boolean advance(Callbacks callback, double begin, double end) {
@@ -79,7 +78,7 @@ public final class NativeMovementCallbacks extends NativeCallback {
     private static MovementWorld.Check worldValidate(MovementWorld world, Candidate candidate,
                                                      long token) {
         try (var trajectory = new NativeTrajectory(token, candidate)) {
-            return Objects.requireNonNull(world.validate(candidate, trajectory));
+            return world.validate(candidate, trajectory);
         }
     }
     static native MovementWorld.Metadata metadata(long token);

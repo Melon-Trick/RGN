@@ -139,7 +139,7 @@ def binding_commands(jobs, offline):
         "testMovementSourceResourcesPackage",
         "testGenericPreparationResourcesPackage", "testSteeringRegistryResourcesPackage",
         "testSmoothingRegistryContractsPackage", "testJniFollowingResourcesPackage",
-        "testJniGroundConsumersPackage",
+        "testJniGroundConsumersPackage", "testPreparedMovementResourcesPackage",
     )
     yield [*command, *(f":rgn-java-bindings:{task}" for task in java_tasks)]
 

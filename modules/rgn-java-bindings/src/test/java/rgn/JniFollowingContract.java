@@ -186,8 +186,10 @@ public final class JniFollowingContract {
                 nested.run();
             if (error != null)
                 throw error;
-            if (overdraw)
+            if (overdraw) {
                 context.consume(context.remainingWork() + 1);
+                return null;
+            }
             var epoch = new Steering.Epoch(frame, observed.time());
             var snapshot = new NativeWorldBindings.Snapshot(
                 observed.body(), observed.source(), observed.version() + (stale ? 1 : 0),
@@ -849,8 +851,9 @@ public final class JniFollowingContract {
             require(result.command().map(c -> c.kind() == CommandKind.INTERRUPT).orElse(true),
                     "ignored overdraw is not success " + result);
             require(result.execution().orElseThrow().policy().orElseThrow().detail() ==
-                        MovementStatus.WORK_LIMIT,
-                    "exact ignored overdraw refusal");
+                            MovementStatus.WORK_LIMIT &&
+                        result.failure().isEmpty(),
+                    "exact ignored observation overdraw refusal: " + result);
             world.overdraw = false;
             JniExecutionContract.stop(fixture.session, driver);
         }

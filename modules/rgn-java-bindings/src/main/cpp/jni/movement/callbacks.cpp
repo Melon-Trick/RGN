@@ -32,14 +32,15 @@ public:
             nullptr,
             rgn::MovementPoseSample{MovementStatus::callbackFailure, {}},
             [&](JNIEnv& env, jclass type, jobject callback, jlong token) {
-                const auto result = checked(env,
-                                            env.CallStaticObjectMethod(type,
-                                                                       sample_,
-                                                                       callback,
-                                                                       revision(env, model),
-                                                                       request(env, input),
-                                                                       elapsed,
-                                                                       token));
+                return env.CallStaticObjectMethod(type,
+                                                  sample_,
+                                                  callback,
+                                                  revision(env, model),
+                                                  request(env, input),
+                                                  elapsed,
+                                                  token);
+            },
+            [](JNIEnv& env, jobject result) {
                 Record output(env, result);
                 return rgn::MovementPoseSample{
                     movementStatus(env, output.object("status", "Lrgn/movement/MovementStatus;")),
@@ -130,16 +131,15 @@ public:
             nullptr,
             nullptr,
             rgn::MovementPrediction{MovementStatus::callbackFailure, {}, {}},
-            [&](JNIEnv& env, jclass type, jobject callback, jlong token)
-                -> rgn::MovementPrediction {
-                const auto result =
-                    checked(env,
-                            env.CallStaticObjectMethod(type,
-                                                       predict_,
-                                                       callback,
-                                                       request(env, input),
-                                                       geometry::vector(env, gravity),
-                                                       token));
+            [&](JNIEnv& env, jclass type, jobject callback, jlong token) {
+                return env.CallStaticObjectMethod(type,
+                                                  predict_,
+                                                  callback,
+                                                  request(env, input),
+                                                  geometry::vector(env, gravity),
+                                                  token);
+            },
+            [&](JNIEnv& env, jobject result) -> rgn::MovementPrediction {
                 Record output(env, result);
                 const auto status =
                     callbackStatus(env, output.object("status", "Lrgn/support/Status;"));
@@ -175,12 +175,11 @@ public:
             nullptr,
             &value,
             rgn::MovementBoundsResult{MovementStatus::callbackFailure, {}},
-            [&](JNIEnv& env, jclass type, jobject callback, jlong token)
-                -> rgn::MovementBoundsResult {
-                const auto result =
-                    checked(env,
-                            env.CallStaticObjectMethod(
-                                type, bounds_, callback, candidate(env, value), begin, end, token));
+            [&](JNIEnv& env, jclass type, jobject callback, jlong token) {
+                return env.CallStaticObjectMethod(
+                    type, bounds_, callback, candidate(env, value), begin, end, token);
+            },
+            [](JNIEnv& env, jobject result) -> rgn::MovementBoundsResult {
                 Record output(env, result);
                 const auto status =
                     callbackStatus(env, output.object("status", "Lrgn/support/Status;")).status;
@@ -206,17 +205,16 @@ private:
             world,
             &value,
             rgn::MovementSampleResult{MovementStatus::callbackFailure, {}},
-            [&](JNIEnv& env, jclass type, jobject callback, jlong token)
-                -> rgn::MovementSampleResult {
-                const auto result =
-                    checked(env,
-                            env.CallStaticObjectMethod(type,
-                                                       sample_,
-                                                       callback,
-                                                       candidate(env, value),
-                                                       elapsed,
-                                                       token,
-                                                       static_cast<jboolean>(world != nullptr)));
+            [&](JNIEnv& env, jclass type, jobject callback, jlong token) {
+                return env.CallStaticObjectMethod(type,
+                                                  sample_,
+                                                  callback,
+                                                  candidate(env, value),
+                                                  elapsed,
+                                                  token,
+                                                  jboolean(world != nullptr));
+            },
+            [](JNIEnv& env, jobject result) -> rgn::MovementSampleResult {
                 Record output(env, result);
                 const auto status =
                     callbackStatus(env, output.object("status", "Lrgn/support/Status;")).status;

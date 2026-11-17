@@ -703,6 +703,10 @@ val preparedMovementContracts = listOf("values", "contracts", "resources", "owne
     bindingTest("testPreparedMovement${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.PreparedMovementContract", category = category)
 }
+for (category in listOf("resources", "contracts", "ownership")) {
+    bindingTest("testPreparedMovement${category.replaceFirstChar { it.uppercase() }}Package",
+        "rgn.PreparedMovementContract", packaged = true, category = category)
+}
 val genericPreparationContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
     bindingTest("testGenericPreparation${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.GenericPreparationContract", category = category)

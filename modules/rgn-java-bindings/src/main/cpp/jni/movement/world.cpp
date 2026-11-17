@@ -209,18 +209,18 @@ rgn::MovementPoseSample World::samplePose(rgn::SourceRevision model,
         rgn::MovementPoseSample{MovementStatus::callbackFailure, {}},
         [&](JNIEnv& env, jclass type, jobject, jlong) {
             if (!context.work.consume(1))
-                return rgn::MovementPoseSample{MovementStatus::workLimit, {}};
-            Record output(
-                env,
-                checked(env,
-                        env.CallStaticObjectMethod(
-                            type,
-                            sample_,
-                            pose_->get(),
-                            movement::revision(env, model),
-                            request(env, input),
-                            elapsed,
-                            static_cast<jlong>(context.work.limit() - context.work.used()))));
+                return jobject{};
+            return env.CallStaticObjectMethod(
+                type,
+                sample_,
+                pose_->get(),
+                movement::revision(env, model),
+                request(env, input),
+                elapsed,
+                static_cast<jlong>(context.work.limit() - context.work.used()));
+        },
+        [&](JNIEnv& env, jobject value) {
+            Record output(env, value);
             const auto used = output.wide("work");
             if (used < 0)
                 return rgn::MovementPoseSample{MovementStatus::invalidInput, {}};
@@ -243,16 +243,15 @@ rgn::MovementBodyCheck World::validate(const rgn::MovementCandidate& value,
     if (!context.work.consume(1))
         return {MovementStatus::workLimit, {}, {}, value.sourceRevision()};
     TrajectoryScope scope(trajectory, value, context);
-    auto result = dispatch_.call(
+    auto result = detail::scopedCallback(
+        dispatch_,
+        scope,
         rgn::MovementBodyCheck{MovementStatus::callbackFailure, {}, {}, value.sourceRevision()},
-        [&](JNIEnv& env, jclass type, jobject callback) {
-            return bodyCheck(
-                env,
-                checked(
-                    env,
-                    env.CallStaticObjectMethod(
-                        type, validate_, callback, candidate(env, value), scope.query().token())));
-        });
+        [&](JNIEnv& env, jclass type, jobject callback, jlong token) {
+            return env.CallStaticObjectMethod(
+                type, validate_, callback, candidate(env, value), token);
+        },
+        [](JNIEnv& env, jobject result) { return bodyCheck(env, result); });
     lastCheck_ = result;
     result.status = scope.outcome(outcome(result.status));
     latch(result.status);

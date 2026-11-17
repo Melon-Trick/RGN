@@ -702,6 +702,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [lissage, le suivi et l'échantillonnage Ground](docs/build.md#guidance-resource-order-jni114)
   exercent ce contrôle jusque dans le rapport de lissage, la proposition
   de commande et le sink Ground.
+  Le [modèle et le monde de mouvement](docs/build.md#physical-callback-resource-order-jni114)
+  partagent l'admission des résultats avant décodage, avec conservation
+  des refus de préparation et d'observation et des causes hôtes réelles.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

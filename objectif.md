@@ -793,19 +793,18 @@ cibles et les trois témoins rejoignent le périmètre commun.
 
 L'inventaire croise les emprunts Java et les propriétaires natifs. La
 préparation, le registre de steering, les sources physiques, les acquisitions
-régionales et le guidage ci-dessus disposent de témoins installés. Restent à
-vérifier les rappels du modèle et du monde physiques (`ModelScope` et
-`TrajectoryScope`), le lissage ponctuel (`StandaloneStrategy`), les autres
-sources de steering et de contingence, ainsi que les adaptateurs de recherche
-et de topologie/calendrier qui utilisent leurs propres scopes. Les callbacks
-sans scope ont leurs contrats propres.
+régionales, le guidage et les [rappels modèle/monde](docs/build.md#physical-callback-resource-order-jni114)
+disposent de témoins installés. Le modèle et le monde réutilisent l'admission
+sur `ModelScope` et `TrajectoryScope`, avec cinq cibles Windows vérifiées.
+[Contrat et coûts](docs/architecture.md#physical-callback-resource-order-design).
 
-Prochaine action : cibler ensemble les scopes du modèle et du monde avec les
-bancs existants de préparation, trajectoire ou exécution. Distinguer le refus
-de ressources du résultat métier et de la première exception de l'hôte.
-Vérifier le rejet de la sortie, l'absence d'effet et la libération des prêts.
-Pour les autres propriétaires, confirmer l'écart sur leurs bancs avant
-d'étendre la correction.
+Prochaine action : confronter les acquisitions de choix, d'entrées de
+steering et de contingence aux bancs de politiques et de permis. Repérer
+les refus qui atteignent déjà correctement l'autorité et reproduire les
+écarts sur retour sans valeur avant de modifier ces propriétaires. Le
+lissage ponctuel (`StandaloneStrategy`), les adaptateurs de recherche
+et ceux de topologie/calendrier gardent leurs scopes à vérifier. Les
+callbacks sans scope ont leurs contrats propres.
 
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)

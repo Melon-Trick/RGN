@@ -29095,3 +29095,27 @@ rejoignent le périmètre commun. Les formats et le nommage des trois unités
 modifiées passent, avec 63 fichiers couverts et 639 hors portée.
 Les 399 exports JNI correspondent aux déclarations. Foundation 5/5.
 Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="physical-callback-resource-order-jni114"></a>
+
+### Refus de ressources du modèle et du monde de mouvement
+
+T172/P46, U07/U25. Sur le paquet installé, le contrôle du corps ajoutait
+une cause Java lorsque son prêt avait déjà refusé le travail et que l'hôte
+rendait un résultat nul. Le suivi pouvait alors présenter `STALE` au lieu
+de `WORK_LIMIT`. Le dispatch commun consulte le scope physique avant
+décodage. Les cas de prédiction, échantillonnage, enveloppe et validation
+gardent le refus de travail ou de scratch, sans candidat. La validation
+garde le même détail dans le sous-rapport du corps et ferme son prêt.
+Le suivi ne propose aucune avance après l'observation refusée. Une
+exception hôte réellement levée après refus reste attachée à son rapport.
+[Contrat et coûts](architecture.md#physical-callback-resource-order-design).
+
+Cinq cibles sur le paquet Windows JDK25 avec `-Xcheck:jni` passent :
+ressources, contrats et ownership de la préparation, ressources des
+trajectoires et du suivi. Le périmètre commun sélectionne les deux
+témoins de ressources de préparation et de suivi sur chaque OS. Les
+399 exports correspondent aux déclarations. Foundation 5/5, formats
+C++/Java vérifiés, nommage des trois unités sans diagnostic avec 51
+fichiers couverts et 651 hors portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).

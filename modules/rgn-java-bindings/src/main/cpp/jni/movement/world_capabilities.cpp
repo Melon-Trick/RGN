@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "world_capabilities.h"
 #include "context.h"
+#include "detail/dispatch.h"
 #include "trajectory.h"
 #include "values.h"
 #include "../geometry/values.h"
@@ -88,17 +89,16 @@ rgn::MovementEndpointResult WorldCapabilities::resolve(const rgn::SteeringLocomo
     if (!context.work.consume(1))
         return {MovementStatus::workLimit, {}, {}};
     ModelScope scope(context, nullptr, nullptr, model);
-    auto result = dispatch_.call(
+    return detail::scopedCallback(
+        dispatch_,
+        scope,
         rgn::MovementEndpointResult{MovementStatus::callbackFailure, {}, {}},
-        [&](JNIEnv& env, jclass type, jobject value) {
-            Record output(env,
-                          checked(env,
-                                  env.CallStaticObjectMethod(type,
-                                                             resolve_,
-                                                             value,
-                                                             locomotion(env, input),
-                                                             scope.query().token(),
-                                                             jboolean(model != nullptr))));
+        [&](JNIEnv& env, jclass type, jobject value, jlong token) {
+            return env.CallStaticObjectMethod(
+                type, resolve_, value, locomotion(env, input), token, jboolean(model != nullptr));
+        },
+        [](JNIEnv& env, jobject result) {
+            Record output(env, result);
             const auto selected = typedOptional(
                 env, output.object("state", "Ljava/util/Optional;"), "rgn/movement/State");
             return rgn::MovementEndpointResult{
@@ -106,8 +106,6 @@ rgn::MovementEndpointResult WorldCapabilities::resolve(const rgn::SteeringLocomo
                 readRefusal(env, output.object("refusal", "Lrgn/movement/MovementRefusal;")),
                 selected ? std::optional{readState(env, selected)} : std::nullopt};
         });
-    result.status = scope.outcome(result.status);
-    return result;
 }
 rgn::MovementBodyCheck WorldCapabilities::validate(const rgn::SteeringLocomotionInput& input,
                                                    const rgn::MovementCandidate& candidateValue,
@@ -122,22 +120,21 @@ rgn::MovementBodyCheck WorldCapabilities::validate(const rgn::SteeringLocomotion
     if (!context.work.consume(1))
         return {MovementStatus::workLimit, {}, {}, candidateValue.sourceRevision()};
     TrajectoryScope scope(trajectory, candidateValue, context);
-    auto result = dispatch_.call(
+    return detail::scopedCallback(
+        dispatch_,
+        scope,
         rgn::MovementBodyCheck{
             MovementStatus::callbackFailure, {}, {}, candidateValue.sourceRevision()},
-        [&](JNIEnv& env, jclass type, jobject value) {
-            return bodyCheck(env,
-                             checked(env,
-                                     env.CallStaticObjectMethod(type,
-                                                                validate_,
-                                                                value,
-                                                                locomotion(env, input),
-                                                                candidate(env, candidateValue),
-                                                                scope.query().token(),
-                                                                jboolean(coasting))));
-        });
-    result.status = scope.outcome(result.status);
-    return result;
+        [&](JNIEnv& env, jclass type, jobject value, jlong token) {
+            return env.CallStaticObjectMethod(type,
+                                              validate_,
+                                              value,
+                                              locomotion(env, input),
+                                              candidate(env, candidateValue),
+                                              token,
+                                              jboolean(coasting));
+        },
+        [](JNIEnv& env, jobject result) { return bodyCheck(env, result); });
 }
 rgn::MovementStatus WorldCapabilities::boundary(const rgn::SteeringLocomotionInput& input,
                                                 const rgn::MovementCandidate& candidateValue,
@@ -149,34 +146,36 @@ rgn::MovementStatus WorldCapabilities::boundary(const rgn::SteeringLocomotionInp
     if (!context.work.consume(1))
         return MovementStatus::workLimit;
     TrajectoryScope scope(trajectory, candidateValue, context);
-    auto result = dispatch_.call(
-        MovementStatus::callbackFailure, [&](JNIEnv& env, jclass type, jobject value) {
-            return movementStatus(env,
-                                  checked(env,
-                                          env.CallStaticObjectMethod(type,
-                                                                     boundaryCall_,
-                                                                     value,
-                                                                     locomotion(env, input),
-                                                                     candidate(env, candidateValue),
-                                                                     scope.query().token(),
-                                                                     revision(env, permit))));
-        });
-    return scope.outcome(result);
+    return detail::scopedCallback(
+        dispatch_,
+        scope,
+        MovementStatus::callbackFailure,
+        [&](JNIEnv& env, jclass type, jobject value, jlong token) {
+            return env.CallStaticObjectMethod(type,
+                                              boundaryCall_,
+                                              value,
+                                              locomotion(env, input),
+                                              candidate(env, candidateValue),
+                                              token,
+                                              revision(env, permit));
+        },
+        [](JNIEnv& env, jobject result) { return movementStatus(env, result); });
 }
 rgn::PathSteeringObservationResult WorldCapabilities::observe(const rgn::MovementObservation& input,
                                                               rgn::WorkContext& context) {
     if (!context.work.consume(1))
         return {MovementStatus::workLimit, {}};
     ModelScope scope(context, nullptr, nullptr);
-    auto result = dispatch_.call(
+    return detail::scopedCallback(
+        dispatch_,
+        scope,
         rgn::PathSteeringObservationResult{MovementStatus::callbackFailure, {}},
-        [&](JNIEnv& env, jclass type, jobject value) {
-            Record output(
-                env,
-                checked(
-                    env,
-                    env.CallStaticObjectMethod(
-                        type, observe_, value, observation(env, input), scope.query().token())));
+        [&](JNIEnv& env, jclass type, jobject value, jlong token) {
+            return env.CallStaticObjectMethod(
+                type, observe_, value, observation(env, input), token);
+        },
+        [&](JNIEnv& env, jobject result) {
+            Record output(env, result);
             const auto status =
                 movementStatus(env, output.object("detail", "Lrgn/movement/MovementStatus;"));
             std::optional<rgn::PathSteeringObservation> observed;
@@ -217,7 +216,5 @@ rgn::PathSteeringObservationResult WorldCapabilities::observe(const rgn::Movemen
             }
             return rgn::PathSteeringObservationResult{status, std::move(observed)};
         });
-    result.status = scope.outcome(result.status);
-    return result;
 }
 }

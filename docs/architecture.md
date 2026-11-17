@@ -15480,6 +15480,28 @@ preuve de la recette du suivi et le protocole de publication du lissage.
 [WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
 [C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
 
+<a id="physical-callback-resource-order-design"></a>
+
+### Admission des réponses du modèle et du monde de mouvement
+
+`scopedCallback` réutilise `CallbackDispatch` pour les exceptions et les
+références. Les propriétaires fournissent leur `ModelScope` ou `TrajectoryScope`,
+l'appel Java et le décodeur de résultat. Après l'appel, le pont traite
+l'exception pendante et consulte le scope avant le décodage. Le second bilan
+conserve aussi les ressources refusées pendant la conversion. Un refus retire
+le payload et conserve le statut de contrôle du corps dans le rapport.
+Les métadonnées et les rappels de pose qui reçoivent seulement un compte de
+crédits gardent leur contrat de validation Java.
+
+Le contrôle prend O(1) en temps et en espace par réponse, hors callback,
+conversion et ressources de la VM. Le dispatch ne rajoute aucun appel JNI.
+Dupliquer les contrôles dans les décodeurs ferait dépendre la priorité du
+refus de chaque callback. Déplacer la politique vers `CallbackDispatch`
+imposerait les statuts physiques aux autres familles qui l'utilisent.
+[Oracle JNI, exceptions pendantes](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exception-handling),
+[WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
+[C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
+
 <a id="coordination-schedule-search-registry-design"></a>
 
 ## Sélection d'un registre de recherche pour le calendrier Java

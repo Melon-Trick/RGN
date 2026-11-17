@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : refus du modèle, de la trajectoire et du monde de mouvement -->
+
+Cibler `testPreparedMovement{Resources,Contracts,Ownership}Package`,
+`testTrajectoryResourcesPackage` et `testJniFollowingResourcesPackage`.
+Exercer le résultat absent après refus du travail ou du scratch en prédiction,
+échantillonnage, enveloppe, validation et observation. Vérifier les causes
+hôtes, les prêts expirés et l'absence de candidat ou d'avance après refus.
+Le périmètre `bindings` sélectionne la préparation et le suivi installés.
+
 <!-- Scope T172 P46 : résultats de lissage, de suivi et d'échantillonnage Ground -->
 
 Cibler `testSmoothingRegistry{Contracts,Resources}Package`,

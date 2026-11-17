@@ -167,9 +167,11 @@ public final class PreparedMovementContract {
             }
             case MUTATE -> source = new Revision(7, 2);
             case VALIDATE_THROW -> throw failure;
-            case OVERSPEND ->
+            case OVERSPEND -> {
                 require(!trajectory.consume(trajectory.remainingWork() + 1),
                         "native credits refused");
+                return null;
+            }
             case SCRATCH -> {
                 scratch = trajectory.allocate(16, 16);
                 scratch.set(ValueLayout.JAVA_BYTE, 0, (byte)9);
@@ -181,6 +183,7 @@ public final class PreparedMovementContract {
                 } catch (SearchException expected) {
                     require(expected.status() == Status.MEMORY_LIMIT, "native scratch failure");
                 }
+                return null;
             }
             case IGNORE_SAMPLE ->
                 require(trajectory.sample(2).status() == Status.INVALID, "invalid sample refused");
@@ -222,17 +225,19 @@ public final class PreparedMovementContract {
         private boolean observeWorld, usePose, badPose, spendTooMuch, failScratch;
         private Status lastPose = Status.UNSUPPORTED;
         private int worldSamples;
-        private void probe(Failure stage, QueryContext context) {
+        private boolean probe(Failure stage, QueryContext context) {
             if (probeStage != stage)
-                return;
+                return false;
             leaked = context;
             long before = context.remainingWork();
             require(context.consume(2) && context.remainingWork() == before - 2,
                     "real native context spends exactly once");
             if (duringProbe != null)
                 duringProbe.run();
-            if (spendTooMuch)
+            if (spendTooMuch) {
                 require(!context.consume(context.remainingWork() + 1), "model overspend refused");
+                return true;
+            }
             if (failScratch) {
                 try {
                     context.allocate(Long.MAX_VALUE, 16);
@@ -244,13 +249,16 @@ public final class PreparedMovementContract {
                 modelScratch = context.allocate(16, 16);
                 modelScratch.set(ValueLayout.JAVA_BYTE, 0, (byte)5);
             }
+            return failScratch;
         }
         @Override
         public HostMovementModel.Result<HostMovementModel.Program>
         predict(MovementModel.Request request, Vec3 gravity, QueryContext available) {
-            probe(Failure.PREDICT, available);
+            boolean refused = probe(Failure.PREDICT, available);
             if (fail == Failure.PREDICT)
                 throw failure;
+            if (refused)
+                return null;
             return new HostMovementModel.Result<>(
                 Status.READY,
                 new HostMovementModel.Program(ZERO, ZERO, 3, 2, Contact.ENDPOINT_SUPPORT, 88));
@@ -258,11 +266,13 @@ public final class PreparedMovementContract {
         @Override
         public HostMovementModel.Result<MovementModel.Sample>
         sample(MovementModel.Candidate candidate, double time, QueryContext available) {
-            probe(Failure.SAMPLE, available);
+            boolean refused = probe(Failure.SAMPLE, available);
             if (during != null)
                 during.run();
             if (fail == Failure.SAMPLE)
                 throw failure;
+            if (refused)
+                return null;
             return new HostMovementModel.Result<>(
                 Status.READY,
                 new MovementModel.Sample(state(candidate.phase().initial().position().x() + time),
@@ -278,7 +288,7 @@ public final class PreparedMovementContract {
                 require(world.metadata().equals(new MovementWorld.Metadata(WORLD, ZERO)),
                         "model observes coherent native world");
             var result = sample(candidate, time, context);
-            if (usePose) {
+            if (usePose && result != null) {
                 var pose = world.samplePose(badPose ? Double.NaN : time);
                 lastPose = pose.status();
                 if (pose.status() == Status.READY) {
@@ -298,9 +308,11 @@ public final class PreparedMovementContract {
         public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
                                                        double begin, double end,
                                                        QueryContext available) {
-            probe(Failure.BOUNDS, available);
+            boolean refused = probe(Failure.BOUNDS, available);
             if (fail == Failure.BOUNDS)
                 throw failure;
+            if (refused)
+                return null;
             return new HostMovementModel.Result<>(
                 Status.READY,
                 new Bounds(new Vec3(candidate.phase().initial().position().x() + begin, 0, 0),
@@ -366,16 +378,24 @@ public final class PreparedMovementContract {
                         "exact model work/scratch " + stage);
                 result.prepared().orElseThrow().close();
                 callbacks.failScratch = true;
-                require(
-                    preparation.prepare(request(model, LIMITS), new World()).report().status() ==
-                        Status.MEMORY_LIMIT,
-                    "ignored model allocation failure " + stage);
+                var memory = preparation.prepare(request(model, LIMITS), new World());
+                require(memory.report().status() == Status.MEMORY_LIMIT &&
+                            memory.prepared().isEmpty() && memory.cause().isEmpty(),
+                        "ignored model allocation failure " + stage + ": " + memory);
                 callbacks.failScratch = false;
                 callbacks.spendTooMuch = true;
-                require(
-                    preparation.prepare(request(model, LIMITS), new World()).report().status() ==
-                        Status.WORK_LIMIT,
-                    "ignored model overspend " + stage);
+                var work = preparation.prepare(request(model, LIMITS), new World());
+                require(work.report().status() == Status.WORK_LIMIT && work.prepared().isEmpty() &&
+                            work.cause().isEmpty(),
+                        "ignored model overspend " + stage + ": " + work);
+                if (stage == Failure.PREDICT) {
+                    callbacks.fail = stage;
+                    var thrown = preparation.prepare(request(model, LIMITS), new World());
+                    require(thrown.report().status() == Status.WORK_LIMIT &&
+                                thrown.prepared().isEmpty() &&
+                                thrown.cause().orElse(null) == callbacks.failure,
+                            "host cause remains attached after refusing the grant: " + thrown);
+                }
             }
         }
     }
@@ -660,10 +680,14 @@ public final class PreparedMovementContract {
                 var ignored = new World();
                 ignored.mode = mode;
                 var denied = preparation.prepare(request(model, LIMITS), ignored);
-                require(denied.prepared().isEmpty() &&
-                            denied.report().status() ==
-                                (mode == Mode.OVERSPEND ? Status.WORK_LIMIT : Status.MEMORY_LIMIT),
-                        "ignored failure latched");
+                var expected = mode == Mode.OVERSPEND ? Status.WORK_LIMIT : Status.MEMORY_LIMIT;
+                require(denied.prepared().isEmpty() && denied.report().status() == expected &&
+                            denied.report().bodyCheck().orElseThrow().detail() ==
+                                (mode == Mode.OVERSPEND ? MovementStatus.WORK_LIMIT
+                                                        : MovementStatus.MEMORY_LIMIT) &&
+                            denied.cause().isEmpty(),
+                        "ignored failure latched: " + denied);
+                expired(ignored.leaked::remainingWork);
             }
         }
     }
@@ -749,13 +773,15 @@ public final class PreparedMovementContract {
                 List.of(new MovementPreparation.Phase(model, MovementPreparation.Goal.INSTANCE,
                                                       phase.duration())),
                 null, null, new PreparationSettings(1e-7, 1e-7, 1e-7, 1),
-                new MovementPreparation.Limits(1, BYTES, NativePreparation.controls().callbackBytes(),
-                                               BYTES, BYTES, BYTES, BYTES, BYTES, BYTES, WORK));
+                new MovementPreparation.Limits(1, BYTES,
+                                               NativePreparation.controls().callbackBytes(), BYTES,
+                                               BYTES, BYTES, BYTES, BYTES, BYTES, WORK));
             MovementValidator.WithTrajectory validator =
                 (body, movement, bounds, trajectory,
                  available) -> new MovementValidator.Validation(Status.READY, 0);
             var planned = preparation.prepare(input, validator);
-            try (var plan = planned.plan().orElseThrow(() -> new AssertionError(planned.report()))) {
+            try (var plan =
+                     planned.plan().orElseThrow(() -> new AssertionError(planned.report()))) {
                 var execution = plan.admit(new Revision(40, 1));
                 var driver = new ExecutionDriver(42, WORLD, state(0));
                 for (int i = 0;
@@ -798,8 +824,11 @@ public final class PreparedMovementContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         preparation = MovementPreparation.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "values" -> {
             values();
             modelValues();
@@ -819,6 +848,6 @@ public final class PreparedMovementContract {
         case "consumers" -> consumers();
         default -> throw new AssertionError("category");
         }
-        System.out.println("PASS prepared movement Java " + args[1]);
+        System.out.println("PASS prepared movement Java " + category);
     }
 }
