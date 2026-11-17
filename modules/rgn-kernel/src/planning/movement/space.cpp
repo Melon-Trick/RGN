@@ -2,6 +2,7 @@
 #include <rgn/planning/movement_search.h>
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace rgn {
 namespace {
@@ -111,10 +112,11 @@ MovementSearchSpace::MovementSearchSpace(MovementSource& source,
                                          MovementWorld& world,
                                          SearchState goal,
                                          MovementChecks checks,
-                                         SourceRevision revision) noexcept
+                                         SourceRevision revision,
+                                         std::optional<MovementRouteSelection> route) noexcept
     : source_(source), world_(world), goal_(goal), checks_(checks),
       sourceRevision_(source.revision()), worldRevision_(world.revision()),
-      attemptRevision_(revision) {}
+      attemptRevision_(revision), route_(std::move(route)) {}
 bool MovementSearchSpace::current() const noexcept {
     return source_.revision() == sourceRevision_ && world_.revision() == worldRevision_;
 }
@@ -201,20 +203,41 @@ SearchSourceStatus MovementSearchSpace::arcs(SearchState state,
                                              WorkContext& context) {
     struct Arcs final : MovementLinkSink {
         SearchArcSink& sink;
-        explicit Arcs(SearchArcSink& output) : sink(output) {}
+        MovementWorld& world;
+        WorkContext& context;
+        const std::optional<MovementRouteSelection>& route;
+        SearchSourceStatus status{SearchSourceStatus::ready};
+        Arcs(SearchArcSink& output,
+             MovementWorld& physical,
+             WorkContext& work,
+             const std::optional<MovementRouteSelection>& mode)
+            : sink(output), world(physical), context(work), route(mode) {}
         bool offer(const MovementTransition& transition,
                    const MovementPreparation& prepared) override {
-            return prepared.status == MovementStatus::refused
-                   || sink.offer({transition.from,
-                                  transition.target,
-                                  transition.action,
-                                  prepared.candidate->program().cost,
-                                  prepared.candidate->program().priority});
+            if (prepared.status == MovementStatus::refused)
+                return true;
+            const auto& candidate = *prepared.candidate;
+            auto cost = candidate.program().cost;
+            if (route) {
+                const auto score =
+                    movementRouteCost(*route, candidate, *transition.model, world, context);
+                status = score.status;
+                if (status != SearchSourceStatus::ready)
+                    return false;
+                cost = score.value;
+            }
+            return sink.offer({transition.from,
+                               transition.target,
+                               transition.action,
+                               cost,
+                               candidate.program().priority});
         }
-    } arcs{sink};
+    } arcs{sink, world_, context, route_};
     const auto visited = inspect(state, direction, arcs, context);
     // The downstream search sink owns its refusal.
-    return visited.stopped ? SearchSourceStatus::invalid : visited.status;
+    return visited.stopped ? (arcs.status == SearchSourceStatus::ready ? SearchSourceStatus::invalid
+                                                                       : arcs.status)
+                           : visited.status;
 }
 
 MovementLinkVisit MovementSearchSpace::inspectLinks(SearchState state,

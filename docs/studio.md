@@ -5247,6 +5247,9 @@ affiche les offres admises, les refus, le coût de l'inspection et le
 premier refus. L'inspection ne possède aucune autorité de mouvement.
 La recherche utilise le reliquat du même crédit explicite. La liste
 dépend du profil, de l'échantillonnage et de la révision du monde.
+Une visite à la demande évite de stocker une liste à invalider pour
+chaque corps et révision. La validation du balayage exclut les offres
+qu'une simple distance entre les bords laisserait passer.
 
 La visite native et le diagnostic Studio ont passé leurs catégories
 ciblées sous Windows, dont la comparaison avec les arcs de recherche,

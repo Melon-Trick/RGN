@@ -1,3 +1,16 @@
+<!-- Scope T177 : inspection des franchissements -->
+
+Cibler `rgn.planar-movement-{links-geometry,links-stop,links-limits,route,plane}`.
+Comparer les offres échantillonnées, les arcs admis et le refus sur le
+balayage d'un obstacle. Vérifier l'arrêt et la révision sous crédit cumulé.
+Cibler aussi `rgn.studio-journey-{links,controls,journeys}` pour la
+demande explicite, l'affichage des mesures et les trajets usuels.
+
+Pour les préférences, cibler `rgn.navigation-{route-modes,route-custom,route-refusals,route-smoothing,route-incremental,validity,configuration}`.
+Comparer le temps et la marge des deux corridors, le compromis configuré,
+le score hôte et le coût de la séquence. Exercer les refus avant publication,
+la conservation du corridor après lissage et le score de la session LPA*.
+
 <!-- Scope T176 P01 : goulet et coordination régionale -->
 
 Cibler `rgn.corridor-{pass,denied,handoff,resources}` et

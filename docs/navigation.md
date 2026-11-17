@@ -777,3 +777,39 @@ S01/S05–S06/S82 fondent la répartition des responsabilités. L'inventaire
 compte les intentions et le [tableau des rôles](#steering-role-compatibility)
 décrit leurs combinaisons. Les preuves de chaque entrée indiquent ce qui a
 été réalisé pour l'orientation, l'évitement et les autres familles.
+
+<a id="corridor-route-objectives"></a>
+
+## Objectifs de corridor et extensions C++
+
+`profile.routing().preference(...)` accepte une `MovementRouteSelection`.
+Pour un mode intégré, passer une `MovementRoutePreference` avec les valeurs
+de l'application. Pour un mode propre à l'application, passer un
+`std::shared_ptr<const MovementRouteObjective>`. Le profil conserve cet
+objectif après la destruction du builder. Chaque score doit être fini,
+positif ou nul, et reproductible à révision identique. La recherche le
+rejoue sur les phases préparées avant de publier la proposition.
+
+| Mode intégré | Objectif à minimiser |
+| --- | --- |
+| `fastest` | Durée totale des phases |
+| `clearance` | Déficit de dégagement relatif à la cible, pondéré par la durée |
+| `balanced` | Durée totale plus déficit pondéré avec le coefficient du profil |
+
+Chaque formule vit dans son propre `.cpp` sous `planning/movement/algorithms/`.
+Les modes avec marge demandent à l'hôte une borne inférieure sur le
+dégagement du corps balayé contre les obstacles pertinents. Les offres
+physiquement refusées restent exclues pour tous les modes. Le score
+additif mesure le parcours entier et sature à la marge cible. Le lissage
+doit conserver ou améliorer ce score avant de remplacer une séquence.
+Les coûts des modèles restent disponibles pour l'exécution.
+
+Les registres C++ de recherche, de réparation, de lissage et de steering
+continuent de recevoir des stratégies nommées par l'application. Le DSL
+sélectionne la clé ou la recette qui les compose selon la famille. Les
+projections Java de l'objectif de corridor et la sélection dans Studio
+restent à qualifier.
+
+[OMPL, objectifs composables](https://ompl.kavrakilab.org/optimalPlanning.html) ·
+[Nav2, coûts et marges](https://arxiv.org/abs/2401.13078) ·
+[Detour, requêtes de marge](https://recastnav.com/classdtNavMeshQuery.html).

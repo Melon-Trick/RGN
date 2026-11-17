@@ -22,9 +22,10 @@ void accepted(Status status) {
 MovementSearchGraph::MovementSearchGraph(std::shared_ptr<MovementSource> source,
                                          std::shared_ptr<MovementWorld> world,
                                          MovementChecks checks,
-                                         SourceRevision revision) noexcept
+                                         SourceRevision revision,
+                                         std::optional<MovementRouteSelection> route) noexcept
     : source_(std::move(source)), world_(std::move(world)), checks_(checks), identity_(revision),
-      sourceRevision_{}, worldRevision_{} {
+      sourceRevision_{}, worldRevision_{}, route_(std::move(route)) {
     if (!source_ || !world_ || !std::isfinite(checks.positionTolerance)
         || checks.positionTolerance < 0 || !std::isfinite(checks.velocityTolerance)
         || checks.velocityTolerance < 0) {
@@ -97,7 +98,7 @@ SearchSourceStatus MovementSearchGraph::arcs(SearchState state,
         // O(1) view/control storage, no allocation or retained query state. The
         // source's incident enumeration, physical validation/sink/scratch and
         // allocator costs are ADDITIONAL, not constant-time graph operations.
-        MovementSearchSpace physical(*source_, *world_, {0}, checks_, identity_);
+        MovementSearchSpace physical(*source_, *world_, {0}, checks_, identity_, route_);
         accepted(physical.arcs(state, direction, sink, context));
     });
 }

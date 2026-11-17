@@ -7,6 +7,7 @@
 #include <rgn/motion/smoothing.h>
 #include <rgn/navigation/path_following.h>
 #include <rgn/planning/search.h>
+#include <rgn/planning/movement_route.h>
 #include <rgn/movement/movement_catalogue.h>
 #include <string>
 
@@ -49,6 +50,7 @@ struct NavigationSettings {
     // in overrides, never an implicit clear or permission to replace an axis.
     std::optional<SteeringChoice> steeringChoice{};
     NavigationRoutingDomains routingDomains{NavigationRoutingDomains::groundAndVolume};
+    std::optional<MovementRouteSelection> routePreference{};
 };
 // Whole typed sections replace, never an implicit recursive merge. nullopt
 // inherits; explicit zero retains its ordinary resource/physical semantics.
@@ -70,13 +72,15 @@ struct NavigationOverrides {
     std::optional<SteeringChoice> steeringChoice{};
     // A profile can narrow the common set. Request overrides cannot change it.
     std::optional<NavigationRoutingDomains> routingDomains{};
+    std::optional<MovementRouteSelection> routePreference{};
 };
 struct NavigationOverridePolicy {
     bool strategy, search, checks, sequence, execution, path;
     bool incremental{}, steering{}, smoothing{}, following{};
     bool steeringAvoidance{};
     bool steeringChoice{};
-    // Fixed twelve-section inclusion: O(1) time/stack, no allocation or lookup.
+    bool routePreference{};
+    // Fixed section inclusion: O(1) time/stack, no allocation or lookup.
     // Permission alone does not certify values, capabilities or physical safety.
     [[nodiscard]] bool permits(NavigationOverridePolicy requested) const noexcept;
     [[nodiscard]] bool permits(const NavigationOverrides& requested) const noexcept;
@@ -96,6 +100,7 @@ struct NavigationOrigins {
     std::optional<ConfigurationOrigin> steeringAvoidance{};
     std::optional<ConfigurationOrigin> steeringChoice{};
     ConfigurationOrigin routingDomains{ConfigurationOrigin::common};
+    std::optional<ConfigurationOrigin> routePreference{};
 };
 struct NavigationProvenance {
     SourceRevision effective, common;

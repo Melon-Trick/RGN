@@ -28,6 +28,7 @@ struct ProfileComposition {
     std::pmr::string search, repair, commonRepair;
     std::optional<SearchLimits> searchLimits;
     std::optional<NavigationRoutingDomains> routingDomains;
+    std::optional<MovementRouteSelection> routePreference;
     std::optional<NavigationIncrementalResources> repairLimits, commonRepairLimits;
     SourceRevision repairRevision{}, commonRepairRevision{};
     std::optional<SmoothingSettings> smoothing;
@@ -163,6 +164,15 @@ void NavigationProfileBuilder::selectSearch(std::string_view key, SearchLimits l
     if (compositionKey(composition_->search, key))
         composition_->searchLimits = limits;
 }
+void NavigationProfileBuilder::selectRoutePreference(MovementRouteSelection route) noexcept {
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!validMovementRouteSelection(route))
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+    else if (chargeComposition())
+        composition_->routePreference = std::move(route);
+}
 void NavigationProfileBuilder::selectRepair(std::string_view key,
                                             NavigationIncrementalResources limits,
                                             SourceRevision revision,
@@ -191,6 +201,11 @@ NavigationProfileBuilder::Routing::search(std::string_view key, SearchLimits lim
 NavigationProfileBuilder::Routing NavigationProfileBuilder::Routing::commonRepair(
     std::string_view key, NavigationIncrementalResources limits, SourceRevision revision) noexcept {
     owner_.selectRepair(key, limits, revision, true);
+    return *this;
+}
+NavigationProfileBuilder::Routing
+NavigationProfileBuilder::Routing::preference(MovementRouteSelection route) noexcept {
+    owner_.selectRoutePreference(std::move(route));
     return *this;
 }
 NavigationProfileBuilder::Routing NavigationProfileBuilder::Routing::repair(
@@ -518,6 +533,7 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
         charge();
         NavigationOverrides changes;
         changes.routingDomains = composition_->routingDomains;
+        changes.routePreference = composition_->routePreference;
         if (composition_->searchLimits) {
             changes.strategy = copied(composition_->search);
             changes.search = *composition_->searchLimits;

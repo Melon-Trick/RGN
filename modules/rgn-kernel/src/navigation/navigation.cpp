@@ -39,12 +39,30 @@ SmoothingPreparation NavigationBuilder::smooth(const SmoothingRegistry& registry
     } leave{busy_};
     result = navigation_detail::prepareSmoothing(
         *configuration_, registry, input, permissions, *world_, queries, revision, work, memory);
-    if (fault_) {
-        result.report.status = MovementStatus::invalidInput;
-        result.report.changed = false;
+    NavigationProblem problem{};
+    try {
+        if (!fault_ && result.report.status == MovementStatus::ready) {
+            navigation_detail::checkSmoothedRoute(
+                *configuration_, input, result, *world_, work, memory);
+            navigation_detail::require(
+                result.sequence && result.sequence->sourceRevision() == world_->revision(),
+                NavigationIssue::stale);
+        }
+    } catch (navigation_detail::Failure failure) {
+        problem = failure.problem;
+    } catch (const std::bad_alloc&) {
+        problem.issue = NavigationIssue::allocationFailure;
+    } catch (...) {
+        problem.issue = NavigationIssue::callbackFailure;
+    }
+    if (fault_)
+        problem = {NavigationIssue::invalidInput};
+    if (problem.issue != NavigationIssue::none) {
+        NavigationSmoothing refused;
+        refused.report = result.report;
+        navigation_detail::smoothingFailure(refused, problem);
+        result.report = refused.report;
         result.sequence.reset();
-        result.report.statistics.sequence.residentBytes =
-            result.report.statistics.sequence.controlBytes = 0;
     }
     result.report.configuration = configuration_->provenance().effective;
     return result;
@@ -1059,6 +1077,8 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                     && terminal.velocity.finite(),
                 NavigationIssue::invalidInput);
         require(!work.exhausted(), NavigationIssue::workLimit);
+        if (const auto& route = configuration_->values().routePreference)
+            require(supportsMovementRoute(*route, *world_), NavigationIssue::unsupported);
         navigation_detail::requireFollowingWorld(configuration_->values(), *world_);
         auto plan = std::make_unique<Plan>(*configuration_,
                                            *world_,
@@ -1156,7 +1176,8 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
         }
         plan->start_ = start;
         plan->goal_ = goal;
-        plan->space_.emplace(*plan->source_, *world_, goal, settings.checks, revision);
+        plan->space_.emplace(
+            *plan->source_, *world_, goal, settings.checks, revision, settings.routePreference);
         auto created = search_->create(
             settings.strategy, *plan->space_, start, work, settings.search, upstream);
         plan->health();

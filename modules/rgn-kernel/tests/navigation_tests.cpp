@@ -3,6 +3,7 @@
 #include <rgn/navigation/waypoint_cursor.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/planning/incremental_search.h>
+#include <rgn/planning/declared_movement_source.h>
 #include "../src/navigation/path_preparation.h"
 #include "support/ground_scene.h"
 #include "support/volume_scene.h"
@@ -1456,6 +1457,210 @@ void waypointVolume() {
     }
 }
 
+struct CorridorWorld final : BoxBodyWorld, MovementRouteClearanceProvider {
+    CorridorWorld() : BoxBodyWorld({1}, {7, 1}, {0, -10, 0}, {.2, .5, .2}, true, 0, 20) {}
+    MovementRouteClearance
+    clearance(const MovementCandidate& candidate, const MovementModel&, WorkContext&) override {
+        const auto& request = candidate.request();
+        return {SearchSourceStatus::ready,
+                request.initial.position.z > 0 || request.terminal.position.z > 0 ? 1.0 : .25};
+    }
+};
+
+struct CorridorFixture {
+    CorridorWorld world;
+    SearchRegistry search;
+    rgn_tests::TrackingResource memory;
+    std::array<DeclaredMovementNode, 4> nodes{{
+        {{{0, 0, 0}, {}, {}, 0}, 0, 2},
+        {{{2, 0, 0}, {}, {}, 0}, 2, 1},
+        {{{2, 0, 2}, {}, {}, 0}, 3, 1},
+        {{{4, 0, 0}, {}, {}, 0}, 4, 0},
+    }};
+    std::shared_ptr<MovementSource> source;
+
+    explicit CorridorFixture(WorkBudget& work) {
+        const auto model =
+            MovementBuilder(demo::dashing({20, 40, 20, 10}, {1, 0, 0})).build({105, 1}).model;
+        const std::array edges{DeclaredMovementEdge{{1}, 0},
+                               DeclaredMovementEdge{{2}, 1},
+                               DeclaredMovementEdge{{3}, 2},
+                               DeclaredMovementEdge{{3}, 3}};
+        const std::array models{DeclaredMovementModel{model, nodes[0].state, nodes[1].state, 1},
+                                DeclaredMovementModel{model, nodes[0].state, nodes[2].state, 2},
+                                DeclaredMovementModel{model, nodes[1].state, nodes[3].state, 1},
+                                DeclaredMovementModel{model, nodes[2].state, nodes[3].state, 2}};
+        auto offered =
+            makeDeclaredMovementSource({106, 1}, {1}, nodes, edges, models, 1 << 16, work, memory);
+        require(offered.status == MovementStatus::ready, "two declared corridor candidates");
+        source = std::move(offered.source);
+    }
+
+    NavigationBuild
+    plan(const NavigationConfiguration& configuration, MovementWorld& host, WorkBudget& work) {
+        return NavigationBuilder()
+            .body({1}, host)
+            .configuration(configuration)
+            .search(search)
+            .source(*source, {0}, {3})
+            .build(nodes.front().state, nodes.back().state, {106, 2}, work, memory);
+    }
+};
+
+void checkCorridor(CorridorFixture& fixture,
+                   const NavigationConfiguration& configuration,
+                   bool wide,
+                   double objective,
+                   WorkBudget& work) {
+    auto built = fixture.plan(configuration, fixture.world, work);
+    require(bool(built.plan), "configure physical route selection");
+    ready(*built.plan);
+    const auto* route = built.plan->prepared();
+    require(route && route->phases().size() == 2 && built.plan->report().search.cost == objective
+                && route->phases().front().candidate.request().terminal.position.z == (wide ? 2 : 0)
+                && route->cost() == (wide ? 4 : 2),
+            "search objective chooses the expected corridor while model costs stay intact");
+}
+
+void corridorModes() {
+    WorkBudget work(credits);
+    CorridorFixture fixture(work);
+    auto config = settings();
+    config.routePreference = MovementRoutePreference{MovementRouteMode::fastest};
+    checkCorridor(fixture, resolved(config), false, 2, work);
+    config.routePreference = MovementRoutePreference{MovementRouteMode::clearance, 1};
+    checkCorridor(fixture, resolved(config), true, 0, work);
+    config.routePreference = MovementRoutePreference{MovementRouteMode::balanced, 1, 4};
+    checkCorridor(fixture, resolved(config), true, 4, work);
+    config.routePreference = MovementRoutePreference{MovementRouteMode::balanced, 1, .5};
+    checkCorridor(fixture, resolved(config), false, 2.75, work);
+}
+
+class HostRouteObjective final : public MovementRouteObjective {
+public:
+    explicit HostRouteObjective(double narrowCost) : narrowCost_(narrowCost) {}
+    MovementRouteCost score(const MovementCandidate& candidate,
+                            const MovementModel&,
+                            MovementWorld&,
+                            WorkContext&) const override {
+        const auto& request = candidate.request();
+        return {SearchSourceStatus::ready,
+                request.initial.position.z > 0 || request.terminal.position.z > 0 ? .5
+                                                                                  : narrowCost_};
+    }
+
+private:
+    const double narrowCost_;
+};
+
+void corridorCustom() {
+    WorkBudget work(credits);
+    CorridorFixture fixture(work);
+    auto objective = std::make_shared<const HostRouteObjective>(7);
+    auto input = NavigationConfigurationBuilder()
+                     .common(settings(), {40, 1})
+                     .requestPolicy(allow)
+                     .capture({256, 8, 8, 8, 8, 8192}, work, fixture.memory);
+    require(bool(input.input), "captured common route settings");
+    const auto build = [&] {
+        NavigationProfileBuilder profile(
+            std::move(*input.input), {41, 1}, {42, 1}, {256, 8, 8192}, work, fixture.memory);
+        profile.routing().preference(objective);
+        objective.reset();
+        return profile.build({256, {}}, work, fixture.memory);
+    }();
+    require(build.profile
+                && build.profile->configuration.origins().routePreference
+                       == ConfigurationOrigin::profile,
+            "fluent profile owns the custom choice after its builder retires");
+    checkCorridor(fixture, build.profile->configuration, true, 1, work);
+}
+
+void corridorRefusals() {
+    WorkBudget work(credits);
+    CorridorFixture fixture(work);
+    auto config = settings();
+    config.routePreference = MovementRoutePreference{MovementRouteMode::clearance, 1};
+    rgn_tests::BoxWorld noClearance;
+    auto refused = fixture.plan(resolved(config), noClearance, work);
+    require(!refused.plan && refused.problem.issue == NavigationIssue::unsupported,
+            "clearance requires an explicit host capability");
+    config.routePreference = std::make_shared<const HostRouteObjective>(-1);
+    auto built = fixture.plan(resolved(config), fixture.world, work);
+    require(bool(built.plan), "custom validates costs while scoring each physical phase");
+    const auto report = built.plan->advance(32);
+    require(report.phase == NavigationPhase::failed
+                && report.search.status == SearchStatus::invalidSource && !built.plan->prepared(),
+            "negative native host score does not publish a route");
+}
+
+void corridorSmoothing() {
+    WorkBudget work(credits);
+    CorridorFixture fixture(work);
+    SmoothingRegistry smoothing;
+    auto values = settings();
+    values.smoothing = SmoothingSettings{
+        std::string(smoothingAlgorithms::greedyShortcut), 16, 4, 4, 4, 1 << 16, 1 << 16};
+    values.routePreference = MovementRoutePreference{MovementRouteMode::clearance, 1};
+    const auto configuration = resolved(values);
+    auto built = fixture.plan(configuration, fixture.world, work);
+    require(bool(built.plan), "clearance route can be smoothed explicitly");
+    ready(*built.plan);
+    const auto* original = built.plan->prepared();
+    require(original && original->phases().size() == 2, "wide two-phase input");
+    const std::array models{original->phases().front().model};
+    const SmoothingPermissions permissions{{107, 1}, models, {}, original->revision()};
+    const auto shortcut = [&](const NavigationConfiguration& config) {
+        return NavigationBuilder()
+            .body({1}, fixture.world)
+            .configuration(config)
+            .smooth(smoothing, *original, permissions, nullptr, {107, 2}, work, fixture.memory);
+    };
+    values.routePreference.reset();
+    const auto unprotected = shortcut(resolved(values));
+    require(unprotected.report.changed && unprotected.sequence
+                && unprotected.sequence->phases().size() == 1,
+            "direct shortcut is physically valid before applying clearance preference");
+    const auto direct = shortcut(configuration);
+    require(direct.report.status == MovementStatus::refused && !direct.sequence,
+            "direct smoothing refuses the increased deficit");
+    const auto owned = built.plan->smooth(smoothing, permissions, {107, 3}, work);
+    require(owned.report.status == MovementStatus::refused && !owned.accepted()
+                && built.plan->prepared() == original,
+            "owned smoothing preserves the admitted proposal on a worse score");
+}
+
+void corridorIncremental() {
+    WorkBudget work(credits);
+    rgn_tests::TrackingResource memory;
+    const auto current = std::make_shared<rgn_tests::BoxWorld>();
+    const auto snapshot = std::make_shared<rgn_tests::BoxWorld>();
+    const auto source = std::make_shared<Line>();
+    source->model =
+        MovementBuilder(demo::dashing({20, 40, 20, 10}, {2, 0, 0})).build({108, 1}).model;
+    auto values = settings();
+    values.strategy = searchAlgorithms::lpaStar;
+    values.incremental = NavigationIncrementalResources{1 << 20, 64};
+    values.routePreference = MovementRoutePreference{MovementRouteMode::fastest};
+    IncrementalSearchRegistry registry;
+    auto built = NavigationBuilder()
+                     .body({1}, current)
+                     .planning(snapshot)
+                     .configuration(resolved(values))
+                     .search(registry)
+                     .source(source, {0}, {2})
+                     .buildSession(source->states.front(),
+                                   source->states.back(),
+                                   {{10, 1}, {108, 1}, {109, 1}},
+                                   work,
+                                   memory);
+    require(bool(built.session), "incremental path accepts the same route objective");
+    const auto report = built.session->advance(32);
+    require(report.phase == NavigationSessionPhase::ready && built.session->prepared()
+                && report.search.search.cost == 4 && built.session->prepared()->cost() == 8,
+            "incremental objective is replayed independently of the model cost");
+}
+
 void validity() {
     {
         Fixture f;
@@ -1686,6 +1891,16 @@ int main(int argc, char** argv) {
             waypointVolume();
         else if (category == "validity")
             validity();
+        else if (category == "route-modes")
+            corridorModes();
+        else if (category == "route-custom")
+            corridorCustom();
+        else if (category == "route-refusals")
+            corridorRefusals();
+        else if (category == "route-smoothing")
+            corridorSmoothing();
+        else if (category == "route-incremental")
+            corridorIncremental();
         else if (category == "resources")
             resources();
         else if (category == "repaired-preparation")

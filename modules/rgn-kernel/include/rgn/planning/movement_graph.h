@@ -18,7 +18,8 @@ public:
     MovementSearchGraph(std::shared_ptr<MovementSource>,
                         std::shared_ptr<MovementWorld>,
                         MovementChecks,
-                        SourceRevision) noexcept;
+                        SourceRevision,
+                        std::optional<MovementRouteSelection> = {}) noexcept;
     SourceRevision revision() const noexcept override;
     // Pinned world definition while this view is coherent, otherwise empty.
     SourceRevision worldRevision() const noexcept {
@@ -43,6 +44,7 @@ private:
     std::shared_ptr<MovementWorld> world_;
     MovementChecks checks_;
     SourceRevision identity_, sourceRevision_, worldRevision_;
+    std::optional<MovementRouteSelection> route_;
     mutable bool busy_{};
     mutable SearchSourceStatus fault_{SearchSourceStatus::ready};
 };

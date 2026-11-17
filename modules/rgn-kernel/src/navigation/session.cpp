@@ -280,9 +280,14 @@ public:
                 require(work.consume(1), NavigationIssue::workLimit);
             }
             const auto revision = changes ? changes->to() : revisions_.graph;
-            auto next = changes ? std::make_shared<MovementSearchGraph>(
-                                      source_, snapshot, configuration_.values().checks, revision)
-                                : graph_;
+            const auto& routing = configuration_.values().routePreference;
+            if (routing && !supportsMovementRoute(*routing, *snapshot))
+                return settled({Status::invalidUpdate, SearchStatus::unsupported, 0},
+                               {NavigationIssue::unsupported});
+            auto next =
+                changes ? std::make_shared<MovementSearchGraph>(
+                              source_, snapshot, configuration_.values().checks, revision, routing)
+                        : graph_;
             const auto apply = [&] {
                 const auto started = work.used();
                 try {
@@ -832,6 +837,8 @@ NavigationBuilder::buildSessionImpl(MovementState initial,
                     && terminal.velocity.finite(),
                 NavigationIssue::invalidInput);
         require(!work.exhausted(), NavigationIssue::workLimit);
+        if (const auto& route = configuration_->values().routePreference)
+            require(supportsMovementRoute(*route, *snapshot_), NavigationIssue::unsupported);
         navigation_detail::requireFollowingWorld(
             configuration_->values(), *worldOwner_, snapshot_.get());
         auto session = std::make_unique<Session>(*configuration_,
@@ -867,8 +874,11 @@ NavigationBuilder::buildSessionImpl(MovementState initial,
         require(session->source_->revision() == revisions.source, NavigationIssue::stale);
         session->report_.initial = start;
         session->report_.terminal = goal;
-        session->graph_ = std::make_shared<MovementSearchGraph>(
-            session->source_, session->snapshot_, settings.checks, revisions.graph);
+        session->graph_ = std::make_shared<MovementSearchGraph>(session->source_,
+                                                                session->snapshot_,
+                                                                settings.checks,
+                                                                revisions.graph,
+                                                                settings.routePreference);
         scratch.emplace(settings.sequence.maximumScratchBytes, upstream);
         WorkContext context{work, *scratch};
         const auto healthy = [&] {

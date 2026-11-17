@@ -193,6 +193,83 @@ inline SmoothingPreparation prepareSmoothing(const NavigationConfiguration& conf
     result.report.configuration = configuration.provenance().effective;
     return result;
 }
+inline void routeStatus(SearchSourceStatus status) {
+    MovementStatus movement;
+    switch (status) {
+        case SearchSourceStatus::ready:
+            return;
+        case SearchSourceStatus::missingData:
+            movement = MovementStatus::missingData;
+            break;
+        case SearchSourceStatus::invalid:
+            movement = MovementStatus::invalidInput;
+            break;
+        case SearchSourceStatus::unsupported:
+            movement = MovementStatus::unsupported;
+            break;
+        case SearchSourceStatus::workLimit:
+            movement = MovementStatus::workLimit;
+            break;
+        case SearchSourceStatus::stateLimit:
+        case SearchSourceStatus::memoryLimit:
+            movement = MovementStatus::memoryLimit;
+            break;
+        case SearchSourceStatus::stale:
+            movement = MovementStatus::stale;
+            break;
+        case SearchSourceStatus::allocationFailure:
+            movement = MovementStatus::allocationFailure;
+            break;
+        case SearchSourceStatus::callbackFailure:
+            movement = MovementStatus::callbackFailure;
+            break;
+        case SearchSourceStatus::numericRange:
+            movement = MovementStatus::numericRange;
+            break;
+        default:
+            movement = MovementStatus::invalidInput;
+            break;
+    }
+    auto problem = movementProblem(movement, MovementRefusal::none);
+    problem.source = status;
+    throw Failure{problem};
+}
+inline detail::BinaryCost sequenceRouteScore(const MovementRouteSelection& route,
+                                             const MovementSequence& sequence,
+                                             MovementWorld& world,
+                                             WorkContext& context) {
+    // An O(P) read of P validated phases. Score callbacks and wide exact
+    // coefficients share the caller's grant and scratch; no phase cache.
+    detail::BinaryCost sum(0);
+    for (const auto& phase : sequence.phases()) {
+        require(bool(phase.model), NavigationIssue::invalidInput);
+        const auto score = movementRouteCost(route, phase.candidate, *phase.model, world, context);
+        routeStatus(score.status);
+        auto next = detail::BinaryCost::sum(sum, score.value, context.memory);
+        require(bool(next), NavigationIssue::path);
+        sum = std::move(*next);
+    }
+    return sum;
+}
+inline void checkSmoothedRoute(const NavigationConfiguration& configuration,
+                               const MovementSequence& input,
+                               const SmoothingPreparation& prepared,
+                               MovementWorld& world,
+                               WorkBudget& work,
+                               std::pmr::memory_resource& upstream) {
+    const auto& route = configuration.values().routePreference;
+    if (!route || !prepared.report.changed)
+        return;
+    require(bool(prepared.sequence), NavigationIssue::invalidInput);
+    QuotaResource scratch(configuration.values().sequence.maximumScratchBytes, upstream);
+    WorkContext context{work, scratch};
+    const auto prior = sequenceRouteScore(*route, input, world, context);
+    const auto proposed = sequenceRouteScore(*route, *prepared.sequence, world, context);
+    require(!scratch.exhausted(), NavigationIssue::memoryLimit);
+    require(!scratch.allocationFailed(), NavigationIssue::allocationFailure);
+    if (proposed > prior)
+        throw Failure{movementProblem(MovementStatus::refused, MovementRefusal::none)};
+}
 // P output phases: two O(P) charged epoch scans, O(1) wrapper storage, no
 // retained history/registry/grant. Compiler scratch/output and host/allocator
 // callback costs are separate. Both scans are reserved BEFORE publication;
@@ -253,6 +330,7 @@ NavigationSmoothing smoothPrepared(std::unique_ptr<MovementSequence>& sequence,
                         configuration, phase.model, phase.candidate.request().duration, work);
             epochs(*prepared.sequence);
             guard();
+            checkSmoothedRoute(configuration, *sequence, prepared, world, work, upstream);
             require(work.consume(count), NavigationIssue::workLimit);
             guard();
             auto old = std::move(sequence);
@@ -382,7 +460,8 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
                            prepared.status,
                            prepared.refusal}};
         require(prepared.sequence && prepared.sequence->phases().size() == count + connectorCount
-                    && (connector || prepared.sequence->cost() == search.cost),
+                    && (connector || settings.routePreference
+                        || prepared.sequence->cost() == search.cost),
                 NavigationIssue::path);
         if (connector) {
             const auto& actual = prepared.sequence->phases().front().candidate;
@@ -400,15 +479,23 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
         // Wide coefficients use this same scratch quota, no relaxed checks.
         for (std::size_t index = 0; index < count; ++index) {
             require(work.consume(1), NavigationIssue::workLimit);
-            const auto next = detail::BinaryCost::sum(
-                prefix,
-                prepared.sequence->phases()[index + connectorCount].candidate.program().cost,
-                scratch);
+            const auto& phase = prepared.sequence->phases()[index + connectorCount];
+            auto cost = phase.candidate.program().cost;
+            if (settings.routePreference) {
+                const auto score = movementRouteCost(
+                    *settings.routePreference, phase.candidate, *phase.model, world, context);
+                guard();
+                routeStatus(score.status);
+                cost = score.value;
+            }
+            const auto next = detail::BinaryCost::sum(prefix, cost, scratch);
             require(bool(next), NavigationIssue::path);
             prefix = *next;
             require(path[index + 1].cost == prefix.rounded(), NavigationIssue::path);
         }
         require(prefix.rounded() == search.cost, NavigationIssue::path);
+        require(!scratch.exhausted(), NavigationIssue::memoryLimit);
+        require(!scratch.allocationFailed(), NavigationIssue::allocationFailure);
         guard();
         result.sequence = std::move(prepared.sequence);
     } catch (Failure failure) {

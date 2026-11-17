@@ -1,8 +1,21 @@
 # Travail restant — refonte depuis zéro
 
-État du 17 novembre 2026. **22/22** points qualifiés dans leur périmètre.
+État du 17 novembre 2026. Les **22 points de refonte** sont qualifiés dans
+leur périmètre. Trois nouvelles capacités restent ouvertes.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
-L'[objectif](objectif.md) indique la clôture de cette qualification.
+L'[objectif](objectif.md) suit le lot courant.
+
+## Nouvelles capacités
+
+- [x] U26 — Découvrir et inspecter les franchissements physiques proposés.
+  [Inspection native et Studio](docs/studio.md#departure-link-inspection).
+- [ ] U27 — Filtrer et classer les destinations candidates sous quotas.
+- [ ] U28 — Préparer, exposer et reprendre un trajet partiel autorisé.
+- [ ] U29 — Choisir la préférence de corridor et préserver la marge après lissage.
+  [Objectifs natifs et extension C++](docs/navigation.md#corridor-route-objectives).
+  Restent la projection Java et l'utilisation des modes dans Studio.
+
+## Qualification de la refonte
 
 - [x] Retirer l’ancien moteur, les bindings et les automatismes obsolètes ;
   vérifier la préservation du steering utilisateur, des fixtures et du profilage.

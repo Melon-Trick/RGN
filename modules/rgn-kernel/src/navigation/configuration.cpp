@@ -16,7 +16,8 @@ bool NavigationOverridePolicy::permits(NavigationOverridePolicy requested) const
            && (!requested.incremental || incremental) && (!requested.steering || steering)
            && (!requested.smoothing || smoothing) && (!requested.following || following)
            && (!requested.steeringAvoidance || steeringAvoidance)
-           && (!requested.steeringChoice || steeringChoice);
+           && (!requested.steeringChoice || steeringChoice)
+           && (!requested.routePreference || routePreference);
 }
 bool NavigationOverridePolicy::permits(const NavigationOverrides& requested) const noexcept {
     return !requested.routingDomains
@@ -31,7 +32,8 @@ bool NavigationOverridePolicy::permits(const NavigationOverrides& requested) con
                                                bool(requested.smoothing),
                                                bool(requested.following),
                                                bool(requested.steeringAvoidance),
-                                               bool(requested.steeringChoice)});
+                                               bool(requested.steeringChoice),
+                                               bool(requested.routePreference)});
 }
 namespace navigation_detail {
 struct FollowingConfiguration {
@@ -62,6 +64,7 @@ bool nonnegative(double value) {
 bool valid(const NavigationOverrides& values, std::size_t maximum) {
     return (!values.strategy || (!values.strategy->empty() && values.strategy->size() <= maximum))
            && (!values.routingDomains || validRoutingDomains(*values.routingDomains))
+           && (!values.routePreference || validMovementRouteSelection(*values.routePreference))
            && (!values.checks || navigation_detail::validMovementChecks(*values.checks))
            && (!values.execution || navigation_detail::validExecutionSettings(*values.execution))
            && (!values.steering || validSteeringSettings(*values.steering))
@@ -134,6 +137,10 @@ void apply(NavigationSettings& values,
     if (patch.routingDomains) {
         values.routingDomains = *patch.routingDomains;
         origins.routingDomains = origin;
+    }
+    if (patch.routePreference) {
+        values.routePreference = patch.routePreference;
+        origins.routePreference = origin;
     }
 }
 }
@@ -253,6 +260,7 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
         if (common->strategy.empty() || !navigation_detail::validMovementChecks(common->checks)
             || !navigation_detail::validExecutionSettings(common->execution)
             || !validRoutingDomains(common->routingDomains)
+            || (common->routePreference && !validMovementRouteSelection(*common->routePreference))
             || (common->steering && !validSteeringSettings(*common->steering))
             || (common->steeringChoice
                 && !navigation_detail::validSteeringChoice(*common->steeringChoice))
@@ -324,7 +332,9 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
                         common->smoothing ? std::optional{fromCommon} : std::nullopt,
                         common->following ? std::optional{fromCommon} : std::nullopt,
                         common->steeringAvoidance ? std::optional{fromCommon} : std::nullopt,
-                        common->steeringChoice ? std::optional{fromCommon} : std::nullopt};
+                        common->steeringChoice ? std::optional{fromCommon} : std::nullopt,
+                        fromCommon,
+                        common->routePreference ? std::optional{fromCommon} : std::nullopt};
         if (profile_)
             apply(values, origins, *profile_, ConfigurationOrigin::profile);
         if (request_)

@@ -184,6 +184,23 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   du contrat C++ commun. Le choix d'un générateur reste une décision technique
   à documenter et qualifier ; cette demande ne valide pas un outil particulier.
 
+- **U26 — Découverte des franchissements.** Proposer des liaisons à partir
+  de la géométrie et des mouvements choisis par le profil. Montrer les
+  propositions admises et les motifs physiques des refus dans Studio.
+- **U27 — Sélection d'une destination.** Filtrer et comparer des positions
+  candidates selon leur accessibilité physique, le coût de trajet et les
+  observations fournies par l'application.
+- **U28 — Trajet partiel explicite.** Autoriser par configuration un trajet
+  vers un arrêt validé lorsque le but complet reste inaccessible. Exposer
+  la destination originale, l'arrêt et la cause qui conditionne la reprise.
+- **U29 — Préférences de corridor.** Exposer un choix typé entre temps de
+  parcours et marge aux obstacles. En tenir compte pendant le choix de
+  l'itinéraire, avec amélioration de sa trajectoire sous contrôle physique.
+  Le DSL permet aussi à l'intégrateur de sélectionner son propre mode
+  selon le contrat de la famille. Le catalogue des modes intégrés
+  coexiste avec cette extension. Celle-ci conserve les validations,
+  les révisions et les budgets du propriétaire qui l'exécute.
+
 ### Portée du brainstorm conservée
 
 Les rappels de l'utilisateur sur les builders, les mouvements déclaratifs et les

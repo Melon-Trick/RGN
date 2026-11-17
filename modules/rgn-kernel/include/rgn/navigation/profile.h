@@ -98,6 +98,7 @@ public:
     class Routing {
     public:
         Routing domains(NavigationRoutingDomains) noexcept;
+        Routing preference(MovementRouteSelection) noexcept;
         Routing search(std::string_view, SearchLimits) noexcept;
         Routing
             commonRepair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
@@ -223,6 +224,7 @@ private:
     void selectGuideRecovery(std::size_t) noexcept;
     void selectSearch(std::string_view, SearchLimits) noexcept;
     void selectDomains(NavigationRoutingDomains) noexcept;
+    void selectRoutePreference(MovementRouteSelection) noexcept;
     NavigationProfileBuilder& setRepair(NavigationRepairSettings, bool common) noexcept;
     void selectRepair(std::string_view,
                       NavigationIncrementalResources,

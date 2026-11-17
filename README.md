@@ -2,12 +2,15 @@
 
 Le [DSL C++ et les bindings Java](docs/build.md#binding-dsl-milestone) sont
 qualifiés sur Windows et Linux x64 dans le périmètre U25. Le [backlog](remaining.md)
-compte **22/22** points qualifiés dans leur périmètre. Les [contrats des propriétaires](docs/kernel.md#navigation-owner-qualification)
+compte **22 points de refonte qualifiés** et trois nouvelles capacités ouvertes.
+Studio expose l'[inspection des franchissements](docs/studio.md#departure-link-inspection).
+Les [contrats des propriétaires](docs/kernel.md#navigation-owner-qualification)
 et les [capacités physiques en 2D, 2,5D et 3D](docs/kernel.md#physical-dimensions-qualification)
 sont qualifiés sur les deux plateformes, ainsi que les
 [rôles des compositions de steering](docs/navigation.md#steering-role-compatibility).
 La [coordination multi-agent](docs/studio.md#multi-agent-qualification-baseline)
-clôt la qualification prévue dans l'[objectif de refonte](objectif.md).
+clôt la qualification de la refonte. Le [lot courant](objectif.md) étend
+les requêtes et le choix des trajets.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 partagent leurs propriétaires JNI, jusqu'aux suivis orientés et aux permis

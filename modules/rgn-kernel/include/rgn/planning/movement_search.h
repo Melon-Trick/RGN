@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/planning/search_graph.h>
+#include <rgn/planning/movement_route.h>
 #include <rgn/movement/movement.h>
 #include <memory>
 
@@ -61,7 +62,6 @@ struct MovementSearchStatistics {
     std::uint64_t proposed{}, accepted{}, refused{};
     MovementRefusal lastRefusal{MovementRefusal::none};
 };
-// One coherent attempt over a source/world view. h=0 is deliberate: no minimum
 class MovementLinkSink {
 public:
     virtual ~MovementLinkSink() = default;
@@ -73,6 +73,7 @@ struct MovementLinkVisit {
     SearchSourceStatus status;
     bool stopped{};
 };
+// One coherent attempt over a source/world view. h=0 is deliberate: no minimum
 // cost/distance is assumed for host models, including free/cheap dash actions.
 // No edge/candidate cache: search retains only its ordinary state/action IDs;
 // chosen proposals can be described and prepared again before command admission.
@@ -82,36 +83,41 @@ struct MovementLinkVisit {
 class MovementSearchSpace final : public SearchSpace {
 public:
     // Composition-owned revision covers source, goal and effective check policy.
-    MovementSearchSpace(
-        MovementSource&, MovementWorld&, SearchState goal, MovementChecks, SourceRevision) noexcept;
+    MovementSearchSpace(MovementSource&,
+                        MovementWorld&,
+                        SearchState goal,
+                        MovementChecks,
+                        SourceRevision,
+                        std::optional<MovementRouteSelection> = {}) noexcept;
     SourceRevision revision() const noexcept override;
     SearchEvaluation evaluate(SearchState, WorkContext&) override;
     SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) override;
     // Same physical validator for both directions; incoming keeps the original
     // request. Source presence/incoming capabilities are optional, not inferred.
     SearchSourceStatus arcs(SearchState, SearchAdjacency, SearchArcSink&, WorkContext&);
-    SearchSourceStatus exhaustionStatus() const noexcept override;
-    // Proposal only: callers must prepare/revalidate before applying commands.
-    // Canonical endpoint consistency is checked without nested source callbacks.
-    MovementLookup describe(SearchAction, WorkContext&);
-    MovementSearchStatistics statistics() const noexcept {
     // Enumerate and validate outgoing model/duration offers under this view's
     // revision and the caller's cumulative grant. Earlier callbacks are prefix
     // observations if the visit stops or fails. No links or authority retained.
     [[nodiscard]] MovementLinkVisit
     inspectLinks(SearchState, MovementLinkSink&, WorkContext&) noexcept;
+    SearchSourceStatus exhaustionStatus() const noexcept override;
+    // Proposal only: callers must prepare/revalidate before applying commands.
+    // Canonical endpoint consistency is checked without nested source callbacks.
+    MovementLookup describe(SearchAction, WorkContext&);
+    MovementSearchStatistics statistics() const noexcept {
         return statistics_;
     }
 
 private:
+    MovementLinkVisit inspect(SearchState, SearchAdjacency, MovementLinkSink&, WorkContext&);
     bool current() const noexcept;
     SearchSourceStatus health(const WorkContext&) const noexcept;
     MovementSource& source_;
     MovementWorld& world_;
     SearchState goal_;
-    MovementLinkVisit inspect(SearchState, SearchAdjacency, MovementLinkSink&, WorkContext&);
     MovementChecks checks_;
     SourceRevision sourceRevision_, worldRevision_, attemptRevision_;
+    std::optional<MovementRouteSelection> route_;
     MovementSearchStatistics statistics_{};
     mutable bool busy_{};
     mutable SearchSourceStatus fault_{SearchSourceStatus::ready};

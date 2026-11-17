@@ -29,6 +29,10 @@ list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp
     src/movement/algorithms/anchor_boundary.cpp src/movement/algorithms/endpoint_trajectory.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/joined_source.cpp src/planning/movement/graph.cpp)
+list(APPEND kernelSources src/planning/movement/route_preferences.cpp
+    src/planning/movement/algorithms/fastest_route_cost.cpp
+    src/planning/movement/algorithms/clearance_route_cost.cpp
+    src/planning/movement/algorithms/balanced_route_cost.cpp)
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp
     src/planning/movement/regional_geometry.cpp
     src/planning/movement/regional_route_search.cpp)
@@ -128,6 +132,7 @@ install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry
     include/rgn/planning/declared_movement_source.h
     include/rgn/planning/cubic_movement_source.h
     include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h include/rgn/planning/joined_movement.h
+    include/rgn/planning/movement_route.h
     include/rgn/planning/regional_movement.h include/rgn/planning/regional_route.h
     include/rgn/planning/regional_geometry.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
@@ -574,7 +579,8 @@ if(BUILD_TESTING)
     foreach(category configuration selection journeys validity resources repaired-preparation
         waypoint-order waypoint-receipts waypoint-ground waypoint-volume random-point-journeys
         configuration-incremental-resolution configuration-incremental-permissions configuration-incremental-snapshot
-        snapshot-admission snapshot-interruption snapshot-receipts snapshot-isolation snapshot-lifetime)
+        snapshot-admission snapshot-interruption snapshot-receipts snapshot-isolation snapshot-lifetime
+        route-modes route-custom route-refusals route-smoothing route-incremental)
         add_test(NAME "rgn.navigation-${category}" COMMAND rgn.navigation-contracts "${category}")
         set_tests_properties("rgn.navigation-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
