@@ -230,18 +230,6 @@ enum {
     rgnSteeringGuardNot
 };
 
-typedef struct RgnGroundProfileRequest {
-    RgnRevision world, request;
-    RgnVec3 origin, gravity;
-    RgnBounds localBounds;
-    RgnState initial, terminal;
-    uint64_t body;
-    uint32_t up, reserved;
-    double cellSize, cellHeight, bodyHeight, bodyRadius, climb, inputError;
-    float slopeDegrees, contourErrorCells;
-    int32_t edgeLengthCells, minimumRegionCells, mergeRegionCells, verticesPerPolygon;
-    uint64_t work, inputBytes, meshTemporaryBytes, meshRetainedBytes, meshCells;
-} RgnGroundProfileRequest;
 typedef struct RgnGroundProfileSource {
     double edgeSpacing, projectionDistance;
     uint64_t sourceStates, sourceBytes;
@@ -275,16 +263,6 @@ typedef struct RgnGroundSessionInput {
     RgnRevision source, graph;
     uint64_t searchScratchBytes, changedStates;
 } RgnGroundSessionInput;
-typedef struct RgnVolumeProfileRequest {
-    RgnRevision world, request;
-    RgnVec3 origin, gravity;
-    RgnBounds localBounds;
-    RgnState initial, terminal;
-    uint64_t body;
-    uint32_t maximumDepth, reserved;
-    uint64_t work, inputBytes, volumeTemporaryBytes, volumeRetainedBytes, volumeCells;
-    uint64_t sourceBytes, sourceScratchBytes, proposalsPerState;
-} RgnVolumeProfileRequest;
 typedef struct RgnVolumeSessionInput {
     RgnVolumeInput volume;
     RgnRevision source, graph;
@@ -549,20 +527,6 @@ typedef struct RgnMixedInput {
     RgnVolumeRegionInput volume;
     RgnMixedPort departure, arrival;
 } RgnMixedInput;
-typedef struct RgnMixedProfilePort {
-    RgnState ground, volume;
-    RgnSteeringKey movement;
-    double duration;
-} RgnMixedProfilePort;
-typedef struct RgnMixedProfileRequest {
-    RgnGroundProfileRequest ground;
-    RgnGroundProfileSource groundSource;
-    RgnVolumeRegionInput volume;
-    RgnMixedProfilePort departure, arrival;
-    const RgnSteeringKey* groundMovements;
-    const RgnSteeringKey* volumeMovements;
-    uint64_t groundMovementCount, volumeMovementCount;
-} RgnMixedProfileRequest;
 enum {
     rgnRotationCardinal = 1,
     rgnRotationQuaternion = 2,
@@ -676,14 +640,6 @@ RGN_JAVA_API RgnStatus rgnGroundPlanWithOptions(const RgnGroundInput* input,
 /* Domain-independent resolved profile. Geometry, source options and callbacks
    belong to each open. Input arrays are borrowed through create only. A zero
    acceleration presence flag delegates that bound to the host's validator. */
-RGN_JAVA_API RgnStatus rgnNavigationProfileCreate(const RgnNavigationProfileInput* input,
-                                                  const RgnNamedNavigationMove* catalogue,
-                                                  uint64_t catalogueCount,
-                                                  const RgnSteeringKey* selection,
-                                                  uint64_t selectionCount,
-                                                  const RgnNavigationOptions* options,
-                                                  RgnNavigationProfile** profile,
-                                                  uint64_t* workUsed);
 RGN_JAVA_API RgnStatus rgnNavigationProfileDestroy(RgnNavigationProfile* profile);
 /* Resolve a second immutable configuration for incremental sessions at profile setup. */
 RGN_JAVA_API RgnStatus
@@ -696,13 +652,6 @@ rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* input,
                                      const RgnNavigationRepairSettings* repair,
                                      RgnNavigationProfile** profile,
                                      uint64_t* workUsed);
-RGN_JAVA_API RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile* profile,
-                                                      const RgnVolumeProfileRequest* input,
-                                                      const RgnVolumeVariant* variants,
-                                                      uint64_t variantCount,
-                                                      const RgnVolumeHost* host,
-                                                      RgnPlan** plan,
-                                                      RgnPlanReport* report);
 // Ground supplies the shared world, request, body, work and planning settings.
 // Ground states, sampling and phase validation use world coordinates; Volume
 // anchors and classification use local coordinates. Gravity and axes are shared.
@@ -740,29 +689,6 @@ RGN_JAVA_API RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
                                            const RgnMixedHost* host,
                                            RgnPlan** plan,
                                            RgnPlanReport* report);
-// A null frame selects the translated contract.
-/* Each key names an entry in the resolved profile selection. A port duration
-   must be among that entry's declared durations. Source roles are ordered. */
-RGN_JAVA_API RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
-                                                     const RgnMixedProfileRequest* input,
-                                                     const RgnPlacementRotation* frame,
-                                                     const RgnTriangle* triangles,
-                                                     uint64_t triangleCount,
-                                                     const RgnVolumeVariant* variants,
-                                                     uint64_t variantCount,
-                                                     const RgnMixedHost* host,
-                                                     RgnPlan** plan,
-                                                     RgnPlanReport* report);
-RGN_JAVA_API RgnStatus rgnNavigationProfileOpenVolumeSession(const RgnNavigationProfile* profile,
-                                                             const RgnVolumeProfileRequest* request,
-                                                             const RgnSessionRevisions* revisions,
-                                                             const RgnVolumeVariant* variants,
-                                                             uint64_t variantCount,
-                                                             const RgnVolumeHost* snapshot,
-                                                             RgnValidatePhase live,
-                                                             void* liveUser,
-                                                             RgnPlan** plan,
-                                                             RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
                                         const RgnTriangle* triangles,
                                         uint64_t triangleCount,
@@ -1345,27 +1271,6 @@ RGN_JAVA_API RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationPro
 typedef struct RgnNavigationProfilePolicies {
     uint32_t commonDomains, profileDomains, reserved;
 } RgnNavigationProfilePolicies;
-typedef struct RgnMixedSessionPorts {
-    RgnRevision source;
-    uint64_t departureFrom, departureTarget, arrivalFrom, arrivalTarget;
-} RgnMixedSessionPorts;
-/* Geometry callbacks are borrowed during opening. The snapshot validator
-   and pose are retained until replacement. Live callbacks last until close.
-   The returned IDs are qualified by source and keep directed order. */
-RGN_JAVA_API RgnStatus rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
-                                                            const RgnMixedProfileRequest* input,
-                                                            const RgnSessionRevisions* revisions,
-                                                            const RgnPlacementRotation* frame,
-                                                            const RgnTriangle* triangles,
-                                                            uint64_t triangleCount,
-                                                            const RgnVolumeVariant* variants,
-                                                            uint64_t variantCount,
-                                                            const RgnMixedHost* snapshot,
-                                                            RgnValidatePhase live,
-                                                            void* liveUser,
-                                                            RgnPlan** plan,
-                                                            RgnSessionReport* report,
-                                                            RgnMixedSessionPorts* ports);
 // Static plans admit once. Planning advance and phase inspection close after
 // transfer. Both plan kinds refuse destruction with unresolved authority.
 RGN_JAVA_API RgnStatus rgnExecutionAdmit(RgnPlan* plan,

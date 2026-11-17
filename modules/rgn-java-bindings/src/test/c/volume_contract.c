@@ -190,122 +190,6 @@ static void rejected(RgnVolumeInput input, Host host, RgnStatus expected) {
         require(rgnPlanDestroy(plan) == rgnReady, "failed advance leaves a destroyable plan");
 }
 
-static void sharedProfile(void) {
-    const RgnNavigationProfileInput input = {.profile = {12, 1},
-                                             .catalogue = {11, 1},
-                                             .strategy = fixture.strategy,
-                                             .positionError = fixture.positionError,
-                                             .velocityError = fixture.velocityError,
-                                             .timeError = fixture.timeError,
-                                             .maximumStep = fixture.maximumStep,
-                                             .searchStates = fixture.searchStates,
-                                             .queueEntries = fixture.queueEntries,
-                                             .searchBytes = fixture.searchBytes,
-                                             .pathBytes = fixture.pathBytes,
-                                             .checkBytes = fixture.checkBytes,
-                                             .sequencePhases = fixture.sequencePhases,
-                                             .sequenceScratchBytes = fixture.sequenceScratchBytes,
-                                             .sequenceBytes = fixture.sequenceBytes,
-                                             .samplingBytes = fixture.samplingBytes,
-                                             .work = 1024,
-                                             .inputBytes = 1024,
-                                             .movementEntries = 1,
-                                             .movementKeyBytes = 32,
-                                             .catalogueBytes = 4096,
-                                             .selectionBytes = 4096};
-    RgnNamedNavigationMove model = {
-        {"volume", 6}, move.movement, move.maximumControlAcceleration, 1, 0};
-    RgnNavigationProfile* profile = NULL;
-    uint64_t setupWork = 0;
-    RgnNavigationProfileInput composedInput = input;
-    composedInput.work = 100000;
-    composedInput.inputBytes = 65536;
-    const RgnNamedProfileMove entry = {.entry = model};
-    const RgnNavigationSearchSelection search = {
-        {"rgn.astar", 9}, input.searchStates, input.queueEntries, input.searchBytes};
-    const RgnNavigationProfileComposition composition = {.common = {10, 1},
-                                                         .effective = {12, 2},
-                                                         .capture = {8192, 16, 32, 32, 64, 32768},
-                                                         .setup = {4096, 8, 8192},
-                                                         .maximumStrategyKeyBytes = 128,
-                                                         .search = &search};
-    const RgnNavigationProfileOptions options = {0};
-    RgnNavigationCompositionReport composed;
-    const RgnNavigationProfileAssembly assembly = {.input = &composedInput,
-                                                   .catalogue = &entry,
-                                                   .catalogueCount = 1,
-                                                   .selection = &model.key,
-                                                   .selectionCount = 1,
-                                                   .options = &options,
-                                                   .composition = &composition};
-    require(rgnNavigationProfileAssemble(&assembly, &profile, &composed) == rgnReady && profile
-                && composed.work > 0 && composed.work <= composedInput.work,
-            "compose native Volume routing once with explicit capture/setup limits");
-    RgnVolumeProfileRequest request = {.world = fixture.world,
-                                       .request = fixture.request,
-                                       .origin = fixture.origin,
-                                       .gravity = fixture.gravity,
-                                       .localBounds = fixture.localBounds,
-                                       .initial = fixture.initial,
-                                       .terminal = fixture.terminal,
-                                       .body = fixture.body,
-                                       .maximumDepth = fixture.maximumDepth,
-                                       .work = 0,
-                                       .inputBytes = fixture.inputBytes,
-                                       .volumeTemporaryBytes = fixture.volumeTemporaryBytes,
-                                       .volumeRetainedBytes = fixture.volumeRetainedBytes,
-                                       .volumeCells = fixture.volumeCells,
-                                       .sourceBytes = fixture.sourceBytes,
-                                       .sourceScratchBytes = fixture.sourceScratchBytes,
-                                       .proposalsPerState = fixture.proposalsPerState};
-    Host worlds[2] = {{0}, {.solid = 1}};
-    const RgnVolumeHost hosts[] = {{classify, validate, &worlds[0]},
-                                   {classify, validate, &worlds[1]}};
-    RgnPlan* plans[2] = {NULL, NULL};
-    RgnPlanReport report;
-    require(rgnNavigationProfileOpenVolume(
-                profile, &request, &variant, 1, &hosts[0], &plans[0], &report)
-                    == rgnWorkLimit
-                && !plans[0] && !worlds[0].classifications,
-            "zero attempt work refuses before classification");
-    request.work = fixture.work;
-    for (unsigned index = 0; index < 2; ++index) {
-        ++request.world.revision;
-        ++request.request.revision;
-        require(rgnNavigationProfileOpenVolume(
-                    profile, &request, &variant, 1, &hosts[index], &plans[index], &report)
-                        == rgnPlanning
-                    && plans[index] && worlds[index].classifications > 0,
-                "separate host and work for each Volume opening");
-    }
-    require(rgnNavigationProfileDestroy(profile) == rgnReady, "close resolved profile");
-    for (unsigned index = 0; index < 2; ++index) {
-        RgnStatus status = rgnPlanning;
-        for (int tick = 0; status == rgnPlanning && tick < 128; ++tick)
-            status = rgnPlanAdvance(plans[index], 32, &report);
-        require(status == rgnReady && (index ? report.phases > 1 : report.phases == 1)
-                    && worlds[index].validations > 0 && report.work <= request.work,
-                "independent direct or detour plan after profile closure");
-        require(rgnPlanDestroy(plans[index]) == rgnReady, "close resolved Volume plan");
-    }
-
-    model.maximumControlAcceleration = 1;
-    require(rgnNavigationProfileCreate(&input, &model, 1, &model.key, 1, NULL, &profile, &setupWork)
-                == rgnReady,
-            "resolve capped declaration");
-    RgnPlan* limited = NULL;
-    worlds[0] = (Host){0};
-    RgnStatus status = rgnNavigationProfileOpenVolume(
-        profile, &request, &variant, 1, &hosts[0], &limited, &report);
-    require(status == rgnPlanning && limited, "open capped plan");
-    for (int tick = 0; status == rgnPlanning && tick < 128; ++tick)
-        status = rgnPlanAdvance(limited, 32, &report);
-    require(status == rgnNoPath && !worlds[0].validations,
-            "resolved acceleration cap refuses before host can approve");
-    require(rgnPlanDestroy(limited) == rgnReady && rgnNavigationProfileDestroy(profile) == rgnReady,
-            "close capped profile and plan");
-}
-
 static const RgnRevision execution = {5, 1};
 static const double tickStep = .125;
 static const uint64_t referenceWork = 16;
@@ -973,7 +857,6 @@ static void followingVolume(int blocked) {
 }
 
 int main(void) {
-    sharedProfile();
     journey(0);
     journey(1);
     followingVolume(0);

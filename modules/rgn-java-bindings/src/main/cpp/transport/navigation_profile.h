@@ -23,25 +23,8 @@ RgnStatus readNavigationSections(const RgnNavigationSections&,
 RgnStatus catalogueStatus(rgn::MovementCatalogueStatus) noexcept;
 RgnStatus profileKey(RgnSteeringKey, uint64_t limit, std::string_view&) noexcept;
 RgnStatus access(const RgnNavigationProfile*) noexcept;
-RgnStatus refuseProfileOpen(RgnStatus, RgnPlan**, RgnPlanReport*) noexcept;
-RgnStatus refuseSessionOpen(RgnStatus, RgnPlan**, RgnSessionReport*) noexcept;
-RgnStatus profileFollowingStatus(const RgnNavigationProfile&) noexcept;
-RgnGroundInput profileGroundInput(const RgnGroundProfileRequest&,
-                                  const RgnGroundProfileSource&,
-                                  const rgn::NavigationConfiguration&) noexcept;
-
 inline bool validProfileGroundSpacing(double edgeSpacing, double projectionDistance) noexcept {
     return std::isfinite(edgeSpacing) && edgeSpacing > 0 && std::isfinite(projectionDistance)
            && projectionDistance >= 0;
-}
-
-void applyProfilePhysics(auto& input, const rgn::NavigationConfiguration& profile) noexcept {
-    const auto& values = profile.values();
-    input.positionError = values.execution.positionTolerance;
-    input.velocityError = values.execution.velocityTolerance;
-    input.timeError = values.execution.timeTolerance;
-    input.maximumStep = values.execution.maximumStep;
-    input.samplingBytes = values.execution.maximumSamplingBytes;
-    input.checkBytes = values.checks.maximumBytes;
 }
 }

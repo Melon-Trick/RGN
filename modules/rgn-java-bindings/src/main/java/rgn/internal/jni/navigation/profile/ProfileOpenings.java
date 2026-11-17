@@ -314,16 +314,21 @@ final class ProfileOpenings {
             }
         };
     }
-    private static NavigationSourceComposition mixed(NativeProfile profile,
-                                                     MixedRequest.Attempt attempt, GroundHost host,
+    private static NavigationSourceComposition mixed(Setup setup, MixedRequest.Attempt attempt,
+                                                     GroundHost host,
                                                      VolumeHost.Classifier classifier,
                                                      PlacementRotation frame) {
         var ground = attempt.ground();
         var volume = attempt.volume();
         var limits = attempt.limits();
-        long retained =
-            Math.addExact(Math.addExact(attempt.groundSource().bytes(), volume.sourceBytes()),
-                          limits.inputBytes());
+        long retained;
+        try {
+            retained =
+                Math.addExact(Math.addExact(attempt.groundSource().bytes(), volume.sourceBytes()),
+                              limits.inputBytes());
+        } catch (ArithmeticException overflow) {
+            throw failed(Status.MEMORY_LIMIT, setup.spent, null);
+        }
         long keys = Math.addExact(
             Math.addExact((long)attempt.groundMovements().size(), attempt.volumeMovements().size()),
             2);
@@ -334,7 +339,7 @@ final class ProfileOpenings {
             new GroundSamplingProvider.Limits(1, NativeContext.controls().stateBytes()),
             attempt.groundMovements());
         var volumeInput =
-            profile.metadata().volume()
+            setup.profile.metadata().volume()
                 ? Optional.of(new NavigationSourceComposition.Volume(
                       new NavigationSourceComposition.VolumeBuild(
                           ground.world(), volume.domain(),
@@ -380,7 +385,7 @@ final class ProfileOpenings {
     static NavigationPlan openMixed(Setup setup, MixedRequest.Attempt attempt, GroundHost host,
                                     VolumeHost.Classifier classifier, PlacementRotation frame,
                                     OrientedFollowing.Binding following, boolean direct) {
-        var input = mixed(setup.profile, attempt, host, classifier, frame);
+        var input = mixed(setup, attempt, host, classifier, frame);
         var context = setup.composition(input, false);
         var ground = attempt.ground();
         setup.capture(context, ground.body(),
@@ -401,7 +406,7 @@ final class ProfileOpenings {
         followingAllowed(profile, following);
         try (var setup =
                  new Setup(profile, attempt.limits().work(), attempt.limits().inputBytes())) {
-            var input = mixed(profile, attempt, snapshot, classifier, frame);
+            var input = mixed(setup, attempt, snapshot, classifier, frame);
             var context = setup.composition(input, true);
             var ground = attempt.ground();
             setup.capture(context, ground.body(),

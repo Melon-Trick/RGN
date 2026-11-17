@@ -92,6 +92,10 @@ public final class MixedContract {
             BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
             var planner = MixedPlanner.load(Path.of(args[0]));
             switch (args[2]) {
+            case "profile" -> {
+                profileFailures();
+                profileRepairs();
+            }
             case "oriented" -> orientedJourneys();
             case "integrated-smoothing" -> {
                 for (var mode : FrameCase.values()) {
@@ -115,14 +119,18 @@ public final class MixedContract {
             journey(planner, false, mode, true, true);
         }
         profileFailures();
-        revisable(FrameCase.TRANSLATED, IncrementalStrategy.D_STAR_LITE);
-        revisable(FrameCase.NONCARDINAL, IncrementalStrategy.LPA_STAR);
-        revisable(FrameCase.CARDINAL, IncrementalStrategy.D_STAR);
+        profileRepairs();
         orientedJourneys();
         frameFailures(planner);
         failures(planner);
         System.out.println(
             "mixed Java: arrival, airborne receipt reconciliation, callbacks, ports, quotas");
+    }
+
+    private static void profileRepairs() {
+        revisable(FrameCase.TRANSLATED, IncrementalStrategy.D_STAR_LITE);
+        revisable(FrameCase.NONCARDINAL, IncrementalStrategy.LPA_STAR);
+        revisable(FrameCase.CARDINAL, IncrementalStrategy.D_STAR);
     }
 
     private static void orientedJourneys() {
@@ -983,6 +991,27 @@ public final class MixedContract {
                            revision, host, limits, Status.INVALID);
             rejectResolved(requestChain.through(select(request.departure(), "out", 1), arrival),
                            revision, host, limits, Status.INVALID);
+            rejectResolved(
+                chain(profile, request).through(select(request.departure(), "out", 0), arrival),
+                revision, host, limits, Status.INVALID);
+            rejectResolved(chain(profile, request).groundMovements(List.of("ground", "ground")),
+                           revision, host, limits, Status.INVALID);
+            var ground = request.ground();
+            var oversized = new NavigationProfile.GroundSource(
+                ground.settings().edgeSpacing(), ground.settings().projectionDistance(),
+                ground.limits().sourceStates(), Long.MAX_VALUE);
+            rejectResolved(chain(profile, request).groundSource(oversized), revision, host, limits,
+                           Status.MEMORY_LIMIT);
+            var empty = new Host();
+            try (var plan = chain(profile, request)
+                                .groundMovements(List.of())
+                                .open(revision, empty, empty::classify, limits)) {
+                var report = plan.report();
+                for (int i = 0; i < 128 && report.status() == Status.PLANNING; ++i)
+                    report = plan.advance(32);
+                require(report.status() == Status.NO_PATH && report.phases() == 0,
+                        "an empty Ground role activates no catalogue movements");
+            }
             var valid = chain(profile, request);
             int samples = host.samples;
             try (var unexpected = valid.openSession(
@@ -1002,6 +1031,7 @@ public final class MixedContract {
                            new AttemptLimits(limits.work(), 1, limits.meshTemporaryBytes(),
                                              limits.meshRetainedBytes(), limits.meshCells()),
                            Status.MEMORY_LIMIT);
+            exactProfileOpening(valid, revision, limits);
             host.refuseTransfer = true;
             try (var plan = valid.open(revision, host, host::classify, limits)) {
                 var report = plan.report();
@@ -1011,6 +1041,33 @@ public final class MixedContract {
                 require(report.status() == Status.NO_PATH && report.phases() == 0,
                         "profile does not bypass port physics");
             }
+        }
+    }
+
+    private static void exactProfileOpening(MixedNavigation.Request chain, Revision revision,
+                                            AttemptLimits limits) {
+        long work;
+        var baseline = new Host();
+        try (var plan = chain.open(revision, baseline, baseline::classify, limits)) {
+            require(plan.report().status() == Status.PLANNING && baseline.classifications > 0,
+                    "real mixed opening establishes its quota");
+            work = plan.report().work();
+        }
+        var exact = new AttemptLimits(work, limits.inputBytes(), limits.meshTemporaryBytes(),
+                                      limits.meshRetainedBytes(), limits.meshCells());
+        var accepted = new Host();
+        try (var plan = chain.open(revision, accepted, accepted::classify, exact)) {
+            require(plan.report().status() == Status.PLANNING && plan.report().work() == work,
+                    "mixed opening accepts exactly its measured work");
+        }
+        var reduced = new AttemptLimits(work - 1, limits.inputBytes(), limits.meshTemporaryBytes(),
+                                        limits.meshRetainedBytes(), limits.meshCells());
+        var refused = new Host();
+        try (var unexpected = chain.open(revision, refused, refused::classify, reduced)) {
+            throw new AssertionError("Published a mixed plan without its full opening grant");
+        } catch (PlanningException failure) {
+            require(failure.report().status() == Status.WORK_LIMIT,
+                    "one credit short refuses the mixed opening");
         }
     }
 

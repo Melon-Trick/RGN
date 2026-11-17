@@ -669,47 +669,6 @@ RgnStatus rgn_java::access(const RgnNavigationProfile* profile) noexcept {
     return profile->owner == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
 }
 
-RgnStatus
-rgn_java::refuseProfileOpen(RgnStatus status, RgnPlan** handle, RgnPlanReport* report) noexcept {
-    if (handle)
-        *handle = nullptr;
-    if (report) {
-        *report = {};
-        report->status = status;
-    }
-    return status;
-}
-
-RgnStatus
-rgn_java::refuseSessionOpen(RgnStatus status, RgnPlan** handle, RgnSessionReport* report) noexcept {
-    if (report)
-        *report = {};
-    return refuseProfileOpen(status, handle, report ? &report->plan : nullptr);
-}
-
-RgnStatus rgn_java::profileFollowingStatus(const RgnNavigationProfile& profile) noexcept {
-    return profile.orientationFrame.identity ? rgnUnsupported : rgnReady;
-}
-
-RgnStatus rgnNavigationProfileCreate(const RgnNavigationProfileInput* input,
-                                     const RgnNamedNavigationMove* catalogue,
-                                     uint64_t catalogueCount,
-                                     const RgnSteeringKey* selection,
-                                     uint64_t selectionCount,
-                                     const RgnNavigationOptions* options,
-                                     RgnNavigationProfile** profile,
-                                     uint64_t* workUsed) {
-    return rgnNavigationProfileCreateWithRepair(input,
-                                                catalogue,
-                                                catalogueCount,
-                                                selection,
-                                                selectionCount,
-                                                options,
-                                                nullptr,
-                                                profile,
-                                                workUsed);
-}
-
 RgnStatus rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* input,
                                                const RgnNamedNavigationMove* catalogue,
                                                uint64_t catalogueCount,

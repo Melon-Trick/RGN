@@ -79,6 +79,7 @@ public final class VolumeContract {
             BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
             var planner = VolumePlanner.load(Path.of(args[0]));
             switch (args[2]) {
+            case "profile" -> sharedProfile();
             case "host-smoothing" -> {
                 observedArrival(planner, SmoothingCase.HOST_SINGLE);
                 observedArrival(planner, SmoothingCase.HOST_CHAIN);

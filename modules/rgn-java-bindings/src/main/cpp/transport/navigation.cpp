@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "navigation_profile.h"
+#include "plan.h"
 #include "search_query.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
@@ -384,19 +384,14 @@ RgnStatus access(const RgnPlan* plan) noexcept {
 using namespace rgn;
 using namespace rgn_java;
 
-RgnPlan::RgnPlan(RgnGroundHost host,
-                 const RgnGroundInput& input,
-                 const NavigationConfiguration* profile)
+RgnPlan::RgnPlan(RgnGroundHost host, const RgnGroundInput& input)
     : worldStorage(std::in_place_type<rgn_java::HostWorld>, host, input.world, input.gravity),
-      work(input.work), executionSettings(profile ? profile->values().execution
-                                                  : MovementExecutionSettings{input.positionError,
-                                                                              input.velocityError,
-                                                                              input.timeError,
-                                                                              input.maximumStep,
-                                                                              input.samplingBytes}),
-      checks(profile ? profile->values().checks
-                     : MovementChecks{input.checkBytes, input.positionError, input.velocityError}) {
-}
+      work(input.work), executionSettings{input.positionError,
+                                          input.velocityError,
+                                          input.timeError,
+                                          input.maximumStep,
+                                          input.samplingBytes},
+      checks{input.checkBytes, input.positionError, input.velocityError} {}
 
 RgnPlan::RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
                  uint64_t maximumWork,
@@ -714,44 +709,6 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
     }
 }
 } // namespace
-
-RgnGroundInput rgn_java::profileGroundInput(const RgnGroundProfileRequest& request,
-                                            const RgnGroundProfileSource& source,
-                                            const NavigationConfiguration& configuration) noexcept {
-    RgnGroundInput input{};
-    applyProfilePhysics(input, configuration);
-    input.edgeSpacing = source.edgeSpacing;
-    input.projectionDistance = source.projectionDistance;
-    input.sourceStates = source.sourceStates;
-    input.sourceBytes = source.sourceBytes;
-    input.world = request.world;
-    input.request = request.request;
-    input.origin = request.origin;
-    input.gravity = request.gravity;
-    input.localBounds = request.localBounds;
-    input.initial = request.initial;
-    input.terminal = request.terminal;
-    input.body = request.body;
-    input.up = request.up;
-    input.cellSize = request.cellSize;
-    input.cellHeight = request.cellHeight;
-    input.bodyHeight = request.bodyHeight;
-    input.bodyRadius = request.bodyRadius;
-    input.climb = request.climb;
-    input.inputError = request.inputError;
-    input.slopeDegrees = request.slopeDegrees;
-    input.contourErrorCells = request.contourErrorCells;
-    input.edgeLengthCells = request.edgeLengthCells;
-    input.minimumRegionCells = request.minimumRegionCells;
-    input.mergeRegionCells = request.mergeRegionCells;
-    input.verticesPerPolygon = request.verticesPerPolygon;
-    input.work = request.work;
-    input.inputBytes = request.inputBytes;
-    input.meshTemporaryBytes = request.meshTemporaryBytes;
-    input.meshRetainedBytes = request.meshRetainedBytes;
-    input.meshCells = request.meshCells;
-    return input;
-}
 
 uint32_t rgnAbiVersion(void) {
     return rgnAbiCurrent;

@@ -21,24 +21,22 @@ struct RawFailure {
     RgnStatus status;
 };
 
-struct MixedSessionOpening {
-    SessionInput input;
-    RgnValidatePhase live;
-    void* liveUser;
-    RgnSessionReport& report;
-    RgnMixedSessionPorts& ports;
-};
-
 struct VolumeFrame {
     RigidRotation rotation;
     double maximumPositionError, maximumVelocityError;
+};
+
+struct CompositionPort {
+    RgnState ground, volume;
+    RgnSteeringKey movement;
+    double duration;
 };
 
 struct CompositionInput {
     const RgnGroundInput& ground;
     const RgnVolumeRegionInput& volume;
     const VolumeFrame& frame;
-    std::array<RgnMixedProfilePort, mixedTransferCount> ports;
+    std::array<CompositionPort, mixedTransferCount> ports;
     std::span<const RgnSteeringKey> groundRoles, volumeRoles;
 };
 
@@ -160,14 +158,7 @@ RgnStatus openComposition(RgnPlan& plan,
                           const RgnMixedHost& host,
                           std::span<const RgnTriangle> triangles,
                           std::span<const RgnVolumeVariant> variants,
-                          uint64_t inputBytes,
-                          MixedSessionOpening* session) {
-    const auto domains = profile.values().routingDomains;
-    // The legacy session exposes four required port IDs. Use the general
-    // captured context for sessions with a projected port table.
-    if (session && domains != NavigationRoutingDomains::groundAndVolume)
-        return rgnUnsupported;
-    const bool useVolume = allowsRoutingDomain(domains, NavigationSourceDomain::volume);
+                          uint64_t inputBytes) {
     const auto& ground = input.ground;
     const auto& volume = input.volume;
     const auto& frame = input.frame;
@@ -244,43 +235,20 @@ RgnStatus openComposition(RgnPlan& plan,
         status != rgnReady)
         return status;
     VolumeInputs volumeInputs;
-    if (useVolume) {
-        if (const auto status = buildVolumeInputs(
-                plan, volume, host.classify, host.user, variants, {}, volumeInputs);
-            status != rgnReady)
-            return status;
-        composition.volume->volume = std::shared_ptr<Volume>(std::move(plan.volume));
-        composition.volume->variants = volumeInputs.variants;
-    }
+    if (const auto status =
+            buildVolumeInputs(plan, volume, host.classify, host.user, variants, {}, volumeInputs);
+        status != rgnReady)
+        return status;
+    composition.volume->volume = std::shared_ptr<Volume>(std::move(plan.volume));
+    composition.volume->variants = volumeInputs.variants;
     auto sampler = std::make_shared<HostWorld>(
         RgnGroundHost{host.sample, nullptr, host.user}, ground.world, ground.gravity);
     composition.ground->mesh = std::shared_ptr<GroundMesh>(std::move(plan.mesh));
     composition.ground->samplers = std::make_shared<ProfileSamplers>(body, std::move(sampler));
     NavigationBuilder builder;
     builder.body(body, plan.world()).composition(composition);
-    RgnStatus status;
-    if (session) {
-        auto snapshot = std::make_shared<HostWorld>(
-            RgnGroundHost{nullptr, host.validate, host.user}, ground.world, ground.gravity);
-        status = openResolvedSession(plan,
-                                     builder,
-                                     profile,
-                                     session->input,
-                                     std::move(snapshot),
-                                     session->live,
-                                     session->liveUser);
-        if (status == rgnReady || status == rgnPlanning) {
-            const auto ids = plan.incremental->session->sourcePorts();
-            if (ids.size() != ports.size())
-                return rgnNativeFailure;
-            session->ports = {
-                session->input.source, ids[0].value, ids[1].value, ids[2].value, ids[3].value};
-        }
-    } else {
-        status = openResolvedPlan(
-            plan, builder, profile, body, ground.request, ground.initial, ground.terminal);
-    }
-    return status;
+    return openResolvedPlan(
+        plan, builder, profile, body, ground.request, ground.initial, ground.terminal);
 }
 
 RgnStatus buildRaw(RgnPlan& plan,
@@ -410,14 +378,8 @@ RgnStatus buildRaw(RgnPlan& plan,
                                            input.arrival.transfer.duration}}},
                                         {views.data(), groundMoves.size()},
                                         {views.data() + groundMoves.size(), volumeMoves.size()}};
-        return openComposition(plan,
-                               *resolved.configuration,
-                               composed,
-                               host,
-                               triangles,
-                               variants,
-                               ground.inputBytes,
-                               nullptr);
+        return openComposition(
+            plan, *resolved.configuration, composed, host, triangles, variants, ground.inputBytes);
     } catch (RawFailure failure) {
         return failure.status;
     } catch (const std::bad_alloc&) {
@@ -426,168 +388,6 @@ RgnStatus buildRaw(RgnPlan& plan,
 }
 
 } // namespace
-
-namespace {
-RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
-                           const RgnMixedProfileRequest* request,
-                           const RgnPlacementRotation* frame,
-                           const RgnTriangle* triangles,
-                           uint64_t triangleCount,
-                           const RgnVolumeVariant* variants,
-                           uint64_t variantCount,
-                           const RgnMixedHost* host,
-
-                           RgnPlan** handle,
-                           RgnPlanReport* output,
-                           MixedSessionOpening* session) {
-    const auto accessStatus = access(profile);
-    if (accessStatus != rgnReady)
-        return refuseProfileOpen(accessStatus, handle, output);
-    if (const auto bound = profileFollowingStatus(*profile); bound != rgnReady)
-        return refuseProfileOpen(bound, handle, output);
-    if (session && !profile->value.repair)
-        return refuseProfileOpen(rgnUnsupported, handle, output);
-    if (!handle || !output || !request || !triangles || !triangleCount || !variants || !variantCount
-        || !host || !host->sample || !host->classify || !host->validate || request->ground.reserved
-        || request->volume.reserved || !request->ground.initial.hasSupport
-        || !request->ground.terminal.hasSupport || !request->groundMovements
-        || !request->volumeMovements || !request->groundMovementCount
-        || !request->volumeMovementCount
-        || !validProfileGroundSpacing(request->groundSource.edgeSpacing,
-                                      request->groundSource.projectionDistance))
-        return refuseProfileOpen(rgnInvalid, handle, output);
-    *handle = nullptr;
-    *output = {};
-    const auto& configuration = session ? *profile->value.repair : profile->value.configuration;
-    auto bytes = request->ground.inputBytes;
-    constexpr auto roleBytes = std::max(sizeof(MovementChoice), sizeof(RgnSteeringKey));
-    const auto selected = configuration.movements().size();
-    if (request->groundMovementCount > selected || request->volumeMovementCount > selected
-        || (frame && !reserveBytes(bytes, 1, sizeof(RgnPlacementRotation)))
-        || !reserveBytes(
-            bytes,
-            1,
-            std::max(2 * sizeof(RgnMixedProfilePort),
-                     4 * sizeof(NavigationSourcePort) + 2 * sizeof(NavigationSourceTransfer)))
-        || !reserveBytes(bytes, triangleCount, std::max(sizeof(RgnTriangle), sizeof(Triangle)))
-        || !reserveBytes(
-            bytes, variantCount, std::max(sizeof(RgnVolumeVariant), sizeof(VolumeMovementVariant)))
-        || !reserveBytes(bytes, request->groundMovementCount, roleBytes)
-        || !reserveBytes(bytes, request->volumeMovementCount, roleBytes))
-        return output->status = rgnMemoryLimit;
-
-    const CallGuard call;
-    try {
-        const auto ground =
-            profileGroundInput(request->ground, request->groundSource, configuration);
-        auto plan = std::make_unique<RgnPlan>(
-            RgnGroundHost{host->sample, session ? nullptr : host->validate, host->user},
-            ground,
-            &configuration);
-        if (!plan->work.consume(triangleCount) || !plan->work.consume(variantCount))
-            return planReport(*output, *plan, rgnWorkLimit);
-        VolumeFrame volumeFrame{{}, ground.positionError, ground.velocityError};
-        if (const auto status = readFrame(frame, plan->work, volumeFrame); status != rgnReady)
-            return planReport(*output, *plan, status);
-        const CompositionInput composed{ground,
-                                        request->volume,
-                                        volumeFrame,
-                                        {request->departure, request->arrival},
-                                        {request->groundMovements, request->groundMovementCount},
-                                        {request->volumeMovements, request->volumeMovementCount}};
-        const auto status = openComposition(*plan,
-                                            configuration,
-                                            composed,
-                                            *host,
-                                            {triangles, triangleCount},
-                                            {variants, variantCount},
-                                            bytes,
-                                            session);
-        if (session)
-            return publishSession(plan, handle, session->report, status);
-        planReport(*output, *plan, status);
-        if (status == rgnReady || status == rgnPlanning)
-            *handle = plan.release();
-        return status;
-    } catch (const std::bad_alloc&) {
-        return output->status = rgnAllocationFailure;
-    } catch (...) {
-        return output->status = rgnNativeFailure;
-    }
-}
-} // namespace
-
-RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
-                                        const RgnMixedProfileRequest* request,
-                                        const RgnPlacementRotation* frame,
-                                        const RgnTriangle* triangles,
-                                        uint64_t triangleCount,
-                                        const RgnVolumeVariant* variants,
-                                        uint64_t variantCount,
-                                        const RgnMixedHost* host,
-                                        RgnPlan** handle,
-                                        RgnPlanReport* output) {
-    return openMixedProfile(profile,
-                            request,
-                            frame,
-                            triangles,
-                            triangleCount,
-                            variants,
-                            variantCount,
-                            host,
-                            handle,
-                            output,
-                            nullptr);
-}
-
-RgnStatus rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
-                                               const RgnMixedProfileRequest* request,
-                                               const RgnSessionRevisions* revisions,
-                                               const RgnPlacementRotation* frame,
-                                               const RgnTriangle* triangles,
-                                               uint64_t triangleCount,
-                                               const RgnVolumeVariant* variants,
-                                               uint64_t variantCount,
-                                               const RgnMixedHost* snapshot,
-                                               RgnValidatePhase live,
-                                               void* liveUser,
-                                               RgnPlan** handle,
-                                               RgnSessionReport* output,
-                                               RgnMixedSessionPorts* ports) {
-    if (ports)
-        *ports = {};
-    if (!request || !revisions || !live || !output || !ports)
-        return refuseSessionOpen(rgnInvalid, handle, output);
-    const auto& ground = request->ground;
-    const SessionInput input{revisions->source,
-                             revisions->graph,
-                             ground.request,
-                             ground.world,
-                             ground.initial,
-                             ground.terminal,
-                             ground.body,
-                             0,
-                             0};
-    if (!validSessionInput(input))
-        return refuseSessionOpen(rgnInvalid, handle, output);
-    *output = {};
-    RgnMixedSessionPorts opened{};
-    MixedSessionOpening session{input, live, liveUser, *output, opened};
-    const auto status = openMixedProfile(profile,
-                                         request,
-                                         frame,
-                                         triangles,
-                                         triangleCount,
-                                         variants,
-                                         variantCount,
-                                         snapshot,
-                                         handle,
-                                         &output->plan,
-                                         &session);
-    if (handle && *handle)
-        *ports = opened;
-    return status;
-}
 
 RgnStatus rgnMixedPlan(const RgnMixedInput* input,
                        const RgnTriangle* triangles,

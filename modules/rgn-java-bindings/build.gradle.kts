@@ -309,7 +309,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnFollowingSettings", "RgnNavigationOptions", "RgnFollowingGuide", "RgnFollowingAdmissionInput",
             "RgnFollowingAdmissionReport", "RgnOrientedFollowingAxes",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput",
-            "RgnGroundProfileRequest",
             "RgnNavigationChecks", "RgnNavigationSequence", "RgnNavigationExecution",
             "RgnNavigationIncremental", "RgnNavigationSteering", "RgnNavigationAvoidance",
             "RgnNavigationFollowingAxes", "RgnNavigationFollowing", "RgnNavigationSections",
@@ -328,11 +327,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnNavigationStopInfo", "RgnNavigationStopConnector", "RgnNavigationStopSetupLimits", "RgnNavigationStopSetupReport",
             "RgnNavigationSmoothingSelection", "RgnNavigationProfileComposition",
             "RgnNavigationCompositionReport", "RgnNavigationProfileOptions", "RgnNavigationResolutionLimits",
-            "RgnNavigationProfileInput", "RgnGroundProfileSource", "RgnVolumeProfileRequest", "RgnNamedNavigationMove",
+            "RgnNavigationProfileInput", "RgnGroundProfileSource", "RgnNamedNavigationMove",
             "RgnNavigationRepairSettings", "RgnSessionRevisions",
             "RgnNamedProfileMove", "RgnProfileOrientation",
-            "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnRotationInput", "RgnPlacementRotation", "RgnMixedSessionPorts",
-            "RgnMixedProfilePort", "RgnMixedProfileRequest",
+            "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnRotationInput", "RgnPlacementRotation",
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnGroundChange", "RgnRepairReport",
             "RgnVolumeSessionInput",
             "RgnSessionPath", "RgnSessionDeparture",
@@ -1118,6 +1116,7 @@ val smoothingRegistryContracts = listOf("composition", "contracts", "resources",
     bindingTest("${name}Java", "rgn.SmoothingRegistryContract", category = category)
 }
 bindingTest("testVolumeHostSmoothingPackage", "rgn.VolumeContract", packaged = true, category = "host-smoothing")
+bindingTest("testVolumeProfilePackage", "rgn.VolumeContract", packaged = true, category = "profile")
 bindingTest("testVolumeIntegratedSmoothingPackage", "rgn.VolumeContract", packaged = true,
     category = "integrated-smoothing")
 
@@ -1221,6 +1220,7 @@ val orientedContextContracts = listOf("values", "ownership", "resources", "journ
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 bindingTest("testMixedOrientedPackage", "rgn.MixedContract", packaged = true, category = "oriented")
+bindingTest("testMixedProfilePackage", "rgn.MixedContract", packaged = true, category = "profile")
 bindingTest("testMixedIntegratedSmoothingPackage", "rgn.MixedContract", packaged = true,
     category = "integrated-smoothing")
 val testMixedParityJava = bindingTest("testMixedParityJava", "rgn.MixedParityContract", parityDomain = "mixed")

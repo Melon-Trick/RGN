@@ -1001,8 +1001,12 @@ public final class SourceCompositionContract {
                         mixed.routingDomains().equals(Set.of(Domain.GROUND, Domain.VOLUME)),
                     "effective policy is read from each native profile");
             request.usingProfile(air);
-            long acquisitions = host.acquisitions;
+            long acquisitions = host.acquisitions, samples = host.samples;
+            long classifications = host.classifications;
             refuses(Status.UNSUPPORTED, () -> request.open(REQUEST, WORK));
+            require(host.acquisitions == acquisitions && host.samples == samples &&
+                        host.classifications == classifications,
+                    "excluding the endpoint domain refuses before geometry callbacks");
             request.from(Domain.VOLUME, air(3)).goal(Domain.VOLUME, air(13));
             try (var plan = request.open(REQUEST, WORK)) {
                 ready(plan);
@@ -1011,6 +1015,7 @@ public final class SourceCompositionContract {
                             host.acquisitions == acquisitions,
                         "Volume policy never acquires Ground");
             }
+            classifications = host.classifications;
             floorRequest.usingProfile(ground).goal(floor(5, 1));
             try (var session = floorRequest.openSession(REVISIONS, WORK)) {
                 ready(session);
@@ -1029,8 +1034,8 @@ public final class SourceCompositionContract {
                 ready(session);
                 var after = new long[ids.length];
                 require(session.copySourcePorts(after, 4096).status() == Status.READY &&
-                            Arrays.equals(ids, after),
-                        "repair preserves the active port IDs");
+                            Arrays.equals(ids, after) && host.classifications == classifications,
+                        "repair preserves active IDs and never classifies excluded Volume");
             }
             request.usingProfile(mixed).from(floor(1, 1)).goal(floor(15, 2));
             try (var plan = request.open(new Revision(22, 3), WORK)) {
