@@ -1435,6 +1435,24 @@ fn path_copy() {
     assert_eq!(report.count, count);
     assert!(report.requiredTemporaryBytes > 0);
     assert_path_provenance(report, ready);
+    let mut aliased = report;
+    aliased.status = rgnSearchCopyCopied;
+    aliased.count = usize::MAX;
+    let aliased_report = ptr::addr_of_mut!(aliased);
+    for offset in [0, std::mem::size_of::<RgnSearchState>()] {
+        let alias = aliased_report.cast::<u8>().wrapping_add(offset).cast();
+        assert_eq!(
+            unsafe {
+                rgnSessionCopyPath(session.0, alias, 1, report.requiredTemporaryBytes, aliased_report)
+            },
+            rgnExecutionInvalid
+        );
+        assert_eq!(aliased.status, rgnSearchCopyCopied);
+        assert_eq!(aliased.count, usize::MAX);
+        assert_eq!(aliased.requiredTemporaryBytes, report.requiredTemporaryBytes);
+        assert_path_provenance(aliased, ready);
+        assert_eq!(session.report().planningWork, ready.planningWork);
+    }
     let copy = |steps: &mut [MaybeUninit<RgnSearchStep>], capacity, bytes| -> RgnSessionPathCopy {
         output(|out| unsafe {
             rgnSessionCopyPath(session.0, steps.as_mut_ptr().cast(), capacity, bytes, out)

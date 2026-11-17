@@ -5442,7 +5442,11 @@ les écarts avancés de registres et de propriétaires encore constatés.
 Le [paquet JNI de session](#ground-session-shortcut-retirement) rejoue
 les cinq catégories publiques. La [copie de trajet installée](#installed-session-path-copy)
 porte les assertions C de provenance, de mémoire et de crédits. Le
-contrat JNI public exerce toujours les deux formes de copie.
+contrat JNI public exerce les deux formes de copie. La [copie des ports](#session-composition-port-copy-jni113)
+partage le précontrôle C du trajet et écrit directement dans le tableau fourni
+côté Java. L'inspection du modèle et des origines du profil a ses [preuves
+Windows ciblées](#java-resolved-model-capture-jni112), ainsi que la
+[résolution commune avant steering et arrêt](#resolved-movement-reference-jni112).
 
 `NavigationProfile.profile(...)` utilise `BoundProfileBuilder` et
 `NativeProfile`. `NavigationContext` capture les sources avec
@@ -27487,6 +27491,15 @@ toucher aux pas. Le rapport décrit l'épisode consulté lors de l'appel,
 y compris si le contrôle natif constate ensuite une péremption. Sans
 plan prêt, le nombre de pas et la taille requise valent zéro.
 
+T172/P46 ajoute un refus du recouvrement total ou partiel avant
+rapport, écriture, PMR ou crédit. Trajets et ports partagent le
+[précontrôle](architecture.md#session-copy-output-contract). Le paquet
+Windows réinstallé passe `path_copy`, `path_copy_work`, `mixed` et
+`layout`. Le contrôle des exports C passe et l'empreinte de session
+reste `0xe0733c9904fcd7f7`. Le contrôle de nommage de `session.cpp` et de
+ses inclusions passe avec 51 fichiers couverts et 651 hors portée.
+Le [périmètre installé](#binding-package-qualification) inclut ces cas.
+
 Les vérifications de taille coûtent O(1) et précèdent l'allocation et
 le travail du solveur. Pour N pas, la conversion réussie écrit O(N)
 pas et alloue N pas natifs transitoires, dans un sous-quota du PMR de
@@ -28041,6 +28054,10 @@ et Linux ont chacun un plan de 22 commandes. Le plan Linux est vérifié
 sans exécuter ses binaires sous Windows. Le déclenchement Linux a bien
 sélectionné `installed-bindings`. GitHub l'a arrêté avant exécution
 avec une annotation de facturation. [Exécution Linux](https://github.com/Melon-Trick/RGN/actions/runs/44055770248).
+Le plan courant inclut les copies C `path_copy`, `path_copy_work`, `mixed`,
+la composition Java et la copie des ports après réparation. Ces cas ont
+leur preuve ciblée Windows. Le dernier run de `main` consulté a également
+été refusé avant toute étape. [Run GitHub](https://github.com/Melon-Trick/RGN/actions/runs/44130909931).
 [Périmètre de test](../tools/test/DEVELOPMENT.md).
 
 <a id="regional-refinement-lookup-work"></a>

@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : sorties disjointes des copies de session C -->
+
+Réutiliser le paquet C installé et le banc `rgn_session_rust`. Cibler
+`path_copy`, `path_copy_work`, `mixed` et `layout`, et le contrôle des
+exports C. Vérifier le recouvrement avant rapport, copie ou débit,
+les refus sous capacité et crédits, la provenance du trajet et les ports.
+Le périmètre `bindings` inclut ces bancs et les deux cibles Java qui
+exercent le tableau vide et la révision des ports après réparation.
+
 <!-- Scope T172 P46 : copie bornée des ports de composition -->
 
 Cibler les bancs JNI `testSourceCompositionRepairJava`,

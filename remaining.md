@@ -678,6 +678,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [copie des ports JNI113/C](docs/build.md#session-composition-port-copy-jni113)
   qualifie la capacité et la révision de composition depuis les paquets
   Windows, la copie directe Java et le refus de recouvrement côté C.
+  La [copie de trajet C](docs/build.md#installed-session-path-copy)
+  partage le même refus avant écriture et avant débit. Les copies de
+  session sont inscrites au périmètre de qualification des paquets.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

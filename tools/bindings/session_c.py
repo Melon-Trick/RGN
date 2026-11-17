@@ -452,7 +452,8 @@ RgnExecutionStatus rgnSessionReanchorFromStop(RgnSessionHandle* owner, const Rgn
 /* A ready report describes the whole path even when capacity or the temporary
    byte cap is short. The cap covers only native bridge staging in the session
    PMR; solver scratch retains its own limits. The steps and report must be
-   disjoint. Refusals write no steps. A copy uses the retained planning grant. */
+   disjoint. Overlap is invalid before any writes. Other refusals write no steps.
+   A copy uses the retained planning grant. */
 RgnExecutionStatus rgnSessionCopyPath(RgnSessionHandle* owner, RgnSearchStep* output, size_t capacity,
                                      size_t maximumTemporaryBytes, RgnSessionPathCopy* report);
 RgnExecutionStatus rgnSessionPublishWorld(RgnSessionHandle* owner, RgnExecutionSourceRevision revision,

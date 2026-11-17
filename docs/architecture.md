@@ -14142,6 +14142,23 @@ copier toute sa capacité, au-delà du préfixe utilisé.
 [Oracle JNI, écriture d'une région de tableau](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#setprimitivetypearrayregion-routines),
 [Rust, durée de vie et exclusivité d'une tranche mutable](https://doc.rust-lang.org/std/slice/fn.from_raw_parts_mut.html).
 
+<a id="session-copy-output-contract"></a>
+
+### Précontrôle des deux sorties C de session
+
+Les copies de trajet et de ports partagent le même contrôle de capacité
+et de recouvrement. Il s'effectue en O(1) temps et mémoire avant le rapport,
+le staging PMR ou le débit. Le calcul compare les distances entre adresses
+sur les ABI plates du paquet. L'appelant conserve la responsabilité de la
+validité des zones mémoire déclarées. La capacité nulle permet la mesure
+du rapport sans tampon d'éléments. La copie du trajet conserve le staging
+pour publier seulement les pas d'une copie native réussie. Fusionner les
+deux sorties changerait le contrat des clients C et Rust. Écrire directement
+les pas exposerait la sortie avant que le solveur ait confirmé la copie.
+[WG21, conversions de pointeur](https://eel.is/c++draft/expr.reinterpret.cast),
+[C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre),
+[Rust, copies disjointes](https://doc.rust-lang.org/std/ptr/fn.copy_nonoverlapping.html).
+
 <a id="jni-public-sections-request"></a>
 ## NavigationSections et rapports complets — T172 P46 (JNI28/C25)
 

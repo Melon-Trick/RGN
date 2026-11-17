@@ -128,8 +128,9 @@ def binding_commands(jobs, offline):
     if offline:
         command.append("--offline")
     java_tasks = (
-        "testJniPublicSessionContractsPackage", "testJniPublicSessionOwnershipPackage",
-        "testJniPublicSessionConsumersPackage", "testJniCompatibilityJava",
+        "testJniPublicSessionCompositionPackage", "testJniPublicSessionContractsPackage",
+        "testJniPublicSessionOwnershipPackage", "testJniPublicSessionConsumersPackage",
+        "testSourceCompositionRepairJava", "testJniCompatibilityJava",
     )
     yield [*command, *(f":rgn-java-bindings:{task}" for task in java_tasks)]
 
@@ -149,7 +150,7 @@ def binding_commands(jobs, offline):
     rust_scopes = {
         "execution": ("engagement", "settlement", "layout"),
         "session": ("repair", "ownership", "cancel_planning", "host_model_engagement",
-                    "stopped_departure", "layout"),
+                    "stopped_departure", "path_copy", "path_copy_work", "mixed", "layout"),
     }
     for family, scopes in rust_scopes.items():
         tree = probe / f"{family}-external"

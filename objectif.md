@@ -743,12 +743,20 @@ disjointes en C et vérifie la déclaration de l'emprunt à la génération.
 Les consommateurs installés confirment le comportement Windows.
 [Décisions et coûts](docs/architecture.md#session-composition-port-copy-design).
 
-Prochaine action : vérifier les autres copies de session à deux sorties
-du paquet C installé, en priorité `rgnSessionCopyPath`. Son en-tête exige
-des sorties disjointes alors que l'implémentation initialise le rapport
-avant cette vérification. Confirmer les statuts et l'absence de débit
-sous refus. Relever ensuite les écarts de couverture nécessaires pour la
-clôture P46 et reprendre la qualification Linux dès qu'un runner démarre.
+Les [copies de trajet C](docs/build.md#installed-session-path-copy) et
+de ports partagent le [précontrôle des sorties](docs/architecture.md#session-copy-output-contract).
+Quatre cas Rust sur paquet installé et le contrôle des exports passent
+sous Windows. Le périmètre `bindings` inclut désormais les copies C et
+Java et leurs refus. Le [dernier run GitHub](https://github.com/Melon-Trick/RGN/actions/runs/44130909931)
+a été arrêté avant compilation pour facturation.
+
+Prochaine action : rapprocher la [matrice de parité](docs/build.md#binding-contract-coverage)
+des sorties et bancs actuels. En priorité, l'inspection du modèle effectif,
+le steering sur profil et le couple coordination/régional ont des preuves
+Windows par lot absentes du périmètre Linux installé. Relier chaque trajet
+public, extension directe et propriétaire natif à son banc pertinent.
+Traiter les écarts observés et compléter la qualification sur les deux OS
+sans réintroduire les transports retirés ni publier les sondes privées.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).
