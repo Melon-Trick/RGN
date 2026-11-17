@@ -32,7 +32,7 @@ import rgn.support.Status;
 final class ProfileAssembly {
     private ProfileAssembly() {}
     private static final NativeProfile.Policy INTERNAL = new NativeProfile.Policy(
-        true, true, true, true, true, true, true, true, true, true, true, true);
+        true, true, true, true, true, true, true, true, true, true, true, true, true);
     private static NativeProfile.Policy external(BoundProfileBuilder builder) {
         Set<Section> allowed = builder.sectionRequestPolicy == null
                                    ? Set.of()
@@ -47,7 +47,8 @@ final class ProfileAssembly {
             allowed.contains(Section.INCREMENTAL), allowed.contains(Section.STEERING),
             allowed.contains(Section.SMOOTHING), allowed.contains(Section.FOLLOWING),
             allowed.contains(Section.STEERING_AVOIDANCE),
-            allowed.contains(Section.STEERING_CHOICE));
+            allowed.contains(Section.STEERING_CHOICE),
+            allowed.contains(Section.ROUTE_PREFERENCE));
     }
     private static Optional<AlgorithmKey> strategy(NavigationSections sections) {
         return sections.strategyKey()
@@ -69,7 +70,8 @@ final class ProfileAssembly {
                                     -> new NavigationSections.IncrementalResources(
                                         v.scratchBytes(), v.changedStates())),
             value.steering(), value.smoothing().map(SmoothingSelection::builtin), value.following(),
-            value.steeringAvoidance(), Optional.ofNullable(choice), Optional.empty());
+            value.steeringAvoidance(), Optional.ofNullable(choice), Optional.empty(),
+            value.routePreference());
     }
     static NavigationSections.Following
     following(PathFollowing.Settings value, OrientedFollowing.Policy oriented, long maximumWire) {

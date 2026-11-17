@@ -135,7 +135,8 @@ rgn::NavigationOverridePolicy requestedSections(JNIEnv& env, Record& input) {
             bool(option(env, input, "smoothing")),
             bool(option(env, input, "following")),
             bool(option(env, input, "steeringAvoidance")),
-            bool(option(env, input, "steeringChoice"))};
+            bool(option(env, input, "steeringChoice")),
+            bool(option(env, input, "routePreference"))};
 }
 Issue textIssue(TextFailure value) {
     switch (value) {
@@ -173,7 +174,7 @@ jobject origins(JNIEnv& env, const rgn::NavigationOrigins& v) {
     const auto list = construct(env, "java/util/ArrayList", "()V");
     const auto type = checked(env, env.FindClass("java/util/ArrayList"));
     const auto add = checked(env, env.GetMethodID(type, "add", "(Ljava/lang/Object;)Z"));
-    const std::array<std::pair<const char*, std::optional<rgn::ConfigurationOrigin>>, 12> values{
+    const std::array<std::pair<const char*, std::optional<rgn::ConfigurationOrigin>>, 13> values{
         {{"STRATEGY", v.strategy},
          {"SEARCH", v.search},
          {"CHECKS", v.checks},
@@ -185,7 +186,8 @@ jobject origins(JNIEnv& env, const rgn::NavigationOrigins& v) {
          {"SMOOTHING", v.smoothing},
          {"FOLLOWING", v.following},
          {"STEERING_AVOIDANCE", v.steeringAvoidance},
-         {"STEERING_CHOICE", v.steeringChoice}}};
+         {"STEERING_CHOICE", v.steeringChoice},
+         {"ROUTE_PREFERENCE", v.routePreference}}};
     for (const auto& value : values)
         if (value.second) {
             LocalFrame frame(env, 16);

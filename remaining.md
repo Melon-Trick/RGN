@@ -13,7 +13,8 @@ L'[objectif](objectif.md) suit le lot courant.
 - [ ] U28 — Préparer, exposer et reprendre un trajet partiel autorisé.
 - [ ] U29 — Choisir la préférence de corridor et préserver la marge après lissage.
   [Objectifs natifs et extension C++](docs/navigation.md#corridor-route-objectives).
-  Restent la projection Java et l'utilisation des modes dans Studio.
+  Les modes intégrés sont exposés par Java. Restent les callbacks Java
+  de score et de dégagement, et l'utilisation des modes dans Studio.
 
 Ordre de réalisation de l'objectif Codex. Achever U29 sur le contrat C++
 existant, puis U27 et U28 sur la préparation physique et les budgets

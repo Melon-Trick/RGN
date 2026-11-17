@@ -806,9 +806,17 @@ Les coûts des modèles restent disponibles pour l'exécution.
 
 Les registres C++ de recherche, de réparation, de lissage et de steering
 continuent de recevoir des stratégies nommées par l'application. Le DSL
-sélectionne la clé ou la recette qui les compose selon la famille. Les
-projections Java de l'objectif de corridor et la sélection dans Studio
-restent à qualifier.
+sélectionne la clé ou la recette qui les compose selon la famille.
+
+En Java, `routing().preference(CorridorPreference.fastest())` sélectionne
+le calcul natif de durée. Les modes intégrés sont aussi disponibles
+dans les sections communes et dans les demandes qui disposent de la
+permission `ROUTE_PREFERENCE`. La provenance de chaque sélection
+est relue depuis le profil C++, y compris pour la configuration de
+réparation. JNI 115 adapte la valeur pendant la résolution du profil
+ou de la demande. Le classement des arcs reste dans le noyau.
+La mesure de marge par un hôte Java, les objectifs personnalisés Java
+et la sélection dans Studio restent ouverts.
 
 Les 13 tests natifs ciblés passent sous Windows et sous Linux. La
 validation Linux recompile les unités modifiées avec les commandes

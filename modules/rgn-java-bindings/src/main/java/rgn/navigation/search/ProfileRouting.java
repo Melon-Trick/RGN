@@ -11,6 +11,7 @@ import rgn.support.Revision;
 public interface ProfileRouting {
     /** Restrict the route to the selected providers. The common policy is an upper bound. */
     ProfileRouting domains(Domain... domains);
+    ProfileRouting preference(CorridorPreference preference);
     ProfileRouting search(String key, Search limits);
     ProfileRouting search(SearchStrategy strategy, Search limits);
     /** Common repair declaration inherited when the profile does not select its own. */

@@ -11,6 +11,17 @@ Comparer le temps et la marge des deux corridors, le compromis configuré,
 le score hôte et le coût de la séquence. Exercer les refus avant publication,
 la conservation du corridor après lissage et le score de la session LPA*.
 
+Pour la projection Java des modes intégrés, cibler
+`:rgn-java-bindings:testProfileCompositionJava`,
+`:rgn-java-bindings:testSectionRequestJava` et
+`:rgn-java-bindings:testJniCompatibilityJava`. Vérifier l'héritage commun et
+profil, la demande autorisée, la collision de sections, les valeurs refusées
+et l'ouverture physique avec et sans la capacité de dégagement.
+Sous Windows, ajouter le dossier du compilateur MinGW configuré au PATH
+de la commande pour compiler la sonde C de compatibilité.
+La [référence Release](../../docs/navigation.md#référence-locale-avant-la-projection-du-corridor)
+conserve le pilote et les compteurs avant la projection.
+
 <!-- Scope T176 P01 : goulet et coordination régionale -->
 
 Cibler `rgn.corridor-{pass,denied,handoff,resources}` et

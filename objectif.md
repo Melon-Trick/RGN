@@ -53,12 +53,33 @@ le DSL, l'absence de capacité hôte, le refus au lissage et le coût de
 la réparation LPA*. Le [contrat natif](docs/navigation.md#corridor-route-objectives)
 décrit leurs garanties.
 
-Prendre la référence sur les parcours sol et volume existants, sans
-préférence, avec un build optimisé. Exposer ensuite les modes intégrés et
-l'objectif personnalisé dans Java, et les modes intégrés dans Studio.
-Réutiliser le noyau pour le score et le contrôle physique. Studio fournit
-la mesure hôte du dégagement et rend visible un refus ou une donnée
-manquante.
+La [référence Release](docs/navigation.md#référence-locale-avant-la-projection-du-corridor)
+couvre les parcours sol et volume existants sans préférence.
+Le [premier poste CPU traité](docs/kernel.md#shared-cubic-interval-complement)
+se situe dans la préparation physique commune.
+La prochaine étape raccorde les callbacks de score et de dégagement au
+binding Java et la mesure de dégagement dans Studio. Réutiliser le noyau
+pour le score et le contrôle physique. Studio rend visible un refus ou
+une donnée manquante.
+
+La projection intégrée utilise une valeur typée dans les couches
+commune, profil et demande. JNI traduit le mode et ses deux scalaires
+vers la sélection native et restitue la provenance calculée par C++.
+Le contrôle d'autorisation précède le décodage. Le coût de conversion
+est borné par section, hors JVM et résolution native. Le calcul intégré
+des arcs s'exécute en C++. Un ordinal Java rendrait les
+correspondances dépendantes de l'ordre de l'enum. Un calcul Java
+dupliquerait la validation et le classement déjà possédés par C++.
+[Spécification JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
+[C++ Core Guidelines, interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#S-interfaces) ·
+[SWIG, représentation des enums Java](https://swig.org/Doc4.3/Java.html#Java_proper_java_enums).
+
+Les contrats Java de composition, de demande et de compatibilité JNI
+passent sous Windows.
+Les modes intégrés couvrent héritage, remplacement par une demande
+autorisée, collisions de sections, refus de valeur et ouverture
+physique avec le mode rapide. Les modes de marge exigent un hôte capable
+de décrire le dégagement.
 
 Qualifier cinq catégories ciblées. Vérifier le choix et la provenance du
 mode, la durée de vie et les erreurs du callback Java, le refus de lissage

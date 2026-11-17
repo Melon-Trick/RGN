@@ -17,6 +17,7 @@ rgn::NavigationOverridePolicy policy(JNIEnv&, jobject);
 jobject policy(JNIEnv&, rgn::NavigationOverridePolicy);
 rgn::NavigationResolutionLimits resolution(JNIEnv&, jobject);
 jobject origin(JNIEnv&, rgn::ConfigurationOrigin);
+jobject routePreferenceValue(JNIEnv&, const rgn::MovementRouteSelection&);
 enum class AlgorithmRole {
     search,
     repair,

@@ -34,6 +34,8 @@ void completeCommon(rgn::NavigationSettings& values, rgn::NavigationOverrides in
         values.steeringChoice = std::move(input.steeringChoice);
     if (input.routingDomains)
         values.routingDomains = *input.routingDomains;
+    if (input.routePreference)
+        values.routePreference = std::move(input.routePreference);
 }
 void compose(rgn::NavigationProfileBuilder& builder, rgn::NavigationOverrides input) {
     // P pass keys/K bytes/W weights: O(P+K+W) native subchain capture, with its
@@ -47,6 +49,8 @@ void compose(rgn::NavigationProfileBuilder& builder, rgn::NavigationOverrides in
     require((!input.steeringChoice && !input.steeringAvoidance) || input.steering.has_value());
     if (input.routingDomains)
         builder.routing().domains(*input.routingDomains);
+    if (input.routePreference)
+        builder.routing().preference(std::move(*input.routePreference));
     if (input.strategy)
         builder.routing().search(*input.strategy, *input.search);
     if (input.smoothing) {

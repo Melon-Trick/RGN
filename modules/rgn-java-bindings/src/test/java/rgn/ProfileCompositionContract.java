@@ -28,6 +28,7 @@ import rgn.navigation.ground.GroundPlanner;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.search.CorridorPreference;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.volume.VolumeRequest;
@@ -49,6 +50,7 @@ public final class ProfileCompositionContract {
         values();
         ownership();
         permissions(planner);
+        corridorPreference(planner);
         resources();
         physics(planner);
         System.out.println(
@@ -430,6 +432,75 @@ public final class ProfileCompositionContract {
                 require(failure.report().status() == Status.UNSUPPORTED,
                         "unknown strategy is explicit");
             }
+        }
+    }
+    private static void corridorPreference(GroundPlanner planner) {
+        var fastest = CorridorPreference.fastest();
+        var clearance = CorridorPreference.clearance(.75);
+        var balanced = CorridorPreference.balanced(1.5, 2);
+        var limits = new NavigationProfile.ConfigurationLimits(128, 0, 0);
+        var common = NavigationSections.builder().preference(clearance).build();
+        var empty = NavigationSections.builder().build();
+        var override = NavigationSections.builder().preference(balanced).build();
+        var replacementRequest = new NavigationRequest(
+            new Revision(206, 1), Optional.of(new Revision(207, 1)), Optional.empty(),
+            OptionalLong.empty());
+        try (var builder = builder(settings()).common(common, limits);
+             var root = builder.resolve(CATALOGUE);
+             var child = root.forRequest(query(false), empty, SectionRequestContract.LIMITS)) {
+            var config = child.sectionRequestReport().orElseThrow().configuration().orElseThrow();
+            require(config.routePreference().orElseThrow().equals(clearance) &&
+                        config.origins().present().contains(Section.ROUTE_PREFERENCE) &&
+                        !config.origins().profile().contains(Section.ROUTE_PREFERENCE) &&
+                        !config.origins().request().contains(Section.ROUTE_PREFERENCE),
+                    "common corridor settings inherit as one native section");
+            refused(() -> root.forRequest(query(false), override, SectionRequestContract.LIMITS),
+                    Status.REFUSED);
+        }
+        try (var builder = chain(settings()).common(common, limits)
+                               .requestPolicy(NavigationSections.Policy.allow(Section.ROUTE_PREFERENCE))) {
+            builder.routing().preference(fastest).end();
+            try (var root = builder.resolve(CATALOGUE);
+                 var inherited = root.forRequest(query(true), empty, SectionRequestContract.LIMITS);
+                 var replaced =
+                     root.forRequest(replacementRequest, override, SectionRequestContract.LIMITS)) {
+                var inheritedReport = inherited.sectionRequestReport().orElseThrow();
+                var config = inheritedReport.configuration().orElseThrow();
+                require(config.routePreference().orElseThrow().equals(fastest) &&
+                            config.origins().profile().contains(Section.ROUTE_PREFERENCE) &&
+                            inheritedReport.repair().orElseThrow().routePreference().orElseThrow()
+                                .equals(fastest),
+                        "profile selection reaches both native search owners");
+                var replacement = replaced.sectionRequestReport().orElseThrow();
+                var updated = replacement.configuration().orElseThrow();
+                require(updated.routePreference().orElseThrow().equals(balanced) &&
+                            updated.origins().request().contains(Section.ROUTE_PREFERENCE) &&
+                            replacement.repair().orElseThrow().routePreference().orElseThrow()
+                                .equals(balanced),
+                        "authorized request atomically replaces the corridor preference");
+                var fixture = ProfileRequestContract.FIXTURE;
+                try (var plan = ProfileRequestContract.chain(planner, root)
+                                    .open(fixture.request(), new GroundContract.Host(.5),
+                                          AttemptLimits.from(fixture.limits()))) {
+                    finish(plan, Status.READY);
+                }
+                try (var plan = ProfileRequestContract.chain(planner, replaced)
+                                    .open(fixture.request(), new GroundContract.Host(.5),
+                                          AttemptLimits.from(fixture.limits()))) {
+                    finish(plan, Status.UNSUPPORTED);
+                } catch (PlanningException failure) {
+                    require(failure.report().status() == Status.UNSUPPORTED,
+                            "native search requires the clearance capability of its host");
+                }
+            }
+        }
+        try (var builder = builder(settings())) {
+            builder.routing().preference(CorridorPreference.balanced(1, -1));
+            refused(() -> builder.resolve(CATALOGUE), Status.INVALID);
+        }
+        try (var builder = builder(settings()).configuration(common, limits)) {
+            builder.routing().preference(fastest);
+            refused(() -> builder.resolve(CATALOGUE), Status.INVALID);
         }
     }
     private static void nestedCloseFailure() {

@@ -194,6 +194,33 @@ rgn::SteeringChoice choice(JNIEnv& env, jobject value, std::optional<std::size_t
     require(!maximumKey || rgn::steeringKeysFit(source, *maximumKey), Issue::memoryLimit);
     return source;
 }
+constexpr const char* routeModeClass = "rgn/navigation/search/CorridorPreference$Mode";
+constexpr const char* routeModeType = "Lrgn/navigation/search/CorridorPreference$Mode;";
+constexpr std::array routeModes{std::pair{"FASTEST", rgn::MovementRouteMode::fastest},
+                                std::pair{"CLEARANCE", rgn::MovementRouteMode::clearance},
+                                std::pair{"BALANCED", rgn::MovementRouteMode::balanced}};
+
+rgn::MovementRoutePreference routePreference(JNIEnv& env, jobject source) {
+    Record v(env, source);
+    const auto mode = v.object("mode", routeModeType);
+    for (const auto& [name, native] : routeModes)
+        if (enumMatches(env, mode, routeModeClass, name, routeModeType))
+            return {native, v.number("preferredClearance"), v.number("clearanceWeight")};
+    throw Refusal{Issue::invalidSettings};
+}
+}
+jobject routePreferenceValue(JNIEnv& env, const rgn::MovementRouteSelection& value) {
+    const auto* mode = std::get_if<rgn::MovementRoutePreference>(&value);
+    require(mode != nullptr);
+    for (const auto& [name, native] : routeModes)
+        if (mode->mode == native)
+            return construct(env,
+                             "rgn/navigation/search/CorridorPreference",
+                             "(Lrgn/navigation/search/CorridorPreference$Mode;DD)V",
+                             enumValue(env, routeModeClass, name, routeModeType),
+                             mode->preferredClearance,
+                             mode->clearanceWeight);
+    throw Refusal{Issue::invalidSettings};
 }
 rgn::SteeringSettings readSteeringSettings(JNIEnv& env, jobject source) {
     return steeringSettings(env, source);
@@ -211,7 +238,8 @@ rgn::NavigationOverridePolicy policy(JNIEnv& env, jobject source) {
             v.flag("smoothing"),
             v.flag("following"),
             v.flag("steeringAvoidance"),
-            v.flag("steeringChoice")};
+            v.flag("steeringChoice"),
+            v.flag("routePreference")};
 }
 rgn::NavigationResolutionLimits resolution(JNIEnv& env, jobject source) {
     Record v(env, source);
@@ -551,6 +579,10 @@ rgn::NavigationOverrides ValuesReader::overrides(jobject source) {
         result.steeringChoice = choice(env_, value, maximumKey_);
     if (auto value = option(env_, v, "domains"))
         result.routingDomains = domains(env_, value);
+    if (auto value = option(env_, v, "routePreference")) {
+        charge(work_, 1);
+        result.routePreference = routePreference(env_, value);
+    }
     return result;
 }
 rgn::MovementChecks readChecks(JNIEnv& env, jobject source) {
