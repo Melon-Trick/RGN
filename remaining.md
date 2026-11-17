@@ -362,7 +362,9 @@ retirées du transport Java historique.
 Les [statistiques et les ports de composition](docs/build.md#source-composition-inspection-retirement)
 sont vérifiés via le JNI public. Le scénario de réparation utilise aussi
 les trois registres injectés. Les projections C historiques correspondantes
-sont retirées. La composition mixte du paquet C reste à raccorder.
+sont retirées. La [session mixte installée](docs/build.md#installed-mixed-session)
+qualifie la composition, les ports, les plafonds et le règlement du
+transfert depuis Rust sous Windows. Linux reste ouvert pour ce paquet.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

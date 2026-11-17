@@ -27105,3 +27105,49 @@ portée. La qualification Linux reste ouverte. Le dernier job GitHub lu
 n'a démarré aucun runner et signale un problème de paiement ou de plafond.
 [Portée](../tools/test/DEVELOPMENT.md),
 [exécution GitHub Actions](https://github.com/Melon-Trick/RGN/actions/runs/44023045662).
+
+<a id="installed-mixed-session"></a>
+### Session Ground/Volume dans le paquet C installé
+
+L'ouverture mixte délègue à la composition du noyau avec les deux
+géométries détenues et les sélections explicites du profil. Les ports
+Ground sont en repère monde. Ceux de Volume et les extrémités qui
+s'y rattachent sont en repère local. La rotation cardinale garde la
+permutation exacte. Un quaternion exige les deux tolérances de retour
+en position et vitesse. Les transferts désignent des indices de la
+déclaration et emploient les modèles déjà résolus dans le catalogue.
+Le raccord utilise le même propriétaire de planning, de réparation
+et d'exécution que Ground et Volume.
+[ISO C++, vues contiguës](https://eel.is/c++draft/span.overview),
+[ROS REP-103, conventions de repères](https://www.ros.org/reps/rep-0103.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+
+N éléments wire consomment O(N) temps et mémoire transitoire dans le
+PMR de la session. Les chaînes sont empruntées pendant cet appel. Le
+noyau facture ensuite la composition. Aucun maillage n'est recopié.
+La lecture des statistiques copie le rapport natif. La copie des P
+ports demande O(P) écritures et O(1) stockage côté adaptateur. Une
+capacité courte donne la provenance et le compte, et laisse tous les
+IDs intacts. Le compte n'est pas une preuve de couverture des changements.
+Le champ de travail des statistiques mesure la composition native. Le
+grant global couvre aussi l'adaptation des déclarations.
+
+Le client Rust Windows ferme les handles de géométrie et de profil
+après ouverture. Il vérifie les ports juste avant l'action de transfert,
+ferme le seul transfert depuis le nouvel instantané physique, puis
+répare après réouverture en conservant leur ordre. Il conduit le corps
+suivant les commandes et reçus jusqu'à l'arrivée transformée. Les deux
+plafonds source passent exactement et refusent avec un octet de moins.
+Les refus précoces d'octets, de crédits, de nombre de ports et de
+rotation laissent les callbacks concernés intacts et libèrent les états
+transférés. Le test quaternion exige des bornes explicites, puis retrouve
+le coût de l'équivalent cardinal.
+
+Treize catégories Rust installées, trois régressions natives de
+composition, les en-têtes C11 et l'inventaire des 78 exports passent.
+Le formateur vérifie 768 fichiers. Le nommage des trois unités C++
+changées couvre 52 fichiers sans diagnostic. Les 716 autres sont hors portée.
+Le paquet expose les modèles déclaratifs déjà qualifiés. Les modèles
+hôtes opaques et la validation Linux restent ouverts. L'empreinte
+préliminaire C change ; régénérer les déclarations du client.
+[Portée](../tools/test/DEVELOPMENT.md).

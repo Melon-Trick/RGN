@@ -463,16 +463,32 @@ par l'inventaire des dispositions existant.
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
 La [validation JNI](docs/build.md#source-composition-inspection-retirement)
-reprend les plafonds exacts et la réparation avec les trois registres. Pour
-le prochain raccord, le paquet C installé ouvre Ground et Volume séparément.
-Étudier l'entrée `NavigationBuilder::composition` du noyau. Elle prend des
-géométries détenues, un provider Ground, les ports typés et les transferts
-déclarés. Raccorder une paire Ground/Volume par le catalogue, avec les
-repères explicites, la publication du monde et le même propriétaire de
-session. Qualifier les ports, les statistiques et les limites depuis Rust.
-Une jointure reconstituée dans le binding dupliquerait la validation des
-repères et des transferts du noyau. L'autre option, assembler deux sessions,
-perdrait la réparation du graphe mixte et l'admission unique.
+reprend les plafonds exacts et la réparation avec les trois registres. La
+[session C Ground/Volume](docs/build.md#installed-mixed-session) qualifie
+les mêmes propriétaires via `NavigationBuilder::composition`. Assembler deux
+sessions perdrait la réparation du graphe mixte et l'admission unique.
+
+La projection C utilise la composition native avec les deux géométries
+partagées, le sampler attaché au corps de l'ouverture et les sélections
+explicites du catalogue. Les entrées Ground sont monde et les entrées
+Volume restent locales. Le noyau normalise le quaternion ou vérifie les
+axes cardinaux et applique les seuils de retour fournis. Le pont emprunte
+les chaînes pendant l'ouverture et charge les tableaux natifs temporaires
+au même grant et au PMR de la session. La lecture des ports copie par
+capacité en conservant l'ordre, la provenance et le tampon au refus.
+Les statistiques reprennent les compteurs natifs ; les coûts d'adaptation
+restent dans le budget global. La projection ne crée aucune autorité.
+[ISO C++, vues contiguës](https://eel.is/c++draft/span.overview),
+[ROS REP-103, conventions de repères](https://www.ros.org/reps/rep-0103.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[D* Lite](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf).
+
+La dernière comparaison directe de la copie de trajet reste dans les
+bancs Ground et Volume historiques. Vérifier que la copie installée
+expose l'effectif et la provenance au refus, couvre le plafond temporaire
+par appel et garde le grant de planning. Aligner les rapports et les
+sentinelles avant le retrait d'une entrée consommée. Préserver la copie
+structurée et la qualification des deux formes JNI publiques.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

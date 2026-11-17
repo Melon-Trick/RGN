@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : session Ground/Volume du paquet C -->
+
+Rejouer la composition mixte depuis Rust et le SDK C installé. Vérifier
+le transfert et les repères, l'admission avec arrivée, les ports bornés
+et stables après réparation, ainsi que les refus de quotas et de rotation.
+Rejouer les régressions directes Ground/Volume, le contrat natif de
+composition, la compilation C11 et l'inventaire des exports.
+
 <!-- Scope T172 P46 : statistiques et ports de composition -->
 
 Vérifier le coût et les plafonds natifs exacts de composition via le JNI
