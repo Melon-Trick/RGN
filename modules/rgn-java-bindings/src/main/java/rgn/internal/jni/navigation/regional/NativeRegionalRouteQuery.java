@@ -63,6 +63,14 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
             leave();
         }
     }
+    RepairUpdate refreshRepair() {
+        long handle = enter();
+        try {
+            return refreshValue(handle);
+        } finally {
+            leave();
+        }
+    }
     public RepairUpdate exclude(NativePlan failed) {
         long handle = enter();
         try {
@@ -137,6 +145,7 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
                                           NativeRegistries localSearch,
                                           NativeRegistries guideSearch);
     private static native RepairUpdate restartValue(long handle, long start);
+    private static native RepairUpdate refreshValue(long handle);
     private static native RepairUpdate excludeValue(long handle, NativePlan failure);
     private static native Report advanceValue(long handle, long expansions);
     private static native Page copyPageValue(long handle, long offset, int maximumSteps,

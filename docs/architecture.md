@@ -15523,6 +15523,31 @@ publiques existantes.
 [Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
 
+<a id="regional-repair-refresh-design"></a>
+
+## Adoption d'une topologie dans le guide réparable Java
+
+T172/P46, U14/U25. Le guide réparable possède déjà sa vue, le crédit commun
+et la recherche guidée. `refreshRepair()` emprunte ce propriétaire pendant
+l'appel JNI et délègue à `refreshTopology`. Le résultat expose le statut de
+l'adoption et le rapport du guide. Une publication invalide le chemin en
+cours. Une adoption accepte la nouvelle révision et retire les exclusions
+précédentes après validation de l'identité, de la progression de version, de
+la révision physique et du crédit. La nouvelle recherche reste déclenchée
+par `restartRepair()`.
+
+La reprise combinée reste disponible pour les consommateurs qui publient
+puis redémarrent. L'utiliser comme seule entrée obligerait à engager une
+nouvelle recherche à chaque adoption. Exposer un propriétaire Java distinct
+créerait un second contrat de fermeture pour la même vue et le même crédit.
+Le raccord conserve l'emprunt synchrone et copie un rapport fixe. Le noyau
+retire E exclusions en O(1) temps et espace supplémentaire en remettant
+leur nombre actif à zéro dans le stockage fixe existant. Ce coût exclut la
+lecture de révision du monde hôte et la recherche ultérieure.
+[Oracle JNI, durée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Projet C++, durée de vie](https://eel.is/c++draft/basic.life),
+[C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
+
 <a id="regional-host-source-restart-design"></a>
 
 ## Reprise régionale avec source hôte

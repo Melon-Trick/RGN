@@ -642,8 +642,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [preuve conjointe JNI103](docs/build.md#java-joint-regional-peer-jni103)
   qualifie le passage Volume avec un pair en maintien. Le
   [freinage conjoint](docs/build.md#java-regional-pair-brake-jni103)
-  qualifie la révocation jusqu'aux deux reçus. L'inventaire de parité
-  régional et la qualification Linux restent ouverts.
+  qualifie la révocation jusqu'aux deux reçus. L'[inventaire régional](docs/build.md#regional-jni-parity-audit)
+  couvre les propriétaires et la [révision JNI104](docs/build.md#regional-repair-refresh-jni104)
+  expose l'adoption du guide réparable avant la reprise. Le domaine des
+  sources hôtes et la qualification Linux restent ouverts.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

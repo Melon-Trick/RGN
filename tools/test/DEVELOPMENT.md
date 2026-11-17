@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : adoption de la topologie du guide réparable Java -->
+
+Cibler `testJniRegionalPlanConsumersPackage`, `testRegionalRoutePackage`,
+`testJniRegionalRouteQueryJava` et `testJniCompatibilityJava`.
+Vérifier le coût fixe sous le crédit existant, l'invalidation du chemin,
+le retrait d'une exclusion après adoption et la reprise explicite. Rejouer
+la reprise combinée et le refus d'adoption sans crédit ou sans révision neuve.
+
 <!-- Scope T172 P46 : freinage régional après révocation sur le paquet Java -->
 
 Cibler `testRegionalRoutePackage`, `testJniGroupStopContractsPackage`,

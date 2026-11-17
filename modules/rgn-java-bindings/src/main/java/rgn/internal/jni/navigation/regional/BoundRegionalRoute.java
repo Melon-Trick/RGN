@@ -84,6 +84,11 @@ public final class BoundRegionalRoute implements RegionalRoute {
         repairWorld();
         return update(query.restartRepair(start));
     }
+    @Override
+    public RepairUpdate refreshRepair() {
+        repairWorld();
+        return update(query.refreshRepair());
+    }
     @Override public RepairUpdate exclude(NavigationPlan failed) {
         repairWorld();
         return update(query.exclude(BoundPlan.nativeValue(failed)));

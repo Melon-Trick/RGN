@@ -60,6 +60,9 @@ rgn::SearchCreationStatus start(RouteQuery& owner, jlong start) {
                               owner.work,
                               owner.limits);
 }
+Status refresh(RouteQuery& owner) {
+    return owner.repair->view.refreshTopology(owner.topology->revision());
+}
 jobject report(JNIEnv& env, const RouteQuery& owner) {
     const auto search = owner.search.report().value_or(rgn::SearchReport{
         owner.search.topologyRevision(),
@@ -336,7 +339,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_restartValue(
             return result(status(*env, "INVALID"));
         owner.repair->world->reset();
         if (!owner.repair->view.revision().identity) {
-            const auto refreshed = owner.repair->view.refreshTopology(owner.topology->revision());
+            const auto refreshed = regional::refresh(owner);
             if (refreshed != rgn::SearchSourceStatus::ready)
                 return result(regional::lookupStatus(*env, {{refreshed, {}}, {}}));
         }
@@ -344,6 +347,21 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_restartValue(
         if (opened != rgn::SearchCreationStatus::ready)
             return result(status(*env, regional::failedCreation(opened)));
         return result(navigation::searchStatusValue(*env, owner.search.report()->status));
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_refreshValue(JNIEnv* env,
+                                                                                jclass,
+                                                                                jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        auto& owner = regional::route(handle);
+        if (!owner.repair)
+            return regional::update(*env, owner, status(*env, "INVALID"));
+        owner.repair->world->reset();
+        const auto refreshed = regional::refresh(owner);
+        return regional::update(*env, owner, regional::lookupStatus(*env, {{refreshed, {}}, {}}));
     });
 }
 

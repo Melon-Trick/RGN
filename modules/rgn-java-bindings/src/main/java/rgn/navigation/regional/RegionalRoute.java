@@ -186,6 +186,10 @@ public interface RegionalRoute extends AutoCloseable {
     /** Restart explicitly under the current view, adopting any published topology revision. */
     public RepairUpdate restartRepair(long start);
 
+    /** Adopt the published topology in the repair view and clear its exclusions.
+     * The old path remains stale until an explicit restart. Uses the existing guide grant. */
+    public RepairUpdate refreshRepair();
+
     /** Submit a failed plan as evidence. Only complete native search exhaustion can exclude an arc. */
     public RepairUpdate exclude(NavigationPlan failed);
 

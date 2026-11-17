@@ -690,16 +690,16 @@ qualifie le passage Volume avec deux autorités, dont un pair en
 maintien. Elle refuse une séparation non prouvée et un reçu de pair
 modifié avant publication. Le [freinage régional sous deux reçus](docs/build.md#java-regional-pair-brake-jni103)
 qualifie la révocation en Volume jusqu'à la restitution du permis et
-de la fenêtre. Reprendre l'[inventaire de parité](docs/build.md#binding-contract-coverage)
-par propriétaire et distinguer les opérations C++ sans terminal Java
-des mécanismes déjà composables en Java. Regrouper les écarts régionaux
-confirmés pour établir les conditions de sortie de cette famille,
-puis réconcilier les autres familles avancées avec les preuves installées.
-Vérifier les écarts régionaux restants avant de clore cette portée.
-Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
-C++ et la preuve de bout en bout, puis projeter les opérations publiques
-manquantes sous les mêmes permissions. Traiter séparément les mécanismes
-internes du noyau et les garanties observables de la façade.
+de la fenêtre. L'[inventaire régional](docs/build.md#regional-jni-parity-audit)
+suit le guide, sa réparation, le plan physique et l'autorité. La
+[révision JNI104](docs/build.md#regional-repair-refresh-jni104) expose
+l'adoption d'une nouvelle topologie sur le propriétaire réparable avec
+son crédit d'origine et une reprise explicite. Le prochain écart régional
+est le domaine Ground ou Volume des sources hôtes. Raccorder leur
+métadonnée à `LoadedMovementRegion.domain`, vérifier le refus du domaine
+incompatible avant chargement et préserver l'admission des sources non
+taguées sous la politique combinée. Clore l'inventaire régional sur les
+preuves installées, puis réconcilier les autres familles avancées.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

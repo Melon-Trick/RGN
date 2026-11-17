@@ -276,10 +276,56 @@ final class JniRegionalRepairContract {
             require(route.report().work() == maximum &&
                         route.publishRevision(new Revision(TOPOLOGY.identity(), 2)) == Status.READY,
                     "publish a newer topology without buying credits");
+            var refresh = route.refreshRepair();
+            require(refresh.status() == Status.WORK_LIMIT && refresh.guide().work() == maximum &&
+                        refresh.guide().status() == Status.STALE,
+                    "separate refresh cannot renew an exhausted grant");
             var restart = route.restartRepair(0);
             require(restart.status() == Status.WORK_LIMIT && restart.guide().work() == maximum &&
                         restart.guide().status() == Status.STALE,
                     "refresh cannot renew an exhausted grant");
+        }
+    }
+
+    private static void refreshClearsExclusions() {
+        try (var f = new JniRegionalPlanContract.Fixture();
+             var route = open(f, 2314, 1, 24, WORK, true)) {
+            found(route);
+            var preferred = route.copyPathPage(0, 8, BYTES).path();
+            try (var rejected = route.refineRepairGeometry(1, WINDOW, VOLUME)) {
+                settle(rejected.plan(), Status.NO_PATH);
+                require(route.exclude(rejected.plan()).status() == Status.READY,
+                        "install a physical exclusion before refreshing");
+            }
+            require(route.restartRepair(0).status() == Status.PLANNING,
+                    "restart with the exclusion");
+            found(route);
+            require(!route.copyPathPage(0, 8, BYTES).path().equals(preferred),
+                    "exclusion changes the guide");
+
+            var revision = new Revision(TOPOLOGY.identity(), 2);
+            require(route.publishRevision(revision) == Status.READY,
+                    "publish the replacement topology");
+            var before = route.report();
+            var refresh = route.refreshRepair();
+            require(refresh.status() == Status.READY && refresh.guide().status() == Status.STALE &&
+                        refresh.guide().work() == before.work() + 1 &&
+                        refresh.guide().sourceCalls() == before.sourceCalls() &&
+                        refresh.guide().expansions() == before.expansions(),
+                    "adopt with one credit and no guide search");
+            require(route.copyPathPage(0, 8, BYTES).status() == Status.STALE,
+                    "old guide remains stale");
+            var repeated = route.refreshRepair();
+            require(repeated.status() == Status.STALE &&
+                        repeated.guide().work() == refresh.guide().work(),
+                    "a repeated refresh spends no credit");
+
+            require(route.restartRepair(0).status() == Status.PLANNING &&
+                        route.report().topology().equals(revision),
+                    "restart explicitly with the adopted topology");
+            found(route);
+            require(route.copyPathPage(0, 8, BYTES).path().equals(preferred),
+                    "old exclusions were cleared");
         }
     }
 
@@ -303,6 +349,7 @@ final class JniRegionalRepairContract {
         arrival();
         refusalsAndRefresh();
         exhaustedGrant();
+        refreshClearsExclusions();
         worldOwnership();
     }
 }
