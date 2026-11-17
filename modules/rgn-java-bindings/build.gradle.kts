@@ -331,7 +331,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnNavigationRepairSettings", "RgnSessionRevisions",
             "RgnNamedProfileMove", "RgnProfileOrientation",
             "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnRotationInput", "RgnPlacementRotation",
-            "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnGroundChange", "RgnRepairReport",
+            "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnRepairReport",
             "RgnVolumeSessionInput",
             "RgnSessionPath", "RgnSessionDeparture",
             "RgnSessionPathStep", "RgnSessionStoppedDeparture",
@@ -881,7 +881,7 @@ for ((family, categories) in jniContractFamilies) {
         val name = "test${family}${category.replaceFirstChar { it.uppercase() }}"
         bindingTest("${name}Java", "rgn.${family}Contract", category = category)
         if (family in worldContractFamilies || family == "JniGroupStart" || family == "JniGroupStop" ||
-            family == "JniPublicPhase" || family == "JniAvoidingExecution") {
+            family == "JniPublicPhase" || family == "JniPublicSession" || family == "JniAvoidingExecution") {
             bindingTest("${name}Package", "rgn.${family}Contract", packaged = true, category = category)
         }
     }

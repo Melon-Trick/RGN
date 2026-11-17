@@ -304,10 +304,6 @@ RgnStatus rgnSessionCanonicalRange(RgnPlan* plan, RgnSessionCanonicalRange* outp
     return rgnReady;
 }
 
-RgnStatus rgnGroundSessionPublishWorld(RgnPlan* plan, RgnRevision world) {
-    return rgnSessionPublishWorld(plan, world);
-}
-
 RgnStatus rgnSessionPublishWorld(RgnPlan* plan, RgnRevision world) {
     const auto status = access(plan);
     if (status != rgnReady)
@@ -315,23 +311,6 @@ RgnStatus rgnSessionPublishWorld(RgnPlan* plan, RgnRevision world) {
     if (!plan->incremental || !validRevision(world))
         return rgnInvalid;
     return plan->incremental->live->publish(revision(world)) ? rgnReady : rgnStale;
-}
-
-RgnStatus rgnGroundSessionRepair(RgnPlan* plan,
-                                 const RgnGroundChange* change,
-                                 const uint64_t* changed,
-                                 uint64_t changedCount,
-                                 const RgnGroundHost* snapshot,
-                                 RgnRepairReport* output) {
-    if (const auto status = access(plan); status != rgnReady)
-        return status;
-    return rgnSessionRepair(plan,
-                            change,
-                            changed,
-                            changedCount,
-                            snapshot ? snapshot->validate : nullptr,
-                            snapshot ? snapshot->user : nullptr,
-                            output);
 }
 
 namespace {

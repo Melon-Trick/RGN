@@ -468,11 +468,10 @@ enum {
     rgnRepairRestartRequired = 4,
     rgnRepairRefused = 5
 };
-typedef struct RgnGroundChange {
+typedef struct RgnSessionChange {
     RgnRevision source, fromGraph, toGraph, request, world;
     uint64_t work, inputBytes;
-} RgnGroundChange;
-typedef RgnGroundChange RgnSessionChange;
+} RgnSessionChange;
 typedef struct RgnRepairReport {
     RgnSessionReport session;
     uint64_t updateWork;
@@ -685,19 +684,12 @@ RGN_JAVA_API RgnStatus rgnVolumeSessionWithOptions(const RgnVolumeSessionInput* 
                                                    RgnSessionReport* report);
 // Publish a newer revision of the same live world once the live callback's
 // data reflect it. This neither adopts a planning snapshot nor repairs a plan.
-RGN_JAVA_API RgnStatus rgnGroundSessionPublishWorld(RgnPlan* plan, RgnRevision revision);
 RGN_JAVA_API RgnStatus rgnSessionPublishWorld(RgnPlan* plan, RgnRevision revision);
 // IDs belong to change.source. List both endpoints of every affected arc;
 // an explicit bounded conservative superset is permitted. The input list
 // is borrowed for this call. Only committed changes retain the snapshot and
 // grant; if refused the old snapshot remains retained. A committed terminal
 // disposition is still committed. Current-world observation is separate.
-RGN_JAVA_API RgnStatus rgnGroundSessionRepair(RgnPlan* plan,
-                                              const RgnGroundChange* change,
-                                              const uint64_t* changed,
-                                              uint64_t changedCount,
-                                              const RgnGroundHost* snapshot,
-                                              RgnRepairReport* report);
 RGN_JAVA_API RgnStatus rgnSessionRepair(RgnPlan* plan,
                                         const RgnSessionChange* change,
                                         const uint64_t* changed,
