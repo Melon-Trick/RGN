@@ -658,7 +658,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
                                      : "INVALID";
             return routeResult(*env, {status(*env, result), 0});
         }
-        if (!rgn::supportsRegionalConfiguration(*resolved.configuration)
+        if (resolved.configuration->hasMovements()
+            || !rgn::validRoutingDomains(resolved.configuration->values().routingDomains)
             || (!geometry
                 && !rgn::allowsRegionalDomain(resolved.configuration->values().routingDomains, {})))
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});

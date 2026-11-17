@@ -134,7 +134,8 @@ Status configureRepair(JNIEnv& env,
                 "rgn/internal/jni/navigation/profile/NativeProfile")
                 .value.configuration;
     }
-    if (!rgn::supportsRegionalConfiguration(*configuration))
+    if (configuration->hasMovements()
+        || !rgn::validRoutingDomains(configuration->values().routingDomains))
         return Status::unsupported;
     auto search = navigation::captureStaticRegistry(env, selectedSearch);
     if (!search->contains(configuration->values().strategy))

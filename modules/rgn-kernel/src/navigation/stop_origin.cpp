@@ -59,6 +59,12 @@ NavigationProblem NavigationBuilder::checkRegionalStop(const RegionalStopOrigin&
         return problem;
     if (departure.observation.source != worldRevision)
         return {NavigationIssue::stale, SearchSourceStatus::stale};
+    if (departure.connector && configuration_) {
+        const auto selection = checkRegionalMovementSelection(
+            *configuration_, *departure.connector->model, departure.connector->duration, work);
+        if (selection != SearchSourceStatus::ready)
+            return {NavigationIssue::source, selection};
+    }
     if (!work.consume(1))
         return {NavigationIssue::workLimit};
     accepted = {departure.observation,

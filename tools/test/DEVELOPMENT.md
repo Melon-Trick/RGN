@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : sélection de catalogue des fenêtres C++ -->
+
+Vérifier les sources Ground et Volume ouvertes à partir du profil, le refus
+des fournisseurs historiques et des ports d'un autre modèle ou d'une durée
+hors sélection. Vérifier la provenance sur le transfert et la conservation
+du trajet réparable. Rejouer les contrats régionaux C++ et le paquet Java
+régional, dont le refus de sa projection déclarée avec un catalogue.
+Rejouer les transactions et l'autorité du lissage C++ et le contrat Java
+de spline naturelle.
+
 <!-- Scope T172 P46 : sélection du registre de recherche régional -->
 
 Vérifier le choix du registre statique pour les fenêtres directes et réparables,

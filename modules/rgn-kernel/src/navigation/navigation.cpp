@@ -308,7 +308,8 @@ public:
                 stale = !admissionCurrent();
                 require(!stale, NavigationIssue::stale);
                 require(!work.exhausted(), NavigationIssue::workLimit);
-            });
+            },
+            regional_.has_value());
         if (cancelled_ || fault_ || stale
             || (result.committed && result.problem.issue != NavigationIssue::none)) {
             report_.phase = cancelled_ ? NavigationPhase::cancelled : NavigationPhase::failed;
@@ -556,7 +557,8 @@ public:
             work_,
             upstream_,
             [this] { health(); },
-            departure_ && departure_->connector ? &*departure_->connector : nullptr);
+            departure_ && departure_->connector ? &*departure_->connector : nullptr,
+            regional_ && configuration_.hasMovements() ? &configuration_ : nullptr);
         report_.sequence = prepared.statistics;
         report_.peakAssemblyBytes = prepared.peakScratchBytes;
         health();
@@ -1018,6 +1020,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
         if (regional) {
             require(regional->bindRoutingDomains(configuration_->values().routingDomains),
                     NavigationIssue::unsupported);
+            require(regional->usesMovementSelection(*configuration_), NavigationIssue::unsupported);
             require(regional->endpoints().request.body.value == body_->value,
                     NavigationIssue::invalidInput);
             if (!regional->current())
@@ -1036,7 +1039,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
         require(!resolvedMovements || !movementsSelected_, NavigationIssue::invalidSettings);
         const bool advanced = source_ || regional;
         require(!advanced || !movementsSelected_, NavigationIssue::invalidSettings);
-        require(!advanced || !resolvedMovements, NavigationIssue::unsupported);
+        require(!source_ || !resolvedMovements, NavigationIssue::unsupported);
         require(initial.position.finite() && initial.velocity.finite() && terminal.position.finite()
                     && terminal.velocity.finite(),
                 NavigationIssue::invalidInput);

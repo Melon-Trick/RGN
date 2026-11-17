@@ -297,7 +297,8 @@ MovementStatus MovementExecution::stageRegional(std::unique_ptr<MovementSequence
     if (!regional_ || !movements_ || policy_ || queries_ || !junctionChecks_ || !sequence || !window
         || sequence->queryRevision())
         return MovementStatus::unsupported;
-    if (window->routingDomains() != regional_->routingDomains())
+    if (window->routingDomains() != regional_->routingDomains()
+        || !window->sharesMovementSelection(*regional_))
         return MovementStatus::unsupported;
     if (&world != &world_ || !permit.identity || !permit.revision || sequence->phases().empty()
         || movements_->phases().empty() || window->revision() == regional_->revision())

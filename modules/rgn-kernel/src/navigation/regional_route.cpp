@@ -74,12 +74,13 @@ RegionalRouteRepair::RegionalRouteRepair(RegionalRouteTopology& topology,
                                          std::span<RegionalRouteEdge> exclusionStorage,
                                          WorkBudget& work) noexcept
     : topology_(topology), world_(world), body_(body), topologyRevision_(topology.revision()),
-      worldRevision_(world.revision()), configuration_(configuration.provenance().effective),
-      revision_(queryRevision), storage_(exclusionStorage), work_(work) {}
+      worldRevision_(world.revision()), revision_(queryRevision), configuration_(configuration),
+      storage_(exclusionStorage), work_(work) {}
 
 SourceRevision RegionalRouteRepair::revision() const noexcept {
     return valid(revision_) && valid(topologyRevision_) && valid(worldRevision_)
-                   && valid(configuration_) && revision_.identity != topologyRevision_.identity
+                   && valid(configuration_.provenance().effective)
+                   && revision_.identity != topologyRevision_.identity
                    && topology_.revision() == topologyRevision_
                    && world_.revision() == worldRevision_
                ? revision_
@@ -179,7 +180,8 @@ Status RegionalRouteRepair::exclude(const RegionalRouteRefinement& refinement) n
 
 Status RegionalRouteRepair::refreshTopology(SourceRevision published) noexcept {
     if (!valid(revision_) || !valid(topologyRevision_) || !valid(worldRevision_)
-        || !valid(configuration_) || revision_.identity == topologyRevision_.identity)
+        || !valid(configuration_.provenance().effective)
+        || revision_.identity == topologyRevision_.identity)
         return Status::invalid;
     if (published.identity != topologyRevision_.identity
         || published.revision <= topologyRevision_.revision || topology_.revision() != published
@@ -233,11 +235,6 @@ std::unique_ptr<NavigationPlan> RegionalRouteRefinement::takePlan() noexcept {
     return report().phase == NavigationPhase::ready ? std::move(build_.plan) : nullptr;
 }
 
-bool supportsRegionalConfiguration(const NavigationConfiguration& configuration) noexcept {
-    return !configuration.hasMovements()
-           && validRoutingDomains(configuration.values().routingDomains);
-}
-
 NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provider,
                                                  const RegionalMovementRequest& request,
                                                  std::size_t maximumLoadBytes,
@@ -254,7 +251,7 @@ NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provi
         return {{NavigationIssue::invalidInput}, {}};
     if (!configuration_ || !search_ || ground_ || volume_ || source_ || movementsSelected_)
         return {{NavigationIssue::invalidSettings}, {}};
-    if (!supportsRegionalConfiguration(*configuration_))
+    if (!validRoutingDomains(configuration_->values().routingDomains))
         return {{NavigationIssue::unsupported}, {}};
     if (!search_->contains(configuration_->values().strategy))
         return {{NavigationIssue::strategy, Status::ready, SearchCreationStatus::unknownStrategy},
@@ -274,7 +271,8 @@ NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provi
                                              maximumLoadBytes,
                                              work,
                                              memory,
-                                             configuration_->values().routingDomains);
+                                             configuration_->values().routingDomains,
+                                             &*configuration_);
     }();
     statistics = loaded.statistics;
     statistics.residentBytes = 0;
@@ -323,9 +321,10 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
         return failure({NavigationIssue::invalidInput});
     if (!configuration_ || !search_ || source_ || ground_ || volume_ || movementsSelected_)
         return failure({NavigationIssue::invalidSettings});
-    if (configuration_->provenance().effective != repair.configuration_)
+    if (configuration_->provenance().effective != repair.configuration_.provenance().effective
+        || !configuration_->sharesMovementSelection(repair.configuration_))
         return failure({NavigationIssue::invalidSettings});
-    if (!supportsRegionalConfiguration(*configuration_))
+    if (!validRoutingDomains(configuration_->values().routingDomains))
         return failure({NavigationIssue::unsupported});
     if (!search_->contains(configuration_->values().strategy))
         return failure(
@@ -369,7 +368,8 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
                                                     limits.maximumLoadBytes,
                                                     repair.work_,
                                                     windowMemory ? *windowMemory : memory,
-                                                    configuration_->values().routingDomains);
+                                                    configuration_->values().routingDomains,
+                                                    &*configuration_);
         if (windowStatistics) {
             *windowStatistics = loaded.statistics;
             windowStatistics->residentBytes = 0;

@@ -7,6 +7,7 @@
 
 namespace rgn {
 class NavigationBuilder;
+class NavigationConfiguration;
 
 struct RegionalMovementAnchor {
     SourceRevision region;
@@ -61,7 +62,22 @@ class RegionalMovementProvider {
 public:
     virtual ~RegionalMovementProvider() = default;
     virtual RegionalMovementLoad load(SourceRevision, WorkBudget&, std::pmr::memory_resource&) = 0;
+    // Use only choices of this resolved profile. A cached source must have
+    // been built with the same selection. Supplied generation limits apply.
+    virtual RegionalMovementLoad loadSelected(SourceRevision,
+                                              const NavigationConfiguration&,
+                                              WorkBudget&,
+                                              std::pmr::memory_resource&) {
+        return {SearchSourceStatus::unsupported, {}};
+    }
 };
+
+// Port/connector choices use the selected model object and a declared duration.
+// The normal movement preparation still validates the endpoints and trajectory.
+[[nodiscard]] SearchSourceStatus checkRegionalMovementSelection(const NavigationConfiguration&,
+                                                                const MovementModel&,
+                                                                double duration,
+                                                                WorkBudget&) noexcept;
 struct RegionalMovementEndpoints {
     SearchState initial, terminal; // Composed IDs are local to this window revision.
     MovementSequenceRequest request;
@@ -89,6 +105,7 @@ public:
     bool current() const noexcept;
     std::size_t residentBytes() const noexcept;
     NavigationRoutingDomains routingDomains() const noexcept;
+    bool sharesMovementSelection(const RegionalMovementWindow&) const noexcept;
 
     static RegionalMovementBuild
     build(RegionalMovementProvider&,
@@ -96,11 +113,13 @@ public:
           std::size_t maximumLoadBytes,
           WorkBudget&,
           std::pmr::memory_resource&,
-          NavigationRoutingDomains = NavigationRoutingDomains::groundAndVolume);
+          NavigationRoutingDomains = NavigationRoutingDomains::groundAndVolume,
+          const NavigationConfiguration* selection = nullptr);
 
 private:
     friend class NavigationBuilder;
     bool bindRoutingDomains(NavigationRoutingDomains) noexcept;
+    bool usesMovementSelection(const NavigationConfiguration&) const noexcept;
     struct Storage;
     explicit RegionalMovementWindow(std::unique_ptr<Storage>) noexcept;
     std::unique_ptr<Storage> storage_;

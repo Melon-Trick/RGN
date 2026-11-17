@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
@@ -357,6 +358,40 @@ public final class RegionalRouteContract {
                 profile.close();
                 require(prepare(result.plan()).status() == Status.READY && result.lookupWork() > 0,
                         "the captured profile survives its Java owner");
+            }
+        }
+    }
+
+    private static void undeclaredCatalogueIdentity(Path library) throws Exception {
+        try (var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2),
+                                            new Host(false, false, 0L));
+             var world = RegionalWorld.open(
+                 WORLD, REST,
+                 (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1));
+             var profileBuilder = NavigationProfile.profile(
+                 NavigationContextContract.chainSettings(100000, 65536, 0, 65536))) {
+            var movement = region(new Revision(100, 1)).region().edges().getFirst().movement();
+            var named =
+                new NavigationProfile.NamedMove("regional", movement, OptionalDouble.empty());
+            profileBuilder.routing(SearchStrategy.DIJKSTRA)
+                .execution(new PreparationSettings(.001, .001, .001, .25))
+                .limits(new NavigationProfile.Limits(64, 2048, 1 << 21, 4096, 4096, 8, 65536, 65536,
+                                                     4096));
+            try (var profile = profileBuilder.movements(List.of(named), List.of(named.key()))
+                                   .resolve(new Revision(201, 1))) {
+                var guide = finish(route);
+                var input = new RegionalRefinement.Profiled(
+                    WORLD, WINDOW, REST, profile, geometryInput(WINDOW, 1 << 21).windowLimits());
+                try (var unexpected = route.refineGeometry(0, input, (revision, bytes, work) -> {
+                    throw new AssertionError(
+                        "A provider without selected model keys must not be called");
+                }, world)) {
+                    throw new AssertionError("Accepted catalogue without provider identity");
+                } catch (NavigationPlan.PlanningException refusal) {
+                    require(refusal.report().status() == Status.UNSUPPORTED &&
+                                refusal.report().work() == 0 && route.report().equals(guide),
+                            "Java keeps the refusal before accessing undeclared identities");
+                }
             }
         }
     }
@@ -983,6 +1018,7 @@ public final class RegionalRouteContract {
         foreignWorld(library);
         physicalSettings(library);
         profiledRefinement(library);
+        undeclaredCatalogueIdentity(library);
         regionalSearch(library);
         regionalDomains(library);
         journey(library, SearchStrategy.A_STAR);

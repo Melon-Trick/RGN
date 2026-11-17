@@ -20,6 +20,19 @@ inline void sourceStatus(SearchSourceStatus status) {
     if (status != SearchSourceStatus::ready)
         throw Failure{{NavigationIssue::source, status}};
 }
+inline void requireRegionalPhase(const NavigationConfiguration& selection,
+                                 const std::shared_ptr<const MovementModel>& model,
+                                 double duration,
+                                 WorkBudget& work) {
+    require(bool(model), NavigationIssue::invalidInput);
+    const auto status = checkRegionalMovementSelection(selection, *model, duration, work);
+    if (status != SearchSourceStatus::ready) {
+        const auto issue = status == SearchSourceStatus::stale       ? NavigationIssue::stale
+                           : status == SearchSourceStatus::workLimit ? NavigationIssue::workLimit
+                                                                     : NavigationIssue::unsupported;
+        throw Failure{{issue, status}};
+    }
+}
 void requireFollowingWorld(const NavigationSettings&,
                            const MovementWorld& current,
                            const MovementWorld* snapshot = nullptr);
@@ -87,6 +100,9 @@ inline void smoothingFailure(NavigationSmoothing& result, NavigationProblem prob
                 break;
             case NavigationIssue::invalidSettings:
                 status = MovementStatus::invalidSettings;
+                break;
+            case NavigationIssue::unsupported:
+                status = MovementStatus::unsupported;
                 break;
             default:
                 status = MovementStatus::invalidInput;
@@ -193,7 +209,8 @@ NavigationSmoothing smoothPrepared(std::unique_ptr<MovementSequence>& sequence,
                                    SourceRevision revision,
                                    WorkBudget& work,
                                    std::pmr::memory_resource& upstream,
-                                   Guard&& guard) {
+                                   Guard&& guard,
+                                   bool regional = false) {
     NavigationSmoothing result;
     const auto before = work.used();
     result.report.output = revision;
@@ -230,6 +247,10 @@ NavigationSmoothing smoothPrepared(std::unique_ptr<MovementSequence>& sequence,
             };
             const auto count = prepared.sequence->phases().size();
             require(work.consume(count), NavigationIssue::workLimit);
+            if (regional && configuration.hasMovements())
+                for (const auto& phase : prepared.sequence->phases())
+                    requireRegionalPhase(
+                        configuration, phase.model, phase.candidate.request().duration, work);
             epochs(*prepared.sequence);
             guard();
             require(work.consume(count), NavigationIssue::workLimit);
@@ -284,7 +305,8 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
                             WorkBudget& work,
                             std::pmr::memory_resource& upstream,
                             Guard&& guard,
-                            const PreparedMovementPhase* connector = nullptr) {
+                            const PreparedMovementPhase* connector = nullptr,
+                            const NavigationConfiguration* regionalSelection = nullptr) {
     PathPreparation result;
     QuotaResource scratch(settings.sequence.maximumScratchBytes, upstream);
     try {
@@ -329,6 +351,10 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
                         && edge.request.initial == initial
                         && edge.request.body.value == request.body.value,
                     NavigationIssue::invalidInput);
+            if (regionalSelection) {
+                requireRegionalPhase(*regionalSelection, edge.model, edge.request.duration, work);
+                guard();
+            }
             phases.push_back({edge.model, {}, edge.request.duration, edge.request.terminal});
             initial = edge.request.terminal;
         }

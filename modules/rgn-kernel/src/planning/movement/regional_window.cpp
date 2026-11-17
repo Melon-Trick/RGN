@@ -1,7 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/regional_movement.h>
+#include <rgn/navigation/configuration.h>
 #include <rgn/planning/joined_movement.h>
 #include <rgn/support/quota_resource.h>
+#include <algorithm>
 #include <array>
 
 namespace rgn {
@@ -39,12 +41,37 @@ SearchState composed(MovementSourceSlot slot, SearchState local) {
 }
 }
 
+SearchSourceStatus checkRegionalMovementSelection(const NavigationConfiguration& configuration,
+                                                  const MovementModel& model,
+                                                  double duration,
+                                                  WorkBudget& work) noexcept {
+    if (!configuration.hasMovements())
+        return Status::ready;
+    // M selected entries and D durations of matching entries: O(M + D)
+    // charged comparisons and O(1) scratch, excluding model revision callbacks.
+    for (const auto& movement : configuration.movements()) {
+        if (!work.consume(1))
+            return Status::workLimit;
+        const auto choice = movement.entry->choice();
+        if (choice.model.get() != &model)
+            continue;
+        if (model.revision() != movement.entry->modelRevision())
+            return Status::stale;
+        if (!work.consume(choice.durations.size()))
+            return Status::workLimit;
+        if (std::ranges::find(choice.durations, duration) != choice.durations.end())
+            return Status::ready;
+    }
+    return Status::unsupported;
+}
+
 struct RegionalMovementWindow::Storage {
     Storage(std::size_t bytes, std::pmr::memory_resource& upstream) : memory(bytes, upstream) {}
 
     // Destroy the join before the link/model and region leases, and all
     // allocator-backed payload before its quota resource.
     QuotaResource memory;
+    std::optional<NavigationConfiguration> selection;
     std::array<std::shared_ptr<MovementSource>, 2> leases;
     std::array<MovementSourceLink, 1> link{};
     std::optional<JoinedMovementSource> joined;
@@ -81,6 +108,20 @@ NavigationRoutingDomains RegionalMovementWindow::routingDomains() const noexcept
     return storage_ ? storage_->routingDomains : NavigationRoutingDomains::groundAndVolume;
 }
 
+bool RegionalMovementWindow::usesMovementSelection(
+    const NavigationConfiguration& value) const noexcept {
+    return storage_
+           && (storage_->selection ? storage_->selection->sharesMovementSelection(value)
+                                   : !value.hasMovements());
+}
+
+bool RegionalMovementWindow::sharesMovementSelection(
+    const RegionalMovementWindow& other) const noexcept {
+    return storage_ && other.storage_
+           && (other.storage_->selection ? usesMovementSelection(*other.storage_->selection)
+                                         : !storage_->selection);
+}
+
 bool RegionalMovementWindow::bindRoutingDomains(NavigationRoutingDomains policy) noexcept {
     if (!storage_ || !validRoutingDomains(policy)
         || !allowsRoutingDomains(storage_->routingDomains, policy)
@@ -96,7 +137,8 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
                                                     std::size_t maximumLoadBytes,
                                                     WorkBudget& work,
                                                     std::pmr::memory_resource& upstream,
-                                                    NavigationRoutingDomains routingDomains) {
+                                                    NavigationRoutingDomains routingDomains,
+                                                    const NavigationConfiguration* selection) {
     RegionalMovementBuild result{Status::invalid, {}, {}};
     const auto before = work.used();
     std::unique_ptr<Storage> storage;
@@ -108,6 +150,13 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
                     && (!local || (first == second && !request.port)),
                 Status::invalid);
         require(work.consume(1), Status::workLimit);
+        const bool selected = selection && selection->hasMovements();
+        if (selected && request.port) {
+            require(bool(request.port->model), Status::invalid);
+            const auto permission = checkRegionalMovementSelection(
+                *selection, *request.port->model, request.port->duration, work);
+            require(permission == Status::ready, permission);
+        }
         const auto initial = composed(MovementSourceSlot::first, request.initial.local);
         const auto terminal = composed(
             local ? MovementSourceSlot::first : MovementSourceSlot::second, request.terminal.local);
@@ -126,7 +175,9 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
         }
         const auto load = [&](SourceRevision region) {
             require(work.consume(1), Status::workLimit);
-            auto loaded = provider.load(region, work, storage->memory);
+            auto loaded = selected
+                              ? provider.loadSelected(region, *selection, work, storage->memory)
+                              : provider.load(region, work, storage->memory);
             healthy();
             require(loaded.status == Status::ready, loaded.status);
             require(loaded.region && loaded.region->source, Status::invalid);
@@ -142,6 +193,8 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
         const auto& right = secondRegion ? *secondRegion : left;
         storage->routingDomains = routingDomains;
         storage->domains = {left.domain, right.domain};
+        if (selected)
+            storage->selection = *selection;
         require(left.source->revision() == first && right.source->revision() == second,
                 Status::stale);
         std::pmr::monotonic_buffer_resource scratch(&storage->memory);

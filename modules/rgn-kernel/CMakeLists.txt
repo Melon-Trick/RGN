@@ -668,7 +668,7 @@ if(BUILD_TESTING)
             restart-ground restart-volume restart-refusals restart-stationary
             availability-ground availability-volume availability-refusals
             curved-collision local-ground local-volume local-refusals local-observation
-            routed-ground routed-volume route-selection route-refusals route-search-owner domain-policies
+            routed-ground routed-volume route-selection route-refusals route-search-owner domain-policies catalogue-policies
             repair-ground repair-volume repair-refusals repair-revisions
             scale-ground scale-volume far-precision far-refused distant-unavailable
             shared-ground shared-volume shared-refusals)

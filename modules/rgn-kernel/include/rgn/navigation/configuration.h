@@ -213,6 +213,9 @@ public:
     bool hasMovements() const noexcept {
         return bool(data_->movements);
     }
+    bool sharesMovementSelection(const NavigationConfiguration& other) const noexcept {
+        return data_->movements == other.data_->movements;
+    }
     std::span<const ResolvedMovement> movements() const noexcept;
     std::span<const MovementChoice> movementChoices() const noexcept;
     const std::optional<MovementConfigurationProvenance>& movementProvenance() const noexcept {

@@ -155,6 +155,8 @@ struct Atlas final : RegionalMovementProvider {
     std::uint64_t loadWork{};
     MovementBody actor = body;
     SharedDetails* shared{};
+    bool catalogued{};
+    bool substituteSelection{};
 
     explicit Atlas(Domain domain,
                    bool moving = false,
@@ -276,11 +278,11 @@ struct Atlas final : RegionalMovementProvider {
                                         : buildVolumeDetail(tile, work, memory);
     }
 
-    RegionalMovementLoad
-    loadTile(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource& memory) {
+    RegionalMovementLoad loadTile(SourceRevision revision,
+                                  std::span<const MovementChoice> choices,
+                                  WorkBudget& work,
+                                  std::pmr::memory_resource& memory) {
         const auto finish = [&](auto owner, TileDetail& tile) -> RegionalMovementLoad {
-            const std::array times{duration};
-            const std::array choices{MovementChoice{movement, reach, times}};
             const auto status = domain == Domain::ground
                                     ? buildGroundSource(tile, owner->source, choices, work, memory)
                                     : buildVolumeSource(tile, owner->source, choices, work, memory);
@@ -345,12 +347,32 @@ struct Atlas final : RegionalMovementProvider {
 
     RegionalMovementLoad
     load(SourceRevision revision, WorkBudget& work, std::pmr::memory_resource& memory) override {
+        const std::array times{duration};
+        const std::array choices{MovementChoice{movement, reach, times}};
+        return loadWithChoices(revision, choices, work, memory);
+    }
+
+    RegionalMovementLoad loadSelected(SourceRevision revision,
+                                      const NavigationConfiguration& selection,
+                                      WorkBudget& work,
+                                      std::pmr::memory_resource& memory) override {
+        if (!catalogued)
+            return RegionalMovementProvider::loadSelected(revision, selection, work, memory);
+        if (substituteSelection)
+            return load(revision, work, memory);
+        return loadWithChoices(revision, selection.movementChoices(), work, memory);
+    }
+
+    RegionalMovementLoad loadWithChoices(SourceRevision revision,
+                                         std::span<const MovementChoice> choices,
+                                         WorkBudget& work,
+                                         std::pmr::memory_resource& memory) {
         if (revision.identity < firstRegion || revision.identity == absent)
             return {Status::missingData, {}};
         if (revision.revision != 1)
             return {Status::stale, {}};
         const auto before = work.used();
-        auto loaded = loadTile(revision, work, memory);
+        auto loaded = loadTile(revision, choices, work, memory);
         loadWork += work.used() - before;
         return loaded;
     }
@@ -655,6 +677,101 @@ void regionalDomainPolicies() {
                 && matching.plan->stageRegional(*execution, {60, 1}, 2 * windowBytes)
                        == MovementStatus::ready,
             "the same authority accepts the next window with the same policy");
+}
+
+void regionalCataloguePolicies() {
+    for (const auto domain : {Domain::ground, Domain::volume}) {
+        Atlas atlas(domain);
+        PhysicalWorld world(domain);
+        TrackingResource memory;
+        WorkBudget work(credits);
+        const std::array times{duration};
+        const std::array<MovementCatalogueInput, 1> entries{
+            {{"regional", atlas.movement->revision(), atlas.movement, {reach, times}}}};
+        constexpr MovementCatalogueLimits catalogueLimits{2, 32, 4, windowBytes};
+        const auto catalogue = MovementCatalogueBuilder().entries(entries).build(
+            {70, 1}, catalogueLimits, work, memory);
+        require(bool(catalogue.catalogue), "native regional movement catalogue");
+        constexpr std::array<std::string_view, 1> selected{"regional"};
+        const auto settings = fixtureConfiguration();
+        const auto resolve = [&](SourceRevision revision) {
+            auto result = NavigationConfigurationBuilder()
+                              .common(settings.values(), {54, 1})
+                              .movements(*catalogue.catalogue, selected, {71, revision.revision})
+                              .requestPolicy({})
+                              .movementRequestPolicy({})
+                              .resolve(revision, {256, catalogueLimits}, work, memory);
+            require(bool(result.configuration), "resolved regional model selection");
+            return std::move(*result.configuration);
+        };
+        const auto config = resolve({55, 1});
+        const SearchRegistry registry;
+        const auto builder =
+            NavigationBuilder().body(body, world).configuration(config).search(registry);
+        RegionalMovementStatistics statistics;
+        const auto build = [&](const RegionalMovementRequest& request) {
+            return builder.buildRegional(atlas, request, windowBytes, work, memory, statistics);
+        };
+        auto legacy = build(atlas.localRequest(0));
+        require(!legacy.plan && legacy.problem.source == Status::unsupported && atlas.loads == 0,
+                "legacy providers cannot supply selected movements");
+        atlas.catalogued = true;
+        auto wrongPort = atlas.request(0);
+        wrongPort.port->model = model(domain);
+        auto rejected = build(wrongPort);
+        require(!rejected.plan && rejected.problem.source == Status::unsupported
+                    && atlas.loads == 0,
+                "a second model with the same revision is not authorized");
+        wrongPort.port->model = atlas.movement;
+        wrongPort.port->duration = duration + step;
+        rejected = build(wrongPort);
+        require(!rejected.plan && rejected.problem.source == Status::unsupported
+                    && atlas.loads == 0,
+                "an unauthorized duration refuses before acquiring regions");
+
+        auto initial = build(atlas.request(0));
+        require(initial.plan && initial.plan->advance(4096).phase == NavigationPhase::ready,
+                "the catalogue drives local proposals and the explicit port in both domains");
+        auto execution = initial.plan->execution({56, 1});
+        require(bool(execution), "admit the selected regional plan");
+        const auto other = resolve({55, 2});
+        auto changed =
+            NavigationBuilder()
+                .body(body, world)
+                .configuration(other)
+                .search(registry)
+                .buildRegional(atlas, atlas.request(1), windowBytes, work, memory, statistics);
+        require(changed.plan && changed.plan->advance(4096).phase == NavigationPhase::ready,
+                "a new selected profile can form an independent plan");
+        const auto before = work.used();
+        require(changed.plan->stageRegional(*execution, {60, 1}, 2 * windowBytes)
+                        == MovementStatus::unsupported
+                    && work.used() == before,
+                "an existing authority refuses a different movement selection");
+        auto next = build(atlas.request(1));
+        require(next.plan && next.plan->advance(4096).phase == NavigationPhase::ready
+                    && next.plan->stageRegional(*execution, {60, 1}, 2 * windowBytes)
+                           == MovementStatus::ready,
+                "an existing authority accepts another window of the same selection");
+
+        AtlasTopology topology(atlas, 2);
+        RegionalRouteRepair repair(topology, world, body, config, {69, 1}, {}, work);
+        std::pmr::vector<SearchPathStep> path(&memory);
+        const auto guide = selectRoute(
+            repair, {0}, searchAlgorithms::aStar, {64, 128, windowBytes}, work, memory, path);
+        auto refined = builder.refineRegional(
+            repair, guide, path, 0, atlas, {53, 3}, {windowBytes, windowBytes}, memory);
+        require(guide.status == SearchStatus::found
+                    && refined.advance(4096).phase == NavigationPhase::ready,
+                "repair refines with the original catalogue selection");
+
+        atlas.substituteSelection = true;
+        atlas.movement = model(domain);
+        auto substituted = build(atlas.localRequest(2));
+        require(substituted.plan
+                    && substituted.plan->advance(4096).problem.source == Status::unsupported,
+                "a provider cannot publish a selected path using a different local model");
+    }
 }
 
 void hold(MovementObservation& observation, const PhysicalWorld& world) {
@@ -2737,6 +2854,8 @@ int main(int argc, char** argv) {
             routeRefusals();
         else if (category == "domain-policies")
             regionalDomainPolicies();
+        else if (category == "catalogue-policies")
+            regionalCataloguePolicies();
         else if (category == "repair-ground")
             movingRoute(Domain::ground, 4, RouteEnd::local, searchAlgorithms::aStar, true);
         else if (category == "repair-volume")
