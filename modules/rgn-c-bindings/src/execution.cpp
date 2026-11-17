@@ -1,9 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "movement_world.h"
-#include "execution_codec.h"
+#include "execution_boundary.h"
 #include <rgn/navigation/execution_release.h>
 #include <rgn/support/quota_resource.h>
-#include <cmath>
 #include <thread>
 #include <type_traits>
 #include <utility>
@@ -31,28 +30,9 @@ struct RgnExecutionHandle {
 };
 
 namespace {
-RgnExecutionStatus access(const RgnExecutionHandle* owner) noexcept {
-    if (rgn_c::CallbackScope::active())
-        return rgnExecutionReentrant;
-    if (!owner)
-        return rgnExecutionInvalid;
-    return owner->owner == std::this_thread::get_id() ? rgnExecutionOk : rgnExecutionWrongThread;
-}
-
-template <class Action>
-RgnExecutionStatus call(Action action) noexcept {
-    try {
-        return action();
-    } catch (const std::invalid_argument&) {
-        return rgnExecutionInvalid;
-    } catch (...) {
-        return rgnExecutionFailed;
-    }
-}
-
 template <class Output, class Inspect>
 RgnExecutionStatus inspect(RgnExecutionHandle* owner, Output* output, Inspect read) noexcept {
-    if (const auto status = access(owner); status != rgnExecutionOk)
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
         return status;
     if (!output)
         return rgnExecutionInvalid;
@@ -89,7 +69,7 @@ RgnExecutionStatus rgnExecutionCreate(const RgnExecutionSetup* setup,
         return rgnExecutionReentrant;
     if (!setup || !slot || *slot || !output || !host.validate)
         return rgnExecutionInvalid;
-    return call([&]() -> RgnExecutionStatus {
+    return rgn_c::call([&]() -> RgnExecutionStatus {
         const auto description = wire::decodeExecutionMovementDescription(setup->movement);
         const auto request = wire::decodeExecutionMovementRequest(setup->request);
         const auto checks = wire::decodeExecutionMovementChecks(setup->checks);
@@ -150,7 +130,7 @@ RgnExecutionStatus rgnExecutionClose(RgnExecutionHandle** slot) {
     if (!*slot)
         return rgnExecutionOk;
     auto& owner = **slot;
-    if (const auto status = access(&owner); status != rgnExecutionOk)
+    if (const auto status = rgn_c::access(&owner); status != rgnExecutionOk)
         return status;
     if (!rgn::executionReleased(owner.execution->report().authority,
                                 owner.execution->pending().has_value()))
@@ -160,7 +140,7 @@ RgnExecutionStatus rgnExecutionClose(RgnExecutionHandle** slot) {
 }
 
 RgnExecutionStatus rgnExecutionReportState(RgnExecutionHandle* owner, RgnExecutionReport* output) {
-    if (const auto status = access(owner); status != rgnExecutionOk)
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
         return status;
     if (!output)
         return rgnExecutionInvalid;
@@ -172,17 +152,14 @@ RgnExecutionStatus rgnExecutionPropose(RgnExecutionHandle* owner,
                                        const RgnExecutionMovementObservation* observation,
                                        double step,
                                        RgnExecutionProposal* output) {
-    if (const auto status = access(owner); status != rgnExecutionOk)
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
         return status;
     if (!observation || !output)
         return rgnExecutionInvalid;
-    return call([&]() -> RgnExecutionStatus {
+    return rgn_c::call([&]() -> RgnExecutionStatus {
         const auto proposal =
             owner->execution->propose(wire::decodeExecutionMovementObservation(*observation), step);
-        *output = {wire::encode(proposal.update),
-                   proposal.command.has_value(),
-                   proposal.command ? wire::encode(*proposal.command)
-                                    : RgnExecutionMovementCommand{}};
+        *output = rgn_c::encodeProposal(proposal);
         return rgnExecutionOk;
     });
 }
@@ -195,11 +172,11 @@ RgnExecutionStatus rgnExecutionPending(RgnExecutionHandle* owner,
 RgnExecutionStatus rgnExecutionAcknowledge(RgnExecutionHandle* owner,
                                            const RgnExecutionReceipt* receipt,
                                            RgnExecutionUpdate* output) {
-    if (const auto status = access(owner); status != rgnExecutionOk)
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
         return status;
     if (!receipt || !output)
         return rgnExecutionInvalid;
-    return call([&]() -> RgnExecutionStatus {
+    return rgn_c::call([&]() -> RgnExecutionStatus {
         *output =
             wire::encode(owner->execution->acknowledge(wire::decodeExecutionReceipt(*receipt)));
         return rgnExecutionOk;
@@ -207,7 +184,7 @@ RgnExecutionStatus rgnExecutionAcknowledge(RgnExecutionHandle* owner,
 }
 
 RgnExecutionStatus rgnExecutionInterrupt(RgnExecutionHandle* owner, RgnExecutionUpdate* output) {
-    if (const auto status = access(owner); status != rgnExecutionOk)
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
         return status;
     if (!output)
         return rgnExecutionInvalid;
@@ -228,7 +205,7 @@ RgnExecutionStatus rgnExecutionStopped(RgnExecutionHandle* owner,
 RgnExecutionStatus rgnExecutionUpdateWorld(RgnExecutionHandle* owner,
                                            RgnExecutionSourceRevision revision,
                                            RgnExecutionVec3 gravity) {
-    if (const auto status = access(owner); status != rgnExecutionOk)
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
         return status;
     return owner->world.update(wire::decodeExecutionSourceRevision(revision),
                                wire::decodeExecutionVec3(gravity))
@@ -242,21 +219,9 @@ RgnExecutionStatus rgnExecutionSamplePending(RgnExecutionHandle* owner,
                                              std::uint64_t credits,
                                              std::size_t bytes,
                                              RgnExecutionMovementSampling* output) {
-    if (const auto status = access(owner); status != rgnExecutionOk)
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
         return status;
-    if (!output)
-        return rgnExecutionInvalid;
     const auto& pending = owner->execution->pending();
-    if (!pending || pending->sequence() != sequence
-        || pending->kind() != rgn::MovementCommandKind::advance)
-        return rgnExecutionAbsent;
-    if (!std::isfinite(elapsed) || elapsed < pending->begin() || elapsed > pending->end())
-        return rgnExecutionInvalid;
-    return call([&]() -> RgnExecutionStatus {
-        rgn::WorkBudget work(credits);
-        rgn::QuotaResource memory(bytes, *std::pmr::new_delete_resource());
-        *output = wire::encode(rgn::sampleMovement(
-            *pending->model(), pending->candidate(), elapsed, owner->world, bytes, work, memory));
-        return rgnExecutionOk;
-    });
+    return rgn_c::samplePending(
+        pending ? &*pending : nullptr, owner->world, sequence, elapsed, credits, bytes, output);
 }
