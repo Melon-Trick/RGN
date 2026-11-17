@@ -821,11 +821,13 @@ une déclaration avec le libclang déjà installé.
 La [qualification native des paquets](docs/build.md#binding-package-qualification)
 passe ses 16 CTests sous Windows. Sous Linux, les deux contrats du
 noyau, les exports du paquet C et les douze cas Rust passent.
-Les cinq cibles Linux du lot recherche passent. La sélection JNI
-commune est en cours sur le produit courant et vérifie les exports
-JNI du même build.
-Comparer ensuite les capacités qualifiées et les écarts restants de
-la matrice de parité pour clôturer P46 sur preuves.
+Les cinq cibles Linux du lot recherche et les 30 tâches Java du
+périmètre commun passent. Le [retrait des déclarations JNI périmées](docs/build.md#jni-retired-header-regression)
+rétablit l'inventaire des 399 exports sous Linux, sans relien natif ni
+changement de date des 58 en-têtes inchangés. Les régressions de
+compatibilité et de requête brute passent après cette correction.
+Rejouer le périmètre Windows, puis comparer les capacités qualifiées
+et les écarts de la matrice de parité pour clôturer P46 sur preuves.
 
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)

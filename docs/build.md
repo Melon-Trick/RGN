@@ -25123,6 +25123,27 @@ les refus et les effets par les contrats ciblés. Les arbres configurés et
 les paquets existants ont suffi pour ce lot.
 [Périmètre et commandes](../tools/test/DEVELOPMENT.md).
 
+<a id="jni-retired-header-regression"></a>
+
+### Retrait des en-têtes JNI périmés
+
+T172/P46, U25. Sous Linux x64 dans WSL, les 30 tâches Java de la
+[sélection commune](#binding-package-qualification) passent. Le contrôle
+binaire trouvait ensuite quatre anciennes déclarations de
+`NativeRegionalGuide`. L'en-tête figurait dans la sortie du compilateur
+et dans l'inventaire publié, alors que la classe et les quatre exports
+avaient été retirés. La bibliothèque ne nécessitait aucun changement.
+
+Après la [correction de compilation](architecture.md#jni-header-publication-lifecycle),
+l'ancien en-tête disparaît des deux dossiers et les dates des 58 en-têtes
+inchangés sont identiques. Ninja ne recompile aucune unité. Les 399 exports
+JNI correspondent aux déclarations. Le test de compatibilité et le contrat
+de ressources d'une requête brute passent sur le produit Linux. Le test de
+paquet tente volontairement de charger le JAR comme bibliothèque ; c'est
+le fichier que nomme l'avertissement de la JVM. `readelf` confirme une
+pile non exécutable pour les bibliothèques ELF JNI et C installées.
+[Périmètre de régression](../tools/test/DEVELOPMENT.md).
+
 <a id="shared-c-binding-values"></a>
 ## Émission commune des valeurs C pour les bancs de bindings
 

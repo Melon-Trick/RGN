@@ -1,3 +1,10 @@
+<!-- Scope T172 P46 : en-têtes JNI après un retrait de classe -->
+
+Exercer `publishJniHeaders` avec un ancien en-tête présent dans l'arbre
+du compilateur et son dossier publié. Vérifier sa disparition des deux
+inventaires, les dates des en-têtes identiques et `rgn.java-jni-exports`.
+Rejouer la compatibilité et un consommateur du paquet sur le build courant.
+
 <!-- Scope T172 P46 : qualification des paquets après le lot recherche -->
 
 Rejouer le périmètre `bindings` avec les arbres existants. Pendant la

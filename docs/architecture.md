@@ -15245,6 +15245,28 @@ rejeu reste un test de projection indépendant, hors du paquet C installé.
 [CTest, sélection et erreur en l'absence de test](https://cmake.org/cmake/help/latest/manual/ctest.1.html),
 [bindgen, prérequis Clang et Rust](https://rust-lang.github.io/rust-bindgen/requirements.html).
 
+<a id="jni-header-publication-lifecycle"></a>
+
+### Retirer les déclarations JNI avec leurs classes
+
+T172/P46, U25. Le dossier `javac -h` est une sortie de compilation. Un
+retrait de classe peut y laisser son ancien en-tête. La compilation Java
+est déjà complète quand elle s'exécute. Elle vide donc l'inventaire des
+en-têtes générés de la plateforme avant `javac`. Le dossier publié reste
+distinct. La publication compare les octets, préserve les dates des fichiers
+identiques et retire les déclarations qui ont disparu. Le contrôle CTest
+compare cet inventaire au binaire dans les deux sens.
+
+Pour H anciens en-têtes du compilateur, la purge ajoute O(H) vérifications
+et suppressions et conserve O(H) chemins. Elle se limite aux dossiers de
+sortie possédés et vérifiés. Une suppression dans le dossier publié avant
+chaque javac changerait les dates et pourrait relancer des compilations C++
+inutiles. Un filtrage dans CTest masquerait des déclarations périmées en
+amont. La correction ne change ni les signatures ni le chargement JNI.
+[Oracle, sortie `javac -h`](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javac.html),
+[Gradle, `headerOutputDirectory`](https://docs.gradle.org/current/dsl/org.gradle.api.tasks.compile.CompileOptions.html),
+[CMake, enregistrement de tests](https://cmake.org/cmake/help/latest/command/add_test.html).
+
 <a id="regional-refinement-accounting-design"></a>
 
 ## Rendre le coût du raccord régional observable
