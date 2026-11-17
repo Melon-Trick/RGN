@@ -4,7 +4,8 @@ package rgn.navigation.search;
 import java.util.Objects;
 
 /** Settings for the native corridor objectives. Clearance is in world units. */
-public record CorridorPreference(Mode mode, double preferredClearance, double clearanceWeight) {
+public record CorridorPreference(Mode mode, double preferredClearance, double clearanceWeight)
+    implements CorridorSelection {
     public enum Mode { FASTEST, CLEARANCE, BALANCED }
 
     public CorridorPreference { Objects.requireNonNull(mode); }

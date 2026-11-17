@@ -830,7 +830,35 @@ classement et le contrôle du lissage. Le test Java Windows ouvre deux
 itinéraires sol physiquement distincts selon le mode. Il exerce également
 l’expiration de la vue, l’épuisement du crédit malgré un retour positif,
 une mesure invalide, une couverture manquante et l’exception de l’hôte.
-Les objectifs de score personnalisés Java restent ouverts.
+JNI 117 étend la sélection Java avec `new CorridorObjective(scorer)`.
+`profile.routing().preference(...)` et `NavigationSections.builder()`
+acceptent l'objectif et les modes intégrés. Les profils et les sessions
+partagent le scorer capturé. La restitution du choix conserve l'identité
+du descripteur Java, y compris pour la configuration de réparation. Le
+plafond d'entrée borne les nouveaux contrôles de score séparément de la
+conversion temporaire. Le rappel reçoit la même trajectoire empruntée et
+les refus de requête précèdent la capture du scorer.
+
+```java
+profile.routing().preference(new CorridorObjective(
+    (candidate, trajectory) -> new CorridorObjective.Score(
+        MovementStatus.READY, candidate.phase().duration())));
+```
+
+Cet exemple reproduit l'objectif de durée. Un hôte peut consulter
+`trajectory.bounds(begin, end)` et débiter ses requêtes avec `consume()`.
+Le même candidat et les mêmes révisions doivent toujours produire le
+même score. Le noyau refuse les scores négatifs ou non finis.
+
+Quatre contrats Java ciblés passent sous Windows et sous Linux avec
+`-Xcheck:jni`. Ils couvrent la composition avec trajets distincts, les
+sections de demande, les profils de demande et la compatibilité de la
+bibliothèque native. Le contrôle Linux utilise le JAR 117 et un build
+local temporaire des bibliothèques et des deux sondes de compatibilité.
+Le test d'objectif personnalisé ferme les profils avant le calcul,
+contrôle l'identité dans la réparation et exerce les refus de budget,
+de score négatif ou non fini et d'exception hôte.
+
 [Studio](studio.md#studio-corridor-preferences) mesure le dégagement sur
 ses scènes et sélectionne les mêmes objectifs natifs.
 

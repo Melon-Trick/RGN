@@ -32,7 +32,7 @@ import rgn.navigation.execution.ProfileExecution;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.ProfileComposition.Settings;
-import rgn.navigation.search.CorridorPreference;
+import rgn.navigation.search.CorridorSelection;
 import rgn.navigation.search.ProfileRouting;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
@@ -46,7 +46,7 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
     private final List<AlgorithmKey> passes = new ArrayList<>();
     private AlgorithmKey search, repair;
     private NativeProfile.Domains commonDomains, routingDomains;
-    private CorridorPreference routePreference;
+    private CorridorSelection routePreference;
     private Search searchLimits;
     private long repairScratch, repairChanged, literalBytes;
     private Revision repairRevision;
@@ -196,7 +196,7 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
         return this;
     }
     @Override
-    public ProfileRouting preference(CorridorPreference value) {
+    public ProfileRouting preference(CorridorSelection value) {
         mutate(() -> routePreference = Objects.requireNonNull(value));
         return this;
     }

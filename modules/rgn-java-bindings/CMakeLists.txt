@@ -154,6 +154,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/composition.cpp
     src/main/cpp/jni/navigation/profile/values.cpp src/main/cpp/jni/navigation/profile/values_output.cpp
+    src/main/cpp/jni/navigation/profile/corridor.cpp
     src/main/cpp/jni/movement/values.cpp src/main/cpp/jni/movement/context.cpp
     src/main/cpp/jni/movement/callbacks.cpp src/main/cpp/jni/movement/model.cpp
     src/main/cpp/jni/movement/world.cpp src/main/cpp/jni/movement/trajectory.cpp

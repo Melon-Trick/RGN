@@ -361,8 +361,8 @@ jobject createProfile(JNIEnv* env,
             *env,
             limits.object("conversion",
                           "Lrgn/internal/jni/navigation/profile/NativeProfile$ConversionLimits;"));
-        rgn::QuotaResource memory(profile::size(conversion.wide("bytes")),
-                                  *std::pmr::new_delete_resource());
+        const auto conversionBytes = profile::size(conversion.wide("bytes"));
+        rgn::QuotaResource memory(conversionBytes, *std::pmr::new_delete_resource());
         profile::Issue issue = profile::Issue::ready;
         auto movementIssue = rgn::MovementCatalogueStatus::ready;
         std::optional<rgn::NavigationProfile> result;
@@ -373,6 +373,7 @@ jobject createProfile(JNIEnv* env,
             checked(*env,
                     env->EnsureLocalCapacity(512) == JNI_OK ? jboolean{true} : jboolean{false});
             auto caps = profile::conversionCaps(conversion);
+            caps.corridorControlBytes = conversionBytes;
             Record input(*env, source);
             Record capture(
                 *env,
@@ -722,8 +723,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
             *env,
             limits.object("conversion",
                           "Lrgn/internal/jni/navigation/profile/NativeProfile$ConversionLimits;"));
-        rgn::QuotaResource memory(profile::size(conversion.wide("bytes")),
-                                  *std::pmr::new_delete_resource());
+        const auto conversionBytes = profile::size(conversion.wide("bytes"));
+        rgn::QuotaResource memory(conversionBytes, *std::pmr::new_delete_resource());
         profile::Issue issue = profile::Issue::ready;
         auto movementIssue = rgn::MovementCatalogueStatus::ready;
         std::optional<rgn::NavigationProfile> result;
@@ -736,6 +737,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
             const auto revision =
                 movement::readRevision(*env, input.object("revision", "Lrgn/support/Revision;"));
             auto caps = profile::conversionCaps(conversion);
+            caps.corridorControlBytes = conversionBytes;
             profile::ValuesReader reader(*env, work, memory, caps);
             std::optional<rgn::NavigationRepairRequest> repair;
             jobject repairSettings = nullptr;

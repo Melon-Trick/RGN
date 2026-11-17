@@ -17,6 +17,7 @@ import rgn.movement.MovementModel.Sample;
 import rgn.movement.MovementPoseSampler;
 import rgn.movement.MovementWorld;
 import rgn.motion.following.OrientedFollowing;
+import rgn.navigation.search.CorridorObjective;
 import rgn.support.Revision;
 
 /** Typed dispatch only. No model, interpolation, validation or root registry lives here. */
@@ -76,6 +77,12 @@ public final class NativeMovementCallbacks extends NativeCallback {
                                                                     long token) {
         try (var trajectory = new NativeTrajectory(token, candidate)) {
             return provider.measure(candidate, trajectory);
+        }
+    }
+    private static CorridorObjective.Score scoreCorridor(CorridorObjective objective,
+                                                         Candidate candidate, long token) {
+        try (var trajectory = new NativeTrajectory(token, candidate)) {
+            return objective.scorer().score(candidate, trajectory);
         }
     }
     private static OrientedFollowing.PoseSample worldPose(OrientedFollowing.PoseSampler sampler,

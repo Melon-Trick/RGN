@@ -17,6 +17,7 @@ rgn::NavigationOverridePolicy policy(JNIEnv&, jobject);
 jobject policy(JNIEnv&, rgn::NavigationOverridePolicy);
 rgn::NavigationResolutionLimits resolution(JNIEnv&, jobject);
 jobject origin(JNIEnv&, rgn::ConfigurationOrigin);
+rgn::MovementRouteSelection routePreference(JNIEnv&, jobject, std::size_t& remainingControlBytes);
 jobject routePreferenceValue(JNIEnv&, const rgn::MovementRouteSelection&);
 enum class AlgorithmRole {
     search,
@@ -25,6 +26,7 @@ enum class AlgorithmRole {
 };
 struct ConversionCaps {
     std::size_t keys, passes, weights;
+    std::size_t corridorControlBytes{};
 };
 // Borrowed axis/weight views remain valid through capture/resolve only.
 class ValuesReader {

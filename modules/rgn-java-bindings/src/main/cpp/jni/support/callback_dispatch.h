@@ -34,6 +34,11 @@ public:
         return checked(env,
                        env.GetStaticMethodID(static_cast<jclass>(type_.get()), name, signature));
     }
+    // Borrowed while this dispatch is held. Returning it to Java uses JNI's
+    // ordinary reference semantics without another retained global reference.
+    jobject callback() const noexcept {
+        return callback_.get();
+    }
     template <class Result, class Operation>
     Result call(Result failure, Operation&& operation) const noexcept {
         auto* owner = Call::current();

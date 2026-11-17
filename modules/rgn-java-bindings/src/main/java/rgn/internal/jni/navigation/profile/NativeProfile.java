@@ -38,7 +38,7 @@ import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.MovementLookup;
 import rgn.navigation.profile.NavigationProfile.MovementRead;
 import rgn.navigation.profile.NavigationProfile.MovementView;
-import rgn.navigation.search.CorridorPreference;
+import rgn.navigation.search.CorridorSelection;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -134,7 +134,7 @@ public final class NativeProfile extends NativeOwner {
                   Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
                   Optional<SmoothingSelection> smoothing, Optional<Following> following,
                   Optional<Avoidance> steeringAvoidance, Optional<NativeChoice> steeringChoice,
-                  Optional<Domains> domains, Optional<CorridorPreference> routePreference) {
+                  Optional<Domains> domains, Optional<CorridorSelection> routePreference) {
         public Overrides(Optional<AlgorithmKey> strategy, Optional<NavigationRequest.Search> search,
                          Optional<Checks> checks, Optional<Sequence> sequence,
                          Optional<Execution> execution, OptionalLong maximumPathBytes,
@@ -323,7 +323,7 @@ public final class NativeProfile extends NativeOwner {
                Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
                Optional<PlanSmoothing.Configuration> smoothing, Optional<Following> following,
                Optional<Avoidance> steeringAvoidance, Optional<NativeChoice.Kind> steeringChoice,
-               Domains domains, Optional<CorridorPreference> routePreference) {}
+               Domains domains, Optional<CorridorSelection> routePreference) {}
     public record SectionOrigin(Section section, Origin origin) {}
     public record Lineage(Revision effective, Revision common, Optional<Revision> profile,
                           Optional<Revision> request) {}

@@ -61,8 +61,9 @@ Le [raccord Studio](docs/studio.md#studio-corridor-preferences) expose les
 trois modes et conserve le guide initial pour décision explicite lorsque
 le lissage est refusé avec une préférence active. Six tests ciblés passent
 sous Windows Debug et Linux. Trois passent aussi sous Windows Release.
-Le prochain raccord expose le score personnalisé dans le DSL Java, avec le
-noyau comme propriétaire du classement et du contrôle physique.
+Le score Java personnalisé utilise aussi le noyau pour le classement et le
+contrôle physique. Les mesures à échelle croissante et le coût du passage
+JNI complètent le lot.
 
 Dans Studio, le modèle borne la référence pour toute la phase. L'hôte
 élargit cette borne au corps, y compris l'enveloppe orientée si le
@@ -124,7 +125,30 @@ publication. Sept régressions du noyau et six cas Studio ciblés passent
 sous Windows avec la trajectoire partagée.
 Les sept régressions du noyau passent aussi sous Linux en recompilant les
 unités concernées avec la base configurée et en réutilisant son archive.
-Le rappel JNI reste à exercer sur Linux avec le lot de score personnalisé.
+
+La sélection Java reprend la variante C++ à deux branches. Le descripteur
+intégré reste une valeur, le descripteur personnalisé possède un scorer. La
+conversion n’installe qu’un adaptateur immuable par déclaration admise et
+partage cet adaptateur entre les configurations de recherche et de réparation.
+Le plafond d’entrée borne séparément les nouveaux contrôles de score et la
+conversion temporaire. Les captures déjà partagées, la JVM et les données
+privées du callback restent des propriétaires distincts. Un registre de noms
+ajouterait du stockage et une résolution pour un choix déjà possédé par le
+profil. Une stratégie Java de recherche entière risquerait de modifier la
+préparation ou le classement. Le callback limité à une phase réemploie la
+trajectoire native et son quota. La somme et le contrôle après lissage restent
+dans le noyau. Un callback mutable doit respecter la reproductibilité exigée
+à révisions identiques.
+[Spécification JNI, propriété des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references) ·
+[C++ Core Guidelines, partage de propriété](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptr) ·
+[OMPL, objectif de coût par mouvement](https://ompl.kavrakilab.org/classompl_1_1base_1_1OptimizationObjective.html).
+
+Les quatre contrats Java ciblés passent aussi avec JNI 117, sous Windows
+et sous Linux avec `-Xcheck:jni`. Le test au sol compare le parcours rapide
+au parcours personnalisé après fermeture des profils. Il vérifie aussi
+l'identité de l'objectif côté réparation et le refus des limites, valeurs
+et exceptions invalides. Les tests Linux réemploient les classes du JAR
+117 avec une bibliothèque temporaire recompilée sous WSL.
 
 Qualifier cinq catégories ciblées. Vérifier le choix et la provenance du
 mode, la durée de vie et les erreurs du callback Java, le refus de lissage

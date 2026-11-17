@@ -25,6 +25,7 @@ import rgn.movement.MovementTrajectory;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.configuration.NavigationSections.Section;
@@ -35,6 +36,7 @@ import rgn.navigation.ground.GroundPlanner;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.search.CorridorObjective;
 import rgn.navigation.search.CorridorPreference;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
@@ -59,6 +61,7 @@ public final class ProfileCompositionContract {
         permissions(planner);
         corridorPreference(planner);
         corridorHost(planner);
+        corridorObjective(planner);
         resources();
         physics(planner);
         System.out.println(
@@ -525,7 +528,7 @@ public final class ProfileCompositionContract {
     }
 
     private static NavigationPlan openCorridor(GroundPlanner planner, NavigationProfile profile,
-                                               ClearanceHost host) {
+                                               GroundHost host) {
         var fixture = ProfileRequestContract.FIXTURE;
         return ProfileRequestContract.chain(planner, profile)
             .open(fixture.request(), host, AttemptLimits.from(fixture.limits()));
@@ -539,16 +542,8 @@ public final class ProfileCompositionContract {
                         trajectory.source().equals(candidate.source()) &&
                         trajectory.model().equals(candidate.phase().model()),
                     "clearance observes the same prepared candidate");
-            var reference = trajectory.bounds(0, trajectory.duration());
-            require(reference.status() == Status.READY && trajectory.consume(1),
-                    "bound the whole phase and charge the host geometry query");
-            var bounds = reference.value().orElseThrow();
-            // Fixture obstacle centred at (4, 1.25, 0), with a clear underpass.
-            double xGap = Math.max(4 - bounds.maximum().x(), bounds.minimum().x() - 4) - .125;
-            double yGap = 1.25 - (bounds.maximum().y() + .5);
-            double zGap = Math.max(-bounds.maximum().z(), bounds.minimum().z()) - .125;
             return new CorridorClearance.Measurement(MovementStatus.READY,
-                Math.max(0, Math.nextDown(Math.max(xGap, Math.max(yGap, zGap)))));
+                                                     fixtureClearance(trajectory));
         });
         try (var fast = builder(settings()); var wide = builder(settings())) {
             fast.routing().preference(CorridorPreference.fastest());
@@ -588,6 +583,110 @@ public final class ProfileCompositionContract {
                     throw cause;
                 }, Status.CALLBACK_FAILURE);
                 require(error != null && error.getCause() == cause, "retain the Java exception");
+            }
+        }
+    }
+
+    private static double fixtureClearance(MovementTrajectory trajectory) {
+        var reference = trajectory.bounds(0, trajectory.duration());
+        require(reference.status() == Status.READY && trajectory.consume(1),
+                "bound the whole phase and charge the host geometry query");
+        var bounds = reference.value().orElseThrow();
+        // Fixture obstacle centred at (4, 1.25, 0), with a clear underpass.
+        double xGap = Math.max(4 - bounds.maximum().x(), bounds.minimum().x() - 4) - .125;
+        double yGap = 1.25 - (bounds.maximum().y() + .5);
+        double zGap = Math.max(-bounds.maximum().z(), bounds.minimum().z()) - .125;
+        return Math.max(0, Math.nextDown(Math.max(xGap, Math.max(yGap, zGap))));
+    }
+
+    private static void corridorObjective(GroundPlanner planner) {
+        var borrowed = new AtomicReference<MovementTrajectory>();
+        var custom = new CorridorObjective((candidate, trajectory) -> {
+            borrowed.set(trajectory);
+            require(trajectory.source().equals(candidate.source()) &&
+                        trajectory.body() == candidate.body(),
+                    "score receives the original checked phase");
+            return new CorridorObjective.Score(MovementStatus.READY,
+                candidate.phase().duration() * Math.max(0, .75 - fixtureClearance(trajectory)));
+        });
+        var objective = NavigationSections.builder().preference(custom).build();
+        var empty = NavigationSections.builder().build();
+        var limits = new NavigationProfile.ConfigurationLimits(128, 0, 0);
+        try (var builder = chain(settings()).common(objective, limits);
+             var root = builder.resolve(CATALOGUE);
+             var child = root.forRequest(query(true), empty, SectionRequestContract.LIMITS)) {
+            var report = child.sectionRequestReport().orElseThrow();
+            require(report.configuration().orElseThrow().routePreference().orElseThrow() == custom
+                        && report.repair().orElseThrow().routePreference().orElseThrow() == custom,
+                    "common objective identity survives in both native configurations");
+            refused(() -> root.forRequest(query(true), objective, SectionRequestContract.LIMITS),
+                    Status.REFUSED);
+        }
+        try (var builder = chain(settings())
+                               .requestPolicy(NavigationSections.Policy.allow(Section.ROUTE_PREFERENCE))) {
+            builder.routing().preference(CorridorPreference.fastest());
+            try (var root = builder.resolve(CATALOGUE);
+                 var child = root.forRequest(query(true), objective, SectionRequestContract.LIMITS);
+                 var fastest = openCorridor(planner, root, new GroundContract.Host(.5));
+                 var scored = openCorridor(planner, child, new GroundContract.Host(.5))) {
+                var report = child.sectionRequestReport().orElseThrow();
+                require(report.configuration().orElseThrow().routePreference().orElseThrow() == custom
+                            && report.configuration().orElseThrow().origins().request()
+                                   .contains(Section.ROUTE_PREFERENCE)
+                            && report.repair().orElseThrow().routePreference().orElseThrow() == custom,
+                        "authorized replacement shares the scorer with repair");
+                var originalLimits = SectionRequestContract.LIMITS;
+                var movement = originalLimits.movement();
+                var noControls = new NavigationSections.Limits(
+                    new MovementRequest.Limits(movement.navigation(), movement.wireBytes(), 0,
+                                               movement.movementBytes()),
+                    originalLimits.followingBytes(), originalLimits.maximumSmoothingPasses(),
+                    originalLimits.maximumReportBytes(), originalLimits.maximumSteeringInspectionWork());
+                refused(() -> root.forRequest(query(true), objective, noControls),
+                        Status.MEMORY_LIMIT);
+                child.close();
+                root.close();
+                builder.close();
+                finish(fastest, Status.READY);
+                require(borrowed.get() == null, "integrated objective never calls a host scorer");
+                finish(scored, Status.READY);
+                require(!corridorPoints(fastest).equals(corridorPoints(scored)) &&
+                            borrowed.get() != null,
+                        "the retained scorer changes the physical route after profile closure");
+                illegal(() -> borrowed.get().remainingWork());
+            }
+        }
+
+        objectiveRefused(planner, (candidate, trajectory) ->
+            new CorridorObjective.Score(MovementStatus.READY, -1), Status.INVALID);
+        objectiveRefused(planner, (candidate, trajectory) ->
+            new CorridorObjective.Score(MovementStatus.READY, Double.POSITIVE_INFINITY),
+            Status.NUMERIC_RANGE);
+        objectiveRefused(planner, (candidate, trajectory) -> {
+            require(!trajectory.consume(trajectory.remainingWork() + 1), "use the same grant");
+            return new CorridorObjective.Score(MovementStatus.READY, 1);
+        }, Status.WORK_LIMIT);
+        var original = new IllegalStateException("custom objective failure");
+        var failure = objectiveRefused(planner, (candidate, trajectory) -> {
+            throw original;
+        }, Status.CALLBACK_FAILURE);
+        require(failure != null && failure.getCause() == original,
+                "the original scoring exception is delivered to the plan's owner");
+    }
+
+    private static PlanningException objectiveRefused(GroundPlanner planner,
+                                                       CorridorObjective.Scorer scorer,
+                                                       Status expected) {
+        try (var builder = builder(settings())) {
+            builder.routing().preference(new CorridorObjective(scorer));
+            try (var profile = builder.resolve(CATALOGUE);
+                 var plan = openCorridor(planner, profile, new GroundContract.Host(.5))) {
+                finish(plan, expected);
+                require(plan.report().phases() == 0, "failed scores publish no route");
+                return null;
+            } catch (PlanningException failure) {
+                require(failure.report().status() == expected, "score refusal: " + failure.report());
+                return failure;
             }
         }
     }

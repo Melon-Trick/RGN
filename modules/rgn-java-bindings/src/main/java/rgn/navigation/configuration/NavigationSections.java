@@ -15,7 +15,7 @@ import rgn.motion.steering.Steering.SpringSettings;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringChoice;
-import rgn.navigation.search.CorridorPreference;
+import rgn.navigation.search.CorridorSelection;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.execution.NavigationRecovery;
@@ -29,7 +29,7 @@ public record
                        Optional<PlanSmoothing.Settings> smoothing, Optional<Following> following,
                        Optional<Avoidance> steeringAvoidance,
                        Optional<SteeringChoice> steeringChoice, Optional<String> strategyKey,
-                       Optional<Repair> repair, Optional<CorridorPreference> routePreference) {
+                       Optional<Repair> repair, Optional<CorridorSelection> routePreference) {
     public NavigationSections(Optional<SearchStrategy> strategy, Optional<Checks> checks,
                               Optional<Sequence> sequence, Optional<Execution> execution,
                               Optional<Incremental> incremental, Optional<SteeringSettings> steering,
@@ -233,7 +233,7 @@ public record
                       Optional<PlanSmoothing.Configuration> smoothing,
                       Optional<Following> following, Optional<Avoidance> steeringAvoidance,
                       Optional<SteeringChoice.Inspection> steeringChoice,
-                      Optional<CorridorPreference> routePreference) {
+                      Optional<CorridorSelection> routePreference) {
         public Configuration(Origins origins, String strategy, Checks checks, Sequence sequence,
                              Execution execution, Optional<IncrementalResources> incremental,
                              Optional<SteeringSettings> steering,
@@ -267,7 +267,7 @@ public record
         private Optional<Following> following = Optional.empty();
         private Optional<Avoidance> steeringAvoidance = Optional.empty();
         private Optional<SteeringChoice> steeringChoice = Optional.empty();
-        private Optional<CorridorPreference> routePreference = Optional.empty();
+        private Optional<CorridorSelection> routePreference = Optional.empty();
         private Builder() {}
         public Builder strategy(SearchStrategy value) {
             strategy = Optional.of(Objects.requireNonNull(value));
@@ -323,7 +323,7 @@ public record
             steeringChoice = Optional.of(Objects.requireNonNull(value));
             return this;
         }
-        public Builder preference(CorridorPreference value) {
+        public Builder preference(CorridorSelection value) {
             routePreference = Optional.of(Objects.requireNonNull(value));
             return this;
         }
