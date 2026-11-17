@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : consolidation des fenêtres régionales déclarées et géométriques -->
+
+Exercer les fenêtres publiques avec plafond exact et un octet de moins,
+révisions périmées, listes hôtes effacées, dépassement de crédit, exceptions
+et fermeture du guide. Mesurer les coordonnées et poses Ground, Volume et
+mixtes après placement. Rejouer les cinq catégories de `JniRegionalPlan`
+sur le paquet installé, `testRegionalRoutePackage`, la compatibilité de
+chargement et l'inventaire d'exports JNI. Les sources brutes gardent leurs
+tests d'emprunt, de transferts et de ressources.
+
 <!-- Scope T172 P46 : ouvertures de profil et retrait des raccourcis JNI de reprise -->
 
 Exercer le profil publié Ground, Volume et mixte, les refus avant rappel,

@@ -197,48 +197,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
             leave();
         }
     }
-    /** Refine a live route using the public declared-region callback and its transfer cap. */
-    public RouteBuild openDeclaredRoute(NativeProfile profile, NativeRegistries search,
-                                        NativeRegionalRouteQuery query, long index, Revision window,
-                                        RegionalRefinement.Provider provider, Limits limits,
-                                        long maximumLookupBytes, long maximumTransferBytes) {
-        profile.checkOpen();
-        search.checkOpen();
-        Objects.requireNonNull(query);
-        Objects.requireNonNull(window);
-        Objects.requireNonNull(provider);
-        Objects.requireNonNull(limits);
-        if (index < 0 || maximumLookupBytes < 0 || maximumTransferBytes < 0)
-            throw new IllegalArgumentException("Negative regional limit/index");
-        long handle = enter();
-        try {
-            return openDeclaredRouteValue(handle, profile, search, query, index, window, provider,
-                                          limits, maximumLookupBytes, maximumTransferBytes);
-        } finally {
-            leave();
-        }
-    }
-    /** Refine using the regional Ground or Volume geometry supplied by the host. */
-    public RouteBuild openGeometryRoute(NativeProfile profile, NativeRegistries search,
-                                        NativeRegionalRouteQuery query, long index, Revision window,
-                                        RegionalGeometry.Provider provider, Limits limits,
-                                        long maximumLookupBytes, long maximumTransferBytes) {
-        profile.checkOpen();
-        search.checkOpen();
-        Objects.requireNonNull(query);
-        Objects.requireNonNull(window);
-        Objects.requireNonNull(provider);
-        Objects.requireNonNull(limits);
-        if (index < 0 || maximumLookupBytes < 0 || maximumTransferBytes < 0)
-            throw new IllegalArgumentException("Negative regional limit/index");
-        long handle = enter();
-        try {
-            return openGeometryRouteValue(handle, profile, search, query, index, window, provider,
-                                          limits, maximumLookupBytes, maximumTransferBytes);
-        } finally {
-            leave();
-        }
-    }
     private static Restart restart(Departure departure) {
         if (!(BoundExecution.nativeOwner(departure.previous()) instanceof NativePlan previous))
             throw new IllegalArgumentException("A regional plan execution is required");
@@ -345,14 +303,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     openQueryRouteValue(long handle, NativeProfile profile, NativeRegistries search,
                         NativeRegionalRouteQuery query, long index, Revision window,
                         Provider provider, Limits limits, long maximumLookupBytes);
-    private static native RouteBuild openDeclaredRouteValue(
-        long handle, NativeProfile profile, NativeRegistries search, NativeRegionalRouteQuery query,
-        long index, Revision window, RegionalRefinement.Provider provider, Limits limits,
-        long maximumLookupBytes, long maximumTransferBytes);
-    private static native RouteBuild openGeometryRouteValue(
-        long handle, NativeProfile profile, NativeRegistries search, NativeRegionalRouteQuery query,
-        long index, Revision window, RegionalGeometry.Provider provider, Limits limits,
-        long maximumLookupBytes, long maximumTransferBytes);
     private static native RouteBuild refineRepairValue(long handle, NativeRegionalRouteQuery query,
                                                        long index, Revision window,
                                                        RegionalRefinement.Provider declared,

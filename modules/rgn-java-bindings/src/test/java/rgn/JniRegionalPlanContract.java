@@ -10,6 +10,7 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.DoubleFunction;
+import java.util.function.Supplier;
 import rgn.RegionalRouteContract.DetailKind;
 import rgn.geometry.Bounds;
 import rgn.geometry.PlacementRotation;
@@ -21,6 +22,7 @@ import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.navigation.plan.NativePlan;
+import rgn.internal.jni.navigation.plan.BoundPlan;
 import rgn.internal.jni.navigation.profile.BoundProfile;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.regional.NativeRegionalWorld;
@@ -711,6 +713,26 @@ public final class JniRegionalPlanContract {
             revision, region.bounds(), nodes, List.of(), true), 1);
     }
 
+    private static RegionalRefinement.Profiled physicalWindow(Fixture fixture,
+                                                              NavigationProfile profile,
+                                                              Revision window, long transferBytes) {
+        return new RegionalRefinement.Profiled(
+            fixture.host.revision, window, RegionalRouteContract.REST, profile,
+            new RegionalRefinement.WindowLimits(WORK, LOOKUP_BYTES, transferBytes, BYTES));
+    }
+
+    private static PlanningException refusedWindow(Status expected,
+                                                   Supplier<RegionalRefinement.Result> open) {
+        try (var result = open.get()) {
+            throw new AssertionError("Expected " + expected + " but opened " +
+                                     result.plan().report());
+        } catch (PlanningException refusal) {
+            require(refusal.report().status() == expected,
+                    "Expected " + expected + ", received " + refusal.report());
+            return refusal;
+        }
+    }
+
     private static void declaredProvider() {
         long goal = 1;
         long transfer = 3 * 88 + 2 * 104;
@@ -720,44 +742,57 @@ public final class JniRegionalPlanContract {
         var window = new Revision(1900, 1);
         var reads = new AtomicInteger();
         try (var f = new Fixture();
-             var route = NativeRegionalRouteQuery
-                 .open(input, new RegionalRouteContract.Host(false, false, 0, goal))
-                 .query().orElseThrow()) {
-            require(route.advance(32).search().status() == SearchQuery.Phase.FOUND,
-                    "guide ready for declared detail");
-            var limited = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
-                (revision, bytes, work) -> {
-                    require(bytes == transfer - 1 && work > 0, "provider sees the real transfer cap");
-                    return declaredRegion(revision, true, true, reads);
-                }, LIMITS, LOOKUP_BYTES, transfer - 1);
-            require(limited.lookupStatus() == Status.READY && reads.get() == 0 &&
-                        limited.preparation().orElseThrow().report().status() == Status.MEMORY_LIMIT,
-                    "one byte under the transfer cap refuses before reading any rows " + limited);
-            var stale = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
-                (revision, bytes, work) -> declaredRegion(
-                    new Revision(revision.identity(), revision.revision() + 1), true, true, reads),
-                LIMITS, LOOKUP_BYTES, transfer);
-            require(stale.lookupStatus() == Status.READY && reads.get() == 0 &&
-                        stale.preparation().orElseThrow().report().status() == Status.STALE,
-                    "a stale revision is refused before transfer " + stale);
+             var profile = BoundProfile.adopt(f.profile.share(BYTES).profile().orElseThrow());
+             var route =
+                 RegionalRoute.open(input, new RegionalRouteContract.Host(false, false, 0, goal))) {
+            require(route.advance(32).status() == Status.READY, "guide ready for declared detail");
+            var exact = physicalWindow(f, profile, window, transfer);
+            refusedWindow(
+                Status.MEMORY_LIMIT,
+                ()
+                    -> route.refineInWorld(0, physicalWindow(f, profile, window, transfer - 1),
+                                           (revision, bytes, work)
+                                               -> {
+                                               require(bytes == transfer - 1 && work > 0,
+                                                       "provider sees the real transfer cap");
+                                               return declaredRegion(revision, true, true, reads);
+                                           },
+                                           f.world));
+            require(reads.get() == 0,
+                    "one byte under the transfer cap refuses before reading rows");
+            refusedWindow(Status.STALE,
+                          ()
+                              -> route.refineInWorld(
+                                  0, exact,
+                                  (revision, bytes, work)
+                                      -> declaredRegion(new Revision(revision.identity(),
+                                                                     revision.revision() + 1),
+                                                        true, true, reads),
+                                  f.world));
+            require(reads.get() == 0, "a stale revision is refused before transfer");
             var failure = new IllegalStateException("declared provider");
-            var failed = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
-                (revision, bytes, work) -> { throw failure; }, LIMITS, LOOKUP_BYTES, transfer);
-            require(failed.preparation().orElseThrow().report().failure().orElseThrow() == failure,
+            var failed =
+                refusedWindow(Status.CALLBACK_FAILURE,
+                              () -> route.refineInWorld(0, exact, (revision, bytes, work) -> {
+                                  throw failure;
+                              }, f.world));
+            require(failed.getCause() == failure,
                     "declared provider preserves the callback exception");
-            var polluted = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
-                (revision, bytes, work) -> pollutedRegion(revision, reads),
-                LIMITS, LOOKUP_BYTES, transfer);
-            require(polluted.preparation().orElseThrow().report().failure().orElseThrow()
-                        instanceof ClassCastException,
+            var polluted = refusedWindow(
+                Status.CALLBACK_FAILURE,
+                ()
+                    -> route.refineInWorld(
+                        0, exact,
+                        (revision, bytes, work) -> pollutedRegion(revision, reads), f.world));
+            require(polluted.getCause() instanceof ClassCastException,
                     "erased list elements must be checked before reading their fields");
             for (boolean complete : List.of(true, false)) {
-                var empty = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
-                    (revision, bytes, work) -> declaredRegion(revision, complete, false, reads),
-                    LIMITS, LOOKUP_BYTES, transfer);
-                var preparation = empty.preparation().orElseThrow();
-                try (var plan = preparation.plan().orElseThrow(
-                         () -> new AssertionError("disconnected graph " + preparation.report()))) {
+                try (var empty = route.refineInWorld(
+                         0, exact,
+                         (revision, bytes, work)
+                             -> declaredRegion(revision, complete, false, reads),
+                         f.world)) {
+                    var plan = empty.plan();
                     var report = plan.report();
                     for (int i = 0; i < 32 && report.status() == Status.PLANNING; i++)
                         report = plan.advance(1024);
@@ -766,16 +801,14 @@ public final class JniRegionalPlanContract {
                 }
             }
             reads.set(0);
-            var built = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
-                (revision, bytes, work) -> declaredRegion(revision, true, true, reads),
-                LIMITS, LOOKUP_BYTES, transfer);
-            require(built.lookupStatus() == Status.READY && built.finalStep() && reads.get() == 10 &&
-                        built.detailResidentBytes() > 0,
-                    "exact transfer cap reads each row once in each region " + built);
-            var preparation = built.preparation().orElseThrow();
-            try (var plan = preparation.plan().orElseThrow(
-                     () -> new AssertionError("declared provider " + preparation.report()))) {
+            try (var built = route.refineInWorld(0, exact,
+                                                 (revision, bytes, work)
+                                                     -> declaredRegion(revision, true, true, reads),
+                                                 f.world)) {
+                require(built.finalStep() && reads.get() == 10 && built.detailResidentBytes() > 0,
+                        "exact transfer cap reads each row once in each region " + built);
                 route.close();
+                var plan = BoundPlan.nativeValue(built.plan());
                 ready(plan);
                 var sequence = plan.sequence().orElseThrow();
                 require(sequence.initial().equals(JniMovementSourceContract.state(0)) &&
@@ -822,43 +855,55 @@ public final class JniRegionalPlanContract {
             var geometryCalls = new AtomicInteger();
             var injected = new IllegalStateException("regional geometry " + first);
             try (var f = new Fixture();
-                 var route = NativeRegionalRouteQuery
-                     .open(input, new RegionalRouteContract.Host(false, false, 0, 1))
-                     .query().orElseThrow()) {
-                require(route.advance(32).search().status() == SearchQuery.Phase.FOUND,
+                 var profile = BoundProfile.adopt(f.profile.share(BYTES).profile().orElseThrow());
+                 var route = RegionalRoute.open(
+                     input, new RegionalRouteContract.Host(false, false, 0, 1))) {
+                require(route.advance(32).status() == Status.READY,
                         "guide ready for regional geometry");
-                var refused = f.world.openGeometryRoute(f.profile, f.registries, route, 0, window,
-                    (revision, bytes, work) -> geometryRegion(revision, first, geometryCalls::incrementAndGet, false),
-                    LIMITS, LOOKUP_BYTES, transfer - 1);
-                require(refused.preparation().orElseThrow().report().status() == Status.MEMORY_LIMIT &&
-                            geometryCalls.get() == 0,
-                        "one byte below the geometry transfer cap refuses before host geometry " + refused);
-                var overdrawn = f.world.openGeometryRoute(f.profile, f.registries, route, 0, window,
-                    (revision, bytes, work) -> {
+                var exact = physicalWindow(f, profile, window, transfer);
+                refusedWindow(Status.MEMORY_LIMIT,
+                              ()
+                                  -> route.refineGeometry(
+                                      0, physicalWindow(f, profile, window, transfer - 1),
+                                      (revision, bytes, work)
+                                          -> geometryRegion(revision, first,
+                                                            geometryCalls::incrementAndGet, false),
+                                      f.world));
+                require(geometryCalls.get() == 0,
+                        "one byte below the geometry transfer cap refuses before host geometry");
+                refusedWindow(
+                    Status.WORK_LIMIT,
+                    () -> route.refineGeometry(0, exact, (revision, bytes, work) -> {
                         var loaded = geometryRegion(revision, first, geometryCalls::incrementAndGet, false);
                         return new RegionalGeometry.Load(loaded.status(), loaded.region(), work + 1);
-                    }, LIMITS, LOOKUP_BYTES, transfer);
-                require(overdrawn.preparation().orElseThrow().report().status() == Status.WORK_LIMIT &&
-                            geometryCalls.get() == 0,
+                    }, f.world));
+                require(geometryCalls.get() == 0,
                         "the provider cannot replenish the preparation grant");
-                var failed = f.world.openGeometryRoute(f.profile, f.registries, route, 0, window,
-                    (revision, bytes, work) -> geometryRegion(revision, first, () -> { throw injected; }, false),
-                    LIMITS, LOOKUP_BYTES, transfer);
-                require(failed.preparation().orElseThrow().report().failure().orElseThrow() == injected,
+                var failed = refusedWindow(
+                    Status.CALLBACK_FAILURE,
+                    ()
+                        -> route.refineGeometry(
+                            0, exact,
+                            (revision, bytes, work) -> geometryRegion(revision, first, () -> {
+                                throw injected;
+                            }, false), f.world));
+                require(failed.getCause() == injected,
                         "geometry preserves the original sampler/classifier exception");
                 for (var last : first == DetailKind.GROUND ? List.of(first, DetailKind.VOLUME) : List.of(first)) {
                     geometryCalls.set(0);
-                    var built = f.world.openGeometryRoute(f.profile, f.registries, route, 0, window,
-                        (revision, bytes, work) -> geometryRegion(revision,
-                            revision.equals(region(0)) ? first : last, geometryCalls::incrementAndGet,
-                            last == DetailKind.VOLUME && revision.equals(region(1))),
-                        LIMITS, LOOKUP_BYTES, transfer);
-                    var preparation = built.preparation().orElseThrow();
-                    require(built.finalStep() && built.detailResidentBytes() > 0 &&
-                                built.detailPeakBytes() >= built.detailResidentBytes() && geometryCalls.get() > 0,
-                            "prepared geometry uses the window quota " + built);
-                    try (var plan = preparation.plan().orElseThrow(
-                             () -> new AssertionError("geometry plan " + preparation.report()))) {
+                    try (var built = route.refineGeometry(
+                             0, exact,
+                             (revision, bytes, work)
+                                 -> geometryRegion(
+                                     revision, revision.equals(region(0)) ? first : last,
+                                     geometryCalls::incrementAndGet,
+                                     last == DetailKind.VOLUME && revision.equals(region(1))),
+                             f.world)) {
+                        require(built.finalStep() && built.detailResidentBytes() > 0 &&
+                                    built.detailPeakBytes() >= built.detailResidentBytes() &&
+                                    geometryCalls.get() > 0,
+                                "prepared geometry uses the window quota " + built);
+                        var plan = BoundPlan.nativeValue(built.plan());
                         int calls = geometryCalls.get();
                         ready(plan);
                         var sequence = plan.sequence().orElseThrow();
@@ -882,9 +927,7 @@ public final class JniRegionalPlanContract {
     private static NativeRegionalWorld.RouteBuild
     fromRegionalStop(Fixture f, NativeRegionalRouteQuery route, NavigationProfile profile,
                      Departure departure, DetailKind kind, AtomicInteger loads) {
-        var input = new RegionalRefinement.Profiled(
-            f.host.revision, new Revision(1902, 1), RegionalRouteContract.REST, profile,
-            new RegionalRefinement.WindowLimits(WORK, LOOKUP_BYTES, BYTES, BYTES));
+        var input = physicalWindow(f, profile, new Revision(1902, 1), BYTES);
         if (kind == DetailKind.DECLARED) {
             return f.world.refinePhysical(route, 0, input, (revision, bytes, work) -> {
                 loads.incrementAndGet();
@@ -923,12 +966,15 @@ public final class JniRegionalPlanContract {
                  var physical = BoundProfile.adopt(f.profile.share(BYTES).profile().orElseThrow());
                  var original = restartGuide(TOPOLOGY, 1); var route = restartGuide(topology, 1);
                  var wrong = restartGuide(topology, 2)) {
-                var firstWindow = new Revision(2000, 1);
-                var first = geometry ? f.world.openGeometryRoute(f.profile, f.registries, original,
-                    0, firstWindow, (revision, bytes, work) -> RegionalRouteContract.nativeRegion(revision, kind),
-                    LIMITS, LOOKUP_BYTES, BYTES) : f.world.openDeclaredRoute(f.profile, f.registries,
-                    original, 0, firstWindow, (revision, bytes, work) -> stationaryDeclaredRegion(revision),
-                    LIMITS, LOOKUP_BYTES, BYTES);
+                var firstWindow = physicalWindow(f, physical, new Revision(2000, 1), BYTES);
+                var first = f.world.refinePhysical(
+                    original, 0, firstWindow,
+                    geometry ? null : (revision, bytes, work)
+                        -> stationaryDeclaredRegion(revision),
+                    geometry ? (revision, bytes, work)
+                                   -> RegionalRouteContract.nativeRegion(revision, kind)
+                             : null,
+                    null);
                 var preparation = first.preparation().orElseThrow();
                 try (var previous = preparation.plan().orElseThrow()) {
                     ready(previous);
@@ -1365,15 +1411,18 @@ public final class JniRegionalPlanContract {
             }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
         case "resources" -> resources();
         case "consumers" -> consumers();
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("JNI regional plan " + args[1] + " passed");
+        System.out.println("JNI regional plan " + category + " passed");
     }
 }
