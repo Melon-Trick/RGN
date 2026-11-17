@@ -10178,6 +10178,44 @@ répondrait pas à cette demande. Le début non qualifié de registration JNI es
 retiré ; la fonctionnalité reste requise. Le lot coordonné qualifié ne change pas.
 Aucun nouveau backend de production ou générateur n'est déclaré livré ici.
 
+<a id="rfui-projection-dependencies"></a>
+### Dépendances découvertes depuis le produit natif
+
+Le checkout RFUI `f8120fe673f69c415870ae3d3e14c2528311dc67` donne au
+binding Java sa cible CMake, qui lie `RFUI::Kernel`, sa génération JNI et
+son paquet. Gradle découvre les fichiers qui déclarent des méthodes
+natives et le générateur consomme leur Java et leurs fragments C++.
+Les aides applicatives résident à part. RGN applique le même découpage
+des produits avec une source d'autorité C++ pour Java et Rust.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/f8120fe673f69c415870ae3d3e14c2528311dc67/bindings/README.md),
+[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/f8120fe673f69c415870ae3d3e14c2528311dc67/gradle/java-native.gradle).
+
+Le paquet C résout ses déclarations avec les répertoires publics de
+`RGN::Kernel`, la même cible que celle utilisée pour le lien. Selon la
+configuration, ils désignent l'arbre de build ou les headers du kernel
+installé. Clang découvre leurs includes transitifs par famille. CMake
+conserve les dépendances entre projections C, notamment Ground vers
+Execution et Session vers ses cinq headers publics. Un inventaire
+manuscrit par famille peut omettre une dépendance indirecte. Une
+invalidation de tout l'arbre augmenterait les régénérations des
+familles indépendantes. Une configuration qui choisit un kernel
+installé suit ce paquet même si le checkout du kernel a évolué.
+[Clang, dépendances du préprocesseur](https://clang.llvm.org/docs/ClangCommandLineReference.html#dependency-file-generation),
+[CMake, DEPFILE](https://cmake.org/cmake/help/latest/command/add_custom_command.html#command:add_custom_command),
+[Ninja, depfile](https://ninja-build.org/manual.html#_depfile).
+
+Une façade de langage conserve ses conventions d'erreurs, d'emprunts
+et de fermeture. Le générateur produit les valeurs et conversions
+déterministes depuis les déclarations sélectionnées. La prochaine
+preuve commune concerne le modèle hôte opaque. La même opération
+C++ doit être exercée avec des callbacks Java et Rust, y compris en
+cas de refus. Le code de JNI existant garde ses références JVM.
+Le transport C historique de test se retire à mesure que ses
+consommateurs sont couverts par les produits actuels.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[bindgen](https://rust-lang.github.io/rust-bindgen/).
+
 ### Diagnostic concret
 
 Le transport historique C/FFM contient 92 fichiers. Le répertoire JNI qualifié contient

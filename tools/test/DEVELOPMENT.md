@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : dépendances du générateur C installé -->
+
+Sur l'arbre C existant, comparer les six headers et leurs codecs avant et
+après le changement, puis vérifier les entrées transitives et l'invalidation
+sélective d'une famille sans modification d'ABI. Rejouer un build identique,
+les exports et C11, les tests de génération concernés et les contrats du banc
+Rust Session qui importe le paquet. Garder les arbres et outputs existants.
+
 <!-- Scope T172 P46 : copie de trajet C et retrait historique -->
 
 Installer le paquet C et vérifier la taille et la provenance au refus,

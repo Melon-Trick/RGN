@@ -7,7 +7,7 @@ ne qualifie ni une famille entière ni le produit.
 
 ## Tâche courante — T172 — Composition native et parité Java
 
-### Action courante — P46 — Basculement public complet et retrait C/FFM
+### Action courante — P46 — Basculement Java, paquet C commun et retrait du transport historique
 
 #### Contexte
 
@@ -500,6 +500,24 @@ format C l'exposerait à l'écriture partielle avant la validation native.
 [ISO C++, ressources mémoire](https://eel.is/c++draft/mem.res),
 [SQLite, tampon appelant](https://sqlite.org/c3ref/blob_read.html),
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+RFUI sépare une cible de binding et son paquet de la bibliothèque C++.
+Son build découvre les méthodes JNI depuis le Java. RGN reprend la
+découverte automatique des entrées et l'isolation des produits avec le
+C++ comme autorité. Clang lit les includes de la cible kernel liée et
+produit les dépendances transitives des six projections C. Une source C++
+n'exige plus de mise à jour d'un inventaire de headers dans CMake. Les
+six familles conservent leurs règles d'export et leurs ABI. Maintenir une
+liste par famille laisserait des includes transitifs hors contrôle. Un
+globbing de l'arbre entier invaliderait des familles indépendantes.
+C et Rust peuvent utiliser le paquet C ensemble. JNI garde son
+adaptateur JVM et les règles du noyau restent dans le C++.
+Les retours hôtes, la durée des emprunts et le règlement des effets
+restent des politiques à qualifier, au-delà de la génération des types.
+[Comparaison RFUI](docs/architecture.md#rfui-projection-dependencies),
+[CMake, DEPFILE](https://cmake.org/cmake/help/latest/command/add_custom_command.html#command:add_custom_command),
+[Clang, dépendances du préprocesseur](https://clang.llvm.org/docs/ClangCommandLineReference.html#dependency-file-generation),
+[Ninja, depfile](https://ninja-build.org/manual.html#_depfile).
 
 Le paquet C de profil crée actuellement des modèles déclaratifs. Auditer
 le contrat C++ et les [modèles hôtes déjà qualifiés en JNI](docs/build.md#host-movement-model-binding)

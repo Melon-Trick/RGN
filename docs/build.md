@@ -27188,3 +27188,29 @@ Le dernier job consulté reste sans runner à cause d'un paiement ou du
 plafond de dépenses.
 [Portée](../tools/test/DEVELOPMENT.md),
 [exécution GitHub Actions](https://github.com/Melon-Trick/RGN/actions/runs/44025697807).
+
+<a id="binding-c-package-dependencies"></a>
+## Dépendances transitives des projections C
+
+T172/P46, U25. Les six projections du paquet C lisent les headers de
+la cible `RGN::Kernel` liée. Clang découvre leurs includes transitifs.
+Les dépendances sur les autres projections gardent leurs empreintes
+d'ABI cohérentes. [Décision et comparaison RFUI](architecture.md#rfui-projection-dependencies).
+
+Sous Windows avec Ninja, les douze sorties (headers et codecs) ont
+conservé leurs SHA256. Toucher `rgn/motion/steering.h`, un include
+indirect absent de l'ancien inventaire, régénère uniquement Execution
+et Session. Le build identique suivant ne lance aucun travail.
+Une copie Volume isolée avec un champ témoin vérifie que la déclaration
+vient du répertoire demandé par le build et que Clang échappe les
+espaces des chemins, y compris dans les dépendances transitives.
+La compilation C11 stricte, l'inventaire des exports et les 14
+scénarios Rust consomment le paquet installé. Les quatre contrôles
+Clang des valeurs natives passent. Les cinq manifestes de génération
+JNI ont été rafraîchis sur Windows après la modification du lecteur
+commun. Leurs 73 sources générées conservent leurs empreintes et les
+cinq contrôles d'entrées/sorties passent. Le test JNI Changes vérifie
+également la dérive des déclarations et le retrait des sorties dérivées.
+Le DLL installé contient les 78 exports déclarés. Linux reste à qualifier
+pour ce lot.
+[Portée](../tools/test/DEVELOPMENT.md).
