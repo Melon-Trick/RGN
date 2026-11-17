@@ -10537,12 +10537,15 @@ compare l'empreinte du contrat au chargement. Le test Windows installe le
 pont et compile le consommateur à partir du préfixe, hors JDK. Le parcours
 Linux reste à qualifier dans cette organisation. La compatibilité de cette
 ABI préliminaire repose sur l'égalité exacte du contrat généré.
-Les opérations avec rappels hôtes et règlement d'effets rejoignent cette
-frontière après qualification de leur propre durée de vie. Les pilotes
-[de recherche](build.md#search-rust-query-state-probe) et
-[d'exécution](build.md#generated-execution-rust-parity) couvrent ces risques
-en développement. Une politique de compatibilité pour la distribution
-publique reste à définir au-delà de l'empreinte du paquet préliminaire.
+La [tranche recherche installée](build.md#installed-search-binding) ajoute
+les callbacks de graphe et d'opération au même paquet. Le callback de
+recherche ouvre une portée de provider quand le solveur délégué demande
+un état ou des successeurs. Seule la portée courante autorise ses
+opérations. Un refus de copie laisse le tampon C intact.
+Le [pilote d'exécution](build.md#generated-execution-rust-parity)
+couvre encore le règlement d'effets au niveau du banc de développement.
+Une politique de compatibilité pour la distribution publique reste à
+définir au-delà de l'empreinte du paquet préliminaire.
 [Wasmtime, diffusion d'une API C](https://docs.wasmtime.dev/lang.html),
 [CMake, paquets installés](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html),
 [Rust bindgen](https://rust-lang.github.io/rust-bindgen/),

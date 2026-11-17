@@ -309,12 +309,20 @@ conservent l'assemblage et contrôlent les appels aux providers. Les 21
 vérifications natives et les neuf tâches Java/FFM passent sous Windows.
 Linux reste à qualifier.
 
-Pour la prochaine tranche hors JVM, auditer la promotion du
-[pilote de recherche avec état hôte](docs/build.md#search-rust-query-state-probe)
-dans le paquet C existant. Réutiliser la génération du banc et vérifier si
-les quatre opérations tiennent sur les mêmes contrats de possession, de
-quota et de publication sur un consommateur installé. Rejouer le parcours
-`SearchChangeSet` avant de qualifier le paquet étendu.
+Le [paquet C de recherche](docs/build.md#installed-search-binding) installe
+le graphe hôte et les opérations de requête avec le même registre C++.
+Les huit cas Rust, le contrôle des layouts et les trois tests des
+changements passent sous Windows. Le pilote de parité JNI compare le
+chemin et les IDs pour A* et Dijkstra. Le test de dérive propage un
+paramètre C++ aux trois sorties. Les raisons et limites sont dans docs.
+
+La prochaine tranche hors JVM audite le
+[pilote d'exécution](docs/build.md#generated-execution-rust-parity).
+Inventorier les fabriques et reçus réellement utilisés, l'état hôte et
+les conditions de fermeture. Dériver le minimum de projections
+distribuables cohérentes avec le propriétaire C++ existant, puis
+qualifier le maintien ou le refus de fermeture sur le paquet installé.
+Garder les régressions ciblées des deux parcours déjà installés.
 
 La relecture locale de RFUI confirme trois éléments à appliquer ensemble :
 une cible par binding, la génération renouvelée au build et un inventaire
@@ -325,9 +333,10 @@ manuelles du contrat lors d'un changement de signature. Les façades
 possèdent les références et emprunts propres à leur langage ; le kernel
 possède les effets et les quotas. Réutiliser le transport C historique ou
 basculer tout Java vers FFM dupliquerait la migration sans preuve d'un
-gain. L'essai Rust installé sous Windows couvre déjà les pages de
-changements ; l'installation des rappels hôtes et l'exécution sous Linux
-restent à qualifier.
+gain. Les parcours Rust installés sous Windows couvrent les pages de
+changements et les rappels de recherche statique. L'exécution et le
+règlement des effets restent au niveau du banc. La qualification Linux
+du paquet installé reste ouverte.
 [RFUI](docs/architecture.md#binding-maintenance-rule),
 [Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
 [SQLite, objets et durées de vie](https://sqlite.org/cintro.html),

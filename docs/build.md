@@ -26429,3 +26429,61 @@ La [comparaison RFUI](architecture.md#binding-maintenance-rule) précise le
 contrôle de génération sur suppression et le rôle des wrappers de langage.
 Les rappels hôtes restent qualifiés au niveau du
 [pilote de développement](#search-rust-query-state-probe).
+
+<a id="installed-search-binding"></a>
+## Recherche statique C installée et callbacks hôtes
+
+T172/P46, U03/U05/U25. `RGN::CBindings` installe `rgn/search.h` avec
+`rgn/changes.h`. L'ancien pont C++ du banc et sa bibliothèque autonome
+sont retirés. Le graphe appartient au consommateur. Les callbacks Rust
+fournissent l'évaluation et les transitions d'un modèle discret, ainsi
+que l'état initial, la révision et le statut d'un graphe épuisé. Le
+registre C++ choisit A* ou Dijkstra. L'hôte décide s'il autorise
+l'exécution des opérations et la copie préparée. Un hôte qui fournit
+seulement le graphe délègue directement les opérations dont le callback
+est nul. L'ABI de recherche
+conserve une empreinte que le client compare avant d'ouvrir un handle.
+Les deux headers génèrent la liste des exports de la bibliothèque.
+
+Le handle possède le même état hôte jusqu'à la destruction du solveur,
+y compris lorsque l'ouverture échoue. Le thread ouvrant effectue les
+appels et la destruction. Le token courant identifie une opération
+synchrone. Le solveur délègue à un provider dans une portée imbriquée
+et restaure la portée parente ensuite. Les tokens sont monotones et leur
+vérification utilise un pointeur local au thread. Coût O(1) et mémoire
+temporaire O(1) par portée, avec retries CAS possibles sous contention.
+Les crédits sont partagés entre la factory, le solveur et le provider.
+Le plafond du handle couvre sa taille fixe. Le plafond PMR couvre
+ensemble la mémoire du solveur et le tampon natif de copie. Le solveur
+rapporte séparément la taille de son contrôle fixe. L'hôte, le registre
+intégré temporaire et les coûts de l'allocateur restent hors de ces
+plafonds. Pour K étapes, la copie coûte O(K) en temps et K étapes
+temporaires. L'acquittement du rappel précède la publication. Un refus
+tardif laisse les crédits consommés et le tampon intact.
+[SQLite, destruction des états de callback](https://sqlite.org/c3ref/create_function.html),
+[Rust FFI, callbacks](https://doc.rust-lang.org/nomicon/ffi.html#callbacks-from-c-code-to-rust-functions),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[CMake, paquets importés](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html).
+
+Sous Windows x64, compilation des deux headers en C11 strict. Le
+paquet a 20 exports PE conformes aux déclarations, dont sept pour
+`SearchChangeSet`, et sa DLL après strip occupe 430 080 octets. Les deux
+clients Rust sont compilés depuis les headers installés avec bindgen et
+les 12 CTest passent avec le PATH système. Ils couvrent l'empreinte et
+la disposition des valeurs, les crédits et le plafond de handle, la
+réentrance et la portée depuis un autre thread, la libération unique, la
+copie transactionnelle et l'épuisement d'un graphe incomplet. Le graphe à trois sommets
+vérifie aussi le choix d'un détour moins coûteux. Java avec
+`-Xcheck:jni` et Rust rendent la même révision, le même coût, le même
+nombre d'expansions et le même chemin pour les deux stratégies.
+Le test de dérive renomme un paramètre C++ et retrouve le changement
+dans les sorties JNI, C et Rust. L'empreinte de recherche évolue et le
+générateur refuse un changement de rôle du provider. Bindgen 0.66.1
+émet des avertissements de lecture sous Windows. Les 12 records
+concrets générés ont un test de disposition et aucun type de repli
+opaque n'apparaît dans les bindings publics.
+Le formateur 22.1.8 vérifie 751 fichiers. L'audit de nommage couvre
+10 fichiers via les deux unités du pont, sans diagnostic. Les 741
+autres fichiers sont hors de cette portée. Linux reste à qualifier.
+Ce contrat préliminaire couvre les deux stratégies intégrées et les
+opérations d'un graphe statique fourni par l'hôte. [Portée](../tools/test/DEVELOPMENT.md).

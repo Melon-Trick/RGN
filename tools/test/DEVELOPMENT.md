@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : recherche C installée et callbacks hôtes -->
+
+Compiler le paquet C existant, vérifier les exports dérivés et les deux
+en-têtes en C11 strict, puis recompiler les seuls clients Rust recherche
+et changements depuis le préfixe installé. Vérifier parité A*/Dijkstra,
+compatibilité et disposition, hôte et durées de vie, quotas et publication.
+Rejouer la dérive des signatures et le scénario Java de parité recherche
+sur les générations existantes. Formater et auditer le nommage des unités
+touchées. Se limiter aux arbres du pont et du consommateur installés.
+
 <!-- Scope T172 P46 : unification de l'assemblage C de profils -->
 
 Rejouer les cas C du contexte incrémental et des registres et les cas de

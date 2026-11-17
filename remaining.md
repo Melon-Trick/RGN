@@ -322,9 +322,10 @@ ouvertures C des profils Volume et mixtes. Le paquet JNI couvre les
 ports, les réparations et les refus de ressources avant rappel. Le
 [lot C69](docs/build.md#repair-profile-c-abi-retirement) retire deux
 entrées réservées aux bancs et garde un seul chemin d'assemblage.
-Le [paquet C préliminaire](docs/build.md#installed-change-binding) couvre le
-partage de `SearchChangeSet` par un consommateur Rust externe sur Windows.
-La qualification Linux et le raccord des opérations avec rappels restent ouverts.
+Le [paquet C préliminaire](docs/build.md#installed-search-binding) couvre
+`SearchChangeSet` et la recherche statique avec callbacks d'un consommateur
+Rust externe sur Windows. La qualification Linux et le raccord de
+l'exécution au paquet installé restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.
