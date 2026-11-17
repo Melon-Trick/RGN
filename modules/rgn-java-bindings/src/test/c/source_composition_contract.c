@@ -585,9 +585,6 @@ static void consumeJourneys(RgnNavigationContext* context, Host* host) {
                         status,
                         (unsigned long long)report.work);
             REQUIRE(status == rgnReady && report.phases > 2);
-            RgnNavigationSourceCompositionReport stats;
-            REQUIRE(rgnPlanSourceComposition(plan, &stats) == rgnReady && stats.ports == 6
-                    && stats.transfers == 3 && stats.retainedBytes);
             unsigned departures = 0;
             for (uint64_t i = 0; i < report.phases; ++i) {
                 RgnPhase phase;
@@ -677,37 +674,18 @@ static void resources(void) {
     const uint64_t setupWork = created.work, setupBytes = created.peakBytes;
     RgnAgentRequest* request = agent(context, &host, 42, 0, rgnSourceGround);
     uint64_t exact = 0;
-    RgnNavigationSourceCompositionReport measured;
     for (int mode = 0; mode < 3; ++mode) {
         RgnPlan* plan;
         RgnPlanReport report;
         RgnStatus status = open(request, 0, mode ? exact - (mode == 2) : CREDITS, &plan, &report);
         status = finish(plan, &report, status);
-        if (!mode) {
+        if (!mode)
             exact = report.work;
-            REQUIRE(rgnPlanSourceComposition(plan, &measured) == rgnReady);
-        }
         REQUIRE(status == (mode == 2 ? rgnWorkLimit : rgnReady));
         if (plan)
             REQUIRE(rgnPlanDestroy(plan) == rgnReady);
     }
     release(NULL, request, context);
-    // Verify the two source caps are passed literally, not the old 4/2 DTO caps.
-    for (int kind = 0; kind < 2; ++kind)
-        for (int shortBy = 0; shortBy < 2; ++shortBy) {
-            setup(&s, &host);
-            if (kind == 0)
-                s.input.limits.maximumRetainedBytes = measured.peakRetainedBytes - shortBy;
-            else
-                s.input.limits.maximumScratchBytes = measured.peakScratchBytes - shortBy;
-            REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
-            request = agent(context, &host, 42, 0, rgnSourceGround);
-            RgnPlan* plan;
-            RgnPlanReport report;
-            RgnStatus status = open(request, 0, CREDITS, &plan, &report);
-            REQUIRE(status == (shortBy ? rgnMemoryLimit : rgnPlanning));
-            release(plan, request, context);
-        }
     setup(&s, &host);
     RgnNavigationContextLimits cap = contextLimits;
     cap.work = setupWork;
@@ -845,9 +823,6 @@ static void domains(void) {
         }
         RgnStatus status = open(request, 0, CREDITS, &plan, &report);
         REQUIRE(finish(plan, &report, status) == rgnReady);
-        RgnNavigationSourceCompositionReport stats;
-        REQUIRE(rgnPlanSourceComposition(plan, &stats) == rgnReady && stats.ports == 3
-                && stats.transfers == 0);
         REQUIRE(host.acquisitions == acquisitions + (selection == rgnRoutingGround ? 1 : 0));
         if (selection == rgnRoutingVolume)
             REQUIRE(host.samples == samples);
@@ -858,118 +833,17 @@ static void domains(void) {
     }
     REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
 }
-static void repair(void) {
-    Host host = {0};
-    Setup s;
-    setup(&s, &host);
-    RgnNavigationContext* context;
-    RgnNavigationContextReport created;
-    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
-    RgnAgentRequest* request = agent(context, &host, 42, 1, rgnSourceGround);
-    Host initialSnapshot = {0};
-    const RgnAgentWorldInput initialWorld = {
-        worldRevision, {0, -10, 0}, validate, &initialSnapshot};
-    REQUIRE(rgnAgentRequestPlanning(request, &initialWorld) == rgnReady);
-    RgnPlan* plan;
-    RgnPlanReport report;
-    RgnStatus status = open(request, 1, CREDITS, &plan, &report);
-    REQUIRE(finish(plan, &report, status) == rgnReady);
-    const RgnRevision grant = {45, 1};
-    RgnSessionAdmissionReport admission;
-    REQUIRE(rgnSessionAdmit(plan, &grant, CREDITS, &admission) == rgnReady && admission.committed);
-    RgnObservation observed = {.source = worldRevision,
-                               .state = {.position = {1, .5, 0}, .support = 1, .hasSupport = 1},
-                               .body = 42,
-                               .version = 1};
-    RgnExecutionCommand begin;
-    RgnExecutionReport execution;
-    REQUIRE(rgnExecutionPropose(plan, &observed, .125, &begin, &execution) == rgnReady
-            && begin.kind == rgnCommandBegin && begin.sequence);
-    RgnExecutionReceipt receipt = {
-        .execution = grant, .sequence = begin.sequence, .disposition = rgnReceiptUnknown};
-    REQUIRE(rgnExecutionAcknowledge(plan, &receipt, &execution) == rgnReady
-            && execution.authority == rgnAuthorityUnknown);
-    uint64_t ids[6] = {UINT64_MAX, UINT64_MAX, UINT64_MAX, UINT64_MAX, UINT64_MAX, UINT64_MAX};
-    RgnSessionSourcePortsReport ports;
-    REQUIRE(rgnSessionSourcePorts(plan, ids, 5, &ports) == rgnMemoryLimit && ports.ports == 6
-            && ports.source.identity == revisions.source.identity);
-    for (unsigned i = 0; i < 6; ++i)
-        REQUIRE(ids[i] == UINT64_MAX);
-    REQUIRE(rgnSessionSourcePorts(plan, ids, 6, &ports) == rgnReady && ports.source.revision == 1);
-    for (unsigned i = 0; i < 6; ++i)
-        for (unsigned j = 0; j < i; ++j)
-            REQUIRE(ids[i] != ids[j]);
-    // Never mutate a retained planning snapshot. Publish a distinct validator,
-    // then separately update the observed live world after adoption succeeds.
-    Host closed = {.blocked = 1};
-    const RgnSessionChange change = {.source = {23, 1},
-                                     .fromGraph = {24, 1},
-                                     .toGraph = {24, 2},
-                                     .world = {7, 2},
-                                     .request = {22, 2},
-                                     .work = CREDITS,
-                                     .inputBytes = 1024};
-    RgnRepairReport changed;
-    status = rgnSessionRepair(plan, &change, ids, 6, validate, &closed, &changed);
-    REQUIRE(status == rgnReady && changed.committed);
-    host.blocked = 1;
-    REQUIRE(rgnSessionPublishWorld(plan, change.world) == rgnReady);
-    report = changed.session.plan;
-    REQUIRE(finish(plan, &report, report.status) == rgnReady);
-    REQUIRE(rgnSessionSourcePorts(plan, ids, 6, &ports) == rgnReady && ports.source.revision == 1);
-    unsigned departures = 0;
-    for (uint64_t i = 0; i < report.phases; ++i) {
-        RgnPhase phase;
-        REQUIRE(rgnPlanPhase(plan, i, &phase) == rgnReady);
-        if (phase.model.identity == 4 && phase.initial.hasSupport) {
-            ++departures;
-            REQUIRE(phase.initial.position.x == 5);
-        }
-    }
-    REQUIRE(departures == 1);
-    const RgnRevision replacement = {45, 2};
-    REQUIRE(rgnSessionAdmit(plan, &replacement, CREDITS, &admission) == rgnAuthorityUnresolved
-            && !admission.committed);
-    RgnExecutionCommand deferred;
-    REQUIRE(rgnExecutionPropose(plan, &observed, .125, &deferred, &execution) == rgnReady
-            && !deferred.sequence && execution.authority == rgnAuthorityUnknown);
-    observed.owner = grant;
-    observed.hasOwner = 1;
-    ++observed.version;
-    receipt.observation = observed;
-    receipt.hasObservation = 1;
-    receipt.disposition = rgnReceiptApplied;
-    REQUIRE(rgnExecutionAcknowledge(plan, &receipt, &execution) == rgnReady);
-    REQUIRE(rgnExecutionInterrupt(plan, &execution) == rgnReady);
-    observed.source = change.world;
-    REQUIRE(rgnExecutionPropose(plan, &observed, .125, &deferred, &execution) == rgnReady
-            && deferred.kind == rgnCommandInterrupt && deferred.sequence);
-    observed.hasOwner = 0;
-    ++observed.version;
-    receipt.observation = observed;
-    receipt.sequence = deferred.sequence;
-    REQUIRE(rgnExecutionAcknowledge(plan, &receipt, &execution) == rgnReady
-            && execution.authority == rgnAuthorityFree && execution.phase == rgnExecInterrupted);
-    release(plan, request, context);
-}
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
-    if (!strncmp(argv[1], "incremental-", 12)) {
+    if (!strcmp(argv[1], "incremental-journeys")) {
         const uint32_t strategies[] = {rgnLpaStar, rgnDStarLite, rgnDStar};
         for (unsigned backend = 0; backend < 3; ++backend) {
             selectedRepair = rgnTestIncrementalCreate(strategies[backend]);
             REQUIRE(selectedRepair != NULL);
-            if (!strcmp(argv[1] + 12, "journeys"))
-                journeys();
-            else if (!strcmp(argv[1] + 12, "repair"))
-                repair();
-            else
-                REQUIRE(0);
+            journeys();
             const RgnTestIncrementalCounts counts = rgnTestIncrementalCounts(selectedRepair);
             REQUIRE(counts.created && counts.advanced && counts.copied
                     && counts.created == counts.destroyed);
-            if (!strcmp(argv[1] + 12, "repair"))
-                REQUIRE(counts.mutated);
             REQUIRE(rgnTestIncrementalDestroy(selectedRepair) == rgnReady);
             selectedRepair = NULL;
         }
@@ -999,8 +873,6 @@ int main(int argc, char** argv) {
         hostTable();
     else if (!strcmp(argv[1], "gravity-table"))
         gravityTable();
-    else if (!strcmp(argv[1], "repair"))
-        repair();
     else
         REQUIRE(0);
     printf("composition %s: passed\n", argv[1]);

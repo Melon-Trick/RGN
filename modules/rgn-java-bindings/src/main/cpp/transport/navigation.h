@@ -1316,26 +1316,6 @@ typedef struct RgnNavigationSourceComposition {
     uint32_t initialDomain, terminalDomain;
     RgnNavigationSourceCompositionLimits limits;
 } RgnNavigationSourceComposition;
-/* Immutable opening statistics, not live memory/RSS. Native controls and
- * host/provider/sampler controls/payloads retain their separate accounting. */
-typedef struct RgnNavigationSourceCompositionReport {
-    uint64_t work, ports, transfers, retainedBytes, peakRetainedBytes, peakScratchBytes;
-    uint32_t status, reserved;
-} RgnNavigationSourceCompositionReport;
-typedef struct RgnSessionSourcePortsReport {
-    RgnRevision source;
-    uint64_t ports;
-    uint32_t status, reserved;
-} RgnSessionSourcePortsReport;
-RGN_JAVA_API RgnStatus rgnPlanSourceComposition(const RgnPlan*,
-                                                RgnNavigationSourceCompositionReport*);
-/* Copies active port IDs in declaration order. Insufficient capacity returns memoryLimit with
- * required count/source and writes no IDs. No query, repair or hidden retry. */
-RGN_JAVA_API RgnStatus rgnSessionSourcePorts(const RgnPlan*,
-                                             uint64_t* ids,
-                                             uint64_t capacity,
-                                             RgnSessionSourcePortsReport*);
-
 /* Destroy refuses with authorityUnresolved while a dependent request exists. */
 RGN_JAVA_API RgnStatus rgnNavigationContextDestroy(RgnNavigationContext*);
 RGN_JAVA_API RgnStatus rgnNavigationContextAgent(const RgnNavigationContext*,

@@ -42,8 +42,6 @@ import rgn.internal.ffm.RgnNavigationSourcePort;
 import rgn.internal.ffm.RgnNavigationSourceTransfer;
 import rgn.internal.ffm.RgnNavigationSourceCompositionLimits;
 import rgn.internal.ffm.RgnNavigationSourceComposition;
-import rgn.internal.ffm.RgnNavigationSourceCompositionReport;
-import rgn.internal.ffm.RgnSessionSourcePortsReport;
 import rgn.internal.ffm.RgnNavigationProfileAssembly;
 import rgn.internal.ffm.RgnNavigationStopInfo;
 import rgn.internal.ffm.RgnNavigationStopConnector;
@@ -137,8 +135,6 @@ public final class NativeAbiContract {
                           "RgnNavigationSourceTransfer",
                           "RgnNavigationSourceCompositionLimits",
                           "RgnNavigationSourceComposition",
-                          "RgnNavigationSourceCompositionReport",
-                          "RgnSessionSourcePortsReport",
                           "RgnVelocityInterval",
                           "RgnProfileGravityTransfer",
                           "RgnPhase",
@@ -261,12 +257,6 @@ public final class NativeAbiContract {
             {RgnNavigationSourceComposition.sizeof(),
              RgnNavigationSourceComposition.layout().byteAlignment(),
              RgnNavigationSourceComposition.limits$offset()},
-            {RgnNavigationSourceCompositionReport.sizeof(),
-             RgnNavigationSourceCompositionReport.layout().byteAlignment(),
-             RgnNavigationSourceCompositionReport.status$offset()},
-            {RgnSessionSourcePortsReport.sizeof(),
-             RgnSessionSourcePortsReport.layout().byteAlignment(),
-             RgnSessionSourcePortsReport.status$offset()},
             {RgnVelocityInterval.sizeof(), RgnVelocityInterval.layout().byteAlignment(),
              RgnVelocityInterval.maximum$offset()},
             {RgnProfileGravityTransfer.sizeof(), RgnProfileGravityTransfer.layout().byteAlignment(),

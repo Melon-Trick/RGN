@@ -73,8 +73,6 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnNavigationSourceTransfer, duration);
     COMPOSITION_LAYOUT(RgnNavigationSourceCompositionLimits, maximumScratchBytes);
     COMPOSITION_LAYOUT(RgnNavigationSourceComposition, limits);
-    COMPOSITION_LAYOUT(RgnNavigationSourceCompositionReport, status);
-    COMPOSITION_LAYOUT(RgnSessionSourcePortsReport, status);
     COMPOSITION_LAYOUT(RgnVelocityInterval, maximum);
     COMPOSITION_LAYOUT(RgnProfileGravityTransfer, terminalChange);
     COMPOSITION_LAYOUT(RgnPhase, extension);
