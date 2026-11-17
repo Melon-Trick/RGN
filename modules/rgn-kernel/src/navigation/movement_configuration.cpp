@@ -25,12 +25,16 @@ std::span<const MovementChoice> NavigationConfiguration::movementChoices() const
 }
 ResolvedMovementLookup NavigationConfiguration::findMovement(std::string_view key,
                                                              WorkBudget& work) const noexcept {
-    // M selected entries and K compared bytes: O(M*K) charged worst-case
-    // lookup, O(1) scratch, no directory copy or allocation. Model revision
-    // callback costs remain separate.
+    // M visited entries and K bytes per equal-length key: O(M + E*K) work
+    // for E equal-length entries, O(1) scratch. Admit each entry and the
+    // contents to be compared before reading them. Revision costs are separate.
     for (const auto& value : movements()) {
+        if (!work.consume(1))
+            return {SearchSourceStatus::workLimit};
         const auto candidate = value.entry->key();
-        if (!work.consume(1) || !work.consume(std::min(candidate.size(), key.size())))
+        if (candidate.size() != key.size())
+            continue;
+        if (!work.consume(key.size()))
             return {SearchSourceStatus::workLimit};
         if (candidate == key)
             return value.entry->choice().model->revision() == value.entry->modelRevision()

@@ -14088,6 +14088,33 @@ mouvement ni de crédit pour la validation physique.
 [Oracle JNI, références locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references),
 [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
 
+<a id="resolved-movement-reference-design"></a>
+
+### Résolution d'une référence avant steering ou arrêt
+
+T172/P46, U03/U04/U07/U25. Le steering sur mouvement configuré et le
+connecteur d'arrêt demandent au noyau la même entrée que l'inspection par
+clé et la préparation de sources. `NavigationConfiguration::findMovement`
+contrôle la révision courante avant que JNI retienne un modèle. Le pont
+conserve la conversion bornée des clés UTF-8 et projette les statuts
+dans le rapport de mouvement. Les deux terminaux utilisent leur crédit
+déjà ouvert. La validation physique et l'autorité restent à leur étape
+existante.
+
+Le noyau reprend le filtre de longueur du précédent pont. Une entrée
+coûte un crédit avant lecture, puis une clé de même longueur coûte un
+crédit par octet avant comparaison. Pour M entrées visitées et E clés de
+même longueur K, le parcours coûte O(M + E × K) avec O(1) mémoire de
+travail. La conversion UTF-8 est débitée avant la recherche. Le coût de
+lecture de révision dépend du modèle hôte. Conserver deux traversées garderait deux
+politiques de révision. Débiter tous les préfixes de longueur inégale
+augmenterait le besoin en crédit des consommateurs JNI sans comparer
+ces préfixes. Un index persistant ajouterait un coût de construction et
+de rétention à tous les profils.
+[WG21, comparaisons de vues](https://eel.is/c++draft/string.view.comparison),
+[C++ Core Guidelines, une opération par interface](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-single),
+[Oracle JNI, erreurs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exceptions-and-error-codes).
+
 <a id="jni-public-sections-request"></a>
 ## NavigationSections et rapports complets — T172 P46 (JNI28/C25)
 

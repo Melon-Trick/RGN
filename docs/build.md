@@ -20052,6 +20052,28 @@ fichiers couverts avec ses inclusions et 641 hors portée. Linux reste à
 qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="resolved-movement-reference-jni112"></a>
+
+### Résolution commune des modèles de steering et d'arrêt
+
+T172/P46, U03/U04/U07/U25. Les deux consommateurs JNI utilisent
+la recherche de `NavigationConfiguration`, avec son contrôle de
+révision et le crédit de l'appel. Les signatures et la révision JNI112
+restent identiques. Les comparaisons de longueurs différentes ne débitent
+que la visite de l'entrée.
+[Contrat, alternatives et sources](architecture.md#resolved-movement-reference-design).
+
+Deux contrats natifs (`resources`, `ownership`) et quatre cibles Java
+passent sous Windows. Ils vérifient le débit exact et le refus d'une
+révision hôte modifiée, la configuration d'arrêt avec des plafonds exacts
+ou réduits, le refus sans phase ni autorité d'une clé de steering non
+sélectionnée, et l'inspection du profil depuis le paquet installé.
+Format C++ et Java validé. Les trois unités C++ modifiées passent le
+contrôle de nommage ciblé (36 fichiers couverts et 666 hors portée dans
+l'arbre kernel, 61 et 641 dans l'arbre JNI). WSL renvoie encore
+`Wsl/Service/E_UNEXPECTED` au démarrage et la qualification Linux est ouverte.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="jni-public-sections-request"></a>
 ## T172 P46 — Sections publiques et rapports bornés (JNI28/C25)
 

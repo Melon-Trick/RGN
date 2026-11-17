@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : résolution commune des références de modèle -->
+
+Dans l'arbre natif existant, construire `rgn.movement-selection-contracts`
+et cibler `rgn.movement-selection-(resources|ownership)`. Côté Java, lancer
+`testStopRestart{Resources,Epochs}Java`, `testJniPublicPhaseConsumersPackage`
+et `testMovementRequestPackage`. Vérifier le débit à la longueur, la révision
+courante avant prise de référence, les plafonds et l'absence d'effet sous
+refus, puis les consommateurs publics de la même sélection résolue.
+
 <!-- Scope T172 P46 : capture du modèle effectif -->
 
 Cibler `testMovementRequestPackage`,

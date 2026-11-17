@@ -138,6 +138,30 @@ void resources() {
     const auto measured = initial.statistics;
     initial.selection.reset();
     require(memory.live == 0, "measured attempt releases allocations");
+    {
+        constexpr std::string_view longKey = "long.key.payload.for.selection.capture";
+        const std::array<std::string_view, 2> both{"x", longKey};
+        const auto input = captureMovementSelection(source, both, {}, captureLimits, work, memory);
+        require(bool(input.selection), "two differently sized selected keys");
+        const auto configured = resolve(*input.selection, work, memory);
+        require(bool(configured.configuration), "resolved lookup fixture");
+        const auto& profile = *configured.configuration;
+        WorkBudget absent(2);
+        const auto missing = profile.findMovement("none", absent);
+        require(missing.status == SearchSourceStatus::unsupported && !missing.entry
+                    && absent.used() == 2 && !absent.exhausted(),
+                "different lengths cost only a credit per entry");
+        WorkBudget exactLookup(2 + longKey.size());
+        const auto found = profile.findMovement(longKey, exactLookup);
+        require(found.status == SearchSourceStatus::ready && found.entry->key() == longKey
+                    && exactLookup.used() == exactLookup.limit(),
+                "debit the full equal length only after the metadata");
+        WorkBudget shortLookup(exactLookup.used() - 1);
+        const auto denied = profile.findMovement(longKey, shortLookup);
+        require(denied.status == SearchSourceStatus::workLimit && !denied.entry
+                    && shortLookup.used() == 2 && shortLookup.exhausted(),
+                "short budget publishes no entry and latches exhaustion");
+    }
     auto exact = captureLimits;
     exact.maximumBytes = measured.peakBytes;
     WorkBudget exactWork(measured.work);
@@ -193,9 +217,13 @@ void resources() {
     }
 }
 struct Opaque final : MovementModel {
-    explicit Opaque(std::shared_ptr<const MovementModel> model) : model_(std::move(model)) {}
+    explicit Opaque(std::shared_ptr<const MovementModel> model)
+        : model_(std::move(model)), revision_(model_->revision()) {}
+    void revise(SourceRevision revision) noexcept {
+        revision_ = revision;
+    }
     SourceRevision revision() const noexcept override {
-        return model_->revision();
+        return revision_;
     }
     MovementPrediction
     predict(const MovementRequest& r, Vec3 gravity, WorkContext& c) const override {
@@ -212,11 +240,12 @@ struct Opaque final : MovementModel {
 
 private:
     std::shared_ptr<const MovementModel> model_;
+    SourceRevision revision_;
 };
 void ownership() {
     rgn_tests::TrackingResource memory;
     std::optional<MovementSelection> retained;
-    std::weak_ptr<const MovementModel> weak;
+    std::weak_ptr<Opaque> weak;
     {
         auto source = catalogue(memory);
         auto extension =
@@ -247,6 +276,17 @@ void ownership() {
                     && configured.configuration->movementChoices()[0].model->revision()
                            == SourceRevision{12, 1},
                 "resolver retains exact extension after sources close");
+        const auto& profile = *configured.configuration;
+        const auto found = profile.findMovement("x", work);
+        auto extension = weak.lock();
+        require(found.status == SearchSourceStatus::ready
+                    && found.entry->choice().model == extension,
+                "resolved reference identifies the captured opaque model");
+        extension->revise({12, 2});
+        const auto stale = profile.findMovement("x", work);
+        require(stale.status == SearchSourceStatus::stale && !stale.entry,
+                "a changed host revision cannot be captured from an older selection");
+        extension.reset();
         configured.configuration.reset();
         require(!weak.expired(), "selection still owns extension");
     }

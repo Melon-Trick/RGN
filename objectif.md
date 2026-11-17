@@ -730,13 +730,18 @@ les plafonds et l'échantillonnage après fermeture des sources. Les
 [décisions de capture](docs/architecture.md#java-resolved-model-capture-design)
 expliquent la réutilisation du handle et les coûts exclus.
 
-Prochaine action : auditer `profile::findModel`, encore utilisé pour
-le connecteur d'arrêt et le modèle de steering déclaré. Sa recherche
-rejoint la même sélection mais applique un débit différent et omet le
-contrôle de révision de `NavigationConfiguration::findMovement`. Relever
-les statuts et les seuils des deux consommateurs avant de choisir le
-raccord au résolveur natif. Préserver le crédit des appels et vérifier
-les refus avant publication d'une commande ou d'une phase.
+La [résolution commune](docs/build.md#resolved-movement-reference-jni112)
+du modèle de steering et du connecteur d'arrêt rejoint l'inspection et
+la préparation natives. Le noyau décide du débit de comparaison et de la
+révision. Le pont conserve son budget de conversion et la projection de
+statuts. Deux contrats natifs et quatre cibles Java passent sous Windows.
+[Raisons, seuils et sources](docs/architecture.md#resolved-movement-reference-design).
+
+Prochaine action : vérifier le contrat de copie des ports de composition sur
+les paquets Java et C/Rust installés. `NavigationSession::sourcePorts` est
+un emprunt immuable et la projection C actuelle maintient sa signature à
+la main. Examiner les garanties de capacité, de révision, d'écriture et
+d'alias des sorties avant de décider ce que la génération doit contrôler.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

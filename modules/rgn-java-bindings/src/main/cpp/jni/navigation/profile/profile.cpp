@@ -23,22 +23,21 @@ namespace rgn_java::jni::profile {
 rgn::MovementCreation findModel(const rgn::NavigationConfiguration& configuration,
                                 std::string_view key,
                                 rgn::WorkBudget& work) {
-    // M captured entries/K key bytes: O(M+M*K) worst-case lookup, O(1) stack
-    // and one shared model on success. Debit metadata and equal-length content
-    // before reading each entry; no model reconstruction/index/history/grant.
-    // Key conversion, physical validation and inherited model storage are separate.
-    for (const auto& movement : configuration.movements()) {
-        if (!work.consume(1))
-            return {rgn::MovementStatus::workLimit, {}};
-        const auto candidate = movement.entry->key();
-        if (candidate.size() == key.size()) {
-            if (!work.consume(key.size()))
-                return {rgn::MovementStatus::workLimit, {}};
-            if (candidate == key)
-                return {rgn::MovementStatus::ready, movement.entry->choice().model};
-        }
+    const auto found = configuration.findMovement(key, work);
+    using Source = rgn::SearchSourceStatus;
+    using Status = rgn::MovementStatus;
+    switch (found.status) {
+        case Source::ready:
+            return {Status::ready, found.entry->choice().model};
+        case Source::unsupported:
+            return {Status::unsupported, {}};
+        case Source::workLimit:
+            return {Status::workLimit, {}};
+        case Source::stale:
+            return {Status::stale, {}};
+        default:
+            return {Status::invalidInput, {}};
     }
-    return {rgn::MovementStatus::unsupported, {}};
 }
 namespace {
 namespace catalogue = movement::catalogue;

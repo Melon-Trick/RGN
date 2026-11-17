@@ -535,16 +535,22 @@ public final class JniPublicPhaseContract {
                          .orElseThrow()) {
                 var world = new PhaseWorld(template.world(), null);
                 var inputs = new NativeInputs.Limits(16, 4096, BYTES, BYTES, BYTES);
+                var attempt = new NativeSteeringExecution.Attempt(
+                    driver.current, 1, template.execution(), Optional.of(boundary.permit()),
+                    new NativeInputs.Composition(template.composition()));
+                var limits = new NativeSteeringExecution.Limits(
+                    WORK, BYTES, NativeSteeringExecution.controlBytes());
                 NativeSteeringExecution.Build built;
                 try (var scope = world.attempt(host, boundary)) {
+                    var unknown = NativeSteeringExecution.create(
+                        profile, null, new NativeInputs.ConfiguredModel("unknown", 4096), world,
+                        attempt, limits, inputs, null);
+                    require(unknown.report().status() == Status.UNSUPPORTED &&
+                                unknown.execution().isEmpty() && driver.current.owner().isEmpty(),
+                            "unselected model publishes neither phase nor authority");
                     built = NativeSteeringExecution.create(
-                        profile, null, new NativeInputs.ConfiguredModel(key, 4096), world,
-                        new NativeSteeringExecution.Attempt(
-                            driver.current, 1, template.execution(), Optional.of(boundary.permit()),
-                            new NativeInputs.Composition(template.composition())),
-                        new NativeSteeringExecution.Limits(WORK, BYTES,
-                                                           NativeSteeringExecution.controlBytes()),
-                        inputs, null);
+                        profile, null, new NativeInputs.ConfiguredModel(key, 4096), world, attempt,
+                        limits, inputs, null);
                 }
                 require(built.report().status() == Status.READY,
                         "native configured model " + built.report());

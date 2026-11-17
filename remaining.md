@@ -672,6 +672,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [capture JNI112](docs/build.md#java-resolved-model-capture-jni112)
   expose le modèle effectif, avec son propre handle borné et une preuve
   d'utilisation physique après fermeture du profil et du modèle hôte initial.
+  La [résolution commune](docs/build.md#resolved-movement-reference-jni112)
+  vérifie aussi la révision avant la prise de référence par le steering
+  et le connecteur d'arrêt, avec les plafonds de leurs appels.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.
