@@ -1,3 +1,15 @@
+<!-- Scope T172 P46 : session Volume dans le paquet C -->
+
+Relier et installer le paquet C existant. Exécuter les cinq catégories
+Rust de `rgn/session.h` (réparation, admission et règlement d'un reçu,
+copie entière,
+possession et réentrance, limites et dispositions). Vérifier les headers
+en C11 strict et les exports du paquet. Rejouer les parcours natifs
+`navigation-session-native`, `navigation-session-authority` et
+`navigation-session-resources`, puis les bancs Rust de Volume,
+changements et exécution directement réutilisés. Formater et auditer
+le nommage des unités C++ touchées.
+
 <!-- Scope T172 P46 : Volume dans le paquet C -->
 
 Relier et installer `rgn_c_bindings`, puis générer les déclarations

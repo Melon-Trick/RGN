@@ -195,6 +195,8 @@ Le [paquet C hors JVM](docs/build.md#installed-search-binding) expose A* et Dijk
 reçus, confirmations d'arrivée et d'arrêt.
 Le [Volume sparse](docs/build.md#installed-volume-binding) se construit
 depuis un hôte Rust et expose ses cellules dans le repère local.
+La [session Volume](docs/build.md#installed-volume-session) relie ce
+Volume à la réparation, puis aux commandes et reçus natifs depuis Rust.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

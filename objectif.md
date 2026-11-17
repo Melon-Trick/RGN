@@ -398,16 +398,21 @@ Les cinq catégories Rust, six régressions Rust d'exécution et six
 contrôles natifs ciblés passent sous Windows. Une modification du
 rapport natif se propage jusqu'à la déclaration Rust.
 
-Raccorder la session à ce Volume et au modèle déclaré existant.
-Vérifier la création de la configuration commune et la sélection du
-registre de réparation avec les formes publiques natives. Rendre
-disponible le lot `SearchChangeSet` au pont sans recopier sa liste
-d'états. À la mise à jour, retenir le budget fourni dès que le rapport
-natif indique une adoption, même si l'épisode échoue ensuite. Conserver
-le budget d'admission séparément jusqu'à la libération de l'autorité.
-Exercer depuis Rust le passage du plan initial au plan réparé,
-le refus tant que le monde courant est ancien et l'admission après
-publication explicite.
+La [session Volume réparable](docs/build.md#installed-volume-session)
+est qualifiée depuis Rust sous Windows. Le parcours vérifie le
+refus périmé, la disparition du trajet, sa réparation, l'admission
+et la fermeture après règlement explicite des reçus. La session
+réutilise les valeurs déjà installées et son empreinte inclut les
+quatre dépendances C. Linux reste à qualifier.
+
+Rejouer le parcours réparable avec les clés natives D* Lite et D* sur
+le même terminal C. Identifier dans l'assemblage les entrées de
+modèles et variantes qui doivent devenir des sélections partagées de
+profil, puis raccorder un choix de plusieurs modèles à partir du
+résolveur existant. En parallèle du chantier multilangue, compléter
+la [matrice JNI/P46](docs/build.md#binding-contract-coverage) avec
+les terminaux publics et les preuves plan/session qui restent
+uniquement dans le transport C/FFM historique.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

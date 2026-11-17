@@ -26749,3 +26749,54 @@ une politique explicite de la famille. Le formateur 22.1.8 vérifie
 et laisse les 730 autres hors portée. Linux et la session de
 planification pilotée par Rust restent à qualifier.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="installed-volume-session"></a>
+## Session Volume réparable dans le paquet C
+
+T172/P46, U03/U05/U07/U25. Le terminal C ouvre une `NavigationSession`
+par `NavigationBuilder::openSession`. Il joint un Volume déjà construit,
+un modèle déclaré, une variante et un registre incrémental natifs. Le
+client choisit la clé de réparation et les plafonds. Le monde courant
+et le snapshot de préparation sont détenus séparément. Le client peut
+libérer son handle de Volume après ouverture et son lot de changements
+après mise à jour. Le prêt du lot et le partage de l'arbre évitent une
+copie des états ou des cellules par session.
+
+Le grant de planning est remplacé lorsque le noyau confirme l'adoption.
+Le grant d'admission reste indépendant et survit jusqu'à la libération
+de l'autorité. Rapports, propositions, échantillonnage de la commande
+en attente, reçus et arrêt passent par les owners existants. La
+fermeture appelle leur vérification de libération. Le pont rend le
+chemin en une seule publication après copie native sous le cap de
+mémoire du propriétaire. Réimplémenter le journal ou déduire une
+autorité du rapport de planning ferait diverger les effets de ceux
+du noyau.
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[SQLite, fermeture conditionnelle](https://sqlite.org/c3ref/close.html),
+[Lifelong Planning A*](https://www.cs.cmu.edu/~maxim/files/aij04.pdf).
+
+Le paquet installé expose 16 fonctions de session sur 58 exports C.
+Les 16 signatures propres au pont sont sélectionnées explicitement.
+Les champs des rapports sélectionnés, les dispositions et les
+déclarations Rust dérivent du natif. La session réutilise les valeurs
+C de recherche et d'exécution. Son empreinte couvre les quatre
+headers de dépendance. Aucune déclaration brute Rust n'est écrite à
+la main. Le passage par le Volume garde sa topologie pendant le
+changement de monde physique.
+
+Sous Windows, les cinq catégories de la session Rust vérifient le
+trajet initial, le refus périmé, l'obstacle, la réparation et
+l'admission après publication. Elles vérifient aussi la copie entière,
+le refus de préparation quand le monde courant est encore ancien,
+les quotas et le confinement. Le client pilote un début, un
+avancement échantillonné et un arrêt après récupération d'un reçu
+inconnu. La fermeture refuse le début non réglé et réussit après
+le reçu d'arrêt. Trois catégories natives de session et quatorze
+régressions Rust des changements, du Volume et de l'exécution passent.
+Les cinq headers installés compilent en C11 strict. Le formateur 22.1.8
+vérifie 759 fichiers. L'audit de nommage couvre 49 fichiers via
+quatre unités et laisse les 710 autres hors portée. Linux et les
+ouvertures C d'autres domaines ou compositions de modèles restent
+à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).

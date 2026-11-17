@@ -334,11 +334,15 @@ C/FFM et les scénarios publics dans le paquet JNI sur Windows.
 Le paquet C préliminaire couvre `SearchChangeSet`, la
 [recherche statique](docs/build.md#installed-search-binding) et
 [l'exécution déclarative](docs/build.md#installed-execution-binding) avec un
-consommateur Rust externe sur Windows. Linux, les sessions de planification
-et les séquences restent à traiter pour ce paquet.
+consommateur Rust externe sur Windows. Linux et les séquences restent
+à traiter pour ce paquet.
 Le [Volume sparse C](docs/build.md#installed-volume-binding) ajoute un
 arbre natif détenu, des classifications hôtes et la lecture locale,
 vérifiés depuis le même paquet installé sous Windows.
+La [session Volume C](docs/build.md#installed-volume-session) relie le
+graphe révisable à l'admission et aux reçus sans duplication d'autorité.
+Les profils complets, les autres sources et la qualification Linux
+du paquet restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.
