@@ -28293,6 +28293,28 @@ pic partagé de 2 048 octets. Formatage de 702 fichiers C++ et nommage de
 77 fichiers dans la portée analysée, 625 hors portée, sans diagnostic.
 Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-host-source-restart-jni97"></a>
+
+## Reprise avec une source hôte en JNI97
+
+T172/P46, U07/U14/U25. Le paquet Java expose `refineSourceFromStop`,
+`refineRepairSource` et `refineRepairSourceFromStop`. Les parcours direct
+et réparable s'arrêtent hors ancre, observent une révision du monde,
+préparent le connecteur depuis la pose réelle et rejoignent le but initial
+sous une nouvelle autorité. L'arrêt non confirmé, le but ou l'ancrage
+inadéquat et le nouveau monde sans connecteur refusent avant chargement.
+Le parcours réparable épuise aussi son budget sur le guide et vérifie
+que la reprise conserve le montant déjà débité.
+[Décision et sources](architecture.md#regional-host-source-restart-design).
+
+Les cinq catégories régionales JNI, le parcours régional public et la
+garde de compatibilité passent sur le paquet Windows installé. La garde
+JNI97 couvre la nouvelle signature de l'export réparable. L'inventaire
+vérifie 395 exports. Le formatage
+couvre 702 fichiers C++ et les modifications Java. Le nommage couvre 77
+fichiers autour du terminal, 625 hors portée, sans diagnostic.
+Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

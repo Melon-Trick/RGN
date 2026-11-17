@@ -619,8 +619,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   passe via le guide public. Les [transferts de 4 et 12 fenêtres](docs/build.md#regional-host-source-rolling)
   terminent sous la même autorité avec un pic stable dans la fixture.
   [JNI96](docs/build.md#regional-local-raw-retirement-jni96) retire
-  l'ouverture brute après transfert de ses preuves. La reprise avec cette
-  source et la qualification Linux restent ouvertes.
+  l'ouverture brute après transfert de ses preuves. La
+  [reprise hôte JNI97](docs/build.md#regional-host-source-restart-jni97)
+  rejoint le but initial en direct et en mode réparable. L'attestation de
+  sélection du profil et la qualification Linux restent ouvertes.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

@@ -665,12 +665,15 @@ couvre l'acquisition bornée et la durée de vie du catalogue. Les
 exercent la fenêtre locale et les chaînes de 4 et 12 fenêtres via le
 terminal public. Le [retrait JNI96](docs/build.md#regional-local-raw-retirement-jni96)
 raccorde les refus et la durée de vie des prêts aux parcours publics
-et la garde du fournisseur au guide réparable. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : raccorder la
-reprise après arrêt avec `SourceProvider` aux terminaux direct et
-réparable. Préserver le monde et la destination prouvés, le connecteur,
-le crédit partagé et les refus avant chargement. Examiner ensuite la
-sélection attestée par la source.
+et la garde du fournisseur au guide réparable. La
+[reprise hôte JNI97](docs/build.md#regional-host-source-restart-jni97)
+conserve le but, le monde et le budget cumulé des guides réparables.
+Prochaine action de [parité publique](docs/build.md#binding-contract-coverage) :
+examiner la capture d'une source hôte qui atteste la sélection du profil
+au sens de `RegionalMovementProvider::loadSelected`. Vérifier si le
+convertisseur de `MovementSource` peut partager les modèles et limites
+résolus avant d'autoriser cette variante. Préserver les refus de modèle,
+révision et domaine jusqu'à la qualification du fournisseur.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

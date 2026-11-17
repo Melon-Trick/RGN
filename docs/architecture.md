@@ -15391,3 +15391,25 @@ publiques existantes.
 [Oracle JNI, signatures et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
+
+<a id="regional-host-source-restart-design"></a>
+
+## Reprise régionale avec source hôte
+
+T172/P46, U07/U14/U25. Les variantes à source hôte sélectionnent le même
+fournisseur pour préparer une fenêtre et reprendre après arrêt. Les
+terminaux direct et réparable partagent la vérification de compatibilité
+du fournisseur. Le départ emprunte la preuve d'arrêt de l'autorité
+précédente. Le propriétaire natif vérifie l'ancrage, la destination et
+la révision du monde, puis valide le connecteur et sa pose. La nouvelle
+autorité reçoit la préparation après admission.
+
+Un terminal d'arrêt propre à la source dupliquerait la possession de
+la preuve et la validation du connecteur. La projection adapte le
+fournisseur existant au terminal de reprise. Les crédits du guide
+réparable restent cumulés. Les sources sans domaine garanti exigent la
+politique Ground et Volume sans sélection de mouvements imposée. Le
+raccord des sources attestant une sélection reste ouvert.
+[Oracle JNI, durée de vie des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Projet C++, durée de vie des objets](https://eel.is/c++draft/basic.life),
+[C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
