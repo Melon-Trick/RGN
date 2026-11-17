@@ -15089,6 +15089,34 @@ Ces coûts excluent les appels et allocations du fournisseur.
 [Oracle JNI, références et signatures](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
 
+<a id="coordination-schedule-search-registry-design"></a>
+
+## Sélection d'un registre de recherche pour le calendrier Java
+
+T172/P46, U06/U25. Le calendrier natif est un `SearchSpace`.
+La surcharge à clé nommée sélectionne le registre C++ existant, puis
+crée sa requête sur ce même espace, avec sa révision et son crédit.
+Le chemin est copié sous quota à la sélection. La requête et son état
+de fabrique sont alors libérés. Le chemin détaché sert à la lecture
+et au rejeu sous l'autorité des propriétaires existants. Un résultat
+du solveur reste une proposition de créneaux. Les preuves, admissions
+et reçus physiques restent requis.
+
+Imposer une stratégie intégrée empêcherait de substituer le solveur.
+Accepter une liste de créneaux fournie directement par Java contournerait
+la recherche et ses contrôles de chemin. Faire survivre le registre
+au chemin sélectionné prolongerait la durée de vie des rappels sans
+consommateur. La fabrique intégrée conserve son entrée avec l'enum.
+Le raccord emprunte le registre en O(1) et encode U unités UTF-16
+en K octets UTF-8 en O(U + K) travail et O(K) mémoire temporaire
+sous les plafonds du calendrier. Le tampon disparaît avant la
+publication du propriétaire. La recherche, le hachage et les coûts
+des rappels sont séparés. Une exception de copie ne publie aucun
+créneau et place la recherche dans son état terminal.
+[C++ Core Guidelines, séparation des contrats](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Google AIP-180, évolution de l'API](https://google.aip.dev/180).
+
 <a id="regional-search-registry-design"></a>
 
 ## Choisir le registre de recherche physique régional

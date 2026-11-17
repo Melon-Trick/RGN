@@ -1,9 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "schedule.h"
+#include "../search/registry.h"
 #include "../values.h"
 #include "../../movement/values.h"
 #include "../../support/list_cursor.h"
 #include "../../support/sequence.h"
+#include "../../support/text.h"
 #include "raw_values.h"
 #include "rgn_internal_jni_coordination_NativeCoordinationSchedule.h"
 #include <rgn/planning/search_registry.h>
@@ -64,7 +66,12 @@ rgn::SearchSourceStatus SchedulePeer::select() {
     // retryable after a transport failure, using the original grant.
     std::pmr::vector<rgn::SearchPathStep> staged(&storage);
     staged.resize(result.pathSize);
-    switch (query->copyPath(staged)) {
+    const auto copied = query->copyPath(staged);
+    if (Call::current()->failed()) {
+        callbackFailed = true;
+        return Status::callbackFailure;
+    }
+    switch (copied) {
         case rgn::SearchCopyStatus::copied:
             selected = query->report();
             selected.statistics.residentBytes = 0;
@@ -75,9 +82,23 @@ rgn::SearchSourceStatus SchedulePeer::select() {
             return Status::stale;
         case rgn::SearchCopyStatus::workLimit:
             return Status::workLimit;
-        default:
+        case rgn::SearchCopyStatus::notReady:
+            switch (query->report().status) {
+                case rgn::SearchStatus::memoryLimit:
+                    return Status::memoryLimit;
+                case rgn::SearchStatus::allocationFailure:
+                    return Status::allocationFailure;
+                case rgn::SearchStatus::numericRange:
+                    return Status::numericRange;
+                case rgn::SearchStatus::callbackFailure:
+                    return Status::callbackFailure;
+                default:
+                    return Status::invalid;
+            }
+        case rgn::SearchCopyStatus::bufferTooSmall:
             return Status::invalid;
     }
+    return Status::invalid;
 }
 
 namespace {
@@ -255,6 +276,8 @@ jobject open(JNIEnv& env,
              jobject routes,
              jobject config,
              jobject strategy,
+             jstring strategyKey,
+             jobject selectedRegistry,
              jobject limits) {
     Record budget(env, limits);
     if (size(budget.wide("maximumControlBytes")) < sizeof(SchedulePeer))
@@ -262,41 +285,59 @@ jobject open(JNIEnv& env,
     std::unique_ptr<SchedulePeer> peer;
     const auto refused = [&](Availability status) { return build(env, status, peer.get()); };
     try {
+        const auto storageBytes = size(budget.wide("maximumStorageBytes"));
         peer = std::make_unique<SchedulePeer>(env,
                                               world,
                                               size(budget.wide("maximumCallbackBytes")),
-                                              size(budget.wide("maximumStorageBytes")),
+                                              storageBytes,
                                               size(budget.integer("maximumPathSteps")),
                                               size(budget.wide("work")));
-        Record input(env, config);
-        const auto setup = settings(env, *peer, input);
-        captureRoutes(env, *peer, routes, setup.maximumMembers);
-        auto created = rgn::CoordinationSchedule::build(
-            peer->world, peer->legs, setup, movement::readRevision(env, rev), peer->work);
-        if (!created.schedule)
-            return refused(created.status);
-        peer->schedule.emplace(std::move(*created.schedule));
-        Record search(env, budget.object("search", "Lrgn/navigation/search/SearchQuery$Limits;"));
-        const auto chooseDijkstra = enumMatches(env,
-                                                strategy,
-                                                "rgn/navigation/search/SearchStrategy",
-                                                "DIJKSTRA",
-                                                "Lrgn/navigation/search/SearchStrategy;");
-        const rgn::SearchRegistry registry;
-        auto result = registry.create(chooseDijkstra ? rgn::searchAlgorithms::dijkstra
-                                                     : rgn::searchAlgorithms::aStar,
-                                      *peer->schedule,
-                                      {},
-                                      peer->work,
-                                      {size(search.wide("maximumStates")),
-                                       size(search.wide("maximumQueuedEntries")),
-                                       size(search.wide("maximumBytes"))},
-                                      *std::pmr::new_delete_resource());
-        if (!result.query)
-            return refused(creationStatus(result.status));
-        if (Call::current()->failed())
-            return refused(Availability::callbackFailure);
-        peer->query = std::move(result.query);
+        {
+            const auto registry = captureStaticRegistry(env, selectedRegistry);
+            std::pmr::vector<char> encodedKey(&peer->storage);
+            std::string_view key;
+            if (selectedRegistry) {
+                // U UTF-16 units and K UTF-8 bytes: O(U+K) work and K temporary
+                // bytes against the calendar's original caps. The registry alias
+                // is O(1); key lookup and factory execution have their own costs.
+                encodedKey = readText(env, strategyKey, storageBytes, &peer->work, peer->storage);
+                if (encodedKey.empty())
+                    return refused(Availability::invalid);
+                key = {encodedKey.data(), encodedKey.size()};
+                if (!registry->contains(key))
+                    return refused(Availability::unsupported);
+            } else {
+                const auto dijkstra = enumMatches(env,
+                                                  strategy,
+                                                  "rgn/navigation/search/SearchStrategy",
+                                                  "DIJKSTRA",
+                                                  "Lrgn/navigation/search/SearchStrategy;");
+                key = dijkstra ? rgn::searchAlgorithms::dijkstra : rgn::searchAlgorithms::aStar;
+            }
+            Record input(env, config);
+            const auto setup = settings(env, *peer, input);
+            captureRoutes(env, *peer, routes, setup.maximumMembers);
+            auto created = rgn::CoordinationSchedule::build(
+                peer->world, peer->legs, setup, movement::readRevision(env, rev), peer->work);
+            if (!created.schedule)
+                return refused(created.status);
+            peer->schedule.emplace(std::move(*created.schedule));
+            Record search(env,
+                          budget.object("search", "Lrgn/navigation/search/SearchQuery$Limits;"));
+            auto result = registry->create(key,
+                                           *peer->schedule,
+                                           {},
+                                           peer->work,
+                                           {size(search.wide("maximumStates")),
+                                            size(search.wide("maximumQueuedEntries")),
+                                            size(search.wide("maximumBytes"))},
+                                           *std::pmr::new_delete_resource());
+            if (!result.query)
+                return refused(creationStatus(result.status));
+            if (Call::current()->failed())
+                return refused(Availability::callbackFailure);
+            peer->query = std::move(result.query);
+        }
         auto* facts = peer.get();
         return publishPeer(env, std::move(peer), [&](jlong handle) {
             return build(env,
@@ -309,6 +350,16 @@ jobject open(JNIEnv& env,
         });
     } catch (const Refusal& refusal) {
         return refused(refusal.status);
+    } catch (const TextError& error) {
+        switch (error.failure) {
+            case TextFailure::memoryLimit:
+                return refused(Availability::memoryLimit);
+            case TextFailure::workLimit:
+                return refused(Availability::workLimit);
+            case TextFailure::invalid:
+                return refused(Availability::invalid);
+        }
+        return refused(Availability::invalid);
     } catch (const rgn::QuotaResource::LimitExceeded&) {
         return refused(Availability::memoryLimit);
     } catch (const std::bad_alloc&) {
@@ -362,9 +413,12 @@ Java_rgn_internal_jni_coordination_NativeCoordinationSchedule_openValue(JNIEnv* 
                                                                         jobject routes,
                                                                         jobject config,
                                                                         jobject strategy,
+                                                                        jstring strategyKey,
+                                                                        jobject registry,
                                                                         jobject limits) {
     return invoke<jobject>(*env, [&] {
-        return coordination::open(*env, world, rev, routes, config, strategy, limits);
+        return coordination::open(
+            *env, world, rev, routes, config, strategy, strategyKey, registry, limits);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_coordination_NativeCoordinationSchedule_readValue(

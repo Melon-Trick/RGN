@@ -5435,7 +5435,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage Java](#owned-stop-restart-binding), [arrêt confirmé de session C](#c-session-confirmed-stop), [phase engagée en C et Rust](#c-live-execution-engagement), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites. La lecture C des bornes exige un reçu encore courant. |
-| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
+| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule), [registre choisi](#coordination-schedule-search-registry-jni106) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. Le registre choisi reste à qualifier sous Linux. |
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | [Inventaire par propriétaire](#regional-jni-parity-audit), [crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture), [fenêtres publiques](#regional-public-windows-jni92), [domaines des sources hôtes](#regional-host-source-domain-jni105), [reprises](#regional-repair-stop-jni) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. La qualification Linux du paquet actuel reste ouverte. |
 | Transfert régional coordonné `navigation/execution.h` et `motion/coordination.h` | `MovementExecution`, `AvoidanceTrace.verifyTogether`, `GroupStop`, `PermitProtection` | [Transfert et reçus JNI102](#java-coordinated-regional-transfer-jni102), [maintien et preuve de deux traces JNI103](#java-joint-regional-peer-jni103), [freinage et libération sous deux reçus](#java-regional-pair-brake-jni103) | L'hôte valide et publie la transaction physique. Les deux derniers parcours sont qualifiés en Volume sous Windows. |
 
@@ -24719,6 +24719,36 @@ Clang-format 22.1.8 vérifie les 801 fichiers du contrôle. Le nommage C++
 couvre les deux unités et leur en-tête sans diagnostic, avec 59 fichiers
 lus et 742 hors périmètre. Les deux exécutables de test ciblés ont été retirés
 après qualification, libérant 82 Mo.
+
+<a id="coordination-schedule-search-registry-jni106"></a>
+
+### Registre nommé pour les créneaux Java
+
+T172/P46, U06/U25, JNI106. `CoordinationSchedule.open` accepte
+un registre capturé et sa clé. La conversion relève du crédit et
+des octets temporaires du calendrier. Une clé absente du registre
+est refusée avant les rappels de la fabrique et du monde. La sélection
+retire la requête déléguée et son état de fabrique. La lecture des
+créneaux et le rejeu utilisent le résultat sélectionné après
+fermeture du registre. La copie incomplète ou en échec ne publie
+aucun chemin. Le banc vérifie la cause d'une exception de copie
+et l'état terminal qui suit.
+[Contrat, alternatives et sources](architecture.md#coordination-schedule-search-registry-design).
+
+Les cinq tâches Windows passent sous JDK25 avec `-Xcheck:jni`.
+`testJniCoordinationScheduleCompositionPackage` couvre A*, Dijkstra
+et une stratégie nommée avec emprunt du registre jusqu'à sélection.
+`testJniCoordinationScheduleContractsPackage` couvre les refus de clé et
+de copie. `testJniCoordinationScheduleResourcesPackage` couvre le débit
+et les octets d'entrée ainsi que les plafonds de publication existants.
+`testJniCoordinationReplayConsumersPackage` utilise la stratégie
+nommée jusqu'à l'admission et aux deux reçus réels, dont un reçu
+réconcilié après un résultat inconnu et une révision du monde.
+`testJniCompatibilityJava` vérifie le couple JAR/bibliothèque.
+Foundation 5/5, clang-format 22.1.8 sur 702 fichiers, format Java
+idempotent et nommage de `schedule.cpp` sans diagnostic, avec
+60 fichiers couverts et 642 hors portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
 
 <a id="jni-coordination-replay"></a>
 ## Rejeu de créneaux sur les autorités physiques Java

@@ -6,6 +6,7 @@ import java.util.Optional;
 import rgn.internal.jni.coordination.NativeCoordinationSchedule;
 import rgn.movement.State;
 import rgn.navigation.search.SearchQuery;
+import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.QueryContext;
@@ -66,6 +67,16 @@ public interface CoordinationSchedule extends AutoCloseable {
     static Build open(World world, Revision revision, List<Route> routes, Settings settings,
                       SearchStrategy strategy, Limits limits) {
         return NativeCoordinationSchedule.open(world, revision, routes, settings, strategy, limits);
+    }
+
+    /** Opens this calendar with an already registered strategy.
+     * Key conversion consumes the calendar's work and temporary storage.
+     * The selected query keeps its own factory state until selection or close.
+     * Slots are tentative and still require physical admission and receipts. */
+    static Build open(World world, Revision revision, List<Route> routes, Settings settings,
+                      String strategyKey, SearchRegistry registry, Limits limits) {
+        return NativeCoordinationSchedule.open(world, revision, routes, settings, strategyKey,
+                                               registry, limits);
     }
 
     Search read();

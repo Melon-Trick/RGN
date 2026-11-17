@@ -18,10 +18,13 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.State;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.search.SearchQuery.Phase;
+import rgn.navigation.search.SearchQuery.SearchException;
+import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.QueryContext;
 import rgn.support.Revision;
+import rgn.support.Status;
 
 public final class JniCoordinationScheduleContract {
     private static final long WORK = 100_000, BYTES = 1 << 18;
@@ -31,6 +34,7 @@ public final class JniCoordinationScheduleContract {
     private static final SearchQuery.Limits SEARCH = new SearchQuery.Limits(64, 64, BYTES);
     private static final Limits LIMITS = new Limits(WORK, BYTES, BYTES, BYTES, 16, SEARCH);
     private static final SearchStrategy A_STAR = SearchStrategy.A_STAR;
+    static final String HOST_STRATEGY = "host.calendar";
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final List<Route> TWO = List.of(route(-3, 0), route(5, 4));
 
@@ -38,9 +42,10 @@ public final class JniCoordinationScheduleContract {
         Revision revision = new Revision(11, 1);
         Availability exhaustion = Availability.READY;
         BiFunction<Slot, QueryContext, Check> proof = (slot, context) -> allowed(true);
-        int calls;
+        int calls, revisions;
         @Override
         public Revision revision() {
+            ++revisions;
             return revision;
         }
         @Override
@@ -71,6 +76,22 @@ public final class JniCoordinationScheduleContract {
         var build = CoordinationSchedule.open(world, CALENDAR, routes, settings, strategy, limits);
         require(build.status() == Availability.READY, build.toString());
         return build.schedule().orElseThrow();
+    }
+
+    static SearchRegistry registered(DelegatingSearchFixture factory) {
+        var registry = SearchRegistry
+                           .create(new SearchRegistry.Limits(1, 64, WORK, BYTES, BYTES, 1),
+                                   new SearchRegistry.DelegationLimits(1, 1, 64))
+                           .registry()
+                           .orElseThrow();
+        require(registry.add(HOST_STRATEGY, factory).status() == Status.READY,
+                "register calendar strategy");
+        return registry;
+    }
+
+    private static CoordinationSchedule.Build openNamed(World world, String key,
+                                                        SearchRegistry registry, Limits limits) {
+        return CoordinationSchedule.open(world, CALENDAR, TWO, SERIAL, key, registry, limits);
     }
     private static void found(CoordinationSchedule query, long steps, double cost) {
         var search = query.advance(64);
@@ -106,9 +127,62 @@ public final class JniCoordinationScheduleContract {
                         "selected owner releases the frontier");
             }
         }
+        var factory = new DelegatingSearchFixture();
+        factory.key = "rgn.dijkstra";
+        try (var registry = registered(factory);
+             var query =
+                 openNamed(new World(), HOST_STRATEGY, registry, LIMITS).schedule().orElseThrow()) {
+            require(factory.created == 1 && registry.inspect().liveJavaQueries() == 1,
+                    "calendar owns the chosen query");
+            try {
+                registry.close();
+                throw new AssertionError("calendar lost the active factory");
+            } catch (SearchException expected) {
+                require(expected.status() == Status.AUTHORITY_UNRESOLVED,
+                        "active factory pins its registry");
+            }
+            found(query, 3, 2);
+            require(query.select() == Availability.READY && factory.closed == 1 &&
+                        factory.advanced > 0 && factory.copied == 1,
+                    "selection copies the delegated path and retires its query");
+            registry.close();
+            require(query.slot(0).status() == Availability.READY &&
+                        query.slot(1).status() == Availability.READY,
+                    "copies remain available after closing the registry");
+        }
     }
 
     private static void contracts() {
+        var factory = new DelegatingSearchFixture();
+        try (var registry = registered(factory)) {
+            var named = new World();
+            for (var key : List.of("", "host.missing")) {
+                var rejected = openNamed(named, key, registry, LIMITS);
+                var expected = key.isEmpty() ? Availability.INVALID : Availability.UNSUPPORTED;
+                require(rejected.status() == expected && rejected.schedule().isEmpty(),
+                        "invalid or unknown calendar strategy");
+            }
+            require(named.revisions == 0 && named.calls == 0 && factory.created == 0,
+                    "key refused before world or factory callbacks");
+
+            var cause = new IllegalStateException("calendar copy fault");
+            factory.onCopy = (context, output) -> { throw cause; };
+            try (var query =
+                     openNamed(named, HOST_STRATEGY, registry, LIMITS).schedule().orElseThrow()) {
+                found(query, 3, 2);
+                try {
+                    query.select();
+                    throw new AssertionError("failing strategy published a path");
+                } catch (IllegalStateException failure) {
+                    require(failure == cause, "original strategy callback exception");
+                }
+                require(query.read().phase() == Phase.CALLBACK_FAILURE &&
+                            query.select() == Availability.CALLBACK_FAILURE &&
+                            query.slot(0).slot().isEmpty() && factory.copied == 1,
+                        "copy failure is terminal and does not publish a slot");
+            }
+            require(factory.closed == 1, "failed calendar retires its query on close");
+        }
         var bad = CoordinationSchedule.open(
             new World(), CALENDAR, List.of(TWO.getFirst(), TWO.getFirst()), SERIAL, A_STAR, LIMITS);
         require(bad.status() == Availability.INVALID && bad.schedule().isEmpty(), "duplicate body");
@@ -192,6 +266,21 @@ public final class JniCoordinationScheduleContract {
     }
 
     private static void resources() {
+        var factory = new DelegatingSearchFixture();
+        var namedWorld = new World();
+        long keyBytes = HOST_STRATEGY.length();
+        try (var registry = registered(factory)) {
+            var memory = openNamed(namedWorld, HOST_STRATEGY, registry,
+                                   new Limits(WORK, keyBytes - 1, BYTES, BYTES, 16, SEARCH));
+            var work = openNamed(namedWorld, HOST_STRATEGY, registry,
+                                 new Limits(2 * keyBytes - 1, BYTES, BYTES, BYTES, 16, SEARCH));
+            require(memory.status() == Availability.MEMORY_LIMIT && memory.schedule().isEmpty() &&
+                        work.status() == Availability.WORK_LIMIT && work.schedule().isEmpty() &&
+                        memory.resources().storageBytes() == 0 &&
+                        work.resources().storageBytes() == 0 && namedWorld.revisions == 0 &&
+                        factory.created == 0,
+                    "calendar key ingress is bounded before invoking either host");
+        }
         long peak;
         long controls;
         long exact;

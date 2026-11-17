@@ -2,6 +2,7 @@
 package rgn;
 
 import static rgn.support.Status.READY;
+import static rgn.JniCoordinationScheduleContract.HOST_STRATEGY;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -75,9 +76,12 @@ public final class JniCoordinationReplayContract {
 
     private static CoordinationSchedule selected(World world, List<Route> routes, long work,
                                                  long bytes) {
-        var build =
+        return selected(
             CoordinationSchedule.open(world, CALENDAR, routes, SETTINGS, SearchStrategy.A_STAR,
-                                      new Limits(work, bytes, BYTES, BYTES, 2, SEARCH));
+                                      new Limits(work, bytes, BYTES, BYTES, 2, SEARCH)));
+    }
+
+    private static CoordinationSchedule selected(CoordinationSchedule.Build build) {
         JniGroupStartContract.require(build.status() == Availability.READY, build.toString());
         var calendar = build.schedule().orElseThrow();
         try {
@@ -225,7 +229,20 @@ public final class JniCoordinationReplayContract {
 
     private static void consumers(boolean parity) {
         var world = new World();
-        try (var fixture = fresh(); var calendar = selected(world, routes(fixture), WORK, BYTES)) {
+        var factory = new DelegatingSearchFixture();
+        try (var fixture = fresh();
+             var registry = parity ? null : JniCoordinationScheduleContract.registered(factory);
+             var calendar =
+                 parity ? selected(world, routes(fixture), WORK, BYTES)
+                        : selected(CoordinationSchedule.open(
+                              world, CALENDAR, routes(fixture), SETTINGS, HOST_STRATEGY, registry,
+                              new Limits(WORK, BYTES, BYTES, BYTES, 2, SEARCH)))) {
+            if (registry != null) {
+                JniGroupStartContract.require(factory.created == 1 && factory.copied == 1 &&
+                                                  factory.closed == 1,
+                                              "custom solver selected its path before replay");
+                registry.close();
+            }
             var cursor = calendar.replay();
             var revision = calendar.read().revision();
             var slot = calendar.slot(0).slot().orElseThrow();

@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : registre de recherche du calendrier Java -->
+
+Cibler `testJniCoordinationScheduleCompositionPackage`,
+`testJniCoordinationScheduleContractsPackage`, `testJniCoordinationScheduleResourcesPackage`,
+`testJniCoordinationReplayConsumersPackage` et `testJniCompatibilityJava`.
+Vérifier le choix d'une clé personnalisée, la durée de vie du solveur,
+le chemin et les refus de copie, les quotas de clé et le rejeu physique
+jusqu'aux deux reçus après fermeture du registre.
+
 <!-- Scope T172 P46 : domaines des sources régionales hôtes en Java -->
 
 Cibler `testJniRegionalPlanConsumersPackage`, `testRegionalRoutePackage`,

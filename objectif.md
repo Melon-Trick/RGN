@@ -700,14 +700,16 @@ filtre natif, avec refus avant chargement et conservation des sources
 non taguées sous la politique combinée. Les écarts régionaux recensés
 ont leurs preuves Windows. La qualification Linux reste ouverte.
 
-Reprendre l'audit par propriétaire sur la coordination et l'évitement.
-`CoordinationSchedule` expose un `SearchSpace` C++ composable avec
-un registre et une clé choisis. La fabrique Java utilise une stratégie
-intégrée et instancie un registre fixe dans `schedule.cpp`. Vérifier
-le raccord d'un registre déjà capturé au calendrier, y compris la
-sélection, les lectures et le rejeu sous le même crédit. Examiner
-ensuite les preuves de permis, l'admission et leurs consommateurs
-installés pour relever les autres écarts concrets.
+L'audit coordination et évitement a raccordé le
+[registre choisi du calendrier](docs/build.md#coordination-schedule-search-registry-jni106),
+avec sélection, lectures et rejeu sous le même crédit. La
+qualification Linux reste ouverte. Examiner maintenant les preuves
+de permis et l'admission. `CoordinationPermitRegistration::matches`
+vérifie en lecture qu'une commande et son observation correspondent
+à une protection engagée ou en retrait. `PermitProtection` expose
+la lecture d'état et les mutations, sans ce contrôle spécifique.
+Projeter la vérification sur une commande courante empruntée à son
+autorité, puis poursuivre l'inventaire des garanties observables.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).
