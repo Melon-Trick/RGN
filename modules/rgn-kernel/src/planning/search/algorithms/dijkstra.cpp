@@ -28,4 +28,12 @@ SearchReport collectDijkstra(SearchSpace& source,
                              std::pmr::vector<DestinationEntry>& output) {
     return exhaustBestFirst(distanceOnly, source, root, work, limits, upstream, output);
 }
+SearchReport visitDijkstra(SearchSpace& source,
+                           SearchState start,
+                           WorkBudget& work,
+                           SearchLimits limits,
+                           QuotaResource& memory,
+                           DistanceVisitor& visitor) {
+    return visitBestFirst(distanceOnly, source, start, work, limits, memory, visitor);
+}
 } // namespace rgn::search_detail

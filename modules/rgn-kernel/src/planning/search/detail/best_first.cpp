@@ -7,6 +7,7 @@
 #include <cassert>
 #include <cmath>
 #include <limits>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -43,10 +44,12 @@ public:
               SearchState start,
               WorkBudget& work,
               SearchLimits limits,
-              std::pmr::memory_resource& upstream)
+              std::pmr::memory_resource& upstream,
+              QuotaResource* sharedMemory = nullptr)
         : ranking_(ranking), source_(source), start_(start), work_(work), limits_(limits),
-          memory_(limits.maximumBytes, upstream), records_(&memory_), frontier_(&memory_),
-          scratch_(&memory_) {
+          localMemory_(limits.maximumBytes, upstream),
+          memory_(sharedMemory ? *sharedMemory : localMemory_), records_(&memory_),
+          frontier_(&memory_), scratch_(&memory_) {
         result_.revision = source_.revision();
     }
     SearchReport report() const noexcept override {
@@ -63,6 +66,15 @@ public:
         fail(SearchStatus::cancelled);
     }
     SearchReport advance(std::uint64_t maximumExpansions) override {
+        return advanceWith(maximumExpansions, nullptr);
+    }
+    SearchReport visit(DistanceVisitor& visitor) {
+        return advanceWith(std::numeric_limits<std::uint64_t>::max(), &visitor);
+    }
+
+private:
+    template <class Visitor>
+    SearchReport advanceWith(std::uint64_t maximumExpansions, Visitor visitor) {
         if (busy_) {
             fail(SearchStatus::invalidSource);
             return report();
@@ -110,6 +122,18 @@ public:
                 if (next.cost != current->second.cost) {
                     ++result_.statistics.staleEntries;
                     continue;
+                }
+                // Dijkstra's non-stale extraction fixes the exact distance.
+                // The regular A*/Dijkstra query compiles without this branch.
+                if constexpr (!std::is_same_v<Visitor, std::nullptr_t>) {
+                    WorkContext context{work_, memory_};
+                    const auto status = visitor->settle(next.state, next.cost, context);
+                    if (!healthy())
+                        break;
+                    if (status != SearchStatus::inProgress) {
+                        fail(status);
+                        break;
+                    }
                 }
                 if (current->second.goal) {
                     finish(next.state);
@@ -159,6 +183,8 @@ public:
         }
         return report();
     }
+
+public:
     SearchCopyStatus copyPath(std::span<SearchPathStep> output) noexcept override {
         if (result_.status != SearchStatus::found)
             return SearchCopyStatus::notReady;
@@ -339,7 +365,8 @@ private:
     SearchState start_;
     WorkBudget& work_;
     SearchLimits limits_;
-    rgn::QuotaResource memory_;
+    QuotaResource localMemory_;
+    QuotaResource& memory_;
     std::pmr::unordered_map<std::uint64_t, Record> records_;
     std::pmr::vector<Entry> frontier_;
     std::pmr::vector<SearchTransition> scratch_;
@@ -367,5 +394,15 @@ SearchReport exhaustBestFirst(SearchRanking ranking,
                               std::pmr::vector<DestinationEntry>& output) {
     BestFirst search(ranking, source, root, work, limits, upstream);
     return search.exportParents(output);
+}
+SearchReport visitBestFirst(SearchRanking ranking,
+                            SearchSpace& source,
+                            SearchState start,
+                            WorkBudget& work,
+                            SearchLimits limits,
+                            QuotaResource& memory,
+                            DistanceVisitor& visitor) {
+    BestFirst search(ranking, source, start, work, limits, memory, &memory);
+    return search.visit(visitor);
 }
 } // namespace rgn::search_detail

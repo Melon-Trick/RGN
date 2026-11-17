@@ -20,7 +20,7 @@ set(kernelSources src/world/geometry.cpp src/world/rigid_rotation.cpp src/world/
     src/planning/search/detail/best_first.cpp src/planning/search/registry.cpp
     src/planning/search/algorithms/a_star.cpp src/planning/search/algorithms/dijkstra.cpp
     src/planning/search/changes.cpp src/planning/search/coordination_schedule.cpp
-    src/planning/search/destination_field.cpp
+    src/planning/search/destination_field.cpp src/planning/search/destination_ranking.cpp
     src/planning/incremental/registry.cpp src/planning/incremental/algorithms/lpa_star.cpp
     src/planning/incremental/algorithms/d_star_lite.cpp src/planning/incremental/algorithms/d_star.cpp
     src/world/ground/recast_context.cpp src/world/ground/frame.cpp src/world/ground/settings.cpp src/world/ground/import.cpp
@@ -127,6 +127,7 @@ install(FILES include/rgn/world/volume.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR
 install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/volume_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/destination_field.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
+install(FILES include/rgn/planning/destination_ranking.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h include/rgn/planning/search_graph.h include/rgn/planning/incremental_search.h
     include/rgn/planning/coordination_schedule.h
     include/rgn/planning/declared_movement_source.h
@@ -476,6 +477,10 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.incremental-${category}" COMMAND rgn.incremental-contracts "${category}")
         set_tests_properties("rgn.incremental-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
+    foreach(category routes exact refusals)
+        add_test(NAME "rgn.destination-ranking-${category}" COMMAND rgn.incremental-contracts "ranking-${category}")
+        set_tests_properties("rgn.destination-ranking-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     target_link_libraries(rgn.search-change-contracts PRIVATE RGN::Kernel)
     foreach(category canonical revisions lifetime resources isolation)
         add_test(NAME "rgn.search-change-${category}" COMMAND rgn.search-change-contracts "${category}")
@@ -530,7 +535,7 @@ if(BUILD_TESTING)
     add_executable(rgn.movement-graph-contracts tests/movement_graph_tests.cpp)
     target_link_libraries(rgn.movement-graph-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.movement-graph-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category ground volume repair resources validity flow-field)
+    foreach(category ground volume repair resources validity flow-field destination-ranking)
         add_test(NAME "rgn.movement-graph-${category}" COMMAND rgn.movement-graph-contracts "${category}")
         set_tests_properties("rgn.movement-graph-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/incremental_search.h>
 #include <rgn/planning/destination_field.h>
+#include <rgn/planning/destination_ranking.h>
 #include "support/tracking_resource.h"
 #include "support/cost_oracle.h"
 #include <algorithm>
@@ -1064,6 +1065,138 @@ void destinationResources() {
     built.field.reset();
     require(memory.live == 0, "last reader releases table and quota owner");
 }
+
+void destinationRanking() {
+    Graph graph(6);
+    const auto [start, expensive, shortCut, far, disconnected, absent] = std::array{
+        graph.ids[0], graph.ids[1], graph.ids[2], graph.ids[3], graph.ids[4], graph.ids[5]};
+    graph.edge(0, 1, 3);
+    graph.edge(0, 2, 1);
+    graph.edge(2, 1, 0);
+    graph.edge(1, 2, 0);
+    graph.edge(1, 3, 1);
+    graph.edge(4, 0, 0);
+    graph.live[5] = false;
+    const std::array candidates{DestinationCandidate{1, absent, true, 0},
+                                DestinationCandidate{2, disconnected, true, 0},
+                                DestinationCandidate{11, expensive, true, 1},
+                                DestinationCandidate{12, expensive, true, 0},
+                                DestinationCandidate{3, far, false, 0},
+                                DestinationCandidate{9, far, true, 0},
+                                DestinationCandidate{20, start, true, 0},
+                                DestinationCandidate{21, shortCut, false, 0}};
+    Memory memory;
+    WorkBudget work(credits);
+    std::array<DestinationRank, candidates.size()> output{};
+    const auto report = rankDestinations(
+        graph, graph.version, start, candidates, output, {32, 32, 32768}, work, memory);
+    require(report.status == SearchStatus::found && report.revision == graph.version
+                && report.traversal.expansions == 4 && report.traversal.staleEntries == 1
+                && report.work == work.used() && report.peakBytes == memory.peak
+                && memory.live == 0,
+            "one exact forward traversal with charged scratch");
+    const std::array<std::uint64_t, 8> ordered{20, 12, 9, 11, 1, 2, 3, 21};
+    for (std::size_t index = 0; index < ordered.size(); ++index)
+        require(output[index].candidate.id == ordered[index], "ranked reachable costs then IDs");
+    require(output[1].costs && output[1].costs->route == 1 && output[1].costs->total == 1
+                && output[3].costs && output[3].costs->route == 1 && output[3].costs->total == 2
+                && output[4].eligibility == DestinationEligibility::absent
+                && output[5].eligibility == DestinationEligibility::unreachable
+                && output[6].eligibility == DestinationEligibility::excluded && !output[4].costs
+                && !output[5].costs && !output[6].costs,
+            "observations change the ranking while preserving the route cost and eligibility");
+}
+
+void destinationExactRanking() {
+    Graph graph(5);
+    graph.edge(0, 1, 1);
+    graph.edge(1, 2, 0x1p-80);
+    graph.edge(1, 3, 0);
+    graph.edge(3, 4, 1);
+    std::array candidates{DestinationCandidate{1, graph.ids[2], true, 0},
+                          DestinationCandidate{9, graph.ids[3], true, 0},
+                          DestinationCandidate{4, graph.ids[3], true, 0x1p-80}};
+    // Both displayed scores round to 1. A widened score from the search
+    // survives queue destruction through publication under the shared quota.
+    graph.complete = SearchSourceStatus::missingData;
+    bool exhausted{};
+    graph.onExhaustion = [&] { exhausted = true; };
+    Memory memory;
+    WorkBudget work(credits);
+    std::array<DestinationRank, candidates.size()> output{};
+    const auto report = rankDestinations(
+        graph, graph.version, graph.ids[0], candidates, output, {32, 32, 32768}, work, memory);
+    require(report.status == SearchStatus::found && report.traversal.expansions == 3
+                && report.traversal.states == 5 && !exhausted && memory.live == 0,
+            "stop before expanding the last target, with no exhaustive coverage query");
+    require(output[0].candidate.id == 9 && output[1].candidate.id == 1
+                && output[2].candidate.id == 4,
+            "exact mathematical order precedes ID ties even when rounded totals are equal");
+    for (const auto& item : output)
+        require(item.costs && item.costs->route == 1 && item.costs->total == 1,
+                "display rounding never determines the sort order");
+}
+
+void destinationRankingRefusals() {
+    Graph graph(4);
+    graph.edge(0, 1, 1);
+    graph.edge(1, 2, 1);
+    Memory memory;
+    const auto originalVersion = graph.version;
+    const SearchLimits limits{16, 16, 32768};
+    std::array candidates{DestinationCandidate{1, graph.ids[1], true, 0},
+                          DestinationCandidate{2, graph.ids[2], true, 0}};
+    constexpr auto sentinel = std::numeric_limits<std::uint64_t>::max();
+    std::array<DestinationRank, candidates.size()> output{};
+    const auto attempt =
+        [&](SearchStatus expected, SearchLimits cap, std::uint64_t grant, std::size_t capacity) {
+            WorkBudget work(grant);
+            for (auto& item : output)
+                item.candidate.id = sentinel;
+            const auto report = rankDestinations(graph,
+                                                 originalVersion,
+                                                 graph.ids.front(),
+                                                 candidates,
+                                                 std::span(output).first(capacity),
+                                                 cap,
+                                                 work,
+                                                 memory);
+            require(report.status == expected && report.work == work.used() && memory.live == 0,
+                    "refusal propagates without retained allocations");
+            if (expected != SearchStatus::found)
+                for (const auto& item : output)
+                    require(item.candidate.id == sentinel, "refusal never publishes a prefix");
+            return report.work;
+        };
+    const auto used = attempt(SearchStatus::found, limits, credits, output.size());
+    attempt(SearchStatus::workLimit, limits, used - 1, output.size());
+    attempt(SearchStatus::memoryLimit, {16, 16, 1}, credits, output.size());
+    attempt(SearchStatus::stateLimit, {2, 16, 32768}, credits, output.size());
+    attempt(SearchStatus::frontierLimit, {16, 0, 32768}, credits, output.size());
+    attempt(SearchStatus::invalidSource, limits, credits, 1);
+    memory.refuse = true;
+    attempt(SearchStatus::allocationFailure, limits, credits, output.size());
+    memory.refuse = false;
+    graph.wrongDirection = true;
+    attempt(SearchStatus::invalidSource, limits, credits, output.size());
+    graph.wrongDirection = false;
+    candidates[1].terminalCost = -1;
+    attempt(SearchStatus::invalidSource, limits, credits, output.size());
+    candidates[1].terminalCost = std::numeric_limits<double>::max();
+    attempt(SearchStatus::numericRange, limits, credits, output.size());
+    candidates[1].terminalCost = 0;
+    candidates[1].id = candidates[0].id;
+    attempt(SearchStatus::invalidSource, limits, credits, output.size());
+    candidates[1].id = 2;
+    candidates[1].state = graph.ids.back();
+    graph.complete = SearchSourceStatus::missingData;
+    attempt(SearchStatus::missingData, limits, credits, output.size());
+    graph.complete = SearchSourceStatus::ready;
+    graph.onArcs = [&](WorkContext&) { ++graph.version.revision; };
+    attempt(SearchStatus::stale, limits, credits, output.size());
+    graph.onArcs = {};
+    attempt(SearchStatus::stale, limits, credits, output.size());
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -1084,6 +1217,12 @@ int main(int argc, char** argv) {
             destinationRoutes();
         else if (name == "destination-resources")
             destinationResources();
+        else if (name == "ranking-routes")
+            destinationRanking();
+        else if (name == "ranking-exact")
+            destinationExactRanking();
+        else if (name == "ranking-refusals")
+            destinationRankingRefusals();
         else
             return 2;
         std::printf("PASS incremental %s\n", argv[1]);

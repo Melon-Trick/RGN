@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/planning/search.h>
 #include <rgn/planning/destination_field.h>
+#include <rgn/support/quota_resource.h>
 #include "../../../support/binary_cost.h"
 #include <memory>
 #include <optional>
@@ -39,4 +40,22 @@ SearchReport collectDijkstra(SearchSpace&,
                              SearchLimits,
                              std::pmr::memory_resource&,
                              std::pmr::vector<DestinationEntry>&);
+
+class DistanceVisitor {
+public:
+    virtual ~DistanceVisitor() = default;
+    // The graph and visitor share the quota resource. A retained exact distance
+    // may share coefficients with the traversal, so that resource must outlive
+    // both. Return inProgress to continue or found to stop with no path copy.
+    virtual SearchStatus settle(SearchState, const detail::BinaryCost&, WorkContext&) = 0;
+};
+SearchReport visitBestFirst(SearchRanking,
+                            SearchSpace&,
+                            SearchState,
+                            WorkBudget&,
+                            SearchLimits,
+                            QuotaResource&,
+                            DistanceVisitor&);
+SearchReport visitDijkstra(
+    SearchSpace&, SearchState, WorkBudget&, SearchLimits, QuotaResource&, DistanceVisitor&);
 } // namespace rgn::search_detail

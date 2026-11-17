@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/destination_field.h>
 #include "detail/best_first.h"
+#include "detail/graph_space.h"
 #include <rgn/support/quota_resource.h>
 #include <rgn/support/shared_resource_allocator.h>
 #include <algorithm>
@@ -13,54 +14,6 @@ struct DestinationStorage {
     SourceRevision revision;
     SearchState root;
     std::pmr::vector<DestinationEntry> entries;
-};
-}
-namespace {
-class IncomingSpace final : public SearchSpace {
-public:
-    explicit IncomingSpace(const RevisableSearchGraph& graph) noexcept : graph_(graph) {}
-    SourceRevision revision() const noexcept override {
-        return graph_.revision();
-    }
-    SearchEvaluation evaluate(SearchState state, WorkContext& context) override {
-        const auto presence = graph_.presence(state, context);
-        return {presence.status == SearchSourceStatus::ready && !presence.present
-                    ? SearchSourceStatus::invalid
-                    : presence.status,
-                false,
-                0};
-    }
-    SearchSourceStatus
-    expand(SearchState state, SearchTransitionSink& sink, WorkContext& context) override {
-        class ReverseSink final : public SearchArcSink {
-        public:
-            ReverseSink(SearchState target, SearchTransitionSink& sink) noexcept
-                : target_(target), sink_(sink) {}
-            bool offer(const SearchArc& arc) override {
-                if (stopped_ || arc.target != target_) {
-                    invalid = true;
-                    stopped_ = true;
-                    return false;
-                }
-                stopped_ = !sink_.offer({arc.from, arc.action, arc.cost, arc.priority});
-                return !stopped_;
-            }
-            bool invalid{};
-
-        private:
-            SearchState target_;
-            SearchTransitionSink& sink_;
-            bool stopped_{};
-        } reverse(state, sink);
-        const auto status = graph_.arcs(state, SearchAdjacency::incoming, reverse, context);
-        return reverse.invalid ? SearchSourceStatus::invalid : status;
-    }
-    SearchSourceStatus exhaustionStatus() const noexcept override {
-        return graph_.exhaustionStatus();
-    }
-
-private:
-    const RevisableSearchGraph& graph_;
 };
 }
 
@@ -125,7 +78,7 @@ DestinationFieldBuild buildDestinationField(const RevisableSearchGraph& graph,
             upstream);
         auto data = std::allocate_shared<Storage>(
             SharedResourceAllocator<Storage>(memory), revision, destination, *memory);
-        IncomingSpace reverse(graph);
+        search_detail::GraphSpace reverse(graph, SearchAdjacency::incoming);
         const auto traversal = search_detail::collectDijkstra(
             reverse, destination, work, limits, *memory, data->entries);
         result.statistics.traversal = traversal.statistics;

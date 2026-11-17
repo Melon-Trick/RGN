@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/movement_graph.h>
+#include <rgn/planning/destination_ranking.h>
 #include <rgn/motion/steering_field.h>
 #include <rgn/planning/incremental_search.h>
 #include <rgn/planning/ground_movement.h>
@@ -683,6 +684,86 @@ void flowField() {
     VolumeFixture volume;
     nativeField(volume);
 }
+
+template <class Fixture>
+void nativeRanking(Fixture& fixture) {
+    const SourceRevision revision{78, 1};
+    const SearchLimits caps{1024, 1024, 1 << 22};
+    const auto preference = MovementRoutePreference{MovementRouteMode::fastest};
+    auto host = world(1, false);
+    const MovementSearchGraph graph(fixture.source, host, checks, revision, preference);
+    const std::array candidates{DestinationCandidate{20, {1}, true, 0},
+                                DestinationCandidate{30, fixture.ids.at(2), true, 0},
+                                DestinationCandidate{10, {0}, true, 0}};
+    std::array<DestinationRank, candidates.size()> ranked{};
+    WorkBudget work(credits);
+    const auto before = fixture.memory.live;
+    const auto report =
+        rankDestinations(graph, revision, {0}, candidates, ranked, caps, work, fixture.memory);
+    require(report.status == SearchStatus::found && fixture.memory.live == before,
+            "physical ranking publishes no retained graph workspace");
+
+    SearchRegistry search;
+    WorkBudget separate(credits);
+    std::uint64_t separateExpansions{};
+    std::size_t separatePeak{};
+    for (const auto& rank : ranked) {
+        MovementSearchSpace single(
+            *fixture.source, *host, rank.candidate.state, checks, revision, preference);
+        auto query =
+            search.create(searchAlgorithms::dijkstra, single, {0}, separate, caps, fixture.memory);
+        require(bool(query.query), "physical independent search is available");
+        const auto result = query.query->advance(std::numeric_limits<std::uint64_t>::max());
+        const bool reachable = rank.eligibility == DestinationEligibility::reachable;
+        require((reachable ? result.status == SearchStatus::found
+                           : result.status == SearchStatus::noPath)
+                    && rank.costs.has_value() == reachable
+                    && (!reachable || result.cost == rank.costs->route),
+                "shared physical route cost agrees with independent searches");
+        separateExpansions += result.statistics.expansions;
+        separatePeak = std::max(separatePeak, result.statistics.peakBytes);
+    }
+    std::printf(
+        "destination ranking expansions=%llu/%llu work=%llu/%llu peak=%zu/%zu (shared/independent)\n",
+        static_cast<unsigned long long>(report.traversal.expansions),
+        static_cast<unsigned long long>(separateExpansions),
+        static_cast<unsigned long long>(report.work),
+        static_cast<unsigned long long>(separate.used()),
+        report.peakBytes,
+        separatePeak);
+    require(ranked[0].candidate.id == 10 && ranked[0].costs && ranked[0].costs->route == 0
+                && std::any_of(ranked.begin(),
+                               ranked.end(),
+                               [](const auto& item) {
+                                   return item.candidate.id == 20 && item.costs
+                                          && item.costs->route > 0;
+                               }),
+            "the fixture covers both a zero-length route and a physical destination");
+
+    const SourceRevision blockedRevision{78, 2};
+    const auto blockedHost = world(2, true);
+    const MovementSearchGraph blocked(
+        fixture.source, blockedHost, checks, blockedRevision, preference);
+    WorkBudget blockedWork(credits);
+    const auto refused = rankDestinations(blocked,
+                                          blockedRevision,
+                                          {0},
+                                          std::span(candidates).first(1),
+                                          ranked,
+                                          caps,
+                                          blockedWork,
+                                          fixture.memory);
+    require(refused.status == SearchStatus::found
+                && ranked[0].eligibility == DestinationEligibility::unreachable && !ranked[0].costs
+                && fixture.memory.live == before,
+            "a geometrically present target with no physically admitted route is unreachable");
+}
+void physicalRanking() {
+    GroundFixture ground;
+    nativeRanking(ground);
+    VolumeFixture volume;
+    nativeRanking(volume);
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -701,6 +782,8 @@ int main(int argc, char** argv) {
             validity();
         else if (category == "flow-field")
             flowField();
+        else if (category == "destination-ranking")
+            physicalRanking();
         else
             return 2;
         std::printf("PASS movement graph %s\n", argv[1]);

@@ -1006,3 +1006,57 @@ Le [compteur du JDK](https://docs.oracle.com/en/java/javase/25/docs/api/jdk.mana
 mesure le tas alloué. Les [séries alternées](https://google.github.io/benchmark/user_guide.html#random-interleaving)
 atténuent les effets d'ordre et le [profil d'allocations](https://www.brendangregg.com/flamegraphs.html)
 sert à attribuer le coût avant la comparaison hors instrumentation.
+
+<a id="canonical-destination-ranking"></a>
+
+## Classement de destinations canoniques
+
+`rankDestinations` reçoit l'origine, une révision attendue et des candidats
+identifiés sur un graphe canonique. L'application peut exclure un candidat ou
+ajouter un coût terminal dans l'unité de l'objectif du graphe. Les cibles
+accessibles sont classées selon la somme exacte du coût du trajet et du coût
+terminal, puis selon l'identifiant. Les entrées exclues, absentes ou
+inaccessibles suivent, classées par identifiant et sans coût publié.
+
+Le noyau réutilise Dijkstra en sens direct. Il relève une distance lorsque
+l'état est extrait de la file avec sa meilleure étiquette et s'arrête à la
+dernière cible admissible atteinte. Une frontière épuisée classe les autres
+cibles comme inaccessibles uniquement si le graphe déclare sa couverture
+complète. Les arcs de `MovementSearchGraph` appliquent le modèle du corps
+et la préférence de corridor. Le classement n'ouvre aucune exécution.
+Un trajet vide correspond à l'état de départ fourni par l'appelant.
+
+Le tampon appartient à l'appelant et reçoit le résultat complet après la
+vérification des crédits et de la révision. Les dépassements, observations
+mal formées et données manquantes laissent le tampon intact. Le quota PMR
+couvre simultanément les candidats, la traversée et les coûts exacts qui
+leur survivent. Le classement conserve O(C) entrées pour C candidats, plus
+leurs coefficients exacts bornés. Le tri est en O(C log C) comparaisons
+facturées et chaque extraction ajoute O(log C) comparaisons pour retrouver
+les candidats du même état. Les callbacks physiques restent facturés
+séparément avec le même budget.
+
+Sur Windows Release, trois destinations distinctes par scène sont comparées
+à trois recherches Dijkstra indépendantes, avec les mêmes objectifs de
+durée et les mêmes coûts de trajet obtenus. Le pic PMR exclut la géométrie
+et les tampons appelants. Le travail inclut la publication du classement.
+
+| Scène | Expansions partagé / indépendant | Crédits partagé / indépendant | Pic PMR partagé / indépendant |
+| --- | ---: | ---: | ---: |
+| Ground | 2 / 3 | 398 / 546 | 664 / 400 o |
+| Volume | 72 / 137 | 46 288 / 88 164 | 13 056 / 12 792 o |
+
+Les quatre catégories ciblées couvrent l'ordre et les filtres, les sommes
+exactes après arrondi, les refus atomiques et les parcours physiques.
+Le test de graphe physique ferme aussi une destination avec un obstacle.
+Les 17 contrôles ciblés passent sur Windows Release et sur Linux Debug.
+La validation Linux relie les unités recompilées aux archives du build
+existant. Les deux scènes y donnent les mêmes compteurs. Clang-tidy 22
+analyse les six unités et tous les en-têtes modifiés, sans diagnostic.
+Le coût mesuré du lot oppose moins d'expansions à la mémoire des candidats
+présents simultanément. La résolution des positions dans la composition
+de navigation et sa projection dans les consommateurs restent à réaliser.
+
+[Dijkstra, distances définitives](https://doi.org/10.1007/BF01386390) ·
+[Boost Graph, événement de sommet extrait](https://raw.githubusercontent.com/boostorg/graph/develop/include/boost/graph/dijkstra_shortest_paths.hpp) ·
+[OMPL, objectifs additifs de mouvement](https://ompl.kavrakilab.org/optimalPlanning.html).

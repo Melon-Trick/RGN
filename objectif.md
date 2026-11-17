@@ -42,6 +42,14 @@ La composition raccordera les positions aux sources Ground, Volume et
 mixtes sous leurs règles de couverture. La préparation du parcours choisi
 et son admission restent sous les propriétaires existants.
 
+Le service natif reçoit un tampon par requête, de taille égale au nombre
+de candidats ou plus grand. Il publie le classement en une copie une fois
+la révision et les crédits vérifiés. Le travail du tri, des recherches par
+identifiant et de la copie est débité du budget de la requête. Une ressource
+PMR commune couvre le tri, le graphe exploré et les coefficients exacts
+jusqu'à la publication. L'origine est un état canonique de l'agent. Le
+trajet vide confirme seulement qu'il occupe déjà cet état.
+
 Répéter A* par cible revisiterait les arcs communs et répéterait les
 validations hôtes. Un champ inverse sert plusieurs origines pour une même
 destination. Un arbre complet conserve des données inutiles une fois les
@@ -67,7 +75,14 @@ contrat. L'itinéraire partiel et sa reprise relèvent de U28.
   consommateurs DSL C++, Java et Studio. Comparer le travail et la mémoire
   pour plusieurs destinations à des recherches indépendantes.
 
-Commencer par la remontée des distances définitives dans le backend
-commun et la qualification native sur le graphe physique. Ajouter ensuite
-la résolution des positions dans la composition avant de projeter le
-contrat dans les bindings et dans Studio.
+Le [classement canonique natif](docs/navigation.md#canonical-destination-ranking)
+dispose de quatre catégories ciblées et de leurs régressions directes.
+La comparaison Ground/Volume conserve les coûts des trois recherches
+indépendantes avec moins de crédits et un surcroît mesuré de mémoire PMR.
+
+La prochaine tranche raccorde les états candidats aux sources de la
+composition Ground, Volume et mixte. Vérifier l'identité des ancrages et
+les repères avant de projeter le contrat dans les bindings et dans Studio.
+Si un trajet classé utilise un autre candidat comme état intermédiaire,
+la préparation du trajet choisi doit retrouver cette même topologie.
+Vérifier ce cas avant de raccorder la sélection à l'ouverture du plan.

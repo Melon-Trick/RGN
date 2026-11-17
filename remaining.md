@@ -10,6 +10,9 @@ L'[objectif](objectif.md) suit le lot courant.
 - [x] U26 — Découvrir et inspecter les franchissements physiques proposés.
   [Inspection native et Studio](docs/studio.md#departure-link-inspection).
 - [ ] U27 — Filtrer et classer les destinations candidates sous quotas.
+  [Classement C++ des états canoniques](docs/navigation.md#canonical-destination-ranking).
+  Reste à raccorder les positions aux domaines et à exposer la sélection dans
+  les consommateurs.
 - [ ] U28 — Préparer, exposer et reprendre un trajet partiel autorisé.
 - [x] U29 — Choisir la préférence de corridor et préserver la marge après lissage.
   [Objectifs natifs et extension C++](docs/navigation.md#corridor-route-objectives).

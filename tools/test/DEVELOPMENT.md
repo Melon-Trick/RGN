@@ -1,3 +1,14 @@
+<!-- Scope T178 : classement de destinations canoniques -->
+
+Cibler `rgn.destination-ranking-{routes,exact,refusals}` et
+`rgn.movement-graph-destination-ranking`. Comparer arcs orientés, coûts nuls,
+égalité après arrondi, coûts applicatifs, classification des cibles et refus
+atomiques sous quotas. En Ground et Volume, comparer chaque coût à Dijkstra
+sur la même géométrie et inclure un obstacle qui rend la destination inaccessible.
+Les tests physiques journalisent expansions, crédits et pic PMR par stratégie.
+Rejouer les régressions directes `rgn.{search,dijkstra}-{paths,identities,resources,invalidation,composition}`,
+`rgn.incremental-destination-{routes,resources}` et `rgn.movement-graph-flow-field`.
+
 <!-- Scope T177 : inspection des franchissements -->
 
 Cibler `rgn.planar-movement-{links-geometry,links-stop,links-limits,route,plane}`.
