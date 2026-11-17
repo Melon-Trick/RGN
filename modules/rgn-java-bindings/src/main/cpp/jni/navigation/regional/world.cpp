@@ -63,10 +63,22 @@ enum class Detail {
 struct Transfer {
     std::size_t bytes;
     Detail detail;
+    std::optional<rgn::NavigationSourceDomain> domain;
 };
+std::optional<rgn::NavigationSourceDomain> optionalDomain(JNIEnv& env, Record& record) {
+    const auto declared = optionalValue(env, record.object("domain", "Ljava/util/Optional;"));
+    if (!declared)
+        return {};
+    const auto parsed = readSourceDomain(env, declared);
+    if (!parsed)
+        throw std::invalid_argument("Unknown navigation source domain");
+    return parsed;
+}
 struct DetailInput {
     jobject callback;
     Detail kind;
+    std::optional<rgn::NavigationSourceDomain> domain{};
+    bool profiled{};
 
     bool admitted(JNIEnv& env, const rgn::NavigationConfiguration& configuration) const {
         const auto domains = configuration.values().routingDomains;
@@ -76,24 +88,26 @@ struct DetailInput {
             return !configuration.hasMovements()
                    || supportsCatalogueProvider(
                        env, callback, "rgn/navigation/regional/RegionalGeometry$ProfiledProvider");
-        if (!rgn::allowsRegionalDomain(domains, {}))
+        if (!rgn::allowsRegionalDomain(domains, domain))
             return false;
         if (kind == Detail::declared)
             return !configuration.hasMovements();
-        const auto profiled = supportsCatalogueProvider(
-            env,
-            callback,
-            "rgn/internal/jni/navigation/regional/NativeRegionalWorld$ProfiledProvider");
         return profiled == configuration.hasMovements();
     }
 };
-std::optional<DetailInput> pickDetail(jobject declared, jobject geometry, jobject source) {
+std::optional<DetailInput>
+pickDetail(JNIEnv& env, jobject declared, jobject geometry, jobject source) {
     if (int(bool(declared)) + int(bool(geometry)) + int(bool(source)) != 1)
         return std::nullopt;
     if (geometry)
         return DetailInput{geometry, Detail::geometry};
-    if (source)
-        return DetailInput{source, Detail::source};
+    if (source) {
+        // O(1) fixed record and enum reads. Do not invoke the host or start
+        // resolving the guide to learn a provider's declared domain.
+        Record input(env, source);
+        return DetailInput{
+            source, Detail::source, optionalDomain(env, input), input.flag("profiled")};
+    }
     return DetailInput{declared, Detail::declared};
 }
 class Provider final : public rgn::RegionalMovementProvider {
@@ -123,7 +137,7 @@ public:
         load_ = dispatch_.method(
             env,
             "load",
-            "(Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Provider;Lrgn/support/Revision;J)Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Load;");
+            "(Lrgn/internal/jni/navigation/regional/NativeRegionCallbacks$Source;Lrgn/support/Revision;J)Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Load;");
     }
     rgn::RegionalMovementLoad load(rgn::SourceRevision revision,
                                    rgn::WorkBudget& work,
@@ -221,6 +235,9 @@ private:
                         return rgn::RegionalMovementLoad{
                             status == Status::ready || region ? Status::invalid : status, {}};
                     Record loaded(env, region);
+                    const auto domain = optionalDomain(env, loaded);
+                    if (transfer_.domain && domain && domain != transfer_.domain)
+                        return rgn::RegionalMovementLoad{Status::invalid, {}};
                     const auto bounds =
                         geometry::bounds(env, loaded.object("bounds", "Lrgn/geometry/Bounds;"));
                     const auto rotation = geometry::readRotation(
@@ -251,7 +268,8 @@ private:
                                              loaded.object("translation", "Lrgn/geometry/Vec3;")),
                             *rotation,
                             optionalNumber(env, loaded, "maximumRoundTripError"),
-                            optionalNumber(env, loaded, "maximumVelocityRoundTripError")}};
+                            optionalNumber(env, loaded, "maximumVelocityRoundTripError"),
+                            domain ? domain : transfer_.domain}};
                 } catch (const rgn::QuotaResource::LimitExceeded&) {
                     return rgn::RegionalMovementLoad{Status::memoryLimit, {}};
                 } catch (const std::bad_alloc&) {
@@ -573,7 +591,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
     jobject restart) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        const auto detail = regional::pickDetail(declared, geometry, source);
+        const auto detail = regional::pickDetail(*env, declared, geometry, source);
         if (!detail)
             return routeResult(*env, {status(*env, "INVALID"), 0});
         const auto physical = regional::readRefinement(*env, input);
@@ -594,18 +612,19 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         rgn::NavigationBuilder builder;
         builder.configuration(*resolved.configuration).search(std::move(search));
-        return refineRouteStep(env,
-                               handle,
-                               std::move(builder),
-                               query,
-                               index,
-                               physical.window,
-                               detail->callback,
-                               physical.caps,
-                               physical.maximumLookupBytes,
-                               regional::Transfer{physical.maximumTransferBytes, detail->kind},
-                               restart,
-                               *resolved.configuration);
+        return refineRouteStep(
+            env,
+            handle,
+            std::move(builder),
+            query,
+            index,
+            physical.window,
+            detail->callback,
+            physical.caps,
+            physical.maximumLookupBytes,
+            regional::Transfer{physical.maximumTransferBytes, detail->kind, detail->domain},
+            restart,
+            *resolved.configuration);
     });
 }
 JNIEXPORT jobject JNICALL
@@ -622,7 +641,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
                                                                                 jlong anchor) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        const auto detail = regional::pickDetail(declared, geometry, source);
+        const auto detail = regional::pickDetail(*env, declared, geometry, source);
         if (!detail)
             return routeResult(*env, {status(*env, "INVALID"), 0});
         auto& route = readPeer<regional::RouteQuery>(
@@ -686,11 +705,12 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
         builder.body(route.body, movement::shareWorld(repair->world))
             .configuration(repair->configuration)
             .search(repair->search);
-        regional::Provider provider(*env,
-                                    detail->callback,
-                                    repair->limits.callbackBytes,
-                                    route.body,
-                                    regional::Transfer{repair->maximumTransferBytes, detail->kind});
+        regional::Provider provider(
+            *env,
+            detail->callback,
+            repair->limits.callbackBytes,
+            route.body,
+            regional::Transfer{repair->maximumTransferBytes, detail->kind, detail->domain});
         rgn::RegionalMovementStatistics statistics;
         rgn::NavigationIssue aggregate;
         {

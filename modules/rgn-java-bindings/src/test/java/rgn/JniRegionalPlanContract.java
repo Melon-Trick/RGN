@@ -52,6 +52,8 @@ import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalMovementReference;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
+import rgn.navigation.regional.RegionalRefinement.ProfiledSourceProvider;
+import rgn.navigation.regional.RegionalRefinement.SourceProvider.InDomain;
 import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalWorld;
 import rgn.navigation.search.SearchSpace.Availability;
@@ -146,6 +148,10 @@ public final class JniRegionalPlanContract {
                     : NativeRegionalWorld.create(host, BYTES, sharedBytes).world().orElseThrow();
         }
         RegionalRefinement.SourceLoad loadSource(Revision requested, QueryContext context) {
+            return loadSource(requested, context, Optional.empty());
+        }
+        RegionalRefinement.SourceLoad loadSource(Revision requested, QueryContext context,
+                                                 Optional<Domain> domain) {
             loads++;
             borrowed = context;
             context.consume(1);
@@ -163,7 +169,7 @@ public final class JniRegionalPlanContract {
                 source, models,
                 new Bounds(new Vec3(2 * index - 1, -1, -1), new Vec3(2 * index + 3, 1, 1)),
                 RegionalRouteContract.REST, Optional.empty(), BYTES,
-                new MovementSource.Limits(BYTES));
+                new MovementSource.Limits(BYTES), domain);
             return new RegionalRefinement.SourceLoad(Status.READY, Optional.of(data));
         }
         RegionalRefinement.Result sourceWindow(RegionalRoute guide,
@@ -623,6 +629,59 @@ public final class JniRegionalPlanContract {
         }
     }
 
+    private static void sourceDomains() {
+        var model = new Revision(4, 1);
+        var window = new Revision(1925, 1);
+        for (var domain : Domain.values()) {
+            var opposite = domain == Domain.GROUND ? Domain.VOLUME : Domain.GROUND;
+            try (var fixture = new Fixture(); var route = localSourceGuide();
+                 var profile = sourceProfile("host", model, 1, 1, domain)) {
+                var physical = physicalWindow(fixture, profile, window, BYTES);
+                ProfiledSourceProvider legacy = fixture::loadSource;
+                long before = route.report().work();
+                refusedWindow(Status.UNSUPPORTED,
+                              () -> route.refineSource(0, physical, legacy, fixture.world));
+                refusedWindow(Status.UNSUPPORTED,
+                              ()
+                                  -> route.refineSource(0, physical, new InDomain(opposite, legacy),
+                                                        fixture.world));
+                require(fixture.loads == 0 && route.report().work() == before,
+                        "fixed provider domains are checked before guide work or acquisition");
+                try (var result = route.refineSource(0, physical, new InDomain(domain, legacy),
+                                                     fixture.world)) {
+                    ready(BoundPlan.nativeValue(result.plan()));
+                    require(fixture.loads == 1,
+                            "untagged region inherits the fixed provider domain");
+                }
+                ProfiledSourceProvider conflict =
+                    (revision,
+                     context) -> fixture.loadSource(revision, context, Optional.of(opposite));
+                refusedWindow(Status.INVALID,
+                              ()
+                                  -> route.refineSource(0, physical, new InDomain(domain, conflict),
+                                                        fixture.world));
+                require(fixture.loads == 2 && fixture.world.residentBytes() == 0,
+                        "a conflicting returned tag cannot leave a resident window");
+            }
+        }
+        try (var fixture = new Fixture(); var route = sourceGuide(1);
+             var profile = fixture.selectedProfile()) {
+            var physical = physicalWindow(fixture, profile, window, BYTES);
+            try (var result = route.refineSource(
+                     0, physical,
+                     (revision, context)
+                         -> fixture.loadSource(revision, context,
+                                               Optional.of(revision.identity() == 100
+                                                               ? Domain.GROUND
+                                                               : Domain.VOLUME)),
+                     fixture.world)) {
+                ready(BoundPlan.nativeValue(result.plan()));
+                require(fixture.loads == 2, "mixed provider tags the two regions independently");
+            }
+            require(fixture.world.residentBytes() == 0, "mixed typed window releases both regions");
+        }
+    }
+
     private record SourceSelectionCase(String key, Revision model, double distance, double duration,
                                        Status expected) {}
 
@@ -687,7 +746,7 @@ public final class JniRegionalPlanContract {
             new RegionalRoute.Input(TOPOLOGY, 0, 1, BODY, SearchStrategy.A_STAR, true,
                                     new RegionalRoute.Limits(WORK, 32, 64, BYTES, 2, 128, BYTES));
         try (var fixture = new Fixture();
-             var selected = sourceProfile("host", new Revision(4, 1), 1, 1)) {
+             var selected = sourceProfile("host", new Revision(4, 1), 1, 1, Domain.VOLUME)) {
             var settings = RegionalRoute.RepairSettings.forProfile(
                 new Revision(1924, 1), physicalWindow(fixture, selected, window, BYTES), 2, BYTES);
             try (var route = RegionalRoute.openRepair(input, new SourceGuideHost(1, 0, 0, 2),
@@ -696,10 +755,15 @@ public final class JniRegionalPlanContract {
                 long before = route.report().work();
                 refusedWindow(Status.UNSUPPORTED,
                               () -> route.refineRepairSource(0, window, fixture::loadSource));
+                ProfiledSourceProvider provider = fixture::loadSource;
+                refusedWindow(Status.UNSUPPORTED,
+                              ()
+                                  -> route.refineRepairSource(
+                                      0, window, new InDomain(Domain.GROUND, provider)));
                 require(fixture.loads == 0 && route.report().work() == before,
-                        "the repair view also requires a profiled provider before lookup");
-                RegionalRefinement.ProfiledSourceProvider provider = fixture::loadSource;
-                try (var result = route.refineRepairSource(0, window, provider)) {
+                        "repair checks provider role and domain before lookup");
+                try (var result = route.refineRepairSource(0, window,
+                                                           new InDomain(Domain.VOLUME, provider))) {
                     selected.close();
                     fixture.models.close();
                     expect(IllegalStateException.class, route::close);
@@ -1618,6 +1682,7 @@ public final class JniRegionalPlanContract {
         geometryProvider();
         sourceProvider();
         profiledSourceProvider();
+        sourceDomains();
         profiledSourceRepair();
         regionalStopRestart();
         sourceStopRestart(false);

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "context.h"
 #include "ground_sampler.h"
+#include "source.h"
 #include "../profile/profile.h"
 #include "../search/registry.h"
 #include "../../geometry/ground/values.h"
@@ -25,19 +26,9 @@ void require(bool value, rgn::NavigationIssue issue) {
         throw Refusal{issue};
 }
 rgn::NavigationSourceDomain domain(JNIEnv& env, jobject value) {
-    if (enumMatches(env,
-                    value,
-                    "rgn/navigation/context/NavigationSourceComposition$Domain",
-                    "GROUND",
-                    "Lrgn/navigation/context/NavigationSourceComposition$Domain;"))
-        return rgn::NavigationSourceDomain::ground;
-    if (enumMatches(env,
-                    value,
-                    "rgn/navigation/context/NavigationSourceComposition$Domain",
-                    "VOLUME",
-                    "Lrgn/navigation/context/NavigationSourceComposition$Domain;"))
-        return rgn::NavigationSourceDomain::volume;
-    throw Refusal{rgn::NavigationIssue::invalidInput};
+    const auto selected = readSourceDomain(env, value);
+    require(selected.has_value(), rgn::NavigationIssue::invalidInput);
+    return *selected;
 }
 std::size_t index(jlong value) {
     require(value >= 0, rgn::NavigationIssue::invalidInput);

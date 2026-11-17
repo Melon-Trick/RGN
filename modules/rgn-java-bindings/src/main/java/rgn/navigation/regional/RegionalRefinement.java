@@ -12,6 +12,7 @@ import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.SearchRegistry;
@@ -123,10 +124,19 @@ public record RegionalRefinement(
         Load load(Revision region, long transferBytes, long availableWork);
     }
 
-    /** A captured host source, its model directory and its placement in the common world. */
+    /** A captured host source, its model directory and its placement in the common world.
+     * A domain may be supplied per region. Its absence inherits a fixed provider domain if present. */
     public record SourceRegion(MovementSource source, MovementCatalogue models, Bounds bounds,
                                Vec3 translation, Optional<PlacementRotation> rotation,
-                               long maximumScratchBytes, MovementSource.Limits callbacks) {
+                               long maximumScratchBytes, MovementSource.Limits callbacks,
+                               Optional<Domain> domain) {
+        public SourceRegion(MovementSource source, MovementCatalogue models, Bounds bounds,
+                            Vec3 translation, Optional<PlacementRotation> rotation,
+                            long maximumScratchBytes, MovementSource.Limits callbacks) {
+            this(source, models, bounds, translation, rotation, maximumScratchBytes, callbacks,
+                 Optional.empty());
+        }
+
         public SourceRegion {
             Objects.requireNonNull(source);
             Objects.requireNonNull(models);
@@ -134,6 +144,7 @@ public record RegionalRefinement(
             Objects.requireNonNull(translation);
             Objects.requireNonNull(rotation);
             Objects.requireNonNull(callbacks);
+            Objects.requireNonNull(domain);
             if (maximumScratchBytes < 0)
                 throw new IllegalArgumentException("Negative source scratch limit");
         }
@@ -148,6 +159,22 @@ public record RegionalRefinement(
 
     @FunctionalInterface
     public interface SourceProvider {
+        /** Promises that all supplied regions belong to this domain.
+         * Used for admission before calling the host. Conflicting region tags are invalid. */
+        record InDomain(Domain domain, SourceProvider provider) implements SourceProvider {
+            public InDomain {
+                Objects.requireNonNull(domain);
+                Objects.requireNonNull(provider);
+                if (provider instanceof InDomain)
+                    throw new IllegalArgumentException("Select one fixed source domain");
+            }
+
+            @Override
+            public SourceLoad load(Revision region, QueryContext context) {
+                return provider.load(region, context);
+            }
+        }
+
         /** {@code READY} supplies a source with the requested revision. Keep the catalogue open until
          * refinement returns and hosted models alive until dependent plans retire.
          * The borrowed acquisition scratch shares the physical work and load quotas.

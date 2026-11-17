@@ -644,8 +644,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [freinage conjoint](docs/build.md#java-regional-pair-brake-jni103)
   qualifie la révocation jusqu'aux deux reçus. L'[inventaire régional](docs/build.md#regional-jni-parity-audit)
   couvre les propriétaires et la [révision JNI104](docs/build.md#regional-repair-refresh-jni104)
-  expose l'adoption du guide réparable avant la reprise. Le domaine des
-  sources hôtes et la qualification Linux restent ouverts.
+  expose l'adoption du guide réparable avant la reprise. La
+  [révision JNI105](docs/build.md#regional-host-source-domain-jni105)
+  qualifie la déclaration Ground ou Volume des sources hôtes. La
+  qualification Linux du paquet actuel reste ouverte.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

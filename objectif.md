@@ -694,12 +694,20 @@ de la fenêtre. L'[inventaire régional](docs/build.md#regional-jni-parity-audit
 suit le guide, sa réparation, le plan physique et l'autorité. La
 [révision JNI104](docs/build.md#regional-repair-refresh-jni104) expose
 l'adoption d'une nouvelle topologie sur le propriétaire réparable avec
-son crédit d'origine et une reprise explicite. Le prochain écart régional
-est le domaine Ground ou Volume des sources hôtes. Raccorder leur
-métadonnée à `LoadedMovementRegion.domain`, vérifier le refus du domaine
-incompatible avant chargement et préserver l'admission des sources non
-taguées sous la politique combinée. Clore l'inventaire régional sur les
-preuves installées, puis réconcilier les autres familles avancées.
+son crédit d'origine et une reprise explicite. Le [domaine des sources
+hôtes](docs/build.md#regional-host-source-domain-jni105) utilise le
+filtre natif, avec refus avant chargement et conservation des sources
+non taguées sous la politique combinée. Les écarts régionaux recensés
+ont leurs preuves Windows. La qualification Linux reste ouverte.
+
+Reprendre l'audit par propriétaire sur la coordination et l'évitement.
+`CoordinationSchedule` expose un `SearchSpace` C++ composable avec
+un registre et une clé choisis. La fabrique Java utilise une stratégie
+intégrée et instancie un registre fixe dans `schedule.cpp`. Vérifier
+le raccord d'un registre déjà capturé au calendrier, y compris la
+sélection, les lectures et le rejeu sous le même crédit. Examiner
+ensuite les preuves de permis, l'admission et leurs consommateurs
+installés pour relever les autres écarts concrets.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

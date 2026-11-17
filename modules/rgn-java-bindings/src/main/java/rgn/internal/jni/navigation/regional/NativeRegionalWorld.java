@@ -13,6 +13,7 @@ import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.movement.MovementValues;
 import rgn.internal.jni.navigation.profile.NativeProfile;
+import rgn.internal.jni.navigation.regional.NativeRegionCallbacks.Source;
 import rgn.internal.jni.navigation.search.BoundSearchRegistry;
 import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.internal.jni.support.NativeOwner;
@@ -21,6 +22,7 @@ import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.context.AgentPlanRequest;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
@@ -31,7 +33,6 @@ import rgn.movement.MovementDescription;
 import rgn.movement.Observation;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.source.MovementSource;
-import rgn.support.QueryContext;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -52,7 +53,7 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     record Region(MovementSource source, NativeCatalogue models, Bounds bounds, Vec3 translation,
                   Rotation rotation, Optional<Double> maximumRoundTripError,
                   Optional<Double> maximumVelocityRoundTripError, long maximumScratchBytes,
-                  long maximumCallbackBytes) {
+                  long maximumCallbackBytes, Optional<Domain> domain) {
         public Region {
             Objects.requireNonNull(source);
             Objects.requireNonNull(models);
@@ -61,6 +62,7 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
             Objects.requireNonNull(rotation);
             Objects.requireNonNull(maximumRoundTripError);
             Objects.requireNonNull(maximumVelocityRoundTripError);
+            Objects.requireNonNull(domain);
         }
     }
     record Load(Availability status, Optional<Region> region) {
@@ -69,11 +71,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
             Objects.requireNonNull(region);
         }
     }
-    @FunctionalInterface
-    interface Provider {
-        Load load(Revision region, QueryContext context);
-    }
-    interface ProfiledProvider extends Provider {}
     /** The same revision covers the abstract graph, goal, body/profile, anchors and links. */
     private NativeRegionalWorld(long handle) { super(handle); }
     public static NativeRegionalWorld open(Revision revision, Vec3 gravity,
@@ -184,12 +181,12 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
                             RegionalRefinementInput input,
                             RegionalRefinement.SourceProvider provider, Departure departure) {
         return refinePhysical(query, index, input, null, null,
-                              NativeRegionCallbacks.borrowSource(provider), departure);
+                              NativeRegionCallbacks.bindSource(provider), departure);
     }
     private RouteBuild refinePhysical(NativeRegionalRouteQuery query, long index,
                                       RegionalRefinementInput input,
                                       RegionalRefinement.Provider declared,
-                                      RegionalGeometry.Provider geometry, Provider source,
+                                      RegionalGeometry.Provider geometry, Source source,
                                       Departure departure) {
         Objects.requireNonNull(query);
         var profile = refinementProfile(input);
@@ -232,12 +229,12 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
                                   RegionalRefinement.SourceProvider provider, Departure departure,
                                   long anchor) {
         return refineRepair(query, index, window, null, null,
-                            NativeRegionCallbacks.borrowSource(provider),
+                            NativeRegionCallbacks.bindSource(provider),
                             departure == null ? null : restart(departure), anchor);
     }
     private RouteBuild refineRepair(NativeRegionalRouteQuery query, long index, Revision window,
                                     RegionalRefinement.Provider declared,
-                                    RegionalGeometry.Provider geometry, Provider source,
+                                    RegionalGeometry.Provider geometry, Source source,
                                     Restart restart, long anchor) {
         Objects.requireNonNull(query);
         Objects.requireNonNull(window);
@@ -265,11 +262,10 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
                                                        long index, Revision window,
                                                        RegionalRefinement.Provider declared,
                                                        RegionalGeometry.Provider geometry,
-                                                       Provider source, Restart restart,
-                                                       long anchor);
+                                                       Source source, Restart restart, long anchor);
     private static native RouteBuild refinePhysicalValue(
         long handle, NativeRegionalRouteQuery query, long index, RegionalRefinementInput input,
         NativeProfile profile, NativeRegistries search, RegionalRefinement.Provider declared,
-        RegionalGeometry.Provider geometry, Provider source, Restart restart);
+        RegionalGeometry.Provider geometry, Source source, Restart restart);
     private static native boolean destroyValue(long handle);
 }

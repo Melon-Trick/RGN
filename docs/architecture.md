@@ -15060,6 +15060,35 @@ communes pour leurs transitions et leurs ports.
 [Nav2 Route Server, graphe et filtres d'arcs](https://ros-navigation.github.io/mkdocs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/),
 [OMPL, validation des états et des mouvements](https://ompl.kavrakilab.org/stateValidation.html).
 
+<a id="regional-host-source-domain-design"></a>
+
+### Domaine des sources hôtes Java
+
+T172/P46, U08/U25. `SourceProvider.InDomain` porte une déclaration fixe
+dans une valeur immuable. La capture JNI lit cette valeur et le rôle
+profilé avant de résoudre un pas ou d'appeler le fournisseur. Un profil
+restreint exige une déclaration compatible. Chaque `SourceRegion` peut
+expliciter son domaine, hériter de celui du fournisseur, ou rester sans
+domaine avec un fournisseur sans déclaration. Une contradiction refuse
+la fenêtre avant la capture de la source. `LoadedMovementRegion` reçoit
+le domaine effectif et le noyau applique sa permission habituelle.
+L'hôte reste responsable de la véracité de cette information. Les
+crédits, les quotas et la validation physique s'appliquent normalement.
+
+Un champ limité à la région retournée imposerait de charger la région
+pour connaître son domaine. Une méthode virtuelle de métadonnées
+appellerait l'hôte avant le crédit d'acquisition. Une déclaration
+globale seule empêcherait un fournisseur mixte de taguer ses deux
+régions indépendamment. La forme retenue conserve les lambdas, le rôle
+profilé et le constructeur existant avec domaine absent. Le coût
+ajouté est en O(1) temps et espace pour la déclaration fixe et O(R)
+pour R régions capturées, avec R borné à deux par fenêtre. Chaque
+région conserve un enum facultatif dans son descripteur existant.
+Ces coûts excluent les appels et allocations du fournisseur.
+[C++ Core Guidelines, types d'interface](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i4-make-interfaces-precisely-and-strongly-typed),
+[Oracle JNI, références et signatures](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
+
 <a id="regional-search-registry-design"></a>
 
 ## Choisir le registre de recherche physique régional

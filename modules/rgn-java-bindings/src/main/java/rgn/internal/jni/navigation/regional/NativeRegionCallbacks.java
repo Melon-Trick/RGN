@@ -13,6 +13,7 @@ import rgn.internal.jni.support.NativeCallback;
 import rgn.internal.jni.support.NativeQueryContext;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementDescription;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.ground.GroundHost.Sample;
 import rgn.navigation.ground.GroundHost.Sampler;
 import rgn.navigation.regional.RegionalGeometry;
@@ -61,16 +62,22 @@ public final class NativeRegionCallbacks extends NativeCallback {
             default -> Availability.CALLBACK_FAILURE;
         };
     }
-    private static NativeRegionalWorld.Load load(NativeRegionalWorld.Provider provider,
-                                                 Revision requested, long token) {
-        try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(provider.load(requested, context));
-        }
-    }
-    static NativeRegionalWorld.Provider borrowSource(RegionalRefinement.SourceProvider provider) {
+    record Source(RegionalRefinement.SourceProvider provider, Optional<Domain> domain,
+                  boolean profiled) {}
+
+    static Source bindSource(RegionalRefinement.SourceProvider provider) {
         Objects.requireNonNull(provider);
-        NativeRegionalWorld.Provider bridge = (requested, context) -> {
-            var value = Objects.requireNonNull(provider.load(requested, context));
+        if (provider instanceof RegionalRefinement.SourceProvider.InDomain fixed)
+            return new Source(fixed.provider(), Optional.of(fixed.domain()),
+                              fixed.provider() instanceof
+                                  RegionalRefinement.ProfiledSourceProvider);
+        return new Source(provider, Optional.empty(),
+                          provider instanceof RegionalRefinement.ProfiledSourceProvider);
+    }
+
+    private static NativeRegionalWorld.Load load(Source provider, Revision requested, long token) {
+        try (var context = NativeQueryContext.open(token)) {
+            var value = Objects.requireNonNull(provider.provider().load(requested, context));
             return new NativeRegionalWorld.Load(
                 availability(value.status()), value.region().map(region -> {
                     if (!(region.models() instanceof BoundCatalogue models))
@@ -83,12 +90,10 @@ public final class NativeRegionCallbacks extends NativeCallback {
                         rotation.map(PlacementRotation::rotation).orElse(IDENTITY),
                         rotation.map(PlacementRotation::maximumPositionError),
                         rotation.map(PlacementRotation::maximumVelocityError),
-                        region.maximumScratchBytes(), region.callbacks().maximumCallbackBytes());
+                        region.maximumScratchBytes(), region.callbacks().maximumCallbackBytes(),
+                        region.domain());
                 }));
-        };
-        if (provider instanceof RegionalRefinement.ProfiledSourceProvider)
-            return (NativeRegionalWorld.ProfiledProvider)bridge::load;
-        return bridge;
+        }
     }
     private static RegionalRouteAnchor publicAnchor(PublicRegionalTopology topology, long state,
                                                     long token) {

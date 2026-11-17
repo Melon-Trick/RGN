@@ -5436,7 +5436,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage Java](#owned-stop-restart-binding), [arrêt confirmé de session C](#c-session-confirmed-stop), [phase engagée en C et Rust](#c-live-execution-engagement), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites. La lecture C des bornes exige un reçu encore courant. |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
-| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | [Inventaire par propriétaire](#regional-jni-parity-audit), [crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture), [fenêtres publiques](#regional-public-windows-jni92), [source hôte](#regional-host-movement-source-jni95), [reprises](#regional-repair-stop-jni) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Le domaine des sources hôtes et la qualification Linux restent ouverts. |
+| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | [Inventaire par propriétaire](#regional-jni-parity-audit), [crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture), [fenêtres publiques](#regional-public-windows-jni92), [domaines des sources hôtes](#regional-host-source-domain-jni105), [reprises](#regional-repair-stop-jni) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. La qualification Linux du paquet actuel reste ouverte. |
 | Transfert régional coordonné `navigation/execution.h` et `motion/coordination.h` | `MovementExecution`, `AvoidanceTrace.verifyTogether`, `GroupStop`, `PermitProtection` | [Transfert et reçus JNI102](#java-coordinated-regional-transfer-jni102), [maintien et preuve de deux traces JNI103](#java-joint-regional-peer-jni103), [freinage et libération sous deux reçus](#java-regional-pair-brake-jni103) | L'hôte valide et publie la transaction physique. Les deux derniers parcours sont qualifiés en Volume sous Windows. |
 
 Le [paquet JNI de session](#ground-session-shortcut-retirement) rejoue
@@ -28610,12 +28610,10 @@ et `navigation/regional_route.h` consommées via le paquet Java.
 | Source, fenêtre et plan physique | Les ouvertures par déclaration, géométrie et source hôte utilisent `RegionalWorld` et retournent un `NavigationPlan` avec travail et résidence bornés. Java traverse la fenêtre sous son propriétaire de plan. C++ expose aussi la fenêtre et les vues PMR de composition. [Fenêtres](#regional-public-windows-jni92), [source](#regional-host-movement-source-jni95), [résidence](#regional-world-public-resident). |
 | Autorité et coordination | L'autorité existante consomme la fenêtre suivante et porte les permis et reçus. Les preuves installées couvrent le transfert Ground/Volume, un pair en maintien et le freinage après révocation. [Transfert](#java-coordinated-regional-transfer-jni102), [paire](#java-joint-regional-peer-jni103), [freinage](#java-regional-pair-brake-jni103). |
 
-Écart confirmé. Le noyau accepte un `LoadedMovementRegion.domain` explicite.
-Le `SourceRegion` Java et son raccord hôte laissent ce champ absent.
-L'admission refuse donc actuellement la source hôte pour un profil Ground
-seul ou Volume seul. Elle doit conserver le filtrage natif et le refus avant
-chargement quand le domaine est incompatible. La qualification Linux du
-paquet régional reste ouverte.
+Les deux écarts relevés dans cet inventaire sont raccordés dans le paquet
+Windows, l'adoption du guide réparable et les
+[domaines des sources hôtes](#regional-host-source-domain-jni105).
+La qualification Linux du paquet régional reste ouverte.
 
 <a id="regional-repair-refresh-jni104"></a>
 
@@ -28637,4 +28635,34 @@ Foundation 5/5, clang-format 22.1.8 sur 702 fichiers, format Java
 idempotent et nommage sans diagnostic pour `route_query.cpp`. Le
 nommage est ciblé sur cette unité et ses inclusions, avec 71 fichiers
 couverts et 631 hors portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-host-source-domain-jni105"></a>
+
+## Domaine des sources régionales hôtes dans le paquet Java
+
+T172/P46, U08/U25, JNI105. `SourceProvider.InDomain` applique le filtre
+avant le crédit de résolution et avant l'acquisition. Le rappel
+d'une source profilée conserve sa sélection de mouvements. Les régions
+peuvent retourner leur domaine indépendamment sous la politique mixte.
+Une région sans tag hérite du domaine fixe lorsqu'il est déclaré.
+Le domaine effectif passe dans `LoadedMovementRegion` et le noyau
+vérifie à nouveau la permission de la fenêtre. Une contradiction entre
+le tag retourné et la déclaration fixe rend la fenêtre invalide.
+[Contrat, alternatives et sources](architecture.md#regional-host-source-domain-design).
+
+Sous Windows, `testJniRegionalPlanConsumersPackage`,
+`testRegionalRoutePackage`, `testSourceCompositionDomainsJava`
+et `testJniCompatibilityJava` passent avec JDK25 et `-Xcheck:jni`.
+Ils couvrent l'ouverture Ground et Volume avec source profilée, le refus
+avant chargement ou dépense du guide, le rejet d'un tag contradictoire
+sans mémoire retenue, la fenêtre mixte à deux sources taguées et la
+recherche réparable consommée jusqu'à l'exécution. Ils rejouent aussi la
+permission des sources locales et le refus d'un binaire JNI obsolète.
+Les déclarations des fournisseurs de test exercent le contrat de
+domaine. Les preuves physiques des géométries restent dans les bancs
+Ground, Volume et mixtes. Linux reste à qualifier.
+Foundation 5/5, clang-format 22.1.8 sur 702 fichiers et format Java
+idempotent. L'audit de nommage des trois unités et de leurs inclusions
+couvre 85 fichiers sans diagnostic, avec 617 fichiers hors portée.
 [Périmètre](../tools/test/DEVELOPMENT.md).

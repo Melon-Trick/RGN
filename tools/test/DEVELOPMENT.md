@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : domaines des sources régionales hôtes en Java -->
+
+Cibler `testJniRegionalPlanConsumersPackage`, `testRegionalRoutePackage`,
+`testSourceCompositionDomainsJava` et `testJniCompatibilityJava`.
+Vérifier les sources Ground et Volume, le refus avant rappel et dépense,
+les régions Ground–Volume sous politique combinée et le refus d'une
+contradiction sans résidence. Rejouer la source profilée réparable,
+les reprises, les quotas et la composition locale avec le lecteur d'enum commun.
+
 <!-- Scope T172 P46 : adoption de la topologie du guide réparable Java -->
 
 Cibler `testJniRegionalPlanConsumersPackage`, `testRegionalRoutePackage`,

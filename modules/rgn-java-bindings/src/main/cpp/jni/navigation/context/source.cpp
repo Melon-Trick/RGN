@@ -15,6 +15,16 @@
 #include <cmath>
 
 namespace rgn_java::jni::navigation {
+std::optional<rgn::NavigationSourceDomain> readSourceDomain(JNIEnv& env, jobject value) {
+    constexpr auto type = "rgn/navigation/context/NavigationSourceComposition$Domain";
+    constexpr auto signature = "Lrgn/navigation/context/NavigationSourceComposition$Domain;";
+    if (enumMatches(env, value, type, "GROUND", signature))
+        return rgn::NavigationSourceDomain::ground;
+    if (enumMatches(env, value, type, "VOLUME", signature))
+        return rgn::NavigationSourceDomain::volume;
+    return {};
+}
+
 namespace {
 using Status = rgn::SearchSourceStatus;
 bool finite(const rgn::MovementState& state) noexcept {
