@@ -26394,3 +26394,38 @@ directes et du contexte restent présents. Le formateur 22.1.8 vérifie
 751 fichiers. L'audit de nommage couvre 55 fichiers via six unités,
 avec 696 fichiers hors de cette portée. Linux reste à qualifier.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="repair-profile-c-abi-retirement"></a>
+## Assemblage C des profils avec réparation
+
+T172/P46, U25. C69 retire `rgnNavigationProfileCreateWithRepair` et
+`rgnNavigationProfileRoutingDomains` du banc C historique. La fixture du
+contexte passe sa réparation au même assemblage que les modèles et
+stratégies hôtes. L'assemblage conserve les plafonds bruts, la consommation
+des crédits et le pic de conversion. Le passage par les structures
+d'assemblage supprime la fabrique générique et sa longue liste de paramètres. Les
+bancs vérifient les trajets autorisés avec le vrai provider et le refus
+d'un trajet Ground dans un profil Volume avant acquisition, échantillonnage
+ou classification. La sélection Ground évite la classification Volume.
+Le paquet JNI conserve l'inspection des domaines et les cinq catégories
+de la couche de réparation. Maintenir deux formats de profil pour les
+mêmes bancs ajouterait des traductions et deux chemins de création.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Sous Windows, 21 vérifications natives et neuf tâches Java/FFM passent.
+L'inventaire PE correspond au header C, avec 150 exports contre 152.
+Les 404 exports JNI correspondent à `javac -h`. Le formateur 22.1.8
+vérifie 751 fichiers. L'audit ciblé des trois unités couvre 52 fichiers
+sans diagnostic. Les 699 autres restent hors de sa portée.
+Linux reste à qualifier. [Portée](../tools/test/DEVELOPMENT.md).
+
+Les trois tests du [premier paquet C installé](#installed-change-binding)
+ont également été rejoués sous Windows avec l'artefact existant et le
+PATH système. Le consommateur Rust vérifie la parité de `SearchChangeSet`,
+le rejet d'une empreinte différente et la disposition des records.
+La [comparaison RFUI](architecture.md#binding-maintenance-rule) précise le
+contrôle de génération sur suppression et le rôle des wrappers de langage.
+Les rappels hôtes restent qualifiés au niveau du
+[pilote de développement](#search-rust-query-state-probe).

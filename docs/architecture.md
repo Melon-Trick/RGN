@@ -10515,6 +10515,19 @@ signatures JNI comme entrée du générateur créerait un contrat parallèle.
 L'exécution et la fermeture conditionnelle demandent une qualification propre
 avant distribution.
 
+Le checkout RFUI efface l'arbre dérivé avant de régénérer les sources JNI.
+La suppression d'une méthode fait donc partie du contrôle de maintenance.
+Pour une opération RGN générée, comparer la liste d'exports au contrat issu
+de la même déclaration que le consommateur. Vérifier l'ajout, le changement
+et le retrait sans ressaisir les signatures. Ce contrôle n'établit pas la
+sûreté des wrappers à lui seul. La façade Rust doit encore démontrer le
+`Drop` unique, la validité des vues et la restitution des erreurs hôtes sur
+le paquet installé.
+[RFUI, génération locale](https://github.com/Melon-Trick/RFUI/blob/2cda2411b8414da7a685c5b58d0961eccd428af9/gradle/java-native.gradle),
+[LLVM, Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Rust, callbacks et destruction](https://doc.rust-lang.org/nomicon/ffi.html),
+[SQLite, ressources opaques](https://sqlite.org/cintro.html).
+
 #### Premier paquet hors JVM
 
 La première tranche installable part du parcours `SearchChangeSet`. Le

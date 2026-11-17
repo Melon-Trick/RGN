@@ -303,12 +303,35 @@ stables. Le cumul d'octets hors plage rend `MEMORY_LIMIT` avant rappel.
 Les bancs C gardent les ouvertures directes et les contextes.
 La qualification Linux reste ouverte.
 
-Auditer la fabrique `rgnNavigationProfileCreateWithRepair` et l'inspection
-`rgnNavigationProfileRoutingDomains`. Le banc du contexte utilise encore
-la fabrique et le banc de composition lit le domaine. Comparer la création
-de réparation et les refus de routage aux paquets JNI. Unifier les fixtures
-C sur l'assemblage encore utilisé et préserver les cas qui prouvent des
-appels C directs de contexte ou de stratégies hôtes.
+Le [lot C69](docs/build.md#repair-profile-c-abi-retirement) retire la
+fabrique de profil avec réparation et le getter de domaines. Les bancs
+conservent l'assemblage et contrôlent les appels aux providers. Les 21
+vérifications natives et les neuf tâches Java/FFM passent sous Windows.
+Linux reste à qualifier.
+
+Pour la prochaine tranche hors JVM, auditer la promotion du
+[pilote de recherche avec état hôte](docs/build.md#search-rust-query-state-probe)
+dans le paquet C existant. Réutiliser la génération du banc et vérifier si
+les quatre opérations tiennent sur les mêmes contrats de possession, de
+quota et de publication sur un consommateur installé. Rejouer le parcours
+`SearchChangeSet` avant de qualifier le paquet étendu.
+
+La relecture locale de RFUI confirme trois éléments à appliquer ensemble :
+une cible par binding, la génération renouvelée au build et un inventaire
+des exports vérifiable. La source des signatures chez RGN reste la
+déclaration C++ sélectionnée. Étendre le paquet C généré existant à
+partir d'un besoin vérifiable hors JVM et mesurer les modifications
+manuelles du contrat lors d'un changement de signature. Les façades
+possèdent les références et emprunts propres à leur langage ; le kernel
+possède les effets et les quotas. Réutiliser le transport C historique ou
+basculer tout Java vers FFM dupliquerait la migration sans preuve d'un
+gain. L'essai Rust installé sous Windows couvre déjà les pages de
+changements ; l'installation des rappels hôtes et l'exécution sous Linux
+restent à qualifier.
+[RFUI](docs/architecture.md#binding-maintenance-rule),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
+[SQLite, objets et durées de vie](https://sqlite.org/cintro.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

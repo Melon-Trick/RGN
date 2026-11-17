@@ -181,6 +181,9 @@ preuves physiques passent par le paquet JNI et le C conserve l'assemblage.
 Le [lot C68](docs/build.md#volume-mixed-profile-c-abi-retirement)
 retire les ouvertures de profils Volume et mixte historiques. Le paquet
 JNI couvre leurs refus, quotas, ports et réparations.
+Le [lot C69](docs/build.md#repair-profile-c-abi-retirement) unifie
+l'assemblage C des profils avec réparation et vérifie le routage par
+ses appels aux providers.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

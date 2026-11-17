@@ -319,7 +319,9 @@ résolveur C des demandes de profil. Le
 retire la création configurée et l'ouverture Ground historiques. Le
 [lot C68](docs/build.md#volume-mixed-profile-c-abi-retirement) retire les
 ouvertures C des profils Volume et mixtes. Le paquet JNI couvre les
-ports, les réparations et les refus de ressources avant rappel.
+ports, les réparations et les refus de ressources avant rappel. Le
+[lot C69](docs/build.md#repair-profile-c-abi-retirement) retire deux
+entrées réservées aux bancs et garde un seul chemin d'assemblage.
 Le [paquet C préliminaire](docs/build.md#installed-change-binding) couvre le
 partage de `SearchChangeSet` par un consommateur Rust externe sur Windows.
 La qualification Linux et le raccord des opérations avec rappels restent ouverts.

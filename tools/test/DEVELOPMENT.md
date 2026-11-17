@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : unification de l'assemblage C de profils -->
+
+Rejouer les cas C du contexte incrémental et des registres et les cas de
+composition de domaines, réparation et extensions hôtes. Comparer les
+inventaires C et JNI. Côté Java, vérifier les cinq catégories de la couche
+de réparation, les domaines et les bancs ABI, runtime FFM et propriétaires
+C de profils. Appliquer le format et l'audit de nommage aux unités touchées
+dans l'arbre natif existant.
+
 <!-- Scope T172 P46 : retrait des ouvertures de profils Volume et mixte -->
 
 Exécuter les paquets `testVolumeProfilePackage`, `testMixedProfilePackage`
