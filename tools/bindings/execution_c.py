@@ -14,7 +14,7 @@ SCALARS = {"bool": "bool", "double": "double", "int": "int32_t",
            "std::uint64_t": "uint64_t", "std::size_t": "size_t"}
 INPUTS = ("MovementChecks", "MovementDescription", "MovementExecutionSettings",
           "MovementObservation", "MovementRequest", "ExecutionReceipt", "MovementBodyCheck",
-          "MovementPoseSample")
+          "MovementPoseSample", "MovementPrediction", "MovementSampleResult")
 OUTPUTS = ("ExecutionUpdate", "MovementSampleResult", "MovementSampling", "MovementStatistics",
            "MovementRefusal", "MovementStatus", "MovementObservation")
 MOVEMENT_TYPES = (
@@ -22,6 +22,7 @@ MOVEMENT_TYPES = (
     "MovementSupport", "MovementBodyCheck", "MovementCoverage", "MovementStatus", "MovementRefusal",
     "MovementProgram", "MovementContact", "MovementStatistics", "MovementSampleResult",
     "MovementSampling", "MovementSample", "MovementSampleContact", "MovementPoseSample",
+    "MovementPrediction",
 )
 BUILDER_TYPES = (
     "MovementDescription", "MovementLimits", "MovementMetric", "MovementObjective",
@@ -232,6 +233,53 @@ typedef struct RgnExecutionBounds {
     RgnExecutionAabb bounds;
 } RgnExecutionBounds;
 
+typedef struct RgnExecutionModelHandle RgnExecutionModelHandle;
+typedef bool (*RgnExecutionModelPredict)(void*, RgnExecutionScope,
+                                         const RgnExecutionMovementRequest*, RgnExecutionVec3,
+                                         RgnExecutionMovementPrediction*);
+typedef bool (*RgnExecutionModelSample)(void*, RgnExecutionScope,
+                                        const RgnExecutionMovementCandidate*, double,
+                                        RgnExecutionMovementSampleResult*);
+typedef bool (*RgnExecutionModelBounds)(void*, RgnExecutionScope,
+                                        const RgnExecutionMovementCandidate*, double, double,
+                                        RgnExecutionBounds*);
+typedef bool (*RgnExecutionModelAdvance)(void*, double, double);
+typedef bool (*RgnExecutionModelRetarget)(void*, const RgnExecutionMovementCandidate*, double,
+                                          const RgnExecutionMovementCandidate*);
+typedef bool (*RgnExecutionModelCubic)(void*, const RgnExecutionMovementCandidate*,
+                                       RgnExecutionCubicReference*);
+typedef struct RgnExecutionModelHost {
+    void* state;
+    RgnExecutionRetire retire;
+    RgnExecutionSourceRevision revision;
+    RgnExecutionModelPredict predict;
+    RgnExecutionModelSample sample;
+    RgnExecutionModelBounds bounds;
+    RgnExecutionModelAdvance advance;
+    RgnExecutionModelRetarget retarget;
+    RgnExecutionModelCubic cubic;
+    bool passiveTranslation;
+} RgnExecutionModelHost;
+typedef struct RgnExecutionModelCreation {
+    RgnExecutionMovementStatus status;
+    size_t retainedBytes;
+} RgnExecutionModelCreation;
+
+/* State with a retire callback transfers even on refusal. A handle is confined
+   to its creating thread, but catalogues and sessions pin the model. Callbacks
+   must be synchronous and must not unwind. Retained bytes cover the handle and
+   shared model allocation, excluding host state, quota owner and allocator metadata. */
+RgnExecutionStatus rgnExecutionModelCreate(RgnExecutionModelHost host, size_t maximumBytes,
+                                           RgnExecutionModelHandle** slot,
+                                           RgnExecutionModelCreation* output);
+RgnExecutionStatus rgnExecutionModelRelease(RgnExecutionModelHandle* owner);
+/* Only a model sample with a physical world may read pose or metadata.
+   Calls borrow the same operation and debit its work for each world query. */
+bool rgnExecutionModelWorldPose(RgnExecutionScope scope, double elapsed,
+                                RgnExecutionMovementPoseSample* output);
+bool rgnExecutionModelWorldMetadata(RgnExecutionScope scope,
+                                    RgnExecutionSourceRevision* revision, RgnExecutionVec3* gravity);
+
 /* Compare the loaded ABI before calling other entries. */
 uint64_t rgnExecutionAbiFingerprint(void);
 size_t rgnExecutionHandleBytes(void);
@@ -271,6 +319,11 @@ bool rgnExecutionBoundsFor(RgnExecutionScope scope, double begin, double end, Rg
 
 def render(frontend, header=HEADER):
     wire, codecs = value_projection(frontend, header)
+    cubic = surface(frontend, "rgn::MovementCubicReference", header)
+    if [(field.name, field.type) for field in cubic.fields] != [("controls", "std::array<Vec3, 4>")]:
+        raise RuntimeError("Unclassified cubic reference representation")
+    wire += c_values.record("RgnExecutionCubicReference",
+                            (("controls[4]", "RgnExecutionVec3"),))
     fingerprint = c_values.fingerprint(wire + ENTRIES)
     note = "// Generated from RGN C++ declarations. Preliminary C ABI.\n"
     return {

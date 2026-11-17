@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "execution_boundary.h"
+#include "movement_model_handle.h"
 #include "profile_handle.h"
 #include "session_codec.h"
 #include <utility>
@@ -12,18 +13,6 @@ namespace wire = rgn_c::session;
 
 using rgn_c::keyView;
 using rgn_c::readable;
-
-template <class Owner>
-RgnExecutionStatus release(Owner* owner) noexcept {
-    if (rgn_c::CallbackScope::active())
-        return rgnExecutionReentrant;
-    if (!owner)
-        return rgnExecutionOk;
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    delete owner;
-    return rgnExecutionOk;
-}
 
 RgnSessionCatalogueReport catalogueFailure(rgn::MovementCatalogueStatus status) noexcept {
     return {wire::encode(status), {}};
@@ -87,10 +76,20 @@ RgnExecutionStatus rgnSessionCatalogueCreate(const RgnSessionCatalogueSetup* set
             for (const auto& entry : std::span(setup->entries, setup->count)) {
                 if (!readable(entry.durations, entry.durationCount))
                     return rgnExecutionInvalid;
-                inputs.push_back({keyView(entry.key),
-                                  exec::decodeExecutionSourceRevision(entry.model),
-                                  exec::decodeExecutionMovementDescription(entry.description),
-                                  {entry.maximumDistance, {entry.durations, entry.durationCount}}});
+                rgn::MovementCatalogueInput input{
+                    keyView(entry.key),
+                    exec::decodeExecutionSourceRevision(entry.model),
+                    rgn::MovementDescription{},
+                    {entry.maximumDistance, {entry.durations, entry.durationCount}}};
+                if (entry.hostModel) {
+                    const auto access = rgn_c::access(entry.hostModel);
+                    if (access != rgnExecutionOk)
+                        return access;
+                    input.definition = entry.hostModel->value;
+                } else {
+                    input.definition = exec::decodeExecutionMovementDescription(entry.description);
+                }
+                inputs.push_back(std::move(input));
             }
             auto built = rgn::MovementCatalogueBuilder{}.entries(inputs).build(
                 search::decode(setup->revision), wire::decode(setup->limits), work, upstream);
@@ -107,7 +106,7 @@ RgnExecutionStatus rgnSessionCatalogueCreate(const RgnSessionCatalogueSetup* set
 }
 
 RgnExecutionStatus rgnSessionCatalogueRelease(RgnSessionCatalogueHandle* owner) {
-    return release(owner);
+    return rgn_c::release(owner);
 }
 
 RgnExecutionStatus rgnSessionProfileCreate(const RgnSessionProfileSetup* setup,
@@ -179,5 +178,5 @@ RgnExecutionStatus rgnSessionProfileCreate(const RgnSessionProfileSetup* setup,
 }
 
 RgnExecutionStatus rgnSessionProfileRelease(RgnSessionProfileHandle* owner) {
-    return release(owner);
+    return rgn_c::release(owner);
 }

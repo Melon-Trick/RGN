@@ -1,15 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "movement_world.h"
 #include "execution_codec.h"
+#include "movement_callback.h"
 #include <utility>
 
 namespace {
 namespace wire = rgn_c::execution;
-
-struct WorldCallback {
-    rgn::WorkBudget& work;
-    rgn::MovementTrajectory* trajectory{};
-};
 
 } // namespace
 
@@ -45,7 +41,7 @@ rgn::MovementPoseSample HostMovementWorld::samplePose(rgn::SourceRevision model,
                                                       rgn::WorkContext& context) {
     if (!samplePose_)
         return {rgn::MovementStatus::unsupported, {}};
-    WorldCallback operation{context.work};
+    MovementCallback operation{context};
     const CallbackScope scope(operation);
     const auto input = wire::encode(request);
     RgnExecutionMovementPoseSample result{rgnExecutionMovementStatusCallbackFailure, {}};
@@ -58,7 +54,7 @@ rgn::MovementPoseSample HostMovementWorld::samplePose(rgn::SourceRevision model,
 rgn::MovementBodyCheck HostMovementWorld::validate(const rgn::MovementCandidate& candidate,
                                                    rgn::MovementTrajectory& trajectory,
                                                    rgn::WorkContext& context) {
-    WorldCallback operation{context.work, &trajectory};
+    MovementCallback operation{context, &trajectory};
     const CallbackScope scope(operation);
     const auto input = wire::encode(candidate);
     RgnExecutionMovementBodyCheck result{rgnExecutionMovementStatusCallbackFailure,
@@ -75,14 +71,14 @@ rgn::MovementBodyCheck HostMovementWorld::validate(const rgn::MovementCandidate&
 } // namespace rgn_c
 
 bool rgnExecutionConsume(RgnExecutionScope token, std::uint64_t work) {
-    const auto* context = rgn_c::CallbackScope::find<WorldCallback>(token);
-    return context && context->work.consume(work);
+    const auto* context = rgn_c::CallbackScope::find<rgn_c::MovementCallback>(token);
+    return context && context->context.work.consume(work);
 }
 
 bool rgnExecutionSample(RgnExecutionScope token,
                         double elapsed,
                         RgnExecutionMovementSampleResult* output) {
-    const auto* context = rgn_c::CallbackScope::find<WorldCallback>(token);
+    const auto* context = rgn_c::CallbackScope::find<rgn_c::MovementCallback>(token);
     if (!context || !context->trajectory || !output)
         return false;
     *output = wire::encode(context->trajectory->sample(elapsed));
@@ -93,7 +89,7 @@ bool rgnExecutionBoundsFor(RgnExecutionScope token,
                            double begin,
                            double end,
                            RgnExecutionBounds* output) {
-    const auto* context = rgn_c::CallbackScope::find<WorldCallback>(token);
+    const auto* context = rgn_c::CallbackScope::find<rgn_c::MovementCallback>(token);
     if (!context || !context->trajectory || !output)
         return false;
     const auto result = context->trajectory->bounds(begin, end);

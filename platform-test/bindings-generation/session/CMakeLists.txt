@@ -9,4 +9,5 @@ find_file(header rgn/session.h PATHS ${bindingIncludes} NO_DEFAULT_PATH NO_CACHE
 rgn_add_rust_probe(session RGN::CBindings "${header}" Session RGN_SESSION_BINDINGS
     LAYOUT LIBRARY rgn_c_bindings CONTRACTS Volume Ground Change Search Execution
     SCOPES repair path_copy path_copy_work ownership resources catalogue ground mixed mixed_limits mixed_frame
-        mobile_departure atomic_departure stopped_departure)
+        mobile_departure atomic_departure stopped_departure host_model_ownership
+        host_model_session_motion host_model_work host_model_world_refusal)

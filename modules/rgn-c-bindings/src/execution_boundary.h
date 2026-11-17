@@ -27,6 +27,18 @@ RgnExecutionStatus call(Action action) noexcept {
     }
 }
 
+template <class Owner>
+RgnExecutionStatus release(Owner* owner) noexcept {
+    if (CallbackScope::active())
+        return rgnExecutionReentrant;
+    if (!owner)
+        return rgnExecutionOk;
+    if (const auto status = access(owner); status != rgnExecutionOk)
+        return status;
+    delete owner;
+    return rgnExecutionOk;
+}
+
 inline RgnExecutionProposal encodeProposal(const rgn::ExecutionProposal& value) noexcept {
     return {execution::encode(value.update),
             value.command.has_value(),

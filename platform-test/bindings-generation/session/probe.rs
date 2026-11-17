@@ -97,6 +97,7 @@ fn movement(name: &[u8], identity: u64, cost: f64) -> RgnSessionCatalogueEntry {
         durations: DURATIONS.as_ptr(),
         durationCount: DURATIONS.len(),
         maximumDistance: 20.0,
+        hostModel: ptr::null(),
     }
 }
 
@@ -2110,4 +2111,393 @@ fn mixed_frame() {
     let report = rotated.finish();
     assert_eq!(report.phase, rgnSessionPhaseReady);
     assert_eq!(report.search.search.cost, baseline_cost);
+}
+
+#[derive(Default)]
+struct ModelEvents {
+    revision: Cell<u64>,
+    predictions: Cell<usize>,
+    samples: Cell<usize>,
+    bounds: Cell<usize>,
+    poses: Cell<usize>,
+    advances: Cell<usize>,
+    retired: Cell<usize>,
+    token: Cell<RgnExecutionScope>,
+    reentry: Cell<RgnExecutionStatus>,
+    exhaust: bool,
+    ignore_pose_failure: bool,
+}
+
+fn fixture_point(request: &RgnExecutionMovementRequest, time: f64) -> RgnExecutionMovementSample {
+    let fraction = time / request.duration;
+    let t = fraction * fraction * (3.0 - 2.0 * fraction);
+    let v = 6.0 * fraction * (1.0 - fraction) / request.duration;
+    let a = 6.0 * (1.0 - 2.0 * fraction) / request.duration.powi(2);
+    let first = request.initial.position;
+    let last = request.terminal.position;
+    let delta = vector(last.x - first.x, last.y - first.y, last.z - first.z);
+    RgnExecutionMovementSample {
+        position: vector(
+            first.x + delta.x * t,
+            first.y + delta.y * t,
+            first.z + delta.z * t,
+        ),
+        velocity: vector(delta.x * v, delta.y * v, delta.z * v),
+        acceleration: vector(delta.x * a, delta.y * a, delta.z * a),
+        hostState: request.initial.hostState,
+        contact: unsafe { mem::zeroed() },
+    }
+}
+
+unsafe extern "C" fn model_predict(
+    state: *mut c_void,
+    scope: RgnExecutionScope,
+    _request: *const RgnExecutionMovementRequest,
+    _gravity: RgnExecutionVec3,
+    output: *mut RgnExecutionMovementPrediction,
+) -> bool {
+    let events = unsafe { &*state.cast::<ModelEvents>() };
+    events.predictions.set(events.predictions.get() + 1);
+    events.token.set(scope);
+    events
+        .reentry
+        .set(unsafe { rgnExecutionModelRelease(ptr::null_mut()) });
+    // Deliberately ignore debit failure in the quota test.
+    unsafe {
+        rgnExecutionConsume(scope, if events.exhaust { u64::MAX } else { 1 });
+        *output = RgnExecutionMovementPrediction {
+            status: rgnExecutionMovementStatusReady,
+            refusal: rgnExecutionMovementRefusalNone,
+            program: RgnExecutionMovementProgram {
+                initialVelocityChange: vector(0.0, 0.0, 0.0),
+                terminalVelocityChange: vector(0.0, 0.0, 0.0),
+                cost: 7.0,
+                priority: 0,
+                contact: rgnExecutionMovementContactEndpointSupport,
+                extension: 0x9abc,
+            },
+        };
+    }
+    true
+}
+
+unsafe extern "C" fn model_sample(
+    state: *mut c_void,
+    scope: RgnExecutionScope,
+    candidate: *const RgnExecutionMovementCandidate,
+    time: f64,
+    output: *mut RgnExecutionMovementSampleResult,
+) -> bool {
+    let events = unsafe { &*state.cast::<ModelEvents>() };
+    let candidate = unsafe { &*candidate };
+    events.samples.set(events.samples.get() + 1);
+    if candidate.program.extension != 0x9abc {
+        return false;
+    }
+    let mut sample = fixture_point(&candidate.request, time);
+    let mut revision = candidate.sourceRevision;
+    let mut gravity = vector(0.0, 0.0, 0.0);
+    if unsafe { rgnExecutionModelWorldMetadata(scope, &mut revision, &mut gravity) } {
+        let mut pose = RgnExecutionMovementPoseSample {
+            status: rgnExecutionMovementStatusCallbackFailure,
+            hostState: 0,
+        };
+        if revision.identity != candidate.sourceRevision.identity
+            || revision.revision != candidate.sourceRevision.revision
+            || !unsafe { rgnExecutionModelWorldPose(scope, time, &mut pose) }
+        {
+            return false;
+        }
+        if pose.status != rgnExecutionMovementStatusReady && !events.ignore_pose_failure {
+            return false;
+        }
+        events.revision.set(revision.revision);
+        events.poses.set(events.poses.get() + 1);
+        sample.hostState = pose.hostState;
+    }
+    unsafe {
+        *output = RgnExecutionMovementSampleResult {
+            status: rgnExecutionMovementStatusReady,
+            sample,
+        };
+    }
+    true
+}
+
+unsafe extern "C" fn model_bounds(
+    state: *mut c_void,
+    _scope: RgnExecutionScope,
+    candidate: *const RgnExecutionMovementCandidate,
+    begin: f64,
+    end: f64,
+    output: *mut RgnExecutionBounds,
+) -> bool {
+    let events = unsafe { &*state.cast::<ModelEvents>() };
+    events.bounds.set(events.bounds.get() + 1);
+    let request = unsafe { &(*candidate).request };
+    let a = fixture_point(request, begin).position;
+    let b = fixture_point(request, end).position;
+    unsafe {
+        *output = RgnExecutionBounds {
+            status: rgnExecutionMovementStatusReady,
+            present: true,
+            bounds: RgnExecutionAabb {
+                minimum: vector(a.x.min(b.x), a.y.min(b.y), a.z.min(b.z)),
+                maximum: vector(a.x.max(b.x), a.y.max(b.y), a.z.max(b.z)),
+            },
+        };
+    }
+    true
+}
+
+unsafe extern "C" fn model_pose(
+    _state: *mut c_void,
+    scope: RgnExecutionScope,
+    _model: RgnExecutionSourceRevision,
+    request: *const RgnExecutionMovementRequest,
+    time: f64,
+    output: *mut RgnExecutionMovementPoseSample,
+) -> bool {
+    if !unsafe { rgnExecutionConsume(scope, 1) } {
+        return false;
+    }
+    let request = unsafe { &*request };
+    unsafe {
+        *output = RgnExecutionMovementPoseSample {
+            status: rgnExecutionMovementStatusReady,
+            hostState: if time == request.duration {
+                request.terminal.hostState
+            } else {
+                request.initial.hostState
+            },
+        };
+    }
+    true
+}
+
+unsafe extern "C" fn model_retire(state: *mut c_void) {
+    let events = unsafe { Rc::from_raw(state.cast::<ModelEvents>()) };
+    events.retired.set(events.retired.get() + 1);
+}
+
+unsafe extern "C" fn bad_model_pose(
+    _state: *mut c_void,
+    _scope: RgnExecutionScope,
+    _model: RgnExecutionSourceRevision,
+    _request: *const RgnExecutionMovementRequest,
+    _time: f64,
+    output: *mut RgnExecutionMovementPoseSample,
+) -> bool {
+    unsafe {
+        *output = RgnExecutionMovementPoseSample {
+            status: rgnExecutionMovementStatusCallbackFailure,
+            hostState: 0,
+        };
+    }
+    true
+}
+
+unsafe extern "C" fn model_advance(state: *mut c_void, begin: f64, end: f64) -> bool {
+    let events = unsafe { &*state.cast::<ModelEvents>() };
+    events.advances.set(events.advances.get() + 1);
+    end > begin && end - begin <= STEP
+}
+
+fn model_descriptor(events: &Rc<ModelEvents>) -> RgnExecutionModelHost {
+    RgnExecutionModelHost {
+        state: Rc::into_raw(events.clone()).cast_mut().cast(),
+        retire: Some(model_retire),
+        revision: RgnExecutionSourceRevision {
+            identity: 71,
+            revision: 1,
+        },
+        predict: Some(model_predict),
+        sample: Some(model_sample),
+        bounds: Some(model_bounds),
+        advance: Some(model_advance),
+        retarget: None,
+        cubic: None,
+        passiveTranslation: true,
+    }
+}
+
+struct Model(*mut RgnExecutionModelHandle);
+
+impl Model {
+    fn create(events: &Rc<ModelEvents>, cap: usize) -> (Self, RgnExecutionModelCreation) {
+        let mut model = Self(ptr::null_mut());
+        let report = output(|out| unsafe {
+            rgnExecutionModelCreate(model_descriptor(events), cap, &mut model.0, out)
+        });
+        (model, report)
+    }
+
+    fn entry(&self) -> RgnSessionCatalogueEntry {
+        RgnSessionCatalogueEntry {
+            hostModel: self.0,
+            ..movement(MAIN, 71, 1.0)
+        }
+    }
+}
+
+impl Drop for Model {
+    fn drop(&mut self) {
+        assert_eq!(unsafe { rgnExecutionModelRelease(self.0) }, rgnExecutionOk);
+    }
+}
+
+#[test]
+fn host_model_ownership() {
+    let events = Rc::new(ModelEvents::default());
+    let (model, measured) = Model::create(&events, MEMORY);
+    assert_eq!(measured.status, rgnExecutionMovementStatusReady);
+    let handle = model.0 as usize;
+    let wrong_thread = std::thread::spawn(move || unsafe {
+        rgnExecutionModelRelease(handle as *mut RgnExecutionModelHandle)
+    });
+    assert_eq!(wrong_thread.join().unwrap(), rgnExecutionWrongThread);
+    let mut stale = model.entry();
+    stale.model.revision += 1;
+    let (rejected, report) = Catalogue::create(&[stale]);
+    assert!(rejected.0.is_null());
+    assert_eq!(report.status, rgnSessionMovementCatalogueStatusStale);
+    assert_eq!(events.retired.get(), 0);
+    let (short, refused) = Model::create(&events, measured.retainedBytes - 1);
+    assert!(short.0.is_null());
+    assert_eq!(refused.status, rgnExecutionMovementStatusMemoryLimit);
+    let (exact, accepted) = Model::create(&events, measured.retainedBytes);
+    assert_eq!(accepted.status, rgnExecutionMovementStatusReady);
+    assert_eq!(accepted.retainedBytes, measured.retainedBytes);
+    drop(exact);
+    drop(model);
+    assert_eq!(events.retired.get(), 3);
+}
+
+fn host_model_session(model_events: &Rc<ModelEvents>, events: &Rc<Events>) -> Session {
+    let (model, created) = Model::create(model_events, MEMORY);
+    assert_eq!(created.status, rgnExecutionMovementStatusReady);
+    let (catalogue, built) = Catalogue::create(&[model.entry()]);
+    assert_eq!(built.status, rgnSessionMovementCatalogueStatusReady);
+    assert_eq!(built.statistics.externalModels, 1);
+    drop(model);
+    let (profile, resolved) = Profile::create(&catalogue, KEY, &[key(MAIN)]);
+    assert_eq!(resolved.status, rgnSessionConfigurationStatusReady);
+    drop(catalogue);
+    let revision = Rc::new(Cell::new(1));
+    let current = RgnExecutionHost {
+        samplePose: Some(model_pose),
+        ..host(&revision, false, events)
+    };
+    let planning = RgnExecutionHost {
+        samplePose: if model_events.ignore_pose_failure {
+            Some(bad_model_pose)
+        } else {
+            Some(model_pose)
+        },
+        ..host(&revision, false, events)
+    };
+    let (session, opened) = Session::open(setup(&profile), current, planning);
+    assert_eq!(opened.problem.issue, rgnSessionIssueNone, "{opened:?}");
+    drop(profile);
+    assert_eq!(model_events.retired.get(), 0);
+    session
+}
+
+#[test]
+fn host_model_session_motion() {
+    let events = Rc::new(Events::default());
+    let model_events = Rc::new(ModelEvents::default());
+    let session = host_model_session(&model_events, &events);
+    let plan = session.finish();
+    assert_eq!(plan.phase, rgnSessionPhaseReady, "{plan:?}");
+    assert!(model_events.predictions.get() > 0);
+    assert!(model_events.bounds.get() > 0);
+    assert!(model_events.samples.get() > 0);
+    assert!(model_events.poses.get() > 0);
+    assert_eq!(model_events.revision.get(), 1);
+    assert_eq!(model_events.reentry.get(), rgnExecutionReentrant);
+    assert!(!unsafe { rgnExecutionConsume(model_events.token.get(), 1) });
+    assert!(session.admit(1).committed);
+    let mut observation = RgnExecutionMovementObservation {
+        body: RgnExecutionMovementBody { value: 1 },
+        source: world_revision(1),
+        version: 1,
+        time: 0.0,
+        state: state(1.0),
+        owner: unsafe { mem::zeroed() },
+    };
+    let first = begin(&session, &mut observation);
+    assert_eq!(first.candidate.program.extension, 0x9abc);
+    let max_ticks = path(&session, plan).len() * ((DURATIONS[0] / STEP) as usize + 1);
+    for _ in 0..max_ticks {
+        let proposal = propose(&session, &observation);
+        assert!(proposal.present, "{proposal:?}");
+        let command = proposal.command;
+        assert_eq!(command.candidate.program.extension, 0x9abc);
+        if command.kind == rgnExecutionMovementCommandKindTransition {
+            observation.version += 1;
+            let applied = acknowledge(
+                &session,
+                command,
+                rgnExecutionReceiptStatusApplied,
+                observation,
+            );
+            assert_eq!(applied.event, rgnExecutionEventBegan);
+            continue;
+        }
+        let applied = apply_advance(&session, &mut observation, command);
+        if applied.event == rgnExecutionEventCompleted {
+            break;
+        }
+        assert_eq!(applied.event, rgnExecutionEventAdvanced, "{applied:?}");
+    }
+    let arrival: RgnExecutionMovementObservation =
+        output(|out| unsafe { rgnSessionArrival(session.0, out) });
+    assert_eq!(arrival.state.position.x, 7.0);
+    assert!(!arrival.owner.present);
+    assert!(model_events.advances.get() > 0);
+    assert_eq!(model_events.retired.get(), 0);
+    drop(session);
+    assert_eq!(model_events.retired.get(), 1);
+    assert_eq!(events.retired.get(), 2);
+}
+
+#[test]
+fn host_model_work() {
+    let events = Rc::new(Events::default());
+    let model_events = Rc::new(ModelEvents {
+        exhaust: true,
+        ..ModelEvents::default()
+    });
+    let session = host_model_session(&model_events, &events);
+    let refused = session.finish();
+    assert_eq!(
+        refused.problem.issue, rgnSessionIssueWorkLimit,
+        "{refused:?}"
+    );
+    assert!(model_events.predictions.get() > 0);
+    assert_eq!(model_events.samples.get(), 0);
+    assert_eq!(model_events.bounds.get(), 0);
+    drop(session);
+    assert_eq!(model_events.retired.get(), 1);
+}
+
+#[test]
+fn host_model_world_refusal() {
+    let events = Rc::new(Events::default());
+    let model_events = Rc::new(ModelEvents {
+        ignore_pose_failure: true,
+        ..ModelEvents::default()
+    });
+    let session = host_model_session(&model_events, &events);
+    let refused = session.finish();
+    assert_ne!(refused.phase, rgnSessionPhaseReady);
+    assert_eq!(
+        refused.search.search.status, rgnSearchCallbackFailure,
+        "{refused:?}"
+    );
+    assert!(model_events.poses.get() > 0);
+    assert_eq!(model_events.bounds.get(), 0);
+    drop(session);
+    assert_eq!(model_events.retired.get(), 1);
 }
