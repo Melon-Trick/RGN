@@ -723,14 +723,20 @@ l'accord avec les phases physiques et les plafonds de lecture.
 
 La [lecture par indice JNI111](docs/build.md#java-resolved-movement-origins-jni111)
 expose les trois origines sur la même table et remplace le
-projecteur interne. Continuer sur la capture du modèle effectif.
-Le catalogue public permet de capturer le modèle disponible
-avant résolution. `NativeProfile.model` sait déjà retenir
-le modèle après résolution dans la vue de planification ou de
-réparation. Raccorder cette capture à la façade publique avec
-les limites de contrôle existantes, vérifier la révision
-et la durée de vie après fermeture du profil. Réutiliser
-le propriétaire existant, y compris pour les modèles opaques.
+projecteur interne. La [capture publique JNI112](docs/build.md#java-resolved-model-capture-jni112)
+retient le modèle effectif par indice dans la vue demandée, contrôle
+sa révision et remplace le terminal interne. Les bancs Windows couvrent
+les plafonds et l'échantillonnage après fermeture des sources. Les
+[décisions de capture](docs/architecture.md#java-resolved-model-capture-design)
+expliquent la réutilisation du handle et les coûts exclus.
+
+Prochaine action : auditer `profile::findModel`, encore utilisé pour
+le connecteur d'arrêt et le modèle de steering déclaré. Sa recherche
+rejoint la même sélection mais applique un débit différent et omet le
+contrôle de révision de `NavigationConfiguration::findMovement`. Relever
+les statuts et les seuils des deux consommateurs avant de choisir le
+raccord au résolveur natif. Préserver le crédit des appels et vérifier
+les refus avant publication d'une commande ou d'une phase.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

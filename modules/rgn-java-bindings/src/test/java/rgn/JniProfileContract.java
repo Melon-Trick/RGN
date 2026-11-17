@@ -57,6 +57,8 @@ import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.execution.NavigationRecovery;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.profile.NavigationProfile.MovementRead;
+import rgn.navigation.profile.NavigationProfile.ModelCaptureLimits;
+import rgn.navigation.profile.NavigationProfile.MovementView;
 import rgn.internal.jni.navigation.profile.NativeProfile.RepairSelection;
 import rgn.support.Revision;
 import rgn.support.QueryContext;
@@ -79,8 +81,8 @@ public final class JniProfileContract {
         WORK, BYTES, CONVERSION, new ProfileComposition.CaptureLimits(4096, 64, 64, 64, 64, BYTES),
         new ProfileComposition.StagingLimits(4096, 64, BYTES, 64), RESOLUTION);
     private static final InspectionLimits READ = new InspectionLimits(BYTES, 64, 64, WORK);
-    private static final NativeModel.CreationLimits MODEL_LIMITS =
-        new NativeModel.CreationLimits(BYTES, BYTES, 0, WORK);
+    private static final ModelCaptureLimits MODEL_LIMITS =
+        new ModelCaptureLimits(BYTES, BYTES, WORK);
     private static final NativeSelection.Limits SELECTION =
         new NativeSelection.Limits(32, 4096, 32, BYTES, BYTES, WORK, BYTES);
     static MovementRead movementAt(NativeProfile owner, long index, long keyBytes, long durations,
@@ -526,7 +528,8 @@ public final class JniProfileContract {
                             Optional.empty(), false);
             require(profile.request(repair, requestLimits(0)).report().status() == Status.REFUSED,
                     "internal repair rights never leak externally");
-            require(profile.model(false, -1, MODEL_LIMITS).status() == Status.ABSENT &&
+            require(BoundProfile.adopt(profile).modelAt(-1, MODEL_LIMITS).status() ==
+                            Status.ABSENT &&
                         movementAt(profile, 99, 10, 10, WORK).status() == Status.ABSENT,
                     "out of range is absent without phantom owners");
         }
@@ -581,7 +584,8 @@ public final class JniProfileContract {
                 require(resolved.report().status() == Status.READY,
                         "objective request " + resolved.report());
                 try (var child = resolved.profile().orElseThrow();
-                     var model = child.model(false, 0, MODEL_LIMITS).model().orElseThrow()) {
+                     var model =
+                         BoundProfile.adopt(child).modelAt(0, MODEL_LIMITS).model().orElseThrow()) {
                     var data = movementAt(child, 0, 4, 2, 7).movement().orElseThrow();
                     require(
                         data.entry().model().equals(new Revision(51, 2)) &&
@@ -750,7 +754,8 @@ public final class JniProfileContract {
                             movementAt(profile, 0, 4, 1, WORK).status() == Status.MEMORY_LIMIT &&
                             movementAt(profile, 0, 4, 2, 6).status() == Status.WORK_LIMIT,
                         "movement key/duration/work caps");
-                require(profile.model(false, 0, new NativeModel.CreationLimits(BYTES, BYTES, 0, 0))
+                require(BoundProfile.adopt(profile)
+                                .modelAt(0, new ModelCaptureLimits(BYTES, BYTES, 0))
                                 .status() == Status.WORK_LIMIT,
                         "explicit model capture grant");
                 require(profile.share(0).report().status() == Status.MEMORY_LIMIT,
@@ -816,7 +821,10 @@ public final class JniProfileContract {
                         .durations()
                         .equals(List.of(2.0)),
                     "native request generation capture");
-            var model = child.model(true, 0, MODEL_LIMITS).model().orElseThrow();
+            var model = BoundProfile.adopt(child)
+                            .modelAt(0, MovementView.REPAIR, MODEL_LIMITS)
+                            .model()
+                            .orElseThrow();
             child.close();
             try (model; var probe = create(input(settings(Optional.empty(), false),
                                                  Overrides.none(), Optional.empty(), ALL, false))) {

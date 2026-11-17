@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.internal.jni.movement.BoundModel;
-import rgn.internal.jni.movement.NativeModel.CreationLimits;
+import rgn.internal.jni.navigation.profile.BoundProfile;
+import rgn.navigation.profile.NavigationProfile.ModelCaptureLimits;
 import rgn.internal.jni.movement.catalogue.BoundCatalogue;
 import rgn.internal.jni.movement.catalogue.BoundSelection;
 import rgn.internal.jni.movement.catalogue.NativeSelection;
@@ -263,7 +264,8 @@ public final class JniProfileSetupContract {
             var built = create(input(), setup, limits(WORK, BYTES));
             setup.close();
             try (var owner = profile(built);
-                 var model = owner.model(false, 0, new CreationLimits(BYTES, BYTES, 0, WORK))
+                 var model = BoundProfile.adopt(owner)
+                                 .modelAt(0, new ModelCaptureLimits(BYTES, BYTES, WORK))
                                  .model()
                                  .orElseThrow();
                  var prepared = prepare(model, new JniModelOwnersContract.World())) {

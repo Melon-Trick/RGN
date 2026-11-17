@@ -8,7 +8,6 @@ import java.util.OptionalLong;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.internal.navigation.AlgorithmKey;
 import rgn.internal.navigation.SmoothingSelection;
-import rgn.internal.jni.movement.NativeModel.CreationLimits;
 import rgn.internal.jni.movement.catalogue.NativeSelection;
 import rgn.internal.jni.movement.catalogue.BoundSelection;
 import rgn.internal.jni.motion.steering.NativeChoice;
@@ -34,6 +33,7 @@ import rgn.navigation.configuration.NavigationSections.Following;
 import rgn.navigation.configuration.NavigationSections.Avoidance;
 import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.profile.NavigationProfile.ModelCaptureLimits;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.MovementLookup;
 import rgn.navigation.profile.NavigationProfile.MovementRead;
@@ -451,11 +451,13 @@ public final class NativeProfile extends NativeOwner {
             leave();
         }
     }
-    public MovementModel.Build model(boolean repair, long index, CreationLimits limits) {
+    MovementModel.Build modelAt(long index, MovementView view, ModelCaptureLimits limits) {
+        Objects.requireNonNull(view);
         Objects.requireNonNull(limits);
         long handle = enter();
         try {
-            return modelValue(handle, repair, index, limits);
+            return modelAtValue(handle, index, view == MovementView.REPAIR, limits.work(),
+                                limits.maximumHandleBytes(), limits.maximumWireBytes());
         } finally {
             leave();
         }
@@ -524,8 +526,9 @@ public final class NativeProfile extends NativeOwner {
     private static native MovementRead movementAtValue(long handle, long index, boolean repair,
                                                        long maximumWork,
                                                        MovementCatalogue.InspectionLimits limits);
-    private static native MovementModel.Build modelValue(long handle, boolean repair, long index,
-                                                         CreationLimits limits);
+    private static native MovementModel.Build modelAtValue(long handle, long index, boolean repair,
+                                                           long work, long maximumHandleBytes,
+                                                           long maximumWireBytes);
     private static native NativeChoice.Build choiceValue(long handle, boolean repair,
                                                          long maximumHandleBytes);
     private static native void destroyValue(long handle);

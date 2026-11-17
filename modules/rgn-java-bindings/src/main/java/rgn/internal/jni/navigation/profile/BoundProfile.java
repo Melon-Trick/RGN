@@ -13,6 +13,7 @@ import rgn.motion.following.OrientedFollowing;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.movement.AnchorValidator;
+import rgn.movement.MovementModel;
 import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -130,6 +131,10 @@ public final class BoundProfile
     public MovementRead movementAt(long index, MovementView view, long maximumWork,
                                    InspectionLimits limits) {
         return call(() -> nativeProfile().movementAt(index, view, maximumWork, limits));
+    }
+    @Override
+    public MovementModel.Build modelAt(long index, MovementView view, ModelCaptureLimits limits) {
+        return call(() -> nativeProfile().modelAt(index, view, limits));
     }
     @Override
     public Set<Domain> routingDomains() {

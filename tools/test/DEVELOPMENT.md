@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : capture du modèle effectif -->
+
+Cibler `testMovementRequestPackage`,
+`testJniProfile{Contracts,Resources,Consumers}Java`,
+`testJniProfileSetupConsumersJava`, `testJniPublicCatalogueConsumersJava`
+et `testJniCompatibilityJava`. Vérifier sélection/révision, refus sous
+plafonds, durée de vie et utilisation physique après fermeture du profil,
+ainsi que la correspondance des exports JNI installés.
+
 <!-- Scope T172 P46 : lecture par indice et origines des mouvements -->
 
 Cibler `testMovementRequestPackage`, `testJniProfileResourcesJava`,

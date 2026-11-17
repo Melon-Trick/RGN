@@ -266,6 +266,24 @@ public interface NavigationProfile extends AutoCloseable {
     MovementRead movementAt(long index, MovementView view, long maximumWork,
                             MovementCatalogue.InspectionLimits limits);
 
+    record ModelCaptureLimits(long maximumHandleBytes, long maximumWireBytes, long work) {
+        public ModelCaptureLimits {
+            if (maximumHandleBytes < 0 || maximumWireBytes < 0 || work < 0)
+                throw new IllegalArgumentException("Negative model capture quota");
+        }
+    }
+
+    /** Captures the model from the resolved planning selection. */
+    default MovementModel.Build modelAt(long index, ModelCaptureLimits limits) {
+        return modelAt(index, MovementView.PLANNING, limits);
+    }
+
+    /**
+     * Captures one model in the selected view. The caller closes the returned model independently
+     * of the profile. Missing views and indices return ABSENT, and revision mismatches return STALE.
+     */
+    MovementModel.Build modelAt(long index, MovementView view, ModelCaptureLimits limits);
+
     /** Effective provider permission. The captured context supplies available providers. */
     public Set<Domain> routingDomains();
     /** Empty when the native profile has no known repair declaration. */

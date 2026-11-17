@@ -20025,6 +20025,33 @@ inclusions, 61 fichiers couverts et 641 hors portée. Linux reste
 à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="java-resolved-model-capture-jni112"></a>
+
+### Capture du modèle résolu depuis le profil Java
+
+T172/P46, U03/U04/U07/U25, JNI112. `NavigationProfile.modelAt`
+retient le modèle du mouvement effectif en planification ou réparation.
+Il utilise le propriétaire JNI `MovementModel` déjà reconnu par la
+préparation physique. L'appelant ferme son handle indépendamment du
+profil. Le plafond du contrôle logique, celui du handle et le crédit
+sont vérifiés séparément. L'ancien terminal interne est retiré.
+[Contrat, alternatives et sources](architecture.md#java-resolved-model-capture-design).
+
+Sept cibles Gradle réussies sous Windows JDK25 avec `-Xcheck:jni` couvrent
+la révision effective du modèle, les plafonds exacts et les refus sans
+handle, la sélection et les cas absents, la préparation et l'échantillonnage
+après fermeture des sources pour les formes déclarée et opaque, ainsi que
+le contrôle de compatibilité JNI. `testMovementRequestPackage` exerce le
+JAR et la bibliothèque installés. Les autres cibles vérifient les contrats,
+les ressources et les consommateurs des profils et du catalogue.
+
+Les 399 exports installés correspondent à `javac -h`, avec `modelAtValue`
+à la place de l'ancien export. Foundation 5/5, format C++ sur 702 fichiers,
+format Java idempotent. Nommage de `profile.cpp` sans diagnostic, 61
+fichiers couverts avec ses inclusions et 641 hors portée. Linux reste à
+qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="jni-public-sections-request"></a>
 ## T172 P46 — Sections publiques et rapports bornés (JNI28/C25)
 

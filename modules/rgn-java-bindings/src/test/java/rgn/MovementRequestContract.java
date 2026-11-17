@@ -31,6 +31,7 @@ import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.ground.GroundSession;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.NavigationProfile.ModelCaptureLimits;
 import rgn.navigation.profile.NavigationProfile.MovementView;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.session.NavigationSession;
@@ -313,7 +314,36 @@ public final class MovementRequestContract {
                             durations.status() == Status.MEMORY_LIMIT &&
                             durations.entry().isEmpty(),
                         "short reads never publish partial movement metadata");
-                limited.close();
+                var capture = limited.modelAt(0, new ModelCaptureLimits(4096, 4096, 1));
+                try (var model = capture.model().orElseThrow()) {
+                    var facts = capture.info();
+                    require(capture.status() == Status.READY &&
+                                facts.model().equals(entry.model()) && facts.work() == 1 &&
+                                facts.conversionPeakBytes() == 0,
+                            "installed facade retains the resolved native revision");
+                    var exactModel =
+                        new ModelCaptureLimits(facts.handleBytes(), facts.wireBytes(), 1);
+                    try (var copy = limited.modelAt(0, exactModel).model().orElseThrow()) {
+                        require(copy.info().equals(facts), "exact capture caps");
+                    }
+                    var handleShort = limited.modelAt(
+                        0, new ModelCaptureLimits(facts.handleBytes() - 1, facts.wireBytes(), 1));
+                    var wireShort = limited.modelAt(
+                        0, new ModelCaptureLimits(facts.handleBytes(), facts.wireBytes() - 1, 1));
+                    var workShort = limited.modelAt(
+                        0, new ModelCaptureLimits(facts.handleBytes(), facts.wireBytes(), 0));
+                    require(handleShort.status() == Status.MEMORY_LIMIT &&
+                                handleShort.model().isEmpty() &&
+                                wireShort.status() == Status.MEMORY_LIMIT &&
+                                wireShort.model().isEmpty() &&
+                                workShort.status() == Status.WORK_LIMIT &&
+                                workShort.model().isEmpty() &&
+                                limited.modelAt(0, MovementView.REPAIR, exactModel).status() ==
+                                    Status.ABSENT,
+                            "short caps and missing view publish no model");
+                    limited.close();
+                    require(model.info().equals(facts), "capture survives profile close");
+                }
                 var report = finish(plan, Status.READY);
                 require(report.phases() > 1, "distance restriction changes actual route");
                 for (long i = 0; i < report.phases(); ++i) {

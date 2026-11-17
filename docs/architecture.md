@@ -14065,6 +14065,29 @@ séparés.
 [Oracle JNI, durée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references),
 [C++ Core Guidelines, résultats par valeur](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f20-for-out-output-values-prefer-return-values-to-output-parameters).
 
+<a id="java-resolved-model-capture-design"></a>
+
+### Capture du modèle effectif dans un profil
+
+T172/P46, U03/U04/U07/U25. `NavigationProfile.modelAt` sélectionne la
+case de planification ou de réparation et retient le même modèle natif
+que cette case dans un `MovementModel` à fermer par l'appelant. Le
+captureur du catalogue reste utile pour la définition disponible avant
+résolution. Une reconstruction à partir de cette définition perdrait les
+révisions effectives d'une demande et l'identité d'un modèle opaque.
+Un modèle emprunté imposerait la durée de vie du profil à ses consommateurs.
+
+La capture coûte un crédit, O(1) temps et pile et un handle de taille
+fixe, hors coût de la lecture de révision du modèle, de l'allocateur et
+de la JVM. Les octets de contrôle logique et du handle sont plafonnés
+séparément. Ils excluent le stockage partagé antérieur. La case résolue
+et la révision courante doivent correspondre avant publication. La
+capture conserve la durée de vie du modèle, sans acquérir d'autorité de
+mouvement ni de crédit pour la validation physique.
+[WG21, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle JNI, références locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references),
+[C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+
 <a id="jni-public-sections-request"></a>
 ## NavigationSections et rapports complets — T172 P46 (JNI28/C25)
 

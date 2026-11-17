@@ -1025,35 +1025,49 @@ Java_rgn_internal_jni_navigation_profile_NativeProfile_movementAtValue(JNIEnv* e
         }
     });
 }
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_modelValue(
-    JNIEnv* env, jclass, jlong handle, jboolean repair, jlong index, jobject configuredLimits) {
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_profile_NativeProfile_modelAtValue(JNIEnv* env,
+                                                                    jclass,
+                                                                    jlong handle,
+                                                                    jlong index,
+                                                                    jboolean repair,
+                                                                    jlong maximumWork,
+                                                                    jlong maximumHandleBytes,
+                                                                    jlong maximumWireBytes) {
     return invoke<jobject>(*env, [&] {
         const auto config = profile::configuration(profile::peer(handle), repair);
-        Record limits(*env, configuredLimits);
+        if (!config || index < 0 || static_cast<std::uint64_t>(index) >= config->movements().size())
+            return movement::modelFailure(*env, "ABSENT");
+        navigation::reserveLocals(*env);
+        constexpr auto wireBytes =
+            sizeof(movement::ModelFacts) + sizeof(movement::ModelPeer) + sizeof(std::uint64_t);
+        if (profile::size(maximumWireBytes) < wireBytes)
+            return movement::modelFailure(*env, "MEMORY_LIMIT");
         movement::ModelFacts facts{
             {}, rgn::MovementStatus::invalidInput, 0, 0, sizeof(movement::ModelPeer), 0};
-        if (!config || index < 0
-            || static_cast<std::uint64_t>(index) >= config->movementChoices().size())
-            return movement::modelFailure(*env, "ABSENT");
-        const auto& model = config->movementChoices()[static_cast<std::size_t>(index)].model;
-        facts.revision =
-            config->movements()[static_cast<std::size_t>(index)].entry->modelRevision();
-        if (profile::size(limits.wide("maximumBytes")) < sizeof(movement::ModelPeer)
-            || profile::size(limits.wide("maximumHandleBytes")) < sizeof(movement::ModelPeer)) {
+        if (profile::size(maximumHandleBytes) < facts.handleBytes) {
             facts.status = rgn::MovementStatus::memoryLimit;
-            return movement::buildModel(*env, facts);
+            return movement::buildModel(*env, facts, {}, wireBytes);
         }
-        rgn::WorkBudget work(profile::size(limits.wide("work")));
+        rgn::WorkBudget work(profile::size(maximumWork));
         if (!work.consume(1)) {
             facts.status = rgn::MovementStatus::workLimit;
-            return movement::buildModel(*env, facts);
+            return movement::buildModel(*env, facts, {}, wireBytes);
         }
+        // One resolved slot and one shared reference: O(1) time and stack,
+        // O(1) new peer. No duration or model copy. Shared storage, the VM and
+        // allocator costs are outside these quotas; revision() is noexcept.
+        const auto& entry = *config->movements()[static_cast<std::size_t>(index)].entry;
+        auto model = entry.choice().model;
         facts.work = work.used();
-        if (!model || model->revision() != facts.revision)
-            return movement::buildModel(*env, facts);
+        facts.revision = entry.modelRevision();
+        if (!model || model->revision() != facts.revision) {
+            facts.status = rgn::MovementStatus::stale;
+            return movement::buildModel(*env, facts, {}, wireBytes);
+        }
         facts.status = rgn::MovementStatus::ready;
-        facts.retainedBytes = sizeof(movement::ModelPeer);
-        return movement::buildModel(*env, facts, model);
+        facts.retainedBytes = facts.handleBytes;
+        return movement::buildModel(*env, facts, std::move(model), wireBytes);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_choiceValue(
