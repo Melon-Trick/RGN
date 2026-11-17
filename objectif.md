@@ -819,6 +819,10 @@ les consommateurs Rust du paquet C. Le lancement WSL depuis `/`
 permet de rejoindre le dépôt et de réutiliser les arbres existants.
 Le bindgen 0.66.1 sous `build/tools/bindgen/0.66.1/usr/bin` génère
 une déclaration avec le libclang déjà installé.
+Le [volet natif Windows](docs/build.md#binding-package-qualification)
+passe ses 16 CTests, des exports jusqu'aux consommateurs Rust du
+paquet C installé. La sélection publique Linux reste à exécuter
+sur le produit courant.
 Comparer ensuite les capacités qualifiées et les écarts restants de
 la matrice de parité pour clôturer P46 sur preuves.
 

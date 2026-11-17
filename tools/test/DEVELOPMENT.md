@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : qualification des paquets après le lot recherche -->
+
+Rejouer le périmètre `bindings` avec les arbres existants. Pendant la
+compilation Java sous Linux, les commandes natives Windows de ce périmètre
+peuvent vérifier séparément les exports, l'autorité C++ et les consommateurs
+Rust des paquets C d'exécution et de session. Les commandes Gradle Java
+s'exécutent par plateforme en séquence avec les caches existants.
+
 <!-- Scope T172 P46 : résultats de recherche et d'états Java sous quota -->
 
 Cibler les catégories `ResourcesPackage` de `testJniRawQuery`,

@@ -28058,6 +28058,14 @@ Le plan courant inclut les copies C `path_copy`, `path_copy_work`, `mixed`,
 la composition Java et la copie des ports après réparation. Ces cas ont
 leur preuve ciblée Windows. Le dernier run de `main` consulté a également
 été refusé avant toute étape. [Run GitHub](https://github.com/Melon-Trick/RGN/actions/runs/44130909931).
+
+Le volet natif Windows du plan courant passe sur `5df3dfc57`.
+Les 16 CTests couvrent deux contrats C++ d'autorité et de départ
+après arrêt, deux inventaires d'exports JNI et C, trois catégories
+Rust d'exécution et neuf de session. Les consommateurs compilent
+contre le paquet C installé dans son arbre existant. Les cinq
+catégories de recherche Java du même commit ont leur passe ciblée
+Windows. [Résultats de recherche](#search-callback-resource-order-jni114).
 [Périmètre de test](../tools/test/DEVELOPMENT.md).
 
 <a id="installed-dsl-parity-witnesses"></a>
