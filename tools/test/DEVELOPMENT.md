@@ -1,3 +1,12 @@
+<!-- Scope T173 P01 : reprise physique et autorité de session -->
+
+Dans les arbres noyau Windows et Linux, cibler uniquement les CTests
+`rgn.navigation-agent-execution`, `rgn.navigation-session-mobile-authority`,
+`rgn.navigation-session-mobile-resources`, `rgn.navigation-session-stop-refresh`
+et `rgn.navigation-restart-epochs`. Réutiliser `rgn.navigation-session-contracts`
+s'il est déjà à jour. Exiger cinq cas présents et vérifier les reçus, les
+refus avant effet, les crédits et l'admission après une révision.
+
 <!-- Scope T172 P46 : registre de recherche du calendrier installé -->
 
 Cibler `testJniCoordinationScheduleCompositionPackage` sous Linux. Ce cas
