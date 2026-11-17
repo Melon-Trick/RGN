@@ -163,8 +163,12 @@ final class RegionalRestartContract {
                 try (var world = RegionalWorld.open(library, input.world(), REST, validator)) {
                     verifyRefusals(library, nextGuide, world, input, provider, loads, departure,
                         proof.observation(), rejectConnector, moved);
-                    try (var next =
-                             nextGuide.refineGeometryFromStop(input, provider, world, departure)) {
+                    try (var profile = RegionalRouteContract.refinementProfile(2048, false);
+                         var next = nextGuide.refineGeometryFromStop(
+                             new RegionalRefinement.Profiled(input.world(), input.window(), input.gravity(),
+                                                             profile, input.windowLimits()),
+                             provider, world, departure)) {
+                        profile.close();
                         require(prepare(next.plan()).status() == Status.READY && next.finalStep(),
                             "prepare the resumed final window");
                         var first = next.plan().phase(0).orElseThrow();

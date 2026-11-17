@@ -11,6 +11,7 @@ import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
+import rgn.navigation.regional.RegionalRefinementInput;
 import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalWorld;
 import rgn.support.Revision;
@@ -87,7 +88,7 @@ public final class BoundRegionalRoute implements RegionalRoute {
     @Override public void close() { query.close(); }
 
     @Override
-    public RegionalRefinement.Result refine(long index, RegionalRefinement input,
+    public RegionalRefinement.Result refine(long index, RegionalRefinementInput input,
                                             RegionalRefinement.Provider provider,
                                             MovementValidator validator) {
         query.checkOpen();
@@ -96,33 +97,33 @@ public final class BoundRegionalRoute implements RegionalRoute {
         }
     }
     @Override
-    public RegionalRefinement.Result refineInWorld(long index, RegionalRefinement input,
+    public RegionalRefinement.Result refineInWorld(long index, RegionalRefinementInput input,
                                                    RegionalRefinement.Provider provider,
                                                    RegionalWorld world) {
         return refine(index, input, Objects.requireNonNull(provider), null, world, null);
     }
     @Override
-    public RegionalRefinement.Result refineFromStop(RegionalRefinement input,
+    public RegionalRefinement.Result refineFromStop(RegionalRefinementInput input,
                                                     RegionalRefinement.Provider provider,
                                                     RegionalWorld world, Departure departure) {
         return refine(0, input, Objects.requireNonNull(provider), null, world,
                       Objects.requireNonNull(departure));
     }
     @Override
-    public RegionalRefinement.Result refineGeometry(long index, RegionalRefinement input,
+    public RegionalRefinement.Result refineGeometry(long index, RegionalRefinementInput input,
                                                      RegionalGeometry.Provider provider,
                                                      RegionalWorld world) {
         return refine(index, input, null, Objects.requireNonNull(provider), world, null);
     }
     @Override
-    public RegionalRefinement.Result refineGeometryFromStop(RegionalRefinement input,
+    public RegionalRefinement.Result refineGeometryFromStop(RegionalRefinementInput input,
                                                              RegionalGeometry.Provider provider,
                                                              RegionalWorld world,
                                                              Departure departure) {
         return refine(0, input, null, Objects.requireNonNull(provider), world,
                       Objects.requireNonNull(departure));
     }
-    private RegionalRefinement.Result refine(long index, RegionalRefinement input,
+    private RegionalRefinement.Result refine(long index, RegionalRefinementInput input,
                                              RegionalRefinement.Provider declared,
                                              RegionalGeometry.Provider geometry,
                                              RegionalWorld world, Departure departure) {

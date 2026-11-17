@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : profil commun dans le raffinement régional -->
+
+Rejouer le paquet régional Java, les limites du profil et de la fenêtre,
+le refus d'un domaine filtré avant consultation du trajet et la capture
+immuable utilisée après fermeture du profil Java. Rejouer le raffinement
+réparable Ground et Volume, ses exclusions et le transfert sous la
+même autorité. Reprendre avec le profil après un arrêt confirmé.
+Vérifier la compatibilité et les exports JNI, ainsi que les refus et
+parcours régionaux directs du noyau.
+
 <!-- Scope T172 P46 : travail de résolution des étapes régionales -->
 
 Rejouer le paquet Java régional déclaré, Ground et Volume, son propriétaire

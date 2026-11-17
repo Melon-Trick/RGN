@@ -15,6 +15,8 @@ import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
+import rgn.navigation.regional.RegionalRefinementInput;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.regional.RegionalRoute.AnchorLookup;
 import rgn.navigation.regional.RegionalRoute.Evaluation;
 import rgn.navigation.regional.RegionalRoute.Expansion;
@@ -89,6 +91,11 @@ final class RegionalRepairContract {
     }
 
     private static RegionalRoute open(RegionalWorld world, long maximumExclusions) {
+        return open(world, maximumExclusions, null, new Revision(71, 1));
+    }
+
+    private static RegionalRoute open(RegionalWorld world, long maximumExclusions,
+                                      NavigationProfile profile, Revision configuration) {
         var common = RegionalRouteContract.input(SearchStrategy.DIJKSTRA, true, 2);
         var limits = common.limits();
         var input =
@@ -98,15 +105,18 @@ final class RegionalRepairContract {
                     limits.maximumEdgeBytes(), limits.maximumPathBytes()));
         var base = geometryInput(FIRST_WINDOW, WINDOW_BYTES);
         var p = base.limits();
-        var physical = new RegionalRefinement(base.world(), base.window(), base.gravity(),
+        var explicit = new RegionalRefinement(base.world(), base.window(), base.gravity(),
             base.settings(),
             new RegionalRefinement.Limits(WORK, p.maximumLookupBytes(), p.maximumTransferBytes(),
                 p.maximumLoadBytes(), p.searchStates(), p.queueEntries(), p.searchBytes(),
                 p.pathBytes(), p.checkBytes(), p.sequencePhases(), p.sequenceScratchBytes(),
                 p.sequenceBytes(), p.samplingBytes()));
+        RegionalRefinementInput physical = profile == null ? explicit
+            : new RegionalRefinement.Profiled(base.world(), base.window(), base.gravity(), profile,
+                                              explicit.windowLimits());
         var route = RegionalRoute.openRepair(input, new Topology(),
             new RepairSettings(
-                new Revision(70, 1), new Revision(71, 1), physical, maximumExclusions, 4096),
+                new Revision(70, 1), configuration, physical, maximumExclusions, 4096),
             world);
         if (finish(route).status() != Status.READY) {
             route.close();
@@ -161,7 +171,7 @@ final class RegionalRepairContract {
 
     private static void run(RegionalWorld world, DetailKind kind) {
         RegionalGeometry.Provider provider = (region, bytes, work) -> nativeRegion(region, kind);
-        try (var route = open(world, 1);
+        try (var route = openProfiled(world);
             var first = route.refineRepairGeometry(0, FIRST_WINDOW, provider)) {
             require(prepare(first.plan()).status() == Status.READY, "prepare the preceding window");
             var execution = first.plan().admit(EXECUTION);
@@ -188,6 +198,18 @@ final class RegionalRepairContract {
                     && report.arrival().orElseThrow().equals(host.current) && report.work() <= WORK
                     && Math.abs(host.current.state().position().x() - (2 * GOAL + .5)) < .001,
                 "observe arrival through the parallel port after releasing the repair guide");
+        }
+    }
+
+    private static RegionalRoute openProfiled(RegionalWorld world) {
+        try (var profile = RegionalRouteContract.refinementProfile(2048, false)) {
+            try (var unexpected = open(world, 1, profile, new Revision(71, 1))) {
+                throw new AssertionError("Accepted the wrong profile provenance");
+            } catch (PlanningException failure) {
+                require(failure.report().status() == Status.INVALID && failure.report().work() == 0,
+                        "a mismatched profile revision refuses before searching");
+            }
+            return open(world, 1, profile, RegionalRouteContract.REFINEMENT_PROFILE);
         }
     }
 

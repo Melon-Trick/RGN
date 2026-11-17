@@ -44,20 +44,20 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
     }
     public static Build open(Input input, Host host) {
         Objects.requireNonNull(input.strategy());
-        return openValue(input, new PublicRegionalTopology(input, host), null, null, null);
+        return openValue(input, new PublicRegionalTopology(input, host), null, null, null, null);
     }
     public static Build openRepair(Input input, Host host, RepairSettings settings) {
         Objects.requireNonNull(input.strategy());
         return openValue(input, new PublicRegionalTopology(input, host),
-                         Objects.requireNonNull(settings), null, null);
+                         Objects.requireNonNull(settings), null, null, null);
     }
     public static Build openRepair(Input input, Host host,
                                    RegionalRoute.RepairSettings settings,
                                    NativeRegionalWorld world) {
         Objects.requireNonNull(input.strategy());
-        Objects.requireNonNull(settings.physical().settings().strategy());
+        var profile = NativeRegionalWorld.refinementProfile(settings.physical());
         Objects.requireNonNull(world).checkOpen();
-        return openValue(input, new PublicRegionalTopology(input, host), null, settings, world);
+        return openValue(input, new PublicRegionalTopology(input, host), null, settings, world, profile);
     }
     public RepairUpdate restartRepair(long start) {
         long handle = enter();
@@ -133,7 +133,7 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
     private static native Build openValue(Input input, PublicRegionalTopology topology,
                                            RepairSettings repair,
                                            RegionalRoute.RepairSettings publicRepair,
-                                           NativeRegionalWorld world);
+                                           NativeRegionalWorld world, NativeProfile profile);
     private static native RepairUpdate restartValue(long handle, long start);
     private static native RepairUpdate excludeValue(long handle, NativePlan failure);
     private static native Report advanceValue(long handle, long expansions);

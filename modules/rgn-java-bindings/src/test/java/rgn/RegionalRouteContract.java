@@ -21,7 +21,9 @@ import rgn.movement.MovementMetric;
 import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
@@ -32,6 +34,7 @@ import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.Mesh;
 import rgn.navigation.ground.GroundRequest.Up;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRoute.Anchor;
@@ -58,6 +61,7 @@ public final class RegionalRouteContract {
     private static final Revision TOPOLOGY = new Revision(3, 1);
     private static final Revision WINDOW = new Revision(50, 1);
     static final Revision WORLD = new Revision(49, 1);
+    static final Revision REFINEMENT_PROFILE = new Revision(200, 2);
     static final Vec3 REST = new Vec3(0, 0, 0);
 
     enum DetailKind { DECLARED, GROUND, VOLUME }
@@ -248,6 +252,56 @@ public final class RegionalRouteContract {
                                 && route.report().equals(guide),
                             "typed refusal preserves the guide and its grant: " + refusal.report());
                 }
+            }
+        }
+    }
+
+    static NavigationProfile refinementProfile(long states, boolean groundOnly) {
+        try (var builder = NavigationProfile.profile(
+                 NavigationContextContract.chainSettings(100000, 65536, 0, 65536))) {
+            builder.routing(SearchStrategy.DIJKSTRA)
+                .execution(new PreparationSettings(.001, .001, .001, .25))
+                .limits(new NavigationProfile.Limits(states, 2048, 1 << 21, 4096, 4096, 8,
+                    65536, 65536, 4096));
+            if (groundOnly)
+                builder.commonRoutingDomains(Domain.GROUND);
+            return builder.resolveForSource();
+        }
+    }
+
+    private static void profiledRefinement(Path library) throws Exception {
+        try (var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2),
+                 new Host(false, false, true));
+             var world = RegionalWorld.open(WORLD, REST,
+                 (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1));
+             var profile = refinementProfile(64, false);
+             var restricted = refinementProfile(64, true);
+             var small = refinementProfile(1, false)) {
+            var guide = finish(route);
+            var base = physicalInput(4096);
+            var refused = new RegionalRefinement.Profiled(WORLD, WINDOW, REST, restricted, base.windowLimits());
+            try (var ignored = route.refineInWorld(0, refused, (revision, bytes, work) -> {
+                throw new AssertionError("An unsupported profile must not load geometry");
+            }, world)) {
+                throw new AssertionError("Accepted a profile with a regional domain restriction");
+            } catch (NavigationPlan.PlanningException failure) {
+                require(failure.report().status() == Status.UNSUPPORTED
+                            && route.report().equals(guide), "no regional lookups on incompatible profile");
+            }
+            var tiny = new RegionalRefinement.Profiled(WORLD, WINDOW, REST, small, base.windowLimits());
+            try (var result = route.refineInWorld(0, tiny, (revision, bytes, work) -> region(revision),
+                                                 world)) {
+                require(prepare(result.plan()).status() == Status.MEMORY_LIMIT,
+                        "the profile limits native search");
+            } catch (NavigationPlan.PlanningException failure) {
+                require(failure.report().status() == Status.MEMORY_LIMIT, "profile search memory");
+            }
+            var selected = new RegionalRefinement.Profiled(WORLD, WINDOW, REST, profile, base.windowLimits());
+            try (var result = route.refineInWorld(0, selected, (revision, bytes, work) -> region(revision),
+                                                 world)) {
+                profile.close();
+                require(prepare(result.plan()).status() == Status.READY && result.lookupWork() > 0,
+                        "the captured profile survives its Java owner");
             }
         }
     }
@@ -840,6 +894,7 @@ public final class RegionalRouteContract {
         }
         foreignWorld(library);
         physicalSettings(library);
+        profiledRefinement(library);
         journey(library, SearchStrategy.A_STAR);
         journey(library, SearchStrategy.DIJKSTRA);
         refusal(library, input(SearchStrategy.A_STAR, true, 0), new Host(true, false),

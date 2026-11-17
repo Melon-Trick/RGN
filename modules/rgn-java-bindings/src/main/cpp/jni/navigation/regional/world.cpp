@@ -641,6 +641,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
                                                                                   jobject query,
                                                                                   jlong index,
                                                                                   jobject input,
+                                                                                  jobject profile,
                                                                                   jobject declared,
                                                                                   jobject geometry,
                                                                                   jobject restart) {
@@ -650,13 +651,15 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
         const auto checked = regional::checkWorld(regional::peer(handle).value->world, physical);
         if (checked != rgn::SearchSourceStatus::ready)
             return routeResult(*env, {regional::lookupStatus(*env, {{checked, {}}, {}}), 0});
-        const auto resolved = regional::resolveConfiguration(physical, physical.window);
+        const auto resolved = regional::resolveConfiguration(*env, input, profile, physical.window);
         if (!resolved.configuration) {
             const auto* result = resolved.status == rgn::ConfigurationStatus::allocationFailure
                                      ? "ALLOCATION_FAILURE"
                                      : "INVALID";
             return routeResult(*env, {status(*env, result), 0});
         }
+        if (!rgn::supportsRegionalConfiguration(*resolved.configuration))
+            return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         const rgn::SearchRegistry search;
         rgn::NavigationBuilder builder;
         builder.configuration(*resolved.configuration).search(search);

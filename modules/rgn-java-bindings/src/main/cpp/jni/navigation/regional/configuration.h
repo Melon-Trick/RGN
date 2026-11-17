@@ -18,12 +18,11 @@ RegionalCaps readCaps(JNIEnv&, jobject limits);
 struct Refinement {
     rgn::SourceRevision world, window;
     rgn::Vec3 gravity;
-    rgn::NavigationSettings settings;
     RegionalCaps caps;
     std::size_t maximumLookupBytes, maximumTransferBytes;
 };
 Refinement readRefinement(JNIEnv&, jobject);
 rgn::SearchSourceStatus checkWorld(movement::World&, const Refinement&) noexcept;
-rgn::NavigationConfigurationResult resolveConfiguration(const Refinement&,
-                                                        rgn::SourceRevision) noexcept;
+rgn::NavigationConfigurationResult
+resolveConfiguration(JNIEnv&, jobject input, jobject profile, rgn::SourceRevision);
 }

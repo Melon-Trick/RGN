@@ -2,6 +2,7 @@
 package rgn.navigation.regional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
@@ -10,13 +11,15 @@ import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
 
 /** Explicit physical grant for one step of a regional guide. */
 public record RegionalRefinement(
-    Revision world, Revision window, Vec3 gravity, Settings settings, Limits limits) {
+    Revision world, Revision window, Vec3 gravity, Settings settings, Limits limits)
+    implements RegionalRefinementInput {
     public record Settings(SearchStrategy strategy, double positionError, double velocityError,
         double timeError, double maximumStep) {}
 
@@ -32,6 +35,32 @@ public record RegionalRefinement(
                 throw new IllegalArgumentException(
                     "Regional refinement limits must be nonnegative");
             }
+        }
+    }
+
+    @Override
+    public WindowLimits windowLimits() {
+        return new WindowLimits(limits.work(), limits.maximumLookupBytes(),
+            limits.maximumTransferBytes(), limits.maximumLoadBytes());
+    }
+
+    public record WindowLimits(long work, long maximumLookupBytes, long maximumTransferBytes,
+                               long maximumLoadBytes) {
+        public WindowLimits {
+            if (work < 0 || maximumLookupBytes < 0 || maximumTransferBytes < 0 || maximumLoadBytes < 0)
+                throw new IllegalArgumentException("Regional window limits must be nonnegative");
+        }
+    }
+
+    /** The terminal captures the resolved profile. Regional providers supply their own models. */
+    public record Profiled(Revision world, Revision window, Vec3 gravity, NavigationProfile profile,
+                           WindowLimits windowLimits) implements RegionalRefinementInput {
+        public Profiled {
+            Objects.requireNonNull(world);
+            Objects.requireNonNull(window);
+            Objects.requireNonNull(gravity);
+            Objects.requireNonNull(profile);
+            Objects.requireNonNull(windowLimits);
         }
     }
 

@@ -77,13 +77,16 @@ Status configureRepair(JNIEnv& env,
                        rgn::SourceRevision topology,
                        jobject input,
                        jobject publicInput,
-                       jobject platform) {
+                       jobject platform,
+                       jobject selectedProfile) {
     Record setup(env, publicInput ? publicInput : input);
     const auto query = movement::readRevision(env, setup.object("query", "Lrgn/support/Revision;"));
     std::optional<Refinement> physical;
-    if (publicInput)
-        physical.emplace(readRefinement(
-            env, setup.object("physical", "Lrgn/navigation/regional/RegionalRefinement;")));
+    const auto physicalInput =
+        publicInput ? setup.object("physical", "Lrgn/navigation/regional/RegionalRefinementInput;")
+                    : nullptr;
+    if (physicalInput)
+        physical.emplace(readRefinement(env, physicalInput));
     const auto limits =
         physical
             ? physical->caps
@@ -112,11 +115,13 @@ Status configureRepair(JNIEnv& env,
             return checked;
         const auto revision =
             movement::readRevision(env, setup.object("configuration", "Lrgn/support/Revision;"));
-        auto resolved = resolveConfiguration(*physical, revision);
+        auto resolved = resolveConfiguration(env, physicalInput, selectedProfile, revision);
         if (!resolved.configuration)
             return resolved.status == rgn::ConfigurationStatus::allocationFailure
                        ? Status::allocationFailure
                        : Status::invalid;
+        if (resolved.configuration->provenance().effective != revision)
+            return Status::invalid;
         configuration = std::move(resolved.configuration);
     } else {
         world->reset();
@@ -127,8 +132,7 @@ Status configureRepair(JNIEnv& env,
                 "rgn/internal/jni/navigation/profile/NativeProfile")
                 .value.configuration;
     }
-    if (configuration->hasMovements()
-        || configuration->values().routingDomains != rgn::NavigationRoutingDomains::groundAndVolume)
+    if (!rgn::supportsRegionalConfiguration(*configuration))
         return Status::unsupported;
     owner.repair = std::make_shared<RepairState>(
         owner.topology,
@@ -218,7 +222,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
                                                                              jobject source,
                                                                              jobject repair,
                                                                              jobject publicRepair,
-                                                                             jobject world) {
+                                                                             jobject world,
+                                                                             jobject profile) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         const auto build = [&](jobject result, std::uint64_t work, jobject query = nullptr) {
@@ -264,8 +269,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
             dijkstra ? rgn::searchAlgorithms::dijkstra : rgn::searchAlgorithms::aStar,
             repairable);
         if (repairable) {
-            const auto configured =
-                regional::configureRepair(*env, *owner, revision, repair, publicRepair, world);
+            const auto configured = regional::configureRepair(
+                *env, *owner, revision, repair, publicRepair, world, profile);
             if (configured != rgn::SearchSourceStatus::ready)
                 return build(regional::lookupStatus(*env, {{configured, {}}, {}}), 0);
         }

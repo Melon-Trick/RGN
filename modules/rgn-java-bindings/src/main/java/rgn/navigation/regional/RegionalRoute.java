@@ -46,7 +46,7 @@ public interface RegionalRoute extends AutoCloseable {
     public record Step(Anchor initial, Anchor terminal, Revision window, Optional<PortInfo> port) {}
     public record Resolution(Status status, Report route, Optional<Step> step) {}
     public record RepairSettings(Revision query, Revision configuration,
-        RegionalRefinement physical, long maximumExclusions, long maximumExclusionBytes) {
+        RegionalRefinementInput physical, long maximumExclusions, long maximumExclusionBytes) {
         public RepairSettings {
             if (maximumExclusions < 0 || maximumExclusionBytes < 0) {
                 throw new IllegalArgumentException("Regional exclusion limits must be nonnegative");
@@ -95,23 +95,23 @@ public interface RegionalRoute extends AutoCloseable {
     public Resolution resolve(long index, Revision window, long maximumLookupBytes);
 
     /** Prepare a physical plan for one guide step, with a separately granted work budget. */
-    public RegionalRefinement.Result refine(long index, RegionalRefinement input,
+    public RegionalRefinement.Result refine(long index, RegionalRefinementInput input,
         RegionalRefinement.Provider provider, MovementValidator world);
 
     /** Windows prepared in the same world may transfer under a single execution authority. */
-    public RegionalRefinement.Result refineInWorld(long index, RegionalRefinement input,
+    public RegionalRefinement.Result refineInWorld(long index, RegionalRefinementInput input,
         RegionalRefinement.Provider provider, RegionalWorld world);
 
     /** Refine the first step of a new guide from the previous confirmed stop. */
-    public RegionalRefinement.Result refineFromStop(RegionalRefinement input,
+    public RegionalRefinement.Result refineFromStop(RegionalRefinementInput input,
         RegionalRefinement.Provider provider, RegionalWorld world, Departure departure);
 
     /** Build local Ground and Volume sources directly from the provider's geometry. */
-    public RegionalRefinement.Result refineGeometry(long index, RegionalRefinement input,
+    public RegionalRefinement.Result refineGeometry(long index, RegionalRefinementInput input,
         RegionalGeometry.Provider provider, RegionalWorld world);
 
     /** Refine the first native Ground or Volume step from the previous confirmed stop. */
-    public RegionalRefinement.Result refineGeometryFromStop(RegionalRefinement input,
+    public RegionalRefinement.Result refineGeometryFromStop(RegionalRefinementInput input,
         RegionalGeometry.Provider provider, RegionalWorld world, Departure departure);
 
     /** Prepare a declared step and retain native failure evidence in its plan handle. */
