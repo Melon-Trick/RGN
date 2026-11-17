@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
-#include "search_support.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <algorithm>
@@ -335,7 +334,6 @@ MovementBodyCheck HostWorld::validate(const MovementCandidate& candidate,
     const auto phase = wire(candidate);
     const RgnBounds bounds{wire(enclosure.bounds->minimum()), wire(enclosure.bounds->maximum())};
     uint64_t work{};
-    const search_wire::SourceSuspension suspended;
     const auto status = host_.validate(host_.user,
                                        candidate.request().body.value,
                                        &phase,

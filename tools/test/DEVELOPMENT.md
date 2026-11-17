@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : registres injectés dans les contextes C de test -->
+
+Rejouer les cinq catégories JNI de capture statique, de délégation, de choix
+statique par couche, de capture incrémentale et de choix de réparation par
+couche. Vérifier neuf combinaisons domaine/stratégie au seuil exact de crédit
+et le refus de capture depuis un autre thread avant tout travail. Rejouer le
+refus JNI d'un registre d'implémentation étrangère. Cibler les parcours du
+banc C encore actifs sur les trois constructeurs intégrés, les régressions
+d'arrêt liées au contexte et les contrôles de layout et chargement FFM.
+
 <!-- Scope T172 P46 : recherche statique C/FFM autonome -->
 
 Rejouer les cinq catégories JNI de chacune des requêtes statiques, du registre,

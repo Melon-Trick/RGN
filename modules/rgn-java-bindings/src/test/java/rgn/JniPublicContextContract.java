@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -187,7 +188,12 @@ public final class JniPublicContextContract {
             }
         }
     }
-    static void refusesForeignRegistry(SearchRegistry foreign) {
+    private static void refusesForeignRegistry() {
+        var contract = SearchRegistry.class;
+        var foreign = contract.cast(Proxy.newProxyInstance(contract.getClassLoader(),
+            new Class<?>[]{contract}, (instance, method, arguments) -> {
+                throw new AssertionError("Incompatible registry was called: " + method.getName());
+            }));
         try (var unexpected = BoundContext.volume(VOLUME, (bounds, work) -> {
             throw new AssertionError("Incompatible registry reached the classifier");
         }, LIMITS, foreign, null)) {
@@ -351,7 +357,10 @@ public final class JniPublicContextContract {
         String category = args[args.length - 1];
         switch (category) {
         case "composition" -> composition();
-        case "contracts" -> contracts();
+        case "contracts" -> {
+            contracts();
+            refusesForeignRegistry();
+        }
         case "ownership" -> ownership();
         case "resources" -> resources();
         case "consumers" -> consumers();

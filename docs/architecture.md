@@ -10496,6 +10496,31 @@ autres contrats C. Linux reste à qualifier.
 [Oracle JNI, types et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+<a id="legacy-context-registry-retirement-design"></a>
+### Capture des registres personnalisés sur le produit JNI
+
+T172/P46, U25. Les contextes JNI retiennent les propriétaires des deux
+registres, comme le prévoit le contrat C++ de capture. Les requêtes,
+plans et sessions gardent les emprunts nécessaires après la fermeture de
+leurs parents. Un registre d'un autre thread ou d'une autre implémentation
+est refusé avant le travail de capture. Les états opaques restent sous le
+quota et la durée de vie du propriétaire qui les a créés. L'ancien
+registre du banc exigeait une seconde implémentation de ces rappels et de
+leur délégation. Les trois ouvertures C de test construisent désormais des
+contextes intégrés, dont les trajets et l'admission restent exercés.
+[Contrat C++ de propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[JNI, référence et confinement des callbacks](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust, contrats FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+
+Un appel à un autre produit C doit passer par ses déclarations et ses
+propriétaires. La projection C installée qualifie les recherches à
+sources hôtes et les sessions via Rust. Les stratégies personnalisées
+capturées dans le contexte ont leur preuve sur JNI. Le témoin Java
+d'implémentation étrangère exerce le refus de l'API publique. La comparaison
+avec un registre C réel a été retirée avec ce type de registre de test.
+[Paquet et résultats C](build.md#installed-search-binding),
+[validation JNI](build.md#legacy-context-registry-retirement).
+
 <a id="legacy-static-query-retirement-design"></a>
 ### Propriétaires de la recherche statique après le retrait du banc autonome
 

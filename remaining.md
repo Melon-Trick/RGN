@@ -270,8 +270,8 @@ Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) sont
 qualifiés dans leur lot propre (52 contrôles ciblés par OS) ; les raccords communs
 sont décrits ci-dessus.
 Le [banc de recherche statique C/FFM](docs/build.md#legacy-static-query-retirement)
-est retiré. Les [registres des contextes C](docs/build.md#navigation-search-registry)
-restent exercés avec commandes/reçus Ground/Volume/mixte et clés par couche.
+est retiré. La [capture des registres en contexte](docs/build.md#legacy-context-registry-retirement)
+passe par JNI jusqu'aux commandes et reçus Ground, Volume et mixtes.
 La [source/requête Java publique](docs/build.md#public-static-query)
 expose les solveurs intégrés, callbacks et quotas dans son lot ciblé.
 Le [registre/factories Java direct](docs/build.md#public-static-registry) est
@@ -390,8 +390,8 @@ ont leurs tests JNI. Les formes C autonomes sont retirées et les
 placements mixtes gardent leur décodeur. Linux reste à qualifier.
 Les [requêtes incrémentales et lots C/FFM de test](docs/build.md#legacy-incremental-query-retirement)
 sont retirés après qualification Windows des requêtes et registres JNI et
-rejeu des consommateurs Rust du paquet C. Les contextes du banc C utilisent
-encore leurs registres injectés.
+rejeu des consommateurs Rust du paquet C. Le [retrait des registres injectés](docs/build.md#legacy-context-registry-retirement)
+qualifie ensuite les contextes et leurs parcours sur JNI.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.
@@ -567,11 +567,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sont qualifiés dans leurs lots, ainsi que les [clés par couche](docs/build.md#java-search-layers).
   Le [retrait du service incrémental C autonome](docs/build.md#legacy-incremental-query-retirement)
   s'appuie sur les requêtes et factories JNI ainsi que les lots et sessions du
-  paquet C installé. Le [registre injecté des contextes C](docs/build.md#captured-incremental-registry)
-  qualifie commandes/reçus Ground/Volume/mixte et réparation sous autorité engagée.
+  paquet C installé. La [capture JNI des registres](docs/build.md#legacy-context-registry-retirement)
+  qualifie commandes, reçus et réparations sous autorité engagée.
   Le [socle natif par couche](docs/build.md#native-repair-layers) est qualifié.
-  Le [transport C par couche](docs/build.md#repair-layer-transport) est aussi qualifié
-  jusqu'aux commandes/reçus et réparations physiques. La [génération et façade Java
+  La [génération et façade Java
   incrémentale](docs/kernel.md#java-incremental-parity-audit) sont qualifiées.
   Restent le catalogue Java autonome et les sources/mesures avancées relevées
   dans l'audit. Ces écarts gardent le point bindings ouvert.

@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 71
+    rgnAbiCurrent = 72
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -947,158 +947,10 @@ RGN_JAVA_API RgnStatus rgnAgentRequestDestroy(RgnAgentRequest*);
 /* Owned, thread-confined native registry. Limits and work cover custom
  * registrations; integrated modes and standard allocator overhead are separate.
  * Callback/user storage outlives the registry and every retained consumer. */
-/* Result and source codes for registry callbacks. */
-enum {
-    rgnSearchInProgress = 0,
-    rgnSearchFound,
-    rgnSearchNoPath,
-    rgnSearchWorkLimit,
-    rgnSearchMemoryLimit,
-    rgnSearchStateLimit,
-    rgnSearchFrontierLimit,
-    rgnSearchMissingData,
-    rgnSearchStale,
-    rgnSearchUnsupported,
-    rgnSearchInvalidSource,
-    rgnSearchCancelled,
-    rgnSearchAllocationFailure,
-    rgnSearchCallbackFailure,
-    rgnSearchNumericRange
-};
-enum {
-    rgnSearchSourceReady = 0,
-    rgnSearchSourceMissingData,
-    rgnSearchSourceUnsupported,
-    rgnSearchSourceInvalid,
-    rgnSearchSourceWorkLimit,
-    rgnSearchSourceMemoryLimit,
-    rgnSearchSourceStateLimit,
-    rgnSearchSourceStale,
-    rgnSearchSourceAllocationFailure,
-    rgnSearchSourceCallbackFailure,
-    rgnSearchSourceNumericRange
-};
 typedef struct RgnSearchKey {
     const char* data;
     uint64_t bytes;
 } RgnSearchKey;
-typedef struct RgnSearchReport {
-    RgnRevision revision;
-    uint32_t status, reserved;
-    uint64_t pathSize;
-    double cost;
-    RgnSearchStatistics statistics;
-    uint64_t outputPeakBytes, transportControlBytes;
-} RgnSearchReport;
-typedef struct RgnSearchEvaluation {
-    uint32_t status, goal;
-    double heuristic;
-} RgnSearchEvaluation;
-typedef struct RgnSearchTransition {
-    uint64_t target, action;
-    double cost;
-    int32_t priority;
-    uint32_t reserved;
-} RgnSearchTransition;
-typedef struct RgnSearchPathStep {
-    uint64_t state, action;
-    double cost;
-    uint32_t hasAction, reserved;
-} RgnSearchPathStep;
-RGN_JAVA_API RgnStatus rgnSearchRemaining(uint64_t token, uint64_t*);
-RGN_JAVA_API RgnStatus rgnSearchConsume(uint64_t token, uint64_t credits);
-/* Full static solver extensions. Create/advance fill cached query reports;
- * source/work/memory counters are native, staleEntries is host cumulative.
- * Partial nonnull create userdata is always destroyed.
- * destroy must not throw; violations increment registry.retirementFailures.
- * Userdata/stubs stay alive through every
- * created query; closing a retained registry refuses rather than freeing them. */
-typedef struct RgnSearchRegistry RgnSearchRegistry;
-typedef struct RgnSearchRegistryInput {
-    uint64_t maximumStrategies, maximumKeyBytes, work;
-} RgnSearchRegistryInput;
-typedef struct RgnSearchRegistryReport {
-    uint64_t strategies, keyBytes, work, handleBytes, retirementFailures;
-} RgnSearchRegistryReport;
-typedef struct RgnSearchFactoryInput {
-    RgnRevision revision;
-    uint64_t initial;
-    RgnSearchLimits limits;
-} RgnSearchFactoryInput;
-typedef RgnStatus (*RgnSearchCreateAlgorithm)(
-    void*, uint64_t token, const RgnSearchFactoryInput*, void** query, RgnSearchReport*);
-typedef RgnStatus (*RgnSearchAdvanceAlgorithm)(void* query,
-                                               uint64_t token,
-                                               uint64_t maximumExpansions,
-                                               RgnSearchReport*);
-typedef RgnStatus (*RgnSearchCopyAlgorithm)(void* query,
-                                            uint64_t token,
-                                            RgnSearchPathStep*,
-                                            uint64_t count);
-typedef RgnStatus (*RgnSearchCancelAlgorithm)(void* query);
-typedef void (*RgnSearchDestroyAlgorithm)(void* query);
-typedef struct RgnSearchAlgorithmDefinition {
-    void* user;
-    RgnSearchCreateAlgorithm create;
-    RgnSearchAdvanceAlgorithm advance;
-    RgnSearchCopyAlgorithm copy;
-    RgnSearchCancelAlgorithm cancel;
-    RgnSearchDestroyAlgorithm destroy;
-} RgnSearchAlgorithmDefinition;
-RGN_JAVA_API RgnStatus rgnSearchRegistryCreate(const RgnSearchRegistryInput*,
-                                               RgnSearchRegistry**,
-                                               RgnSearchRegistryReport*);
-/* Explicit aggregate creation/depth/key bounds for delegated query trees.
- * Old Create disables delegation. No layout change to existing records. */
-typedef struct RgnSearchDelegationLimits {
-    uint64_t maximumQueries, maximumDepth, maximumKeyBytes;
-} RgnSearchDelegationLimits;
-RGN_JAVA_API RgnStatus rgnSearchRegistryCreateWithDelegation(const RgnSearchRegistryInput*,
-                                                             const RgnSearchDelegationLimits*,
-                                                             RgnSearchRegistry**,
-                                                             RgnSearchRegistryReport*);
-RGN_JAVA_API RgnStatus rgnSearchRegistryAdd(RgnSearchRegistry*,
-                                            RgnSearchKey,
-                                            const RgnSearchAlgorithmDefinition*,
-                                            RgnSearchRegistryReport*);
-RGN_JAVA_API RgnStatus rgnSearchRegistryInspect(const RgnSearchRegistry*, RgnSearchRegistryReport*);
-RGN_JAVA_API RgnStatus rgnSearchRegistryDestroy(RgnSearchRegistry*);
-typedef RgnStatus (*RgnSearchTransitionConsumer)(void*, uint64_t token, const RgnSearchTransition*);
-RGN_JAVA_API RgnStatus rgnSearchSourceEvaluate(uint64_t token,
-                                               uint64_t state,
-                                               RgnSearchEvaluation*);
-RGN_JAVA_API RgnStatus rgnSearchSourceExpand(
-    uint64_t token, uint64_t state, RgnSearchTransitionConsumer, void*, uint32_t* sourceStatus);
-RGN_JAVA_API RgnStatus rgnSearchSourceExhaustion(uint64_t token, uint32_t* sourceStatus);
-/* Unlike callback scratch, these bytes survive until algorithm destruction.
- * Monotone workspace: reuse blocks; no individual frees and no quota renewal. */
-RGN_JAVA_API RgnStatus rgnSearchWorkspaceAllocate(uint64_t token,
-                                                  uint64_t bytes,
-                                                  uint64_t alignment,
-                                                  void**);
-/* Algorithm-token services, not public query reentry. Children share the exact
- * source/work and parent memory; state/queue capacities partition among siblings.
- * Parent owns every child through retirement. IDs are never reused or pointers.
- * Copy callbacks cannot create children or expand states. Nested initialization
- * inherits the remaining expansion slice of its creating callback.
- * Ready means the operation ran: inspect report.status for the query phase. */
-RGN_JAVA_API RgnStatus rgnSearchDelegateCreate(
-    uint64_t token, RgnSearchKey, const RgnSearchLimits*, uint64_t* child, RgnSearchReport*);
-RGN_JAVA_API RgnStatus rgnSearchDelegateRead(uint64_t token, uint64_t child, RgnSearchReport*);
-RGN_JAVA_API RgnStatus rgnSearchDelegateAdvance(uint64_t token,
-                                                uint64_t child,
-                                                uint64_t maximumExpansions,
-                                                RgnSearchReport*);
-RGN_JAVA_API RgnStatus rgnSearchDelegateCancel(uint64_t token, uint64_t child, RgnSearchReport*);
-/* Small capacity returns Refused with required count, consumes no copy credit
- * and writes no steps. Complete staging before publication; no child free API. */
-RGN_JAVA_API RgnStatus rgnSearchDelegateCopyPath(uint64_t token,
-                                                 uint64_t child,
-                                                 RgnSearchPathStep*,
-                                                 uint64_t capacity,
-                                                 uint64_t* count,
-                                                 RgnSearchReport*);
-
 /* Pure strategy values in explicit common/profile roles. Their corresponding
  * section descriptor supplies the key cap; no registry/callback is retained. */
 typedef struct RgnNavigationProfileSearchKeys {
@@ -1116,177 +968,31 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
                                            const RgnNavigationProfileSearchKeys* searchKeys,
                                            RgnNavigationProfile** profile,
                                            RgnNavigationCompositionReport* report);
-enum {
-    rgnSearchOutgoing = 0,
-    rgnSearchIncoming = 1
-};
-enum {
-    rgnIncrementalAccepted = 0,
-    rgnIncrementalBusy,
-    rgnIncrementalTerminal,
-    rgnIncrementalInvalidUpdate,
-    rgnIncrementalRequiresRestart,
-    rgnIncrementalRefused
-};
-typedef struct RgnIncrementalLimits {
-    uint64_t maximumStates, maximumQueuedEntries, maximumRetainedBytes, maximumScratchBytes,
-        maximumChangedStates;
-} RgnIncrementalLimits;
-typedef struct RgnIncrementalRequest {
-    uint64_t initial, terminal;
-    RgnRevision revision;
-} RgnIncrementalRequest;
-typedef struct RgnIncrementalReport {
-    RgnSearchReport search;
-    RgnRevision graph;
-    uint64_t episode, totalWork, peakScratchBytes, pendingChangedStates, grantWork;
-} RgnIncrementalReport;
-typedef struct RgnIncrementalUpdateReport {
-    uint32_t status, problem;
-    uint64_t work;
-    RgnIncrementalReport current;
-} RgnIncrementalUpdateReport;
-/* Factory/userdata survive the registry and its retained sessions. Partial
- * create state is destroyed once. Mutate Ready+Refused promises unchanged host
- * state; exceptions/malformed results/ignored service failures after entry are
- * an accepted terminal episode, never an invented rollback of opaque state.
- * Extensible incremental factories. Snapshots reuse RgnSearchReport; only
- * revision/status/path/cost/states/queued/staleEntries are supplied by a host.
- * Own step/pop counts are cumulative within an episode, excluding delegates;
- * own pending IDs are bounded by its batch. The bridge owns other counters,
- * reports aggregate pending IDs, and validates steps against the shared slice. */
-typedef struct RgnIncrementalRegistry RgnIncrementalRegistry;
-enum {
-    rgnIncrementalMovingStart = 1,
-    rgnIncrementalCanRefresh = 2
-};
-enum {
-    rgnIncrementalUpdateOperation = 0,
-    rgnIncrementalReanchorOperation = 1,
-    rgnIncrementalRefreshOperation = 2
-};
-typedef struct RgnIncrementalFactoryInput {
-    RgnRevision graph;
-    RgnIncrementalRequest request;
-    RgnIncrementalLimits limits;
-} RgnIncrementalFactoryInput;
-typedef struct RgnIncrementalMutationInput {
-    uint32_t operation, reserved;
-    RgnRevision graph;
-    RgnIncrementalRequest request;
-    uint64_t changedStates;
-} RgnIncrementalMutationInput;
-typedef struct RgnIncrementalAlgorithmSnapshot {
-    RgnSearchReport search;
-    uint64_t ownSteps, ownExpansions, ownPendingChangedStates;
-} RgnIncrementalAlgorithmSnapshot;
-typedef struct RgnIncrementalAlgorithmUpdate {
-    uint32_t status, problem;
-    RgnIncrementalAlgorithmSnapshot snapshot;
-} RgnIncrementalAlgorithmUpdate;
-typedef RgnStatus (*RgnIncrementalCreateAlgorithm)(
-    void*, uint64_t, const RgnIncrementalFactoryInput*, void**, RgnIncrementalAlgorithmSnapshot*);
-typedef RgnStatus (*RgnIncrementalAdvanceAlgorithm)(void*,
-                                                    uint64_t,
-                                                    uint64_t,
-                                                    RgnIncrementalAlgorithmSnapshot*);
-typedef RgnStatus (*RgnIncrementalMutateAlgorithm)(void*,
-                                                   uint64_t,
-                                                   const RgnIncrementalMutationInput*,
-                                                   RgnIncrementalAlgorithmUpdate*);
-typedef struct RgnIncrementalAlgorithmDefinition {
-    void* user;
-    RgnIncrementalCreateAlgorithm create;
-    RgnIncrementalAdvanceAlgorithm advance;
-    RgnIncrementalMutateAlgorithm mutate;
-    RgnSearchCopyAlgorithm copy;
-    RgnSearchCancelAlgorithm cancel;
-    RgnSearchCancelAlgorithm destroy;
-    uint32_t capabilities, reserved;
-} RgnIncrementalAlgorithmDefinition;
-/* Registration and delegation use the existing explicit resource records. */
-RGN_JAVA_API RgnStatus rgnIncrementalRegistryCreate(const RgnSearchRegistryInput*,
-                                                    const RgnSearchDelegationLimits*,
-                                                    RgnIncrementalRegistry**,
-                                                    RgnSearchRegistryReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalRegistryAdd(RgnIncrementalRegistry*,
-                                                 RgnSearchKey,
-                                                 const RgnIncrementalAlgorithmDefinition*,
-                                                 RgnSearchRegistryReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalRegistryInspect(const RgnIncrementalRegistry*,
-                                                     RgnSearchRegistryReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalRegistryDestroy(RgnIncrementalRegistry*);
-typedef RgnStatus (*RgnSearchArcConsumer)(void*, uint64_t token, const RgnSearchArc*);
-/* Views borrow this callback; work/scratch/workspace reuse rgnSearch* services. */
-RGN_JAVA_API RgnStatus rgnIncrementalGraphPresence(uint64_t, uint64_t state, RgnSearchPresence*);
-RGN_JAVA_API RgnStatus rgnIncrementalGraphEstimate(uint64_t,
-                                                   uint64_t from,
-                                                   uint64_t to,
-                                                   RgnSearchBound*);
-RGN_JAVA_API RgnStatus rgnIncrementalGraphArcs(uint64_t,
-                                               uint64_t state,
-                                               uint32_t adjacency,
-                                               RgnSearchArcConsumer,
-                                               void*,
-                                               uint32_t* sourceStatus);
-RGN_JAVA_API RgnStatus rgnIncrementalChangedState(uint64_t, uint64_t index, uint64_t* state);
-RGN_JAVA_API RgnStatus rgnIncrementalRemainingSteps(uint64_t, uint64_t*);
-/* IDs are local opaque aliases, never independently owned handles. Requested
- * slices are reserved before child advance. Mutation uses this callback's
- * candidate inputs/grant; all retained children must adopt on parent commit. */
-RGN_JAVA_API RgnStatus rgnIncrementalDelegateCreate(
-    uint64_t, RgnSearchKey, const RgnIncrementalLimits*, uint64_t* id, RgnIncrementalReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalDelegateAdvance(uint64_t,
-                                                     uint64_t id,
-                                                     uint64_t steps,
-                                                     RgnIncrementalReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalDelegateMutate(uint64_t,
-                                                    uint64_t id,
-                                                    RgnIncrementalUpdateReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalDelegateCopy(uint64_t,
-                                                  uint64_t id,
-                                                  RgnSearchPathStep*,
-                                                  uint64_t capacity,
-                                                  uint64_t* count,
-                                                  RgnIncrementalReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalDelegateRelease(uint64_t, uint64_t id);
-
-/* Borrowed during capture. Null fields explicitly select the integrated
- * registries. A nonnull descriptor and live, owning-thread handles are required.
- * Captured contexts and their plans retain the selected native registries. */
-typedef struct RgnNavigationRegistries {
-    const RgnSearchRegistry* search;
-    const RgnIncrementalRegistry* repair;
-} RgnNavigationRegistries;
 /* Ground sampler/user remain borrowed through all requests/plans using the
  * context. Triangle/input pointers are consumed synchronously. Volume classify
  * and user are borrowed only during creation. Geometry has its own quotas. */
-RGN_JAVA_API RgnStatus rgnNavigationContextGroundWithRegistries(const RgnNavigationRegistries*,
-                                                                const RgnGroundGeometryInput*,
-                                                                const RgnGroundProfileSource*,
-                                                                const RgnTriangle*,
-                                                                uint64_t triangleCount,
-                                                                RgnGroundSample,
-                                                                void*,
-                                                                const RgnNavigationContextLimits*,
-                                                                RgnNavigationContext**,
-                                                                RgnNavigationContextReport*);
-RGN_JAVA_API RgnStatus rgnNavigationContextVolumeWithRegistries(const RgnNavigationRegistries*,
-                                                                const RgnRevision*,
-                                                                const RgnVolumeRegionInput*,
-                                                                const RgnVolumeVariant*,
-                                                                uint64_t variantCount,
-                                                                RgnVolumeClassify,
-                                                                void*,
-                                                                const RgnNavigationContextLimits*,
-                                                                RgnNavigationContext**,
-                                                                RgnNavigationContextReport*);
-RGN_JAVA_API RgnStatus
-rgnNavigationContextCompositionWithRegistries(const RgnNavigationRegistries*,
-                                              const RgnNavigationSourceComposition*,
-                                              const RgnNavigationContextLimits*,
-                                              RgnNavigationContext**,
-                                              RgnNavigationContextReport*);
+RGN_JAVA_API RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput*,
+                                                  const RgnGroundProfileSource*,
+                                                  const RgnTriangle*,
+                                                  uint64_t triangleCount,
+                                                  RgnGroundSample,
+                                                  void*,
+                                                  const RgnNavigationContextLimits*,
+                                                  RgnNavigationContext**,
+                                                  RgnNavigationContextReport*);
+RGN_JAVA_API RgnStatus rgnNavigationContextVolume(const RgnRevision*,
+                                                  const RgnVolumeRegionInput*,
+                                                  const RgnVolumeVariant*,
+                                                  uint64_t variantCount,
+                                                  RgnVolumeClassify,
+                                                  void*,
+                                                  const RgnNavigationContextLimits*,
+                                                  RgnNavigationContext**,
+                                                  RgnNavigationContextReport*);
+RGN_JAVA_API RgnStatus rgnNavigationContextComposition(const RgnNavigationSourceComposition*,
+                                                       const RgnNavigationContextLimits*,
+                                                       RgnNavigationContext**,
+                                                       RgnNavigationContextReport*);
 
 /* Immutable movement availability. Native PMR quotas bound NEW version payload;
  * conversionBytes bounds temporary descriptors. Shared inherited/host storage,

@@ -565,8 +565,7 @@ placement historique. L'ABI de test 69 retire sept exports.
 Le [retrait des requêtes incrémentales et lots C autonomes](docs/build.md#legacy-incremental-query-retirement)
 vérifie sur Windows la péremption et le refus atomique d'un lot partagé sur
 JNI, ainsi que la réparation et la copie depuis le paquet C installé.
-L'ABI de test 70 retire quatorze exports. Le banc C utilise encore le
-registre incrémental injecté dans les contextes.
+L'ABI de test 70 retire quatorze exports.
 
 Le [retrait de la recherche statique C/FFM autonome](docs/build.md#legacy-static-query-retirement)
 qualifie les requêtes, registres et délégations sur JNI, ainsi que les
@@ -574,12 +573,17 @@ sources hôtes et la copie de chemin dans le paquet C exercé par Rust.
 L'ABI de test 71 retire neuf exports. Les tests JNI de délégation et de
 capture en contexte sont indépendants de la génération FFM.
 
-Prochaine action : comparer les preuves de capture de registres statique
-et incrémental des contextes C aux preuves JNI. Transposer les assertions
-distinctes de rétention, clés par couche, refus et parcours physiques
-avant de retirer les factories et rappels du banc C. Suivre les usages
-des deux registres dans les ouvertures Ground, Volume et mixtes. Garder
-la qualification des règles de propriété de la [frontière RFUI](docs/architecture.md#rfui-binding-review).
+Le [retrait des registres injectés du banc C](docs/build.md#legacy-context-registry-retirement)
+vérifie les ouvertures et les stratégies personnalisées sur JNI, dont le
+crédit exact pour les neuf couples de domaine et stratégie incrémentale.
+L'ABI de test 72 retire trente fonctions de registre et remplace trois
+constructeurs par leurs formes intégrées.
+
+Prochaine action : inventorier les contextes intégrés et demandes d'agent du
+banc C, jusqu'aux ouvertures de plan, de session et d'après-arrêt. Vérifier
+leurs parcours, la préparation bornée et les refus par révision sur les
+propriétaires publics JNI. Retirer les terminaux privés dont les
+consommateurs et assertions ont migré.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

@@ -289,10 +289,6 @@ if(BUILD_TESTING)
 
     add_library(rgn_java_c_contract SHARED EXCLUDE_FROM_ALL
         src/main/cpp/transport/navigation.cpp
-        src/main/cpp/transport/search_support.cpp
-        src/main/cpp/transport/incremental_registry.cpp
-        src/main/cpp/transport/search_registry.cpp
-        src/main/cpp/transport/search_delegation.cpp
         src/main/cpp/transport/execution.cpp
         src/main/cpp/transport/navigation_profile.cpp
         src/main/cpp/transport/navigation_context.cpp
@@ -361,38 +357,19 @@ if(BUILD_TESTING)
     target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-dimension-contract COMMAND rgn_java_dimension_contract)
     find_package(Threads REQUIRED)
-    add_executable(rgn_java_source_composition_contract src/test/c/source_composition_contract.c src/test/cpp/search_factory_fixture.cpp src/test/cpp/incremental_factory_fixture.cpp)
-    target_compile_features(rgn_java_source_composition_contract PRIVATE cxx_std_20)
-    target_include_directories(rgn_java_source_composition_contract PRIVATE src/test/cpp)
+    add_executable(rgn_java_source_composition_contract src/test/c/source_composition_contract.c)
     target_compile_features(rgn_java_source_composition_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_source_composition_contract PRIVATE RGN::Kernel rgn_java_c_contract)
     foreach(category journeys ownership resources frames domains gravity-table)
         add_test(NAME "rgn.java-composition-${category}" COMMAND rgn_java_source_composition_contract "${category}")
         set_tests_properties("rgn.java-composition-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
-    add_executable(rgn_java_navigation_context_contract src/test/c/navigation_context_contract.c src/test/cpp/search_factory_fixture.cpp src/test/cpp/incremental_factory_fixture.cpp)
-    target_compile_features(rgn_java_navigation_context_contract PRIVATE cxx_std_20)
-    target_include_directories(rgn_java_navigation_context_contract PRIVATE src/test/cpp)
+    add_executable(rgn_java_navigation_context_contract src/test/c/navigation_context_contract.c)
     target_compile_features(rgn_java_navigation_context_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_navigation_context_contract PRIVATE RGN::Kernel rgn_java_c_contract Threads::Threads)
     if(UNIX)
         target_link_libraries(rgn_java_navigation_context_contract PRIVATE m)
     endif()
-    foreach(category journeys contracts resources ownership publication)
-        add_test(NAME "rgn.java-context-incremental-${category}"
-            COMMAND rgn_java_navigation_context_contract "incremental-${category}")
-        set_tests_properties("rgn.java-context-incremental-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
-    add_test(NAME rgn.java-composition-incremental-journeys
-        COMMAND rgn_java_source_composition_contract incremental-journeys)
-    set_tests_properties(rgn.java-composition-incremental-journeys PROPERTIES TIMEOUT 30)
-    foreach(category journeys ownership resources epochs keys)
-        add_test(NAME "rgn.java-context-registry-${category}"
-            COMMAND rgn_java_navigation_context_contract "registry-${category}")
-        set_tests_properties("rgn.java-context-registry-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
-    add_test(NAME rgn.java-composition-registry COMMAND rgn_java_source_composition_contract registry)
-    set_tests_properties(rgn.java-composition-registry PROPERTIES TIMEOUT 30)
     foreach(category values ownership journeys resources epochs)
         add_test(NAME "rgn.java-context-${category}" COMMAND rgn_java_navigation_context_contract "${category}")
         set_tests_properties("rgn.java-context-${category}" PROPERTIES TIMEOUT 30)

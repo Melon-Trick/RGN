@@ -379,9 +379,8 @@ Les [opérations géométriques natives](docs/build.md#native-geometry-values)
 exposent aussi vecteurs, enveloppes, repères Ground et helpers planaires en Java,
 avec consommation physique jusqu’aux reçus ; le grand DSL reste en cours.
 Le [choix de réparation par couche natif](docs/kernel.md#native-repair-layers)
-compose commun/profil/requête avec une provenance distincte du snapshot interne ;
-son [transport C](docs/build.md#repair-layer-transport) est qualifié jusqu'aux
-commandes/reçus et réparations physiques. La [session incrémentale Java directe](docs/build.md#public-incremental-query)
+compose commun/profil/requête avec une provenance distincte du snapshot interne.
+La [session incrémentale Java directe](docs/build.md#public-incremental-query)
 expose maintenant graphes et batches. Le [registre incrémental Java direct](docs/build.md#public-incremental-registry)
 compose aussi factories complètes et délégation. Sa [capture Java](docs/build.md#captured-java-incremental-registry)
 est qualifiée jusqu’aux commandes/reçus et réparations Ground/Volume/mixte ; les
@@ -409,8 +408,8 @@ avec sa [façade physique Java](docs/build.md#host-physical-source-java) qualifi
 La [source/requête JNI publique](docs/build.md#public-static-query) et le
 [paquet C installé](docs/build.md#installed-search-binding) exposent la recherche
 statique avec rappels hôtes et copie bornée. Le [banc C/FFM autonome](docs/build.md#legacy-static-query-retirement)
-est retiré. Le [registre des contextes C](docs/build.md#navigation-search-registry)
-reste exercé jusqu'aux commandes et reçus Ground/Volume/mixte.
+est retiré. Les [constructeurs intégrés du banc C](docs/build.md#legacy-context-registry-retirement)
+restent exercés en Ground, Volume et mixte.
 Le [registre/factories Java direct](docs/build.md#public-static-registry)
 est qualifié dans son lot ; sa [rétention dans les contextes Java](docs/build.md#captured-java-search-registry)
 et les diagnostics par plan sont qualifiés. La [délégation Java](docs/build.md#java-search-delegation)
@@ -421,8 +420,8 @@ rejoignent désormais le même résolveur natif, avec permissions et origines co
 La [façade JNI de graphes, lots et requêtes incrémentales](docs/build.md#public-incremental-query)
 et le [paquet C installé](docs/build.md#legacy-incremental-query-retirement)
 couvrent les changements partagés, la réparation et la copie de chemin.
-Les contextes du banc C conservent leur [registre injecté](docs/build.md#captured-incremental-registry)
-pour les commandes et reçus Ground/Volume/mixte et les [clés par couche](docs/build.md#repair-layer-transport).
+Les [registres injectés dans les contextes](docs/build.md#legacy-context-registry-retirement)
+sont exercés sur JNI, jusqu'aux commandes et reçus Ground, Volume et mixtes.
 Le [registre incrémental Java direct](docs/build.md#public-incremental-registry) est qualifié ;
 sa [capture Java](docs/build.md#captured-java-incremental-registry) est également qualifiée.
 Les [couches de réparation et leur provenance Java](docs/build.md#java-repair-layers)

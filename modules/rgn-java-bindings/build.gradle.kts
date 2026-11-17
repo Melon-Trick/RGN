@@ -368,11 +368,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "EventFailed", "EventIgnored"))
             arguments.addAll(listOf("--include-constant", "rgn$name"))
         arguments.addAll(listOf("--include-union", "RgnSteeringDriveValue", "--include-typedef", "RgnSteeringDriveValue"))
-        // The ownership comparison opens a real registry in the C test DLL.
-        for (name in listOf("rgnSearchRegistryCreate", "rgnSearchRegistryDestroy"))
-            arguments.addAll(listOf("--include-function", name))
-        for (name in listOf("RgnSearchRegistryInput", "RgnSearchRegistryReport"))
-            arguments.addAll(listOf("--include-struct", name))
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
@@ -529,7 +524,7 @@ val jniContractFamilies = mapOf(
     "JniProfileAlgorithm" to listOf("values", "contracts", "ownership", "resources", "consumers")
 ) + worldContractFamilies
 val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
-    "rgn/ExternalVolumeFixture.java", "rgn/DelegatingSearchFixture.java", "rgn/ContextRegistryInteropContract.java",
+    "rgn/ExternalVolumeFixture.java", "rgn/DelegatingSearchFixture.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java",
     "rgn/MovementSourceContract.java",
     "rgn/SourceProfileContract.java",
@@ -548,15 +543,12 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/BindingRuntimeFfmContract.java")
 // Direct C consumers, explicit comparisons and contracts that depend on their fixture helpers.
 val ffmContractSources = listOf(
-    "BindingRuntimeFfm", "ContextRegistryInterop", "Engagement",
+    "BindingRuntimeFfm", "Engagement",
     "NativeAbi"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
 val directCContracts = setOf(
     "rgn.BindingRuntimeFfmContract"
-)
-val cComparisonCategories = mapOf(
-    "rgn.ContextRegistryInteropContract" to "registry"
 )
 sourceSets.test {
     java.exclude(contractSources)
@@ -678,14 +670,13 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
     tasks.register<JavaExec>(taskName) {
         val usesFfm = entryPoint.replace('.', '/') + ".java" in ffmContractSources
         val directC = entryPoint in directCContracts
-        val compareC = category != null && cComparisonCategories[entryPoint] == category
         val abiProbe = entryPoint == "rgn.NativeAbiContract"
         require(!packaged || !usesFfm) { "Installed-package test depends on an FFM fixture: $entryPoint" }
         val fixtures = if (usesFfm) bindingContract.output + ffmContract.output else bindingContract.output
         dependsOn(if (usesFfm) ffmContract.classesTaskName else bindingContract.classesTaskName, javaJar)
         if (packaged) dependsOn(packageBinding)
         else if (!directC && !abiProbe) dependsOn("buildProduct")
-        if (directC || compareC) dependsOn(cContractLibrary)
+        if (directC) dependsOn(cContractLibrary)
         if (abiProbe) dependsOn(abiProbes)
         if (parityDomain != null) dependsOn(parityProbes.getValue(parityDomain))
         group = "verification"
@@ -729,11 +720,6 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
                 args(executable.absolutePath, file("src/test/fixtures/${parityDomain}_parity.tsv").absolutePath)
             }
             if (category != null) args(category)
-            if (compareC) {
-                val nativeC = nativeLibrary(cLibraryName)
-                require(nativeC.isFile) { "C contract library not found: $nativeC" }
-                args(nativeC.absolutePath)
-            }
             if (measure?.orNull == "true") {
                 args("measure")
             }
@@ -754,8 +740,6 @@ for ((family, categories) in jniContractFamilies) {
         }
     }
 }
-bindingTest("testJniContextCRegistryComparisonJava", "rgn.ContextRegistryInteropContract",
-    category = "registry")
 for (category in listOf("composition", "contracts", "ownership", "resources", "consumers")) {
     bindingTest("testJniCoordinated"+category.replaceFirstChar { it.uppercase() }+"Java",
         "rgn.JniCoordinatedContract", category = category)

@@ -5429,7 +5429,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences et `MovementCatalogue` sur JNI, sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Capture JNI du modèle de catalogue](#jni-catalogue-model-owner), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
-| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication, `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile), [requête JNI directe](#public-incremental-query), lots et sessions du paquet C sous quotas | [Retrait du banc C/FFM autonome](#legacy-incremental-query-retirement). [Capture du registre dans les contextes C](#captured-incremental-registry) et [clés par couche C](#repair-layer-transport) jusqu'aux commandes/reçus et réparations physiques. [Registre Java](#public-incremental-registry), [capture Java](#captured-java-incremental-registry) et [couches Java](#java-repair-layers) qualifiés. Un remesh sans mapping exige un redémarrage. |
+| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication, `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile), [requête JNI directe](#public-incremental-query), lots et sessions du paquet C sous quotas | [Retrait du banc C/FFM autonome](#legacy-incremental-query-retirement). [Retrait des registres injectés du banc C](#legacy-context-registry-retirement). [Registre Java](#public-incremental-registry), [capture Java](#captured-java-incremental-registry) et [couches Java](#java-repair-layers) qualifiés. Un remesh sans mapping exige un redémarrage. |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | [Registre Java et paramètres de passe](#java-smoothing-registry) qualifiés avec ordre/doublons, callbacks multiples et plans/sessions ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
@@ -11827,6 +11827,8 @@ Backlog global inchangé **17/22**. [Contrat](kernel.md#static-search-registry-t
 <a id="navigation-search-registry"></a>
 ## Qualification du registre dans les chaînes C — T172 P39.3
 
+> Résultats historiques. Les registres injectés du banc C sont [retirés en P46](#legacy-context-registry-retirement).
+
 Le 11 novembre 2026, **39/39 tests ciblés passent sur Windows et 39/39 sur
 Linux**, dans les arbres existants. Six cibles reconstruites :
 rgn_java_navigation_context_contract, rgn_java_source_composition_contract,
@@ -12384,6 +12386,8 @@ P40/T172 ; le compteur global reste **17/22**.
 <a id="captured-incremental-registry"></a>
 ## Registre incrémental dans la navigation capturée — T172 P40b.2, capture
 
+> Résultats historiques. Les registres injectés du banc C sont [retirés en P46](#legacy-context-registry-retirement).
+
 Le 11 novembre 2026, après formatage et reconstruction finale, Windows et Linux
 passent chacun **26 contrats natifs et sept invocations JVM**, soit **66 exécutions
 ciblées**. Les trois cibles sont construites dans leurs arbres existants ; le
@@ -12486,6 +12490,8 @@ Le backlog reste **17/22** et P40/T172 restent ouverts.
 
 <a id="repair-layer-transport"></a>
 ## Réparation par couche C qualifiée — T172 P40b.2b.2
+
+> Résultats historiques. Les registres injectés du banc C sont [retirés en P46](#legacy-context-registry-retirement).
 
 Le 11 novembre 2026, Windows et Linux passent chacun **38 contrats natifs et
 12 invocations JVM**, soit **100 exécutions ciblées** sur les sources finalisées.
@@ -27563,3 +27569,30 @@ six unités et couvre 55 fichiers avec leurs dépendances, 690 hors
 portée, sans diagnostic. Le nettoyage libère 1 944 166 octets dans
 l'arbre Windows. Linux reste à qualifier.
 [Périmètre de test](../tools/test/DEVELOPMENT.md).
+
+<a id="legacy-context-registry-retirement"></a>
+## Retrait des registres injectés du banc C de contexte
+
+T172/P46, U25. Sous Windows, vingt-six cas JDK 25 avec `-Xcheck:jni`
+couvrent capture, délégation, choix par couche et parcours physiques.
+LPA*, D* Lite et D* sont chacun vérifiés en Ground, Volume et mixte au
+seuil exact mesuré et avec un crédit de moins. Les sessions libèrent
+leurs états après succès et refus. La capture JNI refuse un registre
+de réparation d'un autre thread avant tout travail dans les trois
+domaines. Un témoin Java vérifie le rejet d'une implémentation
+étrangère avant appel hôte.
+[Décision et sources](architecture.md#legacy-context-registry-retirement-design).
+
+Les quatorze CTest passent sur les contextes intégrés, les compositions,
+l'arrêt et les exports JNI. Le banc FFM est régénéré. Les dispositions,
+les valeurs, la durée de vie et le refus d'ABI incompatible passent.
+L'ABI C de test passe de 71 à 72, de 73 à 43 exports, par suppression de
+trente opérations de registre et remplacement des trois constructeurs
+des contextes. JNI et le paquet C installé comptent respectivement
+404 et 86 exports.
+
+Clang-format 22.1.8 vérifie 734 fichiers. Le contrôle de nommage analyse
+cinq unités, couvre 52 fichiers avec leurs dépendances et signale
+682 fichiers hors portée, sans diagnostic. Le nettoyage libère
+5 210 342 octets d'objets obsolètes dans l'arbre Windows. Linux reste à
+qualifier. [Périmètre de test](../tools/test/DEVELOPMENT.md).

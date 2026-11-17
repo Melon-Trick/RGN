@@ -1,7 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
-#include "search_factory_fixture.h"
-#include "incremental_factory_fixture.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -50,19 +48,6 @@ static const RgnVolumeVariant variant = {{0, 0, 0}, 0};
 static const RgnSteeringKey surface = {"surface", 7}, space = {"space", 5},
                             transfer = {"transfer", 8};
 static const RgnNavigationContextLimits contextLimits = {16, 16, 16, 1 << 20, CREDITS, 65536};
-static RgnTestSearchFactory* selectedFactory;
-static RgnTestIncrementalFactory* selectedRepair;
-
-static RgnStatus captureComposition(const RgnNavigationSourceComposition* input,
-                                    const RgnNavigationContextLimits* limits,
-                                    RgnNavigationContext** output,
-                                    RgnNavigationContextReport* report) {
-    const RgnNavigationRegistries registries = {
-        selectedFactory ? rgnTestSearchRegistry(selectedFactory) : NULL,
-        selectedRepair ? rgnTestIncrementalRegistry(selectedRepair) : NULL};
-    return rgnNavigationContextCompositionWithRegistries(
-        &registries, input, limits, output, report);
-}
 typedef struct Host {
     unsigned acquisitions, samples, classifications, validations;
     unsigned body42, body43, multiple;
@@ -266,38 +251,7 @@ static RgnStatus assembleProfileWithRouting(int alternate,
                                                    .selection = keys,
                                                    .selectionCount = 3,
                                                    .options = &options};
-    if (selectedRepair) {
-        const RgnNavigationRepairSelection repair = {{"test.repair", 11}, {202, 1}, 1 << 24, 1024};
-        const RgnNavigationProfileOptions options = {0};
-        const RgnNavigationProfileComposition composition = {.common = {190, 1},
-                                                             .effective = {200, alternate ? 4 : 3},
-                                                             .capture = {8192, 8, 8, 8, 16, 65536},
-                                                             .setup = {4096, 8, 65536},
-                                                             .maximumStrategyKeyBytes = 128,
-                                                             .repair = &repair};
-        RgnNavigationProfileAssembly selected = assembly;
-        selected.options = &options;
-        selected.composition = &composition;
-        return rgnNavigationProfileAssembleWithSearchKeys(
-            &selected, gravity, NULL, NULL, result, report);
-    }
     const RgnNavigationProfilePolicies policies = {commonDomains, profileDomains, 0};
-    if (selectedFactory) {
-        const RgnSearchKey key = {"test.native", 11};
-        const RgnNavigationProfileSearchKeys keys = {&key, NULL};
-        const RgnNavigationSections empty = {0};
-        const RgnNavigationProfileSections common = {&empty, 128, 0, 0};
-        const RgnNavigationProfileComposition composition = {.common = {190, 1},
-                                                             .effective = {200, alternate ? 4 : 3},
-                                                             .capture = {8192, 8, 8, 8, 16, 65536},
-                                                             .setup = {4096, 8, 65536},
-                                                             .maximumStrategyKeyBytes = 128};
-        RgnNavigationProfileAssembly selected = assembly;
-        selected.common = &common;
-        selected.composition = &composition;
-        return rgnNavigationProfileAssembleWithSearchKeys(
-            &selected, gravity, &policies, &keys, result, report);
-    }
     return rgnNavigationProfileAssembleWithSearchKeys(
         &assembly, gravity, &policies, NULL, result, report);
 }
@@ -511,9 +465,8 @@ static void journeys(void) {
     setup(&s, &host);
     RgnNavigationContext* context;
     RgnNavigationContextReport created;
-    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
-    if (selectedFactory)
-        REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnAuthorityUnresolved);
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+            == rgnReady);
     // Mutate setup arrays after capture: no borrowed DTO table survives creation.
     s.ports[0].state.position.x = 999;
     s.transfers[0].movement = (RgnSteeringKey){NULL, 0};
@@ -526,7 +479,8 @@ static void ownership(void) {
     setup(&s, &host);
     RgnNavigationContext* context;
     RgnNavigationContextReport created;
-    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+            == rgnReady);
     host.context = context;
     RgnAgentRequest* request = agent(context, &host, 42, 0, rgnSourceGround);
     REQUIRE(rgnNavigationContextDestroy(context) == rgnAuthorityUnresolved);
@@ -554,7 +508,8 @@ static void ownership(void) {
         s.ground.movements = &unknown;
         if (mode)
             s.ground.movementCount = 0;
-        REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
+        REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+                == rgnReady);
         request = agent(context, &untouched, 42, 0, rgnSourceGround);
         RgnStatus status = open(request, 0, CREDITS, &plan, &report);
         if (!mode)
@@ -573,7 +528,8 @@ static void resources(void) {
     setup(&s, &host);
     RgnNavigationContext* context;
     RgnNavigationContextReport created;
-    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+            == rgnReady);
     const uint64_t setupWork = created.work, setupBytes = created.peakBytes;
     RgnAgentRequest* request = agent(context, &host, 42, 0, rgnSourceGround);
     uint64_t exact = 0;
@@ -593,13 +549,15 @@ static void resources(void) {
     RgnNavigationContextLimits cap = contextLimits;
     cap.work = setupWork;
     cap.maximumBytes = setupBytes;
-    REQUIRE(captureComposition(&s.input, &cap, &context, &created) == rgnReady);
+    REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created) == rgnReady);
     REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
     cap.work--;
-    REQUIRE(captureComposition(&s.input, &cap, &context, &created) == rgnWorkLimit && !context);
+    REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created) == rgnWorkLimit
+            && !context);
     cap.work = setupWork;
     cap.maximumBytes--;
-    REQUIRE(captureComposition(&s.input, &cap, &context, &created) == rgnMemoryLimit && !context);
+    REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created) == rgnMemoryLimit
+            && !context);
     for (int mode = 0; mode < 5; ++mode) {
         setup(&s, &host);
         cap = contextLimits;
@@ -614,7 +572,7 @@ static void resources(void) {
             s.sampling.maximumConversionBytes--;
         if (mode == 4)
             cap.work = 0;
-        REQUIRE(captureComposition(&s.input, &cap, &context, &created)
+        REQUIRE(rgnNavigationContextComposition(&s.input, &cap, &context, &created)
                     == (mode == 4 ? rgnWorkLimit : rgnMemoryLimit)
                 && !context && classified == host.classifications);
     }
@@ -636,7 +594,8 @@ static void frames(void) {
             s.input.volume = NULL;
         else
             s.input.ground = NULL;
-        REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnReady);
+        REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+                == rgnReady);
         RgnAgentRequest* request = agent(context, &host, 42, 0, domain);
         if (domain == rgnSourceGround) {
             RgnState goal = {.position = {5, .5, 0}, .support = 1, .hasSupport = 1};
@@ -668,11 +627,13 @@ static void frames(void) {
     setup(&s, &host);
     s.volume.frame = &invalid;
     unsigned classified = host.classifications;
-    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnInvalid
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+                == rgnInvalid
             && !context && classified == host.classifications);
     setup(&s, &host);
     s.ports[1].state.hasSupport = 1;
-    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &created) == rgnInvalid
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &created)
+                == rgnInvalid
             && !context);
 }
 static void domains(void) {
@@ -691,15 +652,18 @@ static void domains(void) {
     RgnNavigationContext* context;
     RgnNavigationContextReport captured;
     s.groundGeometry.triangleCount = 0;
-    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &captured) == rgnInvalid
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &captured)
+                == rgnInvalid
             && captured.status == rgnInvalid && !context);
     setup(&s, &host);
     s.volumeGeometry.classify = NULL;
-    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &captured) == rgnInvalid
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &captured)
+                == rgnInvalid
             && captured.status == rgnInvalid && !context);
     REQUIRE(host.classifications == 0 && host.acquisitions == 0 && host.samples == 0);
     setup(&s, &host);
-    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &captured) == rgnReady);
+    REQUIRE(rgnNavigationContextComposition(&s.input, &contextLimits, &context, &captured)
+            == rgnReady);
     for (uint32_t selection = rgnRoutingVolume; selection >= rgnRoutingGround; --selection) {
         REQUIRE(
             assembleProfileWithRouting(0, NULL, 0, selection, 8192, CREDITS, &profile, &resolved)
@@ -738,30 +702,6 @@ static void domains(void) {
 }
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
-    if (!strcmp(argv[1], "incremental-journeys")) {
-        const uint32_t strategies[] = {rgnLpaStar, rgnDStarLite, rgnDStar};
-        for (unsigned backend = 0; backend < 3; ++backend) {
-            selectedRepair = rgnTestIncrementalCreate(strategies[backend]);
-            REQUIRE(selectedRepair != NULL);
-            journeys();
-            const RgnTestIncrementalCounts counts = rgnTestIncrementalCounts(selectedRepair);
-            REQUIRE(counts.created && counts.advanced && counts.copied
-                    && counts.created == counts.destroyed);
-            REQUIRE(rgnTestIncrementalDestroy(selectedRepair) == rgnReady);
-            selectedRepair = NULL;
-        }
-        return 0;
-    }
-    if (!strcmp(argv[1], "registry")) {
-        selectedFactory = rgnTestSearchCreate();
-        REQUIRE(selectedFactory != NULL);
-        journeys();
-        const RgnTestSearchCounts counts = rgnTestSearchCounts(selectedFactory);
-        REQUIRE(counts.created >= 2 && counts.advanced && counts.copied
-                && counts.created == counts.destroyed);
-        REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnReady);
-        return 0;
-    }
     if (!strcmp(argv[1], "journeys"))
         journeys();
     else if (!strcmp(argv[1], "ownership"))
