@@ -27965,8 +27965,39 @@ contrat partagé de sélection.
 
 Les projections de contrôle sont régénérées. Le formatage couvre 705 fichiers
 C++ et les fichiers Java modifiés. Le nommage couvre 53 fichiers côté noyau,
-652 hors portée, et 94 côté JNI, 611 hors portée, sans diagnostic. La sélection
-des raccords hors ancre après arrêt et la qualification Linux restent ouvertes.
+652 hors portée, et 94 côté JNI, 611 hors portée, sans diagnostic. La
+[reprise directe par catalogue](#regional-catalogue-stop-jni) prolonge ce lot.
+La qualification Linux reste ouverte.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-catalogue-stop-jni"></a>
+
+## Reprise régionale directe par catalogue après un arrêt
+
+T172/P46, U07/U08/U19/U25, JNI89. `RegionalRefinement.Departure.selected`
+résout le mouvement de retour dans le profil, sous le crédit de préparation
+et le plafond d'octets de transfert de la fenêtre. Le port applique aussi
+la durée de son entrée nommée. Le noyau valide le raccord depuis la position
+arrêtée dans le monde courant. L'admission reste une opération distincte.
+[Décision, alternatives et sources](architecture.md#regional-catalogue-stop-design).
+
+Sous Windows, les deux cas sélectionnés avancent avant l'arrêt, confirment
+le reçu, changent de révision du monde et atteignent le but initial sous
+une nouvelle autorité, en Ground et Volume. Les cas historiques couvrent
+le départ canonique et le raccord déclaré. Les refus vérifient la clé
+inconnue, la révision périmée, la durée absente, le plafond d'octets, le
+crédit physique et le balayage refusé par l'hôte. Les tests vérifient la
+preuve conservée et le refus d'une identité d'exécution réutilisée. Le
+cas C++ avec deux clés partageant le même modèle vérifie le débit des
+durées inscrites et l'autorisation propre à chaque entrée.
+
+Cinq tâches Java, cinq cas C++ ciblés et l'inventaire des exports JNI
+passent. Le manifeste de contrôle est régénéré avec des sorties identiques.
+Le formatage couvre 705 fichiers C++ et les modifications Java. Le nommage
+couvre 46 fichiers côté noyau, 659 hors portée, et 86 côté JNI, 619 hors
+portée, sans diagnostic. Foundation 5/5. Restent la reprise sur guide
+réparable dans la façade Java et la
+qualification Linux de ce lot.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
 <a id="generated-c-session-commands"></a>

@@ -640,11 +640,13 @@ préparées et les transferts. Les [références JNI](docs/build.md#regional-cat
 raccordent ce contrat à la géométrie et aux ports Java. Les parcours à deux
 fenêtres atteignent l'arrivée en Ground et Volume, en direct et en réparation.
 
-Prochaine action : poursuivre la [parité publique](docs/build.md#binding-contract-coverage)
-sur les raccords hors ancre après arrêt. Résoudre le raccord par référence
-avec la même sélection, sous le budget de préparation de la demande. Préserver
-la preuve d'arrêt, le contrôle du but d'origine et la validation de la pose
-dans le nouveau monde avant toute reprise.
+La [reprise directe par catalogue](docs/build.md#regional-catalogue-stop-jni)
+valide le raccord hors ancre et le but initial dans les deux domaines sous
+Windows. Prochaine action de [parité publique](docs/build.md#binding-contract-coverage)
+sur le guide réparable : projeter `RegionalStoppedDeparture` via la capture
+de réparation existante. Réutiliser le raccord sélectionné sous son crédit
+cumulatif. Contrôler le premier ancrage, le but et le monde de la réparation,
+puis mesurer les refus avant acquisition et l'arrivée sous l'autorité admise.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

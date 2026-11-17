@@ -15141,8 +15141,42 @@ Déduire la clé d'un identifiant d'arc confondrait le graphe avec le modèle.
 Construire un modèle à partir d'une deuxième description contournerait la
 sélection et ses surcharges. Une autre option serait de retenir le texte de
 chaque port pour le lookup physique. Résoudre dans la portée du rappel ne
-retient que les données nécessaires au port. Les raccords hors ancre après
-arrêt demandent encore un choix de modèle par référence.
+retient que les données nécessaires au port. Les ports et les raccords de
+reprise appliquent la durée de leur entrée nommée.
 [Detour, identifiants de liens](https://recastnav.com/structdtOffMeshConnection.html),
 [Nav2, métadonnées d'arcs](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/),
+[Oracle JNI, portée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="regional-catalogue-stop-design"></a>
+
+## Raccord régional sélectionné après un arrêt confirmé
+
+T172/P46, U07/U08/U19/U25. `Departure.selected` associe une référence de
+mouvement et une durée à l'exécution arrêtée et à une observation. La clé
+et la révision sont résolues dans la sélection capturée par le profil de
+la fenêtre. Le port et le raccord vérifient chacun les durées de l'entrée
+nommée. Deux entrées qui partagent le même objet modèle peuvent ainsi
+autoriser des durées différentes. Un raccord déclaré avec un nouveau
+modèle cubic reste disponible pour les profils historiques sans catalogue.
+
+Le crédit et la mémoire de préparation couvrent les vérifications de clé.
+La lecture UTF-8 utilise le plafond de transfert de la fenêtre. Pour U
+unités UTF-16, K octets UTF-8, M entrées sélectionnées et D durées de
+l'entrée nommée, le décodage, la recherche et la vérification coûtent
+O(U + K + M·K + D) et ajoutent O(K) de mémoire temporaire native sous le
+quota existant. Ces coûts excluent la VM, les rappels de modèle et le
+contrôle physique. Aucun nom, guide ou ancien propriétaire n'est retenu
+dans la nouvelle autorité. Le rapport de préparation expose le travail
+consommé en cas de refus.
+
+Déduire la permission de la seule révision ou de l'objet modèle permettrait
+à une clé de prendre une durée autorisée par un alias. Utiliser le crédit du
+guide mêlerait le choix abstrait et la préparation physique. Résoudre le
+modèle dans le profil laisse au noyau la validation du reçu d'arrêt, de
+l'observation et du raccord dans le monde courant. La reprise directe part
+du même but abstrait et publie une nouvelle autorité. La projection Java
+de la reprise sur un guide réparable reste à raccorder.
+[Detour, identité des passages](https://recastnav.com/structdtOffMeshConnection.html),
+[Nav2, métadonnées des transitions](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/),
+[OMPL, validation des mouvements](https://ompl.kavrakilab.org/stateValidation.html),
 [Oracle JNI, portée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

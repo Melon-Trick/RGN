@@ -418,8 +418,10 @@ Le [registre physique régional](docs/build.md#regional-search-registry)
 est sélectionnable pour les fenêtres directes et réparables. Le
 [catalogue régional C++](docs/build.md#regional-catalogue-policy) contrôle les
 ports, phases et transferts. Les [références JNI](docs/build.md#regional-catalogue-jni)
-exercent le catalogue des régions et des ports en Ground et Volume. Les
-raccords hors ancre après arrêt restent à projeter.
+exercent le catalogue des régions et des ports en Ground et Volume. La
+[reprise directe par catalogue](docs/build.md#regional-catalogue-stop-jni)
+valide le raccord hors ancre et atteint le but d'origine après un arrêt
+confirmé. La reprise Java sur guide réparable reste ouverte.
 La qualification Linux et l'audit exhaustif des façades publiques restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
