@@ -14969,9 +14969,10 @@ Une vue de réparation demande la révision effective du profil et
 retient sa configuration pour les fenêtres suivantes. Les bornes de
 recherche du profil restent distinctes de celles du trajet abstrait.
 
-Le fournisseur régional actuel possède les modèles de ses arcs. Le
-noyau refuse donc une sélection de modèles, même vide, ou un filtre
-de domaines qu'il ne peut pas appliquer. Le raccord direct contrôle
+Le fournisseur déclaratif Java possède les modèles de ses arcs. Le
+raccord refuse une sélection de modèles, même vide, si le fournisseur
+ne peut pas l'appliquer. Le contrat C++ lui donne une [capacité explicite](#regional-catalogue-policy-design).
+Le raccord direct contrôle
 ce contrat avant résolution des ancrages. Le raccord réparable le
 contrôle avant ouverture de la recherche. Copier les quelques
 valeurs du profil dans `RegionalRefinement.Settings` perdrait les
@@ -15043,3 +15044,34 @@ recherche statique locale. Le catalogue des mouvements demeure un contrat
 distinct. [Nav2, sélection de planificateur](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_planner_server/),
 [ISO C++, recherches hétérogènes](https://eel.is/c++draft/unord.req),
 [Oracle JNI, portée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="regional-catalogue-policy-design"></a>
+
+## Appliquer le catalogue résolu aux fenêtres C++
+
+T172/P46, U07/U08/U19/U25. `RegionalMovementProvider.loadSelected` reçoit la
+sélection résolue avec ses règles de génération. Le fournisseur peut construire
+sa source à partir de `movementChoices()` ou déclarer un sous-ensemble fondé
+sur les clés du profil. Les fournisseurs historiques retournent `unsupported`
+par défaut. La complétude reste celle des arcs que le fournisseur garantit pour
+cette sélection et cette révision. Les caches couvrent cette même sélection.
+
+Le port et le raccord depuis un arrêt exigent le même objet modèle que le
+profil, sa révision courante et une durée sélectionnée. Un refus de port
+précède le chargement. La préparation vérifie aussi chaque phase choisie et le
+lissage vérifie les nouvelles phases avant publication. Les contrôles physiques
+de l'hôte restent nécessaires pour chaque candidat. Le coût du contrôle est
+linéaire en entrées et durées comparées, avec mémoire temporaire fixe. La
+fenêtre et la vue réparable retiennent une référence au profil. Le transfert
+entre fenêtres compare l'identité de la table immuable en temps constant.
+
+Accepter une simple révision de modèle permettrait de confondre deux objets
+différents. Recopier les clés sur tous les arcs ajouterait une représentation
+dont les sources construites avec les modèles résolus peuvent se passer. Les
+sources JNI qui reconstruisent leurs modèles restent refusées sous sélection.
+Le prochain raccord transmettra les clés des régions et ports pour résoudre
+les objets autorisés depuis ce même profil, sans assimiler l'identité d'un arc
+de guide à celle d'un modèle physique.
+[Detour, liens explicites](https://recastnav.com/structdtOffMeshConnection.html),
+[Nav2, métadonnées d'arcs](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/),
+[OMPL, validation des mouvements](https://ompl.kavrakilab.org/stateValidation.html).

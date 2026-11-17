@@ -634,12 +634,17 @@ accepte les fabriques Java qualifiées sur les fenêtres directes et réparables
 Une clé indisponible est refusée avant les chargements et le guide conserve
 sa stratégie globale.
 
-Prochaine action : poursuivre la [matrice de parité publique](docs/build.md#binding-contract-coverage)
-sur le catalogue de mouvements régional. Identifier les clés stables des
-transitions locales et des ports, les révisions qui les attestent, et les
-points de validation déjà utilisés par les sources locales. Préserver les
-refus des fournisseurs dont les identités ne permettent pas d'appliquer le
-catalogue et les invariants des transferts sous la même autorité.
+Le [catalogue régional C++](docs/build.md#regional-catalogue-policy) utilise
+les choix résolus dans les régions et contrôle les ports, les phases
+préparées et les transferts. JNI garde le refus des fournisseurs déclaratifs
+qui construisent des modèles indépendants.
+
+Prochaine action : poursuivre la [parité publique](docs/build.md#binding-contract-coverage)
+en raccordant les clés de région et de port dans JNI. Chercher les choix dans
+le profil capturé, avec les mêmes limites de clés que pour les rôles locaux.
+Garder les révisions de région et d'arc distinctes de la révision du modèle.
+Vérifier le refus d'une clé inconnue ou d'un modèle périmé et un parcours
+multifenêtre jusqu'à l'arrivée sous sélection constante.
 Les [six premiers rapports de session C](docs/build.md#generated-c-session-reports)
 appliquent la [règle vérifiée sur RFUI](docs/architecture.md#rfui-multilanguage-workflow).
 Étendre la génération aux familles requises par les consommateurs. Garder

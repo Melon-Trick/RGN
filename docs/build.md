@@ -27807,9 +27807,11 @@ T172/P46, U07/U08/U25. `RegionalRefinement.Profiled` accepte un
 `NavigationProfile` résolu pour une fenêtre, y compris après arrêt et
 à l'ouverture d'une vue réparable. La configuration du profil reste
 propriétaire des réglages physiques et des limites de recherche.
-`WindowLimits` couvre les quatre plafonds du raccord. Le noyau refuse
-les sélections de catalogue et applique les [filtres de domaines](#regional-domain-policy)
-aux fournisseurs qui garantissent le domaine. Les réglages explicites restent utilisables.
+`WindowLimits` couvre les quatre plafonds du raccord. Java refuse les
+sélections de catalogue des fournisseurs déclaratifs et applique les
+[filtres de domaines](#regional-domain-policy) aux fournisseurs typés.
+Le [raccord C++ du catalogue](#regional-catalogue-policy) offre une capacité
+explicite. Les réglages explicites restent utilisables.
 [Décision et sources](architecture.md#regional-profile-capture-design).
 
 Sous Windows, le paquet Java vérifie un profil restreint refusé sans
@@ -27912,3 +27914,31 @@ Le nommage couvre 48 fichiers côté noyau, 657 hors portée, et 87 côté JNI,
 `is_transparent` pour les alias. Les sept fichiers Java modifiés suivent le
 formatage ciblé et le contrôle d'imports. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-catalogue-policy"></a>
+
+## Sélection de mouvements dans les fenêtres C++
+
+T172/P46, U07/U08/U19/U25. Une fenêtre C++ peut appliquer la sélection de
+mouvements du profil sur les sources Ground et Volume. Elle refuse le port
+avant chargement si son modèle ou sa durée sort de la sélection. Elle
+conserve la table immuable pour la réparation et les transferts. La
+préparation, le lissage et les raccords depuis l'arrêt vérifient les
+phases concernées avant publication.
+[Décision et sources](architecture.md#regional-catalogue-policy-design).
+
+Sous Windows, les cas C++ vérifient les deux domaines, le refus du
+fournisseur historique, l'objet distinct à révision identique, la durée
+absente et le modèle local substitué par un fournisseur. Une autorité
+rejette un changement de sélection sans crédit ni publication et accepte
+le même profil. La vue de réparation affine son trajet sous ce profil.
+Cinq cas régionaux et deux régressions du lissage C++ passent.
+Quatre tâches Java et l'inventaire des exports JNI passent. Le paquet Java
+refuse un profil catalogue avec la géométrie déclarative actuelle avant
+tout chargement et avec zéro crédit.
+
+Le formatage vérifie 705 fichiers C++ et les lignes Java modifiées. Le
+nommage couvre 65 fichiers côté noyau, 640 hors portée, et 86 côté JNI,
+619 hors portée, sans diagnostic. Le manifeste de projection a été
+régénéré avec des sorties identiques. La projection de clés Java et la
+qualification Linux restent à réaliser. [Périmètre](../tools/test/DEVELOPMENT.md).
