@@ -287,31 +287,6 @@ if(BUILD_TESTING)
                 "${rgnJniExportFormat}" "${rgnJniExportTool}" "$<TARGET_FILE:rgn_java>" "${RGN_JNI_HEADERS}")
     endif()
 
-    add_library(rgn_java_c_contract SHARED EXCLUDE_FROM_ALL
-        src/main/cpp/transport/navigation.cpp
-        src/main/cpp/transport/execution.cpp
-        src/main/cpp/transport/navigation_profile.cpp
-        src/main/cpp/transport/navigation_sections.cpp
-        src/main/cpp/transport/rotation.cpp
-        src/main/cpp/transport/following.cpp
-        src/main/cpp/transport/volume_navigation.cpp
-        src/main/cpp/transport/incremental_navigation.cpp
-        src/main/cpp/transport/mixed_navigation.cpp
-        src/main/cpp/transport/plan_smoothing.cpp)
-    rgnConfigureBindingLibrary(rgn_java_c_contract "rgn[A-Z]*")
-    target_compile_definitions(rgn_java_c_contract PRIVATE RGN_JAVA_BUILD)
-    target_include_directories(rgn_java_c_contract PUBLIC src/main/cpp/transport)
-
-    add_executable(rgn_java_section_request_contract src/test/c/section_request_contract.c)
-    target_compile_features(rgn_java_section_request_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_section_request_contract PRIVATE rgn_java_c_contract)
-    if(UNIX)
-        target_link_libraries(rgn_java_section_request_contract PRIVATE m)
-    endif()
-    foreach(category resolution permissions resources)
-        add_test(NAME "rgn.java-section-request-${category}"
-            COMMAND rgn_java_section_request_contract "${category}")
-    endforeach()
     foreach(domain IN ITEMS ground volume mixed)
         add_executable(rgn_java_${domain}_parity src/test/cpp/${domain}_parity.cpp)
         target_link_libraries(rgn_java_${domain}_parity PRIVATE RGN::Kernel)
@@ -321,38 +296,16 @@ if(BUILD_TESTING)
         add_test(NAME rgn.java-${domain}-parity-native COMMAND rgn_java_${domain}_parity
             "${CMAKE_CURRENT_SOURCE_DIR}/src/test/fixtures/${domain}_parity.tsv")
     endforeach()
-    add_executable(rgn_java_profile_layout src/test/c/profile_layout.c)
-    target_compile_features(rgn_java_profile_layout PRIVATE c_std_11)
-    target_include_directories(rgn_java_profile_layout PRIVATE src/main/cpp/transport)
-    add_library(rgn_java_abi_mismatch SHARED src/test/c/abi_mismatch.c)
     add_library(rgn_java_jni_mismatch SHARED src/test/c/jni_mismatch.c)
-    if(WIN32)
-        set_target_properties(rgn_java_abi_mismatch rgn_java_jni_mismatch PROPERTIES PREFIX "")
-    endif()
-    target_compile_definitions(rgn_java_abi_mismatch PRIVATE RGN_JAVA_BUILD)
-    target_include_directories(rgn_java_abi_mismatch PRIVATE src/main/cpp/transport)
-    target_include_directories(rgn_java_jni_mismatch PRIVATE
-        "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${rgnJniPlatform}" "${RGN_JNI_HEADERS}")
-    add_executable(rgn_java_contract src/test/c/ground_contract.c)
-    target_compile_features(rgn_java_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_contract PRIVATE rgn_java_c_contract)
-    add_test(NAME rgn.java-ground-contract COMMAND rgn_java_contract)
-    add_executable(rgn_java_volume_contract src/test/c/volume_contract.c)
-    target_compile_features(rgn_java_volume_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_volume_contract PRIVATE rgn_java_c_contract)
-    if(UNIX)
-        target_link_libraries(rgn_java_contract PRIVATE m)
-        target_link_libraries(rgn_java_volume_contract PRIVATE m)
-    endif()
-    add_test(NAME rgn.java-volume-contract COMMAND rgn_java_volume_contract)
-    add_executable(rgn_java_mixed_contract src/test/c/mixed_contract.c)
-    target_compile_features(rgn_java_mixed_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_mixed_contract PRIVATE rgn_java_c_contract)
-    add_test(NAME rgn.java-mixed-contract COMMAND rgn_java_mixed_contract)
-    add_executable(rgn_java_dimension_contract src/test/c/dimension_contract.c)
-    target_compile_features(rgn_java_dimension_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java_c_contract)
-    add_test(NAME rgn.java-dimension-contract COMMAND rgn_java_dimension_contract)
+    add_library(rgn_java_jni_missing_revision SHARED src/test/c/jni_missing_revision.c)
+    foreach(fixture IN ITEMS rgn_java_jni_mismatch rgn_java_jni_missing_revision)
+        target_include_directories(${fixture} PRIVATE
+            "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${rgnJniPlatform}" "${RGN_JNI_HEADERS}")
+        if(WIN32)
+            set_target_properties(${fixture} PROPERTIES PREFIX "")
+        endif()
+    endforeach()
+
     if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         # C++ contract fixtures need the configured runtime, including direct
         # CTest/IDE runs. Keep this scoped to tests, with no DLL copies or user

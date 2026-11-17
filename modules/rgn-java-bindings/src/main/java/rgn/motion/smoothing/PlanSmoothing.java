@@ -4,7 +4,8 @@ package rgn.motion.smoothing;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.internal.transport.BindingFailures;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -57,7 +58,7 @@ public final class PlanSmoothing {
             Objects.requireNonNull(natural);
             if (strategies.size() > limits.maximumPasses() ||
                 strategies.size() > limits.maximumConfigurationBytes() / Integer.BYTES) {
-                throw BindingFailures.inputLimit();
+                throw inputLimit();
             }
             strategies = List.copyOf(strategies);
         }
@@ -78,7 +79,7 @@ public final class PlanSmoothing {
                 throw new IllegalArgumentException("Smoothing grants must be nonnegative");
             }
             if (!withinInputBytes(modelPhases.size(), fixedJunctions.size(), maximumInputBytes)) {
-                throw BindingFailures.inputLimit();
+                throw inputLimit();
             }
             modelPhases = List.copyOf(modelPhases);
             fixedJunctions = List.copyOf(fixedJunctions);
@@ -110,5 +111,10 @@ public final class PlanSmoothing {
 
     private static boolean withinInputBytes(int models, int junctions, long bytes) {
         return ((long)models + junctions) * Long.BYTES <= bytes;
+    }
+
+    private static PlanningException inputLimit() {
+        return new PlanningException(new NavigationPlan.Report(Status.MEMORY_LIMIT, 0, 0, 0, 0),
+                                     null);
     }
 }

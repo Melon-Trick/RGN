@@ -1,5 +1,4 @@
 import java.io.IOException
-import java.nio.charset.Charset
 import java.nio.file.FileVisitResult
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
@@ -7,8 +6,6 @@ import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
-import java.util.Base64
-import java.util.concurrent.TimeUnit
 import org.gradle.api.tasks.compile.JavaCompile
 
 plugins { `java-library` }
@@ -96,11 +93,6 @@ for ((label, family) in listOf("Search" to "search", "Changes" to "changes", "In
 tasks.named("compileJava") {
     dependsOn(verifyGeneratedChanges, verifyGeneratedSearch, verifyGeneratedIncremental, verifyGeneratedRaw, verifyGeneratedControls)
 }
-val architecture = System.getProperty("os.arch").lowercase()
-val generated = layout.buildDirectory.dir("generated/ffm/$platform")
-val temporary = layout.buildDirectory.dir("tmp/jextract/$platform")
-val header = layout.projectDirectory.file("src/main/cpp/transport/navigation.h")
-val wireRecords = layout.projectDirectory.file("src/main/cpp/support/wire_records.h")
 val jniHeaders = layout.buildDirectory.dir("generated/jni/$platform")
 
 // F entries, depth D. O(F) build-only visits and O(D) traversal state.
@@ -200,270 +192,6 @@ nativeDefinitions.put("RGN_JNI_HEADERS", jniHeaders.map { it.asFile.absolutePath
 nativeDefinitions.put("RGN_JAVA_HOME", javaToolchains.compilerFor(java.toolchain)
     .map { it.metadata.installationPath.asFile.absolutePath })
 tasks.named("configureNative") { dependsOn(publishJniHeaders) }
-val extractHome = providers.gradleProperty("rgn.jextract")
-val maximumArgumentBytes = providers.gradleProperty("rgn.jextractArgumentBytes").map(String::toLong)
-    .orElse(64L * 1024)
-fun quoteJavaArgument(value: String): String {
-    require(value.all { it.code in 1..127 }) { "Invalid ASCII argfile token (non-ASCII or NUL)" }
-    // N tokens/B characters: O(B+N) time/output memory. Simple ASCII tokens need
-    // no surrounding quotes; all other tokens keep the original JVM escaping.
-    // Saves two bytes per simple token, with no API filtering or runtime change.
-    if (value.isNotEmpty() && value.all {
-        it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "_./:=-"
-    }) return value
-    return buildString {
-        append('"')
-        for (character in value) {
-            when (character) {
-                '\\' -> append("\\\\")
-                '"' -> append("\\\"")
-                '\n' -> append("\\n")
-                '\r' -> append("\\r")
-                '\t' -> append("\\t")
-                '\u000C' -> append("\\f")
-                else -> append(character)
-            }
-        }
-        append('"')
-    }
-}
-fun verifiedJextractScratch(): Path {
-    val scratch = temporary.get().asFile
-    val owner = layout.buildDirectory.get().asFile.toPath().toAbsolutePath().normalize()
-    val scratchPath = scratch.toPath().toAbsolutePath().normalize()
-    require(scratchPath.startsWith(owner)) { "Invalid jextract output directory: $scratch" }
-    for (folder in listOf(owner, owner.resolve("tmp"), owner.resolve("tmp/jextract"), scratchPath)) {
-        if (Files.exists(folder, LinkOption.NOFOLLOW_LINKS))
-            require(folder.toRealPath() == folder) { "Redirected jextract output directory: $folder" }
-    }
-    require(scratch.isDirectory || scratch.mkdirs()) { "Cannot create $scratch" }
-    return scratchPath
-}
-fun requireNativeLauncherArguments(values: List<String>) {
-    val encoding = Charset.forName(System.getProperty("native.encoding"))
-    require(values.all { '\u0000' !in it && encoding.newEncoder().canEncode(it) }) {
-        "JDK launcher arguments cannot be represented by native.encoding=${encoding.name()}"
-    }
-}
-val generateFfm = tasks.register<Exec>("generateFfm") {
-    inputs.file(header)
-    inputs.file(wireRecords)
-    inputs.property("maximumArgumentBytes", maximumArgumentBytes)
-    inputs.property("jextractHome", extractHome.orElse(""))
-    outputs.dir(generated)
-    doFirst {
-        require(platform != "Unsupported" && architecture in setOf("amd64", "x86_64")) {
-            "RGN Java currently targets Windows and Linux x64"
-        }
-        val home = extractHome.orNull
-            ?: throw GradleException("Set -Prgn.jextract=<local jextract 25 distribution>")
-        val executable = file(home).resolve(if (windows) "runtime/bin/java.exe" else "runtime/bin/java")
-        require(executable.isFile) { "jextract runtime not found: $executable" }
-        val scratchPath = verifiedJextractScratch()
-        val scratch = scratchPath.toFile()
-        val owner = layout.buildDirectory.get().asFile.toPath().toAbsolutePath().normalize()
-        val generatedPath = generated.get().asFile.toPath().toAbsolutePath().normalize()
-        val generatedParent = owner.resolve("generated").resolve("ffm")
-        requireNativeLauncherArguments(listOf(executable.absolutePath, scratchPath.toString(),
-            generated.get().asFile.absolutePath, header.asFile.absolutePath))
-        require(generatedPath.startsWith(generatedParent) && generatedPath != generatedParent) { "Invalid FFM output: $generatedPath" }
-        for (folder in listOf(owner, owner.resolve("generated"), generatedParent, generatedPath)) {
-            if (Files.exists(folder, LinkOption.NOFOLLOW_LINKS))
-                require(folder.toRealPath() == folder) { "Redirected FFM output: $folder" }
-        }
-        // Only catalogue/options enter the ASCII argfile. Dynamic paths stay on
-        // the fixed-size direct command, preserving Unicode on Windows launchers.
-        val arguments = mutableListOf("-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
-            "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm")
-        for (name in listOf(
-            "rgnAbiVersion", "rgnNavigationProfileDestroy", "rgnPlanAdvance", "rgnPlanPhase", "rgnPlanDestroy"))
-            arguments.addAll(listOf("--include-function", name))
-        // R record tags: O(R) setup/argument storage; one selector per tag.
-        // Same-named typedef selectors add no classes with the pinned jextract.
-        // Distinct aliases, callbacks and opaque typedefs remain explicit below.
-        // Compare the complete generated surface when changing this inventory;
-        // this reduction does not bound Clang parsing or FFM runtime costs.
-        for (name in listOf("RgnVec3", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
-            "RgnNavigationProfileAssembly", "RgnSteeringKey", "RgnSteeringPredictionSettings",
-            "RgnSteeringRangeSettings", "RgnSteeringFacingSettings", "RgnSteeringSpringSettings",
-            "RgnFollowingSettings", "RgnNavigationOptions", "RgnOrientedFollowingAxes",
-            "RgnMove", "RgnGroundInput", "RgnVolumeInput",
-            "RgnNavigationChecks", "RgnNavigationSequence", "RgnNavigationExecution",
-            "RgnNavigationIncremental", "RgnNavigationSteering", "RgnNavigationAvoidance",
-            "RgnNavigationFollowingAxes", "RgnNavigationFollowing", "RgnNavigationSections",
-            "RgnNavigationProfilePolicies",
-            "RgnNavigationProfileSections",
-            "RgnMovementRequestPolicy",
-            "RgnNavigationCaptureLimits", "RgnNavigationCompositionLimits",
-            "RgnNavigationSearchSelection", "RgnNavigationRepairSelection",
-            "RgnVelocityInterval", "RgnProfileGravityTransfer",
-            "RgnProfileGravityTable",
-            "RgnNavigationSmoothingSelection", "RgnNavigationProfileComposition",
-            "RgnNavigationCompositionReport", "RgnNavigationProfileOptions", "RgnNavigationResolutionLimits",
-            "RgnNavigationProfileInput", "RgnNamedNavigationMove",
-            "RgnNavigationRepairSettings", "RgnSessionRevisions",
-            "RgnNamedProfileMove", "RgnProfileOrientation",
-            "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnRotationInput", "RgnPlacementRotation",
-            "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnRepairReport",
-            "RgnVolumeSessionInput",
-            "RgnSessionAdmissionReport",
-            "RgnPhase", "RgnPlanReport", "RgnGroundHost",
-            "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport", "RgnExecutionRecoveryReport", "RgnNavigationRecovery",
-            "RgnReferenceSample", "RgnExecutionSamples",
-            "RgnFollowingAvoidanceSettings",
-            "RgnSmoothingSettings")) {
-            arguments.addAll(listOf("--include-struct", name))
-        }
-        for (name in listOf("RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase",
-            "RgnValidateGroundAnchor"))
-            arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("RotationCardinal", "RotationQuaternion", "AxisPositiveX", "AxisNegativeX", "AxisPositiveY", "AxisNegativeY", "AxisPositiveZ", "AxisNegativeZ", "ProfileRequestStrategy", "ProfileRequestChecks",
-            "ProfileRequestSequence", "ProfileRequestExecution", "ProfileRequestIncremental",
-            "ProfileRequestSteering", "ProfileRequestSmoothing", "ProfileRequestFollowing",
-            "ProfileRequestSteeringAvoidance", "ProfileRequestAll", "NavigationSteeringFlee",
-            "NavigationSteeringPrediction", "NavigationSteeringTargetAcceleration",
-            "NavigationSteeringRange", "NavigationSteeringTangential", "NavigationSteeringFacing",
-            "NavigationSteeringPlane", "NavigationSteeringRendezvous", "NavigationSteeringSpring",
-            "NavigationSteeringSpringDistance", "NavigationFollowingAxes",
-            "NavigationFollowingTangentNormal", "NavigationFollowingFacingNormal",
-            "NavigationFollowingReversalAxis",
-            "MovementIssueNone", "MovementIssueInvalid", "MovementIssueDuplicateKey", "MovementIssueUnknownKey",
-            "MovementIssueRevisionConflict", "MovementIssueStale", "MovementIssueUnsupported", "MovementIssueEntryLimit",
-            "MovementIssueKeyLimit", "MovementIssueDurationLimit", "MovementIssueWorkLimit", "MovementIssueMemoryLimit",
-            "MovementIssueAllocationFailure", "ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
-            "RoutingGround", "RoutingVolume", "RoutingBoth", "AbiCurrent",
-            "FollowingFaceTranslation", "FollowingFaceIndependent",
-            "YieldModeApproach", "YieldModeGiveWay", "YieldModeUntilClear",
-            "YieldActionApproach", "YieldActionGiveWay", "YieldActionHold", "YieldActionResume",
-            "YieldGuidanceNone", "YieldGuidanceArrive", "YieldGuidanceStop",
-            "TrafficShiftToPass", "TrafficPass", "TrafficReturnToLane", "TrafficMatchFlow", "TrafficJoinFlow",
-            "PermitIdle", "PermitOffered", "PermitCommitted", "PermitRetiring",
-            "Ready", "Planning", "NoPath", "Invalid", "Unsupported", "WorkLimit",
-            "MemoryLimit", "Stale", "CallbackFailure", "AllocationFailure", "NativeFailure",
-            "WrongThread", "Reentrant", "Refused", "Absent", "Collision", "MissingData",
-            "NumericRange", "AuthorityUnresolved", "Cancelled", "PositiveX", "PositiveY", "PositiveZ", "NegativeX", "NegativeY",
-            "NegativeZ", "AStar", "Dijkstra", "LpaStar", "DStarLite", "DStar", "Spatial", "GravityPlane", "ContinuousSupport",
-            "RepairAccepted", "RepairBusy", "RepairTerminal", "RepairInvalid", "RepairRestartRequired",
-            "RepairRefused",
-            "EndpointSupport", "TakeoffAndLanding", "SupportAny", "SupportRequired", "SupportForbidden",
-            "VolumeFree", "VolumeBlocked", "VolumeMixed", "VolumeUnknown", "VolumeMixedUnknown",
-            "ExecReady", "ExecActive", "ExecAwaitingReceipt", "ExecNeedsInterruption", "ExecCompleted",
-            "ExecInterrupted", "ExecFailed", "AuthorityFree", "AuthorityOwned", "AuthorityUnknown",
-            "RecoveryStop", "RecoveryReplan", "RecoveryWaitForObservation",
-            "RecoveryRejoinPath", "RecoveryActionStop", "RecoveryStopThenReplan", "RecoveryActionWaitForObservation",
-            "CommandBegin", "CommandAdvance", "CommandInterrupt", "CommandTransition", "CommandRetarget",
-            "ReceiptApplied", "ReceiptDeclined", "ReceiptUnknown", "IssueNone", "IssueInvalidSettings",
-            "IssueInvalidInput", "IssueStaleObservation", "IssueDeviation", "IssueOwnership",
-            "IssueOutcomeUnknown", "IssueInvalidReceipt", "IssueMovementFailure", "IssueDeclined",
-            "EventNone", "EventCommandReady", "EventAwaitingReceipt", "EventBegan", "EventAdvanced",
-            "EventCompleted", "EventInterruptionRequested", "EventInterrupted", "EventDeclined",
-            "EventFailed", "EventIgnored"))
-            arguments.addAll(listOf("--include-constant", "rgn$name"))
-        arguments.addAll(listOf("--include-union", "RgnSteeringDriveValue", "--include-typedef", "RgnSteeringDriveValue"))
-        // One bounded file per platform, overwritten on each opted-in generation.
-        // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
-        // native command length stays independent of the selected API's size.
-        for (name in listOf("rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
-            "rgnGeometryUnknown", "rgnGeometryMixedUnknown"))
-            arguments.addAll(listOf("--include-constant", name))
-        val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
-            .toByteArray(Charsets.UTF_8)
-        require(maximumArgumentBytes.get() > 0 && encoded.size.toLong() <= maximumArgumentBytes.get()) {
-            "jextract argument file exceeds rgn.jextractArgumentBytes=" + maximumArgumentBytes.get()
-        }
-        val argumentFile = scratchPath.resolve("arguments.txt")
-        if (Files.exists(argumentFile, LinkOption.NOFOLLOW_LINKS))
-            require(Files.isRegularFile(argumentFile, LinkOption.NOFOLLOW_LINKS)) {
-                "Invalid jextract argument file: $argumentFile"
-            }
-        Files.write(argumentFile, encoded)
-        // Quota, native path encoding and argument-file type are checked before
-        // retiring the prior generation. Later tool failures are not transactional.
-        resetDerivedOutput(generatedPath)
-        // libclang uses native Windows TEMP/TMP, independently of java.io.tmpdir.
-        // Keep those opted-in tool files in the same canonical owned scratch.
-        if (windows) environment(mapOf("TEMP" to scratchPath.toString(), "TMP" to scratchPath.toString()))
-        commandLine(executable.absolutePath, "-Djava.io.tmpdir=${scratch.absolutePath}",
-            "@" + argumentFile.toString(), "--output", generated.get().asFile.absolutePath,
-            header.asFile.absolutePath)
-    }
-}
-val testJextractArguments = tasks.register("testJextractArguments") {
-    val probe = rootProject.file("tools/test/java/JavaArgumentProbe.java")
-    inputs.file(probe)
-    doLast {
-        val scratch = verifiedJextractScratch()
-        val argumentFile = scratch.resolve("arguments-probe.txt")
-        val compiled = scratch.resolve("JavaArgumentProbe.class")
-        require(!Files.exists(argumentFile, LinkOption.NOFOLLOW_LINKS) ||
-            Files.isRegularFile(argumentFile, LinkOption.NOFOLLOW_LINKS)) {
-            "Invalid argument probe output: $argumentFile"
-        }
-        require(!Files.exists(compiled, LinkOption.NOFOLLOW_LINKS) ||
-            Files.isRegularFile(compiled, LinkOption.NOFOLLOW_LINKS)) { "Invalid argument probe class: $compiled" }
-        val samples = listOf("--include-function", "rgnAbiVersion", "_./:=-AZaz09",
-            "", "two words", " leading and trailing ", "quote\"single'", "C:\\Program Files\\RGN\\",
-            "#literal", "@literal", "line\nnext", "carriage\rreturn", "tab\there", "form\u000Cfeed",
-            "one\\two\"three#four")
-        val unicode = listOf("g\u00e9om\u00e9trie", "\u6d4b\u8bd5")
-        for (value in unicode + listOf("\u0000")) {
-            require(runCatching { quoteJavaArgument(value) }.exceptionOrNull() is IllegalArgumentException) {
-                "Non-ASCII/NUL token was admitted to the ASCII catalogue file"
-            }
-        }
-        for (value in listOf("\u0000", "\uD800")) {
-            require(runCatching { requireNativeLauncherArguments(listOf(value)) }.exceptionOrNull() is IllegalArgumentException) {
-                "NUL/malformed Unicode was admitted to the native launcher"
-            }
-        }
-        val encoding = Charset.forName(System.getProperty("native.encoding"))
-        val direct = unicode.filter { encoding.newEncoder().canEncode(it) }
-        for (value in unicode - direct.toSet()) {
-            val refusal = runCatching { requireNativeLauncherArguments(listOf(value)) }.exceptionOrNull()
-            require(refusal is IllegalArgumentException && refusal.message!!.contains("native.encoding=")) {
-                "Unrepresentable native argument was not refused explicitly"
-            }
-        }
-        val encoded = (listOf("JavaArgumentProbe") + samples)
-            .joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument).toByteArray(Charsets.UTF_8)
-        require(encoded.size <= 64 * 1024) { "Argument probe exceeds its fixed test payload cap" }
-        val java = file(System.getProperty("java.home")).resolve(if (windows) "bin/java.exe" else "bin/java")
-        val javac = file(System.getProperty("java.home")).resolve(if (windows) "bin/javac.exe" else "bin/javac")
-        requireNativeLauncherArguments(listOf(java.absolutePath, javac.absolutePath,
-            scratch.toString(), probe.absolutePath) + direct)
-        try {
-            val compiler = ProcessBuilder(javac.absolutePath, "-encoding", "UTF-8", "-d", scratch.toString(), probe.absolutePath)
-                .inheritIO().start()
-            try {
-                require(compiler.waitFor(30, TimeUnit.SECONDS) && compiler.exitValue() == 0) { "Argument probe compilation failed" }
-            } finally {
-                if (compiler.isAlive) compiler.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
-            }
-            Files.write(argumentFile, encoded)
-            val process = ProcessBuilder(listOf(java.absolutePath, "--class-path", scratch.toString(), "@$argumentFile") + direct)
-                .redirectError(ProcessBuilder.Redirect.INHERIT).start()
-            try {
-                require(process.waitFor(30, TimeUnit.SECONDS)) { "Argument launcher probe timed out" }
-                val output = process.inputStream.readNBytes(64 * 1024)
-                require(process.exitValue() == 0 && output.size < 64 * 1024) { "Argument launcher probe failed" }
-                val expected = (samples + direct).joinToString("\n", postfix = "\n") {
-                    Base64.getEncoder().encodeToString(it.toByteArray(Charsets.UTF_8))
-                }
-                val actual = output.toString(Charsets.UTF_8).replace("\r\n", "\n")
-                require(actual == expected) {
-                    "JVM argument round-trip changed token indices: " +
-                        (samples + direct).indices.filter { actual.lines().getOrNull(it) != expected.lines()[it] }
-                }
-            } finally {
-                if (process.isAlive) process.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
-            }
-        } finally {
-            Files.deleteIfExists(argumentFile)
-            Files.deleteIfExists(compiled)
-        }
-        logger.lifecycle("PASS JVM arguments: ${samples.size} ASCII, ${direct.size} native Unicode, ${unicode.size - direct.size} explicit refusals")
-    }
-}
 sourceSets.main {
     java.srcDir(generatedChanges.dir("java"))
     java.srcDir(generatedControls.dir("java"))
@@ -523,7 +251,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/DestinationTableContract.java",
     "rgn/SmoothingRegistryContract.java", "rgn/RepairLayerContract.java", "rgn/IncrementalContextContract.java", "rgn/IncrementalRegistryContract.java", "rgn/IncrementalQueryContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java", "rgn/SearchDelegationContract.java", "rgn/SearchLayerContract.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
-    "rgn/RotationContract.java", "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
+    "rgn/RotationContract.java", "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/JniRegionalRepairContract.java",
@@ -531,16 +259,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringProgramContract.java", "rgn/SteeringProgramPhaseContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
     "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java",
-    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/BindingRuntimeFfmContract.java")
-// Direct C consumers, explicit comparisons and contracts that depend on their fixture helpers.
-val ffmContractSources = listOf(
-    "BindingRuntimeFfm", "Engagement",
-    "NativeAbi"
-).map { "rgn/${it}Contract.java" }
-require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
-val directCContracts = setOf(
-    "rgn.BindingRuntimeFfmContract"
-)
+    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -548,23 +267,10 @@ sourceSets.test {
 val bindingContractClasses = layout.buildDirectory.dir("classes/java/bindingContract/$platform")
 val bindingContract = sourceSets.create("bindingContract") {
     java.srcDir("src/test/java")
-    java.include(contractSources - ffmContractSources.toSet())
+    java.include(contractSources)
     java.destinationDirectory.set(bindingContractClasses)
     compileClasspath += sourceSets.main.get().output
 }
-val ffmContractClasses = layout.buildDirectory.dir("classes/java/ffmContract/$platform")
-val ffmContract = sourceSets.create("ffmContract") {
-    java.srcDir("src/test/java")
-    java.srcDir(generateFfm)
-    java.include(ffmContractSources)
-    java.include("rgn/internal/**")
-    java.destinationDirectory.set(ffmContractClasses)
-    compileClasspath += sourceSets.main.get().output + bindingContract.output
-}
-tasks.named<JavaCompile>(ffmContract.compileJavaTaskName) {
-    replacePreviousClasses(ffmContractClasses)
-}
-
 // Treat a new JNI contract as a build input even before someone registers it.
 // Otherwise an omitted fixture can stay outside this source set and its checks.
 val jniContractInventory = fileTree("src/test/java") { include("rgn/Jni*Contract.java") }
@@ -594,8 +300,7 @@ val bindingPackage = layout.buildDirectory.dir("package/$platformClassifier")
 val packageReady = bindingPackage.map { it.file("READY") }
 val configuration = providers.gradleProperty("rgn.configuration").orElse("Debug")
 val libraryName = if (windows) "rgn_java.dll" else "librgn_java.so"
-val cLibraryName = if (windows) "rgn_java_c_contract.dll" else "librgn_java_c_contract.so"
-val cMismatchName = if (windows) "rgn_java_abi_mismatch.dll" else "librgn_java_abi_mismatch.so"
+val missingRevision = if (windows) "rgn_java_jni_missing_revision.dll" else "librgn_java_jni_missing_revision.so"
 fun nativeProbe(taskName: String, targets: List<String>) = tasks.register<Exec>(taskName) {
     dependsOn("configureNative")
     doFirst {
@@ -606,9 +311,7 @@ fun nativeProbe(taskName: String, targets: List<String>) = tasks.register<Exec>(
         commandLine(arguments)
     }
 }
-val abiProbes = nativeProbe("buildAbiProbes", listOf("rgn_java_profile_layout", "rgn_java_abi_mismatch"))
-val jniCompatibilityProbe = nativeProbe("buildJniCompatibilityProbe", listOf("rgn_java_jni_mismatch", "rgn_java_abi_mismatch"))
-val cContractLibrary = nativeProbe("buildCContractLibrary", listOf("rgn_java_c_contract"))
+val jniCompatibilityProbe = nativeProbe("buildJniCompatibilityProbe", listOf("rgn_java_jni_mismatch", "rgn_java_jni_missing_revision"))
 val parityProbes = listOf("ground", "volume", "mixed").associateWith { domain ->
     nativeProbe("build${domain.replaceFirstChar { it.uppercase() }}ParityProbe", listOf("rgn_java_${domain}_parity"))
 }
@@ -659,21 +362,14 @@ tasks.register<Delete>("cleanBindingPackage") {
 fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>? = null,
                 packaged: Boolean = false, parityDomain: String? = null, category: String? = null) =
     tasks.register<JavaExec>(taskName) {
-        val usesFfm = entryPoint.replace('.', '/') + ".java" in ffmContractSources
-        val directC = entryPoint in directCContracts
-        val abiProbe = entryPoint == "rgn.NativeAbiContract"
-        require(!packaged || !usesFfm) { "Installed-package test depends on an FFM fixture: $entryPoint" }
-        val fixtures = if (usesFfm) bindingContract.output + ffmContract.output else bindingContract.output
-        dependsOn(if (usesFfm) ffmContract.classesTaskName else bindingContract.classesTaskName, javaJar)
+        dependsOn(bindingContract.classesTaskName, javaJar)
         if (packaged) dependsOn(packageBinding)
-        else if (!directC && !abiProbe) dependsOn("buildProduct")
-        if (directC) dependsOn(cContractLibrary)
-        if (abiProbe) dependsOn(abiProbes)
+        else dependsOn("buildProduct")
         if (parityDomain != null) dependsOn(parityProbes.getValue(parityDomain))
         group = "verification"
         mainClass.set(entryPoint)
         javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
-        classpath = fixtures + files(javaJar.flatMap { it.archiveFile })
+        classpath = bindingContract.output + files(javaJar.flatMap { it.archiveFile })
         jvmArgs("--enable-native-access=ALL-UNNAMED", "-Xcheck:jni")
         doFirst {
             fun nativeLibrary(name: String): File {
@@ -698,11 +394,7 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
                 setEnvironment(isolated)
                 args(directory.file("native/$libraryName").asFile.absolutePath, jar.absolutePath)
                 directory.file("native/$libraryName").asFile
-            } else when {
-                directC -> nativeLibrary(cLibraryName)
-                abiProbe -> nativeLibrary(cMismatchName)
-                else -> nativeLibrary(libraryName)
-            }
+            } else nativeLibrary(libraryName)
             require(library.isFile) { "Native library not found: $library" }
             if (!packaged) args(library.absolutePath)
             if (parityDomain != null) {
@@ -877,16 +569,15 @@ for (category in listOf("creation", "captures", "physics", "resources", "diagnos
 bindingTest("testNaturalCubicJava", "rgn.NaturalCubicContract")
 bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = true)
 bindingTest("testJniValueIsolationJava", "rgn.JniValueIsolationContract")
-bindingTest("testJniCompatibilityJava", "rgn.JniCompatibilityContract").configure {
+val testJniCompatibilityJava = bindingTest("testJniCompatibilityJava", "rgn.JniCompatibilityContract")
+testJniCompatibilityJava.configure {
     dependsOn(jniCompatibilityProbe)
     args(nativeDirectory.get().file(if (windows) "rgn_java_jni_mismatch.dll" else "librgn_java_jni_mismatch.so").asFile.absolutePath)
-    args(nativeDirectory.get().file(cMismatchName).asFile.absolutePath)
+    args(nativeDirectory.get().file(missingRevision).asFile.absolutePath)
 }
 
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
-val testBindingRuntimeFfmJava = bindingTest("testBindingRuntimeFfmJava", "rgn.BindingRuntimeFfmContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
-val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
 val testSampledSearchJava = bindingTest("testSampledSearchJava", "rgn.SampledSearchContract")
 val planarControlsContracts = listOf("frames", "diagnostics").map { category ->
     val name = "testPlanarControls${category.replaceFirstChar { it.uppercase() }}"
@@ -1121,7 +812,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
-    dependsOn(testJextractArguments)
+    dependsOn(testJniCompatibilityJava)
     dependsOn(movementSourceContracts)
     dependsOn(preparedMovementContracts)
     dependsOn(genericPreparationContracts)
@@ -1135,11 +826,11 @@ tasks.named("check") {
     dependsOn(destinationTableContracts)
     dependsOn(smoothingRegistryContracts, repairLayerContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
     dependsOn(steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
-    dependsOn(sourceCompositionContracts, sourceSelectionContracts, publicNeighborContracts, hostNeighborContracts, coordinationScheduleContracts, coordinationReplayContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
+    dependsOn(sourceCompositionContracts, sourceSelectionContracts, publicNeighborContracts, hostNeighborContracts, coordinationScheduleContracts, coordinationReplayContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testJniRegionalRouteQueryJava,
         testSteeringJava, testDestinationFieldJava,
         testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava, testProfileProgramJava,
         testSteeringRecipeJava, testSteeringProgramJava, testSteeringRecipePhaseJava,
-        testBindingRuntimeJava, testBindingRuntimeFfmJava)
+        testBindingRuntimeJava)
 }
