@@ -254,6 +254,31 @@ JourneySettings orientedProfile(bool ground) {
     return settings;
 }
 
+void mixedOrientationRefusal() {
+    RecastGroundBuilder groundBuilder;
+    SparseVolumeBuilder volumeBuilder;
+    SceneBuilders builders{groundBuilder, volumeBuilder};
+    const auto draft = defaultMixedPreview();
+    auto& memory = *std::pmr::new_delete_resource();
+    PreviewScene scene(draft, builders, worldRevision, memory);
+    auto settings = defaultMixedJourneySettings();
+    settings.smoothing.enabled = false;
+    settings.following.enabled = false;
+    settings.resumeAfterDeviation = false;
+    settings.rerouteAfterExternalRefusal = false;
+    SceneJourney journey(scene, builders, settings, body, memory);
+    const auto before = journey.view().observation;
+    settings.orientation = orientedProfile(false).orientation;
+    require(!journey.requestEdit(draft, settings)
+                && journey.editReport().phase == EditPhase::refused
+                && journey.editReport().issue == EditIssue::settings,
+            "the mixed Studio host refuses a yaw profile before publication");
+    journey.frame(0);
+    require(!before.owner && force_detail::sameObservation(before, journey.view().observation)
+                && journey.physicalUsed() == 0,
+            "incompatible orientation keeps the same scene, pose and unclaimed authority");
+}
+
 void play(SceneJourney& journey, JourneyAction plan, const MovementState& terminal) {
     require(journey.request(plan), "Studio queues the oriented plan");
     journey.frame(0);
@@ -349,9 +374,10 @@ int main(int argc, char** argv) {
             journey(true);
         else if (category == "volume")
             journey(false);
-        else if (category == "refusals")
+        else if (category == "refusals") {
             refusals();
-        else if (category == "studio")
+            mixedOrientationRefusal();
+        } else if (category == "studio")
             studioJourney();
         else if (category == "publication")
             studioPublication();

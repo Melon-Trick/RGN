@@ -10127,6 +10127,44 @@ ferait varier aussi les appuis et la gravité de l'hôte dans cette comparaison.
 L'audit de nommage de l'unité couvre 41 fichiers sans diagnostic,
 avec 662 hors portée. Clang-format 22.1.8 vérifie les 703 fichiers concernés.
 
+<a id="physical-dimensions-qualification"></a>
+
+### Qualification physique des dimensions et des jonctions — T174 P03
+
+U03, U07, U19–U22 et D07. La [matrice dimensionnelle](build.md#dimensional-qualification)
+couvre le plan 2D et ses empreintes, les appuis étagés et les franchissements
+2,5D, puis les détours physiquement préparés en 3D. Le
+[repère Volume oblique](#oblique-movement-ports) exerce les deux ports et
+la [rotation sur un axe oblique](#oblique-body-attitude) exerce le corps
+dans une phase Volume. Le dernier témoin relie les deux ports à une pose
+hôte fixe non nulle sous le même propriétaire d'exécution.
+
+Le modèle garde cette identité dans les états de départ, d'arrivée et
+dans l'échantillon intérieur contrôlé par l'hôte. Le validateur résout
+l'enveloppe du corps dans le monde physique, puis vérifie son balayage
+complet. Les deux reçus aux ports conservent pose, vitesse et état d'appui.
+L'arrivée confirme la libération de l'autorité. Un obstacle au départ
+interdit de préparer le trajet. Déduire la pose du repère du provider
+ferait dépendre le corps de la représentation de la géométrie. La pose du
+témoin est fixe ; la pose variable relève du modèle et de l'actionneur
+fournis par chaque hôte.
+[LaValle, transformations du corps](https://lavalle.pl/planning/ch3.pdf),
+[ROS REP 103, repères et rotations](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst),
+[FCL, validation continue](https://github.com/flexible-collision-library/fcl).
+
+Windows et Linux x64 passent chacun cinq contrats noyau (ports, refus
+numériques, régression cardinale, fenêtre régionale et DSL) et cinq
+contrats Studio (lacet Ground, lacet Volume, refus orientés, trajets
+mixtes et refus mixtes). L'hôte Studio accepte le lacet par domaine. Le
+profil mixte avec contrôle du lacet est refusé avant publication ou
+commande et conserve la scène et la pose observées. Cette combinaison
+et les actionneurs supplémentaires restent des capacités à implémenter
+chez les hôtes qui les déclarent. Les cinq témoins initiaux de T174 P01
+repassent également sur les deux plateformes. L'audit de nommage des
+deux unités modifiées passe sans diagnostic. Leurs bases ciblées laissent
+respectivement 662 et 645 fichiers hors périmètre.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="long-distance-baseline"></a>
 
 ## Référence de longue distance sous quotas — T19a/D85

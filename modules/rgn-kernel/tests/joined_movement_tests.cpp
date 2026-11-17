@@ -39,6 +39,7 @@ struct Host final : GroundStateSampler, MovementWorld {
     bool blocked;
     std::size_t blockedLinks{};
     MovementBody acceptedBody{body};
+    std::uint64_t poseToken{};
     std::optional<SourceRevision> transferOverride;
 
     Host(Vec3 origin, bool blocked) : origin(origin), blocked(blocked) {}
@@ -72,7 +73,7 @@ struct Host final : GroundStateSampler, MovementWorld {
         local.y = half;
         const auto p = local + origin;
         const auto floor = support(p);
-        if (floor && !sink.offer({p, {}, floor, 0}))
+        if (floor && !sink.offer({p, {}, floor, poseToken}))
             return SearchSourceStatus::invalid;
         return SearchSourceStatus::ready;
     }
@@ -87,8 +88,8 @@ struct Host final : GroundStateSampler, MovementWorld {
         if (!context.work.consume(1))
             return answer(MovementStatus::workLimit);
         const auto& request = candidate.request();
-        if (request.body.value != acceptedBody.value || request.initial.hostState != 0
-            || request.terminal.hostState != 0)
+        if (request.body.value != acceptedBody.value || request.initial.hostState != poseToken
+            || request.terminal.hostState != poseToken)
             return answer(MovementStatus::unsupported, MovementRefusal::capability);
         const auto from = request.initial.position - origin;
         const auto to = request.terminal.position - origin;
@@ -116,8 +117,19 @@ struct Host final : GroundStateSampler, MovementWorld {
             return answer(swept.status);
         if (!swept.bounds)
             return answer(MovementStatus::invalidInput);
-        const auto low = swept.bounds->minimum() - origin - Vec3{half, half, half};
-        const auto high = swept.bounds->maximum() - origin + Vec3{half, half, half};
+        if (poseToken) {
+            const auto midpoint = trajectory.sample(trajectory.duration() / 2);
+            if (midpoint.status != MovementStatus::ready)
+                return answer(midpoint.status);
+            if (midpoint.sample.hostState != poseToken)
+                return answer(MovementStatus::unsupported, MovementRefusal::capability);
+        }
+        // The opaque pose selects a fixed host box with half-extents (3/8, 1/4,
+        // 1/8) rotated about Y with cos=3/5 and sin=4/5. Round both horizontal
+        // extents up to 3/8 for the conservative whole-interval proof.
+        const auto extent = poseToken ? Vec3{.375, half, .375} : Vec3{half, half, half};
+        const auto low = swept.bounds->minimum() - origin - extent;
+        const auto high = swept.bounds->maximum() - origin + extent;
         // The enclosure covers the entire axis-aligned body. The floor allows
         // contact but never penetration. Arithmetic tolerance matches the
         // fixture's bounded coordinates and independent observation tolerances.
@@ -160,7 +172,7 @@ enum class VolumeFrame {
 struct SceneVariant {
     bool blocked{}, missing{}, coincident{};
     VolumeFrame frame{VolumeFrame::common};
-    bool inclinedVelocity{}, alternateLaunch{};
+    bool inclinedVelocity{}, alternateLaunch{}, orientedBody{};
 };
 
 struct Fixture {
@@ -190,6 +202,13 @@ struct Fixture {
                    {},
                    0},
           airEnd{origin + Vec3{12, 4, 4}, {0, -1, 0}, {}, 0} {
+        if (variant.orientedBody) {
+            host.poseToken = 1;
+            for (auto& state : floor)
+                state.hostState = host.poseToken;
+            airStart.hostState = host.poseToken;
+            airEnd.hostState = host.poseToken;
+        }
         if (variant.frame == VolumeFrame::yaw || variant.frame == VolumeFrame::oblique
             || variant.inclinedVelocity) {
             airStart.velocity = {0.6, 1, -0.8};
@@ -289,7 +308,7 @@ struct Fixture {
                                                        memory);
         require(bool(builtVolume.volume), "native Volume geometry");
         volume = std::move(builtVolume.volume);
-        const std::array variants{VolumeMovementVariant{{}, 0}};
+        const std::array variants{VolumeMovementVariant{{}, host.poseToken}};
         const std::array airChoices{
             MovementChoice{model(airModel, EndpointSupport::forbidden), 12, airTime}};
         auto builtAir = buildVolumeMovementSource(*volume,
@@ -560,7 +579,7 @@ void integrateAdvance(const Host& host,
                    + v1 * (request.duration * (u3 - u2));
     const auto v = delta * ((6 * u - 6 * u2) / request.duration) + v0 * (3 * u2 - 4 * u + 1)
                    + v1 * (3 * u2 - 2 * u);
-    observed.state = {p, v, host.support(p), 0};
+    observed.state = {p, v, host.support(p), host.poseToken};
     observed.time += command.end() - command.begin();
     if (command.final())
         observed.owner.reset();
@@ -990,6 +1009,13 @@ void nonCardinalJourney() {
         Fixture blocked(origin, {.blocked = true, .frame = frame});
         blockedRoute(blocked);
     }
+    Fixture oriented(origin, {.frame = VolumeFrame::oblique, .orientedBody = true});
+    require(oriented.airStart.hostState != 0 && oriented.airEnd.hostState != 0,
+            "explicit host pose at both oblique ports");
+    journey(oriented, searchAlgorithms::aStar);
+    Fixture blockedPose(origin,
+                        {.blocked = true, .frame = VolumeFrame::oblique, .orientedBody = true});
+    blockedRoute(blockedPose);
 }
 
 void refusals() {
