@@ -182,7 +182,13 @@ La [tâche active](objectif.md) détaille le travail en cours.
   vérifie la pose hôte aux deux ports, le balayage et la libération de
   l'autorité. Studio refuse le profil mixte et orienté avant effet ;
   la réalisation de cette combinaison dépend d'un actionneur compatible.
-- [ ] Classer les 126 entrées steering et définir les compositions compatibles.
+- [x] Classer les 126 entrées steering et définir les compositions compatibles.
+  Le [catalogue](docs/steering_coverage.csv) recense 31 entrées natives,
+  67 composées et 28 responsabilités hôtes. La [matrice des rôles](docs/navigation.md#steering-role-compatibility)
+  précise les combinaisons, les refus et les conditions physiques à l'admission.
+  T175 passe 14 contrats C++ ciblés et [trois contrats Java](docs/build.md#java-steering-passive-recipe)
+  sur Windows et Linux pour la compatibilité de la roue libre. Les
+  limitations physiques et les données requises restent décrites par famille.
   [Classement exhaustif](docs/navigation.md#steering-composition) disponible ;
   [premier lot natif](docs/kernel.md#steering-preferences) `stop/seek/arrive`,
   composition pondérée, quotas et configuration/profils qualifiés. La réalisation
@@ -453,14 +459,17 @@ La [tâche active](objectif.md) détaille le travail en cours.
   qualifie sous Windows et Linux la fermeture, l'arrêt, le détour physique
   vers le même but, l'annulation et le plafond de résidence. T28e est close
   pour les parcours de développement décrits.
-  Autres stratégies d'orientation, coordination, autres primitives/compositions, suivi de parcours,
-  autres familles de smoothing et leurs consommations Studio restent ouverts ; pas de clôture
-  des 126 intentions ou d'un produit complet déduite de ce premier lot.
+  Les comportements que fournit l'hôte et les capacités qu'il déclare
+  déterminent les parcours physiquement réalisables. La coordination entre
+  corps a ses critères de séparation, de reçus et de ressources propres.
 - [ ] Préparer et qualifier la composition multi-agent : observations/corps,
   résultats/validité temporelle, limites individuelles et partagées, état isolé,
   évitement et admission des commandes sous une autorité par corps. Cette cible
   réaffirmée guide les tranches actuelles ; les tests de requêtes intercalées
   ne sont pas une qualification de coordination. Pas de moteur par provider.
+  Le [rejeu T176](docs/studio.md#multi-agent-qualification-baseline) vérifie
+  le goulet, l'attente, les sous-groupes, le voisin autonome et la résidence
+  jusqu'à 32 passages sur Windows et Linux.
   Le [premier service de voisinage observé](docs/kernel.md#observed-neighbors)
   partage un snapshot immutable et interroge les enveloppes sous quotas, avec
   refus de couverture/troncature et lectures concurrentes qualifiées. T17a est

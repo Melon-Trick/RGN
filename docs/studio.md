@@ -4807,6 +4807,58 @@ Linux. Le parcours à trois, le rattachement, le parcours Volume à deux,
 le freinage Ground et les refus de la paire passent aussi sous ASan/UBSan
 sur Linux.
 
+<a id="multi-agent-qualification-baseline"></a>
+
+### Qualification de la coordination multi-agent — T176
+
+U02, U07, U09 et U16. Rejouer les contrats de coordination et d'exécution
+sur les mêmes propriétaires pour Ground et Volume. Le calendrier décide
+qui avance ou attend. La préparation vérifie les trajectoires et les corps
+avant admission. L'hôte applique les commandes et le rejeu avance après
+confirmation des reçus. Une vitesse locale admissible seule ne garantit
+pas l'arrivée, et un faible écart mesuré entre deux poses ne remplace pas
+le contrôle continu du balayage.
+
+La comparaison couvre le contre-flux avec refuge et le refus lorsque le
+refuge manque, puis l'attente sérialisée dans les deux ordres sur deux
+routes en conflit. Le sous-groupe exerce l'avance simultanée avec un
+coéquipier maintenu à l'arrêt. Un acteur indépendant est traité sous la
+borne hôte avec arrivée, interception, couverture perdue ou révoquée et
+freinage confirmé. L'alternative d'une seule vague est aussi exercée. Le
+croisement de deux couloirs la rend inadmissible avant le premier effet.
+La qualification concerne les routes, horizons et modèles hôtes des bancs.
+[Stern et al., conventions MAPF](https://arxiv.org/abs/1906.08291) ·
+[Van den Berg et al., faisabilité locale ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
+[LaValle, coordination le long de chemins](https://lavalle.pl/planning/node318.html).
+
+Les cinq contrats natifs et les huit scénarios Studio ciblés passent
+sur Windows et Linux x64. Le calendrier sélectionne cinq créneaux dans
+les variantes de goulet Ground et Volume. Le transfert d'autorité
+et le refus sous quota sont vérifiés séparément. Les compteurs
+ci-dessous concordent.
+Le pic des fenêtres et celui du détail séparent les dépenses par corps
+des données partagées. Les résumés régionaux grandissent avec le nombre
+de passages. Le pic PMR agrège les allocations suivies par l'hôte du
+banc et inclut sa préparation. Il se distingue du RSS du processus.
+
+| Domaine et scénario | Fenêtres (o) | Détail (o) | Pic PMR (o) | Navigation / physique (crédits) |
+| --- | ---: | ---: | ---: | ---: |
+| Ground, 3 corps et 2 passages | 2 016 | 154 968 | 322 720 | 968 011 / 2 565 |
+| Ground, 8 corps et 2 passages | 5 376 | 154 968 | 371 040 | 1 116 480 / 9 448 |
+| Ground, 16 corps et 2 passages | 10 752 | 154 968 | 448 384 | 1 323 664 / 27 748 |
+| Ground, 8 corps et 32 passages | 5 376 | 154 968 | 386 400 | 4 646 500 / 145 768 |
+| Volume, 8 corps et 32 passages | 3 072 | 248 | 243 288 | 215 848 / 231 184 |
+
+Le plafond Ground de 3 500 000 crédits arrête le groupe au repos après
+22 passages et 176 transferts confirmés. Le cas complet termine les
+32 passages et les 256 transferts. Le reçu différé retient les protections
+et le détail jusqu'au règlement. Le suivi des 8 et 32 passages atteste une
+résidence stable des fenêtres et du détail pour le même groupe. Les mesures
+du corpus et les [profils CPU](kernel.md#measured-navigation-envelope)
+définissent l'enveloppe qualifiée. L'échelle d'un monde de production et un
+acteur dont la couverture est inconnue restent hors de cette enveloppe.
+[Périmètre ciblé](../tools/test/DEVELOPMENT.md).
+
 <a id="studio-regional-population-scale"></a>
 
 ### Coordination régionale de 3, 8 et 16 corps — T64

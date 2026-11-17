@@ -1,3 +1,43 @@
+<!-- Scope T176 P01 : goulet et coordination régionale -->
+
+Cibler `rgn.corridor-{pass,denied,handoff,resources}` et
+`rgn.coordination-schedule-corridor` pour le choix des créneaux,
+l'échange sous séparation et le refus lorsque le refuge est absent. Dans Studio, cibler
+`rgn.studio-force-regional-{joint-course-scale-ground,joint-course-scale-conflict,external-course}`.
+Relever les arrivées, les refus avant effet, la séparation et les
+reçus, ainsi que les pics mémoire et crédits par propriétaire.
+Réutiliser les plafonds des bancs et les exécutables ciblés.
+
+<!-- Scope T176 P02–P03 : attente, résidence et paquet Java -->
+
+Dans le même binaire Studio, cibler `passage-order`, `joint-course-partial`
+et `joint-course-long-{ground,volume,ground-work-limit}`. Vérifier les deux
+ordres d'attente, les sous-groupes, la résidence à 8 et 32 passages et
+l'arrêt au repos sous plafond. Depuis le paquet Java installé, cibler
+`testJniCoordinationReplayConsumersPackage`, `testJniCoordinationReplayResourcesPackage`,
+`testJniGroupStartContractsPackage`, `testJniGroupStopConsumersPackage` et
+`testJniHostNeighborContractsPackage`.
+
+<!-- Scope T176 P04 : admission commune sur un plan 2D -->
+
+Cibler `rgn.planar-movement-{crossing-ordered,crossing-conflict,crossing-resources,route,plane}`.
+Le croisement exerce la séparation continue, l'attente sous une horloge
+commune, les reçus par corps et le refus sans effet à crédit nul. Les
+contrats voisins `rgn.planar-movement-dimensions` et
+`rgn.steering-execution-planar-{avoidance,endpoint}` restent les témoins
+du gabarit et de la projection de vitesse déjà ciblés.
+
+<!-- Scope T175 P03 : composition passive et compatibilités d'axes -->
+
+Cibler les cinq catégories `rgn.steering-recipe-{axes,ownership,validity,resources,composition}`.
+Cibler aussi `rgn.steering-axes-{linear-base,plane-composition,normal-velocity-composition,coast-composition,speed-limit-composition}`
+et `rgn.steering-execution-{coast-realization,coast-contracts,coast-coverage,speed-limit-realization}`.
+Vérifier la roue libre orientée et le plafond terminal, le refus statique
+avant validation des corrections incompatibles, la décision dynamique
+des extensions et les refus de capacité ou de collision à l'admission.
+Rejouer `testSteeringRecipeJava`, `testSteeringCompositionJava` et
+`testJniSteeringExecutionConsumersJava`.
+
 <!-- Scope T175 P02 : garde de distance du steering -->
 
 Cibler `rgn.steering-program-{distance,distance-refusals,distance-resources,query-order,query-validity}`.

@@ -2,104 +2,70 @@
 
 Conduire la refonte du [cahier des charges](cahier_des_charges.md) selon
 [l'organisation](docs/architecture.md) et les [contrats](docs/navigation.md).
-[Backlog global](remaining.md) **20/22**, objectif actif.
+[Backlog global](remaining.md) **21/22**, objectif actif.
 
-## Tâche courante — T175 — Qualification du steering composable
+## Tâche courante — T176 — Qualification de la coordination multi-agent
 
-### P01 — Vérifier les contrats des compositions et les limites du catalogue
+### Contexte et critères de fin
 
-#### Contexte
+U02, U07, U09, U16, U19 et U21. Exercer les agents coopératifs et les
+acteurs indépendants, le croisement, le contre-flux, le refuge et les
+refus sous plafond. Vérifier séparément la séparation sur la phase, la
+progression et l'arrivée observée. Chaque corps a sa propre autorité.
+Le partage des observations, du calendrier et du détail reste borné
+et la livraison des commandes et reçus garde les garanties de l'hôte.
 
-U06, U07, U16, U19 et U25. Le [catalogue](docs/steering_coverage.csv) recense
-les 126 intentions du [document utilisateur](docs/edgn/steering.txt). Les IDs
-et noms correspondent à la référence. L'état du catalogue compte 31 entrées
-natives, 67 composées et 28 responsabilités hôtes. Ces statuts décrivent la
-répartition des responsabilités. Ils n'établissent ni la réalisation physique
-du comportement ni la compatibilité de toutes les combinaisons.
+Les plafonds et le corpus sont ceux de l'[enveloppe mesurée](docs/kernel.md#measured-navigation-envelope).
+Le goulet, un groupe Ground et Volume en rotation régionale et un
+acteur indépendant isolent les causes de contention, de refus et de
+reprise. Une campagne de débit seule ne montrerait ni l'absence
+d'effet au refus ni le règlement d'un reçu inconnu. Une seule
+préférence ORCA ne permet pas de conclure à l'arrivée. On vérifie le
+calendrier borné, l'admission physique et le rejeu avec leurs
+propriétaires existants. La qualification reste liée au corpus, aux
+modèles hôtes et à la couverture déclarée.
 
-#### Décision, alternatives et limites
+[Stern et al., hypothèses et conventions MAPF](https://arxiv.org/abs/1906.08291) ·
+[Van den Berg et al., faisabilité de l'évitement local](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
+[LaValle, coordination le long de chemins](https://lavalle.pl/planning/node318.html).
 
-Prendre les contrats exécutables et leurs cas d'échec comme preuves de
-compatibilité. Vérifier les axes de translation et d'orientation, les
-pondérations, les gardes avec données hôtes et la continuité du mouvement
-admis sous les quotas du profil. Conserver les préférences dans le registre
-et le contrôle du corps dans l'admission. Les tactiques du jeu restent dans
-l'application et les compositions réutilisent leurs primitives. Une factory
-par intention multiplierait les chemins publics sans apporter de preuve
-sur les axes, l'actionneur ou les collisions. Une trace de préférence seule
-ne permettrait pas de qualifier le mouvement réel. La réciprocité et les
-garanties des groupes restent dans le point multi-agent.
+### P01–P02 — Goulet, acteurs indépendants et résidence régionale
 
-[Reynolds, combinaison et locomotion](https://www.red3d.com/cwr/steer/gdc99/),
-[Arkin, composition des schémas moteurs](https://sites.cc.gatech.edu/ai/robot-lab/online-publications/ieee/motor89.pdf),
-[Van den Berg et al., vitesse préférée et vitesses admissibles](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf).
+Cinq contrats natifs et huit scénarios Studio passent sous Windows et
+Linux x64. Les cinq créneaux du goulet sont retrouvés avec refuge et
+l'échange est refusé sans dégagement. Studio vérifie l'ordre d'attente,
+la séparation avec maintien du sous-groupe, le conflit avant publication
+et la couverture d'un voisin mobile. Seize corps terminent les deux
+passages Ground avec 10 752 octets de fenêtres. Huit corps terminent
+32 passages Ground et Volume avec la même résidence de fenêtres
+et de détail qu'à huit passages. Le plafond réduit Ground arrête
+au repos à 22 passages confirmés.
+[Mesures et périmètre](docs/studio.md#multi-agent-qualification-baseline).
 
-#### Validation et prochaine action
+### P03 — Politique du paquet Java installé
 
-Les cinq contrats de recette et les cinq contrats d'exécution physique
-ciblés passent sur Windows et Linux. Le banc de forces reproduit deux
-inversions de vitesse au sol et trois en volume pour PURSUE. La distance
-finale est respectivement de 0,9166 et 0,1371 après huit secondes. La
-préférence appelle SEEK sur la position prédite, à vitesse maximale
-tant que l'écart est non nul. Le contrat du banc vérifie la réduction
-de distance. Il permet encore les inversions.
+Les cinq contrats Windows passent sur le paquet installé. Vérifier
+aussi sous Linux les refus de voisinage, le démarrage cohérent, l'arrêt
+groupé, le rejeu des reçus et les plafonds. Ces entrées appellent les
+mêmes propriétaires et vérifient le raccord depuis le JAR isolé.
+Un contrôle d'exports seul ne vérifierait pas la remise des reçus.
 
-Le [rejeu des traces](docs/kernel.md#steering-realization) distingue la
-poursuite d'une cible prédite et le maintien d'une distance ou d'une
-bande. Dans ce banc, les régulations annulent presque la vitesse relative
-à la cible au dernier reçu. Vérifier le passage de la poursuite au suivi
-via les gardes du DSL et les mêmes paramètres de profil. Établir les
-conditions de transition, la continuité et le comportement sur une cible
-périmée avec les propriétaires existants. Documenter les compositions
-compatibles et leurs limites dans les pages existantes.
+### P04 — Croisement sur un plan 2D contraint
 
-### P02 — Garde de distance sur une observation courante
+Les cinq contrôles natifs ciblés sur le trajet 2D, la largeur du corps,
+la sortie du plan et la projection d'évitement passent sur les deux
+plateformes. Ils exercent un seul corps contrôlé à la fois. La prochaine
+preuve raccorde deux corps contraints au même plan au calendrier et à
+l'admission communs. Vérifier le refus d'une phase simultanée en conflit,
+l'arrivée avec une attente explicite et les observations finales, puis
+exercer un refus de ressource. Reprendre les empreintes et les requêtes
+physiques de l'hôte planaire. Comparer la séparation dans le temps et
+sur la trajectoire complète au lieu d'inférer la sûreté des seules
+positions finales. Le solveur 3D sur un sol de hauteur constante peut
+utiliser toutes les formes autorisées par l'hôte. Le témoin planaire
+doit interdire une sortie du plan sur la trajectoire entière.
 
-La sélection actuelle observe uniquement l'appui et la vitesse du corps.
-Ajouter un seuil de distance inclusif dans les mêmes conditions. Une
-requête peut fournir la position courante de référence, dans le repère
-et à l'instant de l'évaluation. Le noyau contrôle cette époque avant
-de lire la distance. Une référence absente, périmée ou non représentable
-refuse un prédicat effectivement visité, sans essayer une autre branche.
-
-La sélection calcule au plus une distance et ne consulte aucune branche
-inactive. La référence de décision est indépendante de la cible d'une
-recette, qui peut porter sa propre prédiction. Lire une cible dans la
-première composition casserait la sélection à acquisition tardive.
-Extrapoler pendant la garde introduirait un second réglage de prédiction.
-Un arbre statique ne mémorise pas le dernier mode. Le cas de rebonds au
-seuil relève d'une tactique avec état explicite si les traces le motivent.
-
-[Henzinger, prédicats des transitions](https://www2.eecs.berkeley.edu/Pubs/TechRpts/1996/Archive/ERL-96-28.pdf),
-[ROS tf2, requêtes par repère et temps](https://index.ros.org/p/tf2/),
-[Reynolds, sélection des comportements](https://www.red3d.com/cwr/steer/gdc99/).
-
-Windows et Linux passent les cinq catégories de sélection et les cinq
-catégories physiques ciblées. Après les huit phases de suivi, la vitesse
-relative finale est de 0,012344 et la consigne de distance de 2 est
-atteinte à 0,006588 près sous la même autorité. Le refus sur référence
-périmée conserve cette autorité jusqu'au reçu d'arrêt.
-[Contrat et mesures natifs](docs/kernel.md#steering-distance-guard).
-
-La [projection Java](docs/build.md#java-steering-distance-guard) passe
-ses trois contrats ciblés et le contrôle des exports JNI sur les deux
-plateformes. Les limites exactes comptent la nouvelle valeur logique.
-
-### P03 — Qualifier les compositions compatibles par famille
-
-L'inventaire relu contient les 126 IDs et les 98 liens de preuve du
-catalogue. Le lien `RETURN_HOME` pointe désormais vers le banc Studio
-de retour. Les 28 intentions hôtes s'appuient sur des contrats de
-navigation ou de mouvement à sélectionner par l'application.
-
-Vérifier les combinaisons selon leur rôle exécutable dans le registre,
-le builder et l'admission. Comparer les bases de translation, les
-corrections normales et tangentielles, l'orientation et le mode
-passif. La préparation vérifie ensuite la capacité de l'actionneur
-et le balayage du corps. Une matrice par rôle permet de traiter le
-catalogue extensible. Une matrice de toutes les paires de noms ne
-décrirait ni les données requises ni les limites de l'hôte.
-
-Rejouer des représentants positifs et refusés des rôles de composition
-et des phases admises. Rapprocher les résultats des preuves des huit
-familles et corriger les écarts dans les entrées ou leur documentation.
+Le [périmètre de test](tools/test/DEVELOPMENT.md) cible les terminaux
+utilisés et les arbres existants. Après P04, rapprocher les preuves du
+critère multi-agent de [remaining.md](remaining.md) et documenter la
+limite de densité, de couverture et de ressources du corpus.
