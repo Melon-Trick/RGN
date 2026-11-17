@@ -2,7 +2,6 @@
 #include "execution_boundary.h"
 #include "profile_handle.h"
 #include "session_codec.h"
-#include <limits>
 #include <utility>
 #include <vector>
 
@@ -11,18 +10,8 @@ namespace exec = rgn_c::execution;
 namespace search = rgn_c::search;
 namespace wire = rgn_c::session;
 
-template <class T>
-bool readable(const T* value, std::size_t count) noexcept {
-    return (!count || value) && count <= std::numeric_limits<std::ptrdiff_t>::max() / sizeof(T);
-}
-
-std::string_view key(RgnSessionKey value) {
-    if (!value.length)
-        return {};
-    if (!readable(value.bytes, value.length))
-        throw std::invalid_argument("Invalid key storage");
-    return {value.bytes, value.length};
-}
+using rgn_c::keyView;
+using rgn_c::readable;
 
 template <class Owner>
 RgnExecutionStatus release(Owner* owner) noexcept {
@@ -98,7 +87,7 @@ RgnExecutionStatus rgnSessionCatalogueCreate(const RgnSessionCatalogueSetup* set
             for (const auto& entry : std::span(setup->entries, setup->count)) {
                 if (!readable(entry.durations, entry.durationCount))
                     return rgnExecutionInvalid;
-                inputs.push_back({key(entry.key),
+                inputs.push_back({keyView(entry.key),
                                   exec::decodeExecutionSourceRevision(entry.model),
                                   exec::decodeExecutionMovementDescription(entry.description),
                                   {entry.maximumDistance, {entry.durations, entry.durationCount}}});
@@ -149,7 +138,7 @@ RgnExecutionStatus rgnSessionProfileCreate(const RgnSessionProfileSetup* setup,
     }
     return rgn_c::call([&] {
         try {
-            const auto settings = navigationSettings(*setup, key(setup->strategy));
+            const auto settings = navigationSettings(*setup, keyView(setup->strategy));
             auto& upstream = *std::pmr::new_delete_resource();
             rgn::QuotaResource adapter(setup->maximumAdapterBytes, upstream);
             // O(S) views for S selected keys. The native resolver owns lookup,
@@ -157,7 +146,7 @@ RgnExecutionStatus rgnSessionProfileCreate(const RgnSessionProfileSetup* setup,
             std::pmr::vector<std::string_view> selection(&adapter);
             selection.reserve(setup->selectionCount);
             for (const auto selected : std::span(setup->selection, setup->selectionCount))
-                selection.push_back(key(selected));
+                selection.push_back(keyView(selected));
             const rgn::NavigationResolutionLimits limits{setup->maximumStrategyKeyBytes,
                                                          wire::decode(setup->selectionLimits)};
             const rgn::NavigationOverrides overrides{};

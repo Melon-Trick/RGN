@@ -6,6 +6,7 @@
 #include "movement_world.h"
 #include "profile_handle.h"
 #include "session_codec.h"
+#include "session_composition.h"
 #include "volume_handle.h"
 #include <rgn/navigation/execution_release.h>
 #include <rgn/support/quota_resource.h>
@@ -49,9 +50,7 @@ RgnSessionOpening refused(rgn::NavigationIssue issue) noexcept {
 }
 
 bool valid(const RgnSessionVolumeSetup& setup) noexcept {
-    return (!setup.variantCount || setup.variants)
-           && setup.variantCount <= std::numeric_limits<std::ptrdiff_t>::max()
-                                        / sizeof(RgnSessionVolumeMovementVariant);
+    return rgn_c::readable(setup.variants, setup.variantCount);
 }
 
 RgnSessionOpening openRequest(RgnSessionHandle& owner,
@@ -131,6 +130,31 @@ RgnExecutionStatus openSession(const RgnSessionRequest* request,
         }
         return rgnExecutionOk;
     });
+}
+
+template <class Open>
+RgnExecutionStatus openWithSampler(const RgnSessionRequest* request,
+                                   RgnSessionGroundSampler sampler,
+                                   RgnExecutionHost current,
+                                   RgnExecutionHost planning,
+                                   RgnSessionHandle** slot,
+                                   RgnSessionOpening* output,
+                                   Open open) {
+    if (!transferable(sampler) || !transferable(current) || !transferable(planning)
+        || (current.state && current.state == planning.state)
+        || (sampler.state && (sampler.state == current.state || sampler.state == planning.state)))
+        return rgnExecutionInvalid;
+    rgn_c::HostState samplerState(sampler.state, {sampler.retire});
+    return openSession(sampler.sample && sampler.revision ? request : nullptr,
+                       current,
+                       planning,
+                       slot,
+                       output,
+                       [&](auto& owner, const auto& snapshot) {
+                           auto host = std::make_shared<rgn_c::GroundSampler>(
+                               std::move(samplerState), sampler);
+                           return open(owner, snapshot, std::move(host));
+                       });
 }
 
 template <class Apply>
@@ -232,23 +256,45 @@ RgnExecutionStatus rgnSessionOpenGround(const RgnSessionGroundSetup* setup,
                                         RgnExecutionHost planning,
                                         RgnSessionHandle** slot,
                                         RgnSessionOpening* output) {
-    if (!transferable(sampler) || !transferable(current) || !transferable(planning)
-        || (current.state && current.state == planning.state)
-        || (sampler.state && (sampler.state == current.state || sampler.state == planning.state)))
-        return rgnExecutionInvalid;
-    rgn_c::HostState samplerState(sampler.state, {sampler.retire});
+    return openWithSampler(setup && ground ? &setup->request : nullptr,
+                           sampler,
+                           current,
+                           planning,
+                           slot,
+                           output,
+                           [&](auto& owner, const auto& snapshot, auto host) {
+                               rgn::NavigationBuilder builder;
+                               builder.ground(ground->value,
+                                              std::move(host),
+                                              wire::decode(setup->sampling),
+                                              wire::decode(setup->sourceLimits));
+                               return openRequest(owner, builder, setup->request, snapshot);
+                           });
+}
+
+RgnExecutionStatus rgnSessionOpenComposition(const RgnSessionCompositionSetup* setup,
+                                             RgnSessionGroundSampler sampler,
+                                             RgnExecutionHost current,
+                                             RgnExecutionHost planning,
+                                             RgnSessionHandle** slot,
+                                             RgnSessionOpening* output) {
     const auto* request =
-        setup && ground && sampler.sample && sampler.revision ? &setup->request : nullptr;
-    return openSession(
-        request, current, planning, slot, output, [&](auto& owner, const auto& snapshot) {
-            auto host = std::make_shared<rgn_c::GroundSampler>(std::move(samplerState), sampler);
-            rgn::NavigationBuilder builder;
-            builder.ground(ground->value,
-                           std::move(host),
-                           wire::decode(setup->sampling),
-                           wire::decode(setup->sourceLimits));
-            return openRequest(owner, builder, *request, snapshot);
-        });
+        setup && rgn_c::CompositionInput::readable(*setup) ? &setup->request : nullptr;
+    return openWithSampler(request,
+                           sampler,
+                           current,
+                           planning,
+                           slot,
+                           output,
+                           [&](auto& owner, const auto& snapshot, auto host) {
+                               if (!rgn_c::CompositionInput::charge(*setup, *owner.planningWork))
+                                   return refused(rgn::NavigationIssue::workLimit);
+                               const rgn_c::CompositionInput input(
+                                   *setup, std::move(host), owner.memory);
+                               rgn::NavigationBuilder builder;
+                               builder.composition(input.view());
+                               return openRequest(owner, builder, setup->request, snapshot);
+                           });
 }
 
 RgnExecutionStatus rgnSessionReport(RgnSessionHandle* owner, RgnSessionReport* output) {
@@ -257,6 +303,40 @@ RgnExecutionStatus rgnSessionReport(RgnSessionHandle* owner, RgnSessionReport* o
     if (!output)
         return rgnExecutionInvalid;
     *output = wire::encode(owner->session->report());
+    return rgnExecutionOk;
+}
+
+RgnExecutionStatus rgnSessionCompositionStatistics(RgnSessionHandle* owner,
+                                                   RgnSessionSourceCompositionStatistics* output) {
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
+        return status;
+    if (!output)
+        return rgnExecutionInvalid;
+    const auto result = owner->session->report().sourceComposition;
+    if (!result)
+        return rgnExecutionAbsent;
+    *output = wire::encode(*result);
+    return rgnExecutionOk;
+}
+
+RgnExecutionStatus rgnSessionCopySourcePorts(RgnSessionHandle* owner,
+                                             RgnSearchState* ports,
+                                             std::size_t capacity,
+                                             RgnSessionPortCopy* output) {
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
+        return status;
+    if (!output || !rgn_c::readable(ports, capacity))
+        return rgnExecutionInvalid;
+    const auto report = owner->session->report();
+    if (!report.sourceComposition)
+        return rgnExecutionAbsent;
+    const auto ids = owner->session->sourcePorts();
+    *output = {search::encode(report.source), ids.size(), rgnSearchCopyBufferTooSmall};
+    if (capacity < ids.size())
+        return rgnExecutionOk;
+    // O(P) writes for P active IDs, no staging, work grant or callback.
+    std::ranges::transform(ids, ports, [](auto id) { return search::encode(id); });
+    output->status = rgnSearchCopyCopied;
     return rgnExecutionOk;
 }
 

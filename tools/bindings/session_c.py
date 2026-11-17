@@ -10,6 +10,7 @@ from cpp_callables import surface
 
 
 HEADER = "rgn/navigation/navigation.h"
+COMPOSITION_HEADER = "rgn/navigation/source_composition.h"
 SCALARS = {"std::uint64_t": "uint64_t", "std::size_t": "size_t", "bool": "bool",
            "double": "double"}
 EXTERNAL = {
@@ -24,6 +25,8 @@ EXTERNAL = {
     "rgn::SearchAction": ("RgnSearchAction", "search"),
     "std::optional<rgn::SearchAction>": ("RgnSearchOptionalAction", "search"),
     "rgn::MovementObservation": ("RgnExecutionMovementObservation", "execution"),
+    "rgn::MovementState": ("RgnExecutionMovementState", "execution"),
+    "std::string_view": ("RgnSessionKey", "session"),
 }
 NODES = {
     **{name: HEADER for name in (
@@ -38,6 +41,12 @@ NODES = {
         "ConfigurationStatus", "NavigationIncrementalResources",
     )},
     "NavigationIssue": HEADER,
+    "NavigationSourceDomain": "rgn/navigation/domain.h",
+    "CardinalAxis": "rgn/world/cardinal_rotation.h",
+    **{name: COMPOSITION_HEADER for name in (
+        "NavigationSourceCompositionLimits", "NavigationSourceCompositionStatistics",
+        "NavigationSourcePort", "NavigationSourceTransfer",
+    )},
     "VolumeMovementLimits": "rgn/planning/volume_movement.h",
     "VolumeMovementVariant": "rgn/planning/volume_movement.h",
     "GroundMovementLimits": "rgn/planning/ground_movement.h",
@@ -66,6 +75,8 @@ DECODE_RECORDS = {
     "rgn::VolumeMovementLimits", "rgn::VolumeMovementVariant", "rgn::MovementSequenceLimits",
     "rgn::MovementCatalogueLimits",
     "rgn::GroundMovementLimits", "rgn::GroundMovementSettings",
+    "rgn::NavigationSourceCompositionLimits", "rgn::NavigationSourcePort",
+    "rgn::NavigationSourceTransfer",
 }
 DECODE_EXTERNAL = {
     "rgn::SourceRevision": "rgn_c::search::decode",
@@ -73,6 +84,9 @@ DECODE_EXTERNAL = {
     "std::optional<rgn::SearchAction>": "rgn_c::search::decode",
     "rgn::Vec3": "rgn_c::execution::decodeExecutionVec3",
     "rgn::MovementObservation": "rgn_c::execution::decodeExecutionMovementObservation",
+    "rgn::MovementState": "rgn_c::execution::decodeExecutionMovementState",
+    "rgn::NavigationSourceDomain": "decodeSourceDomain",
+    "std::string_view": "rgn_c::keyView",
 }
 
 
@@ -112,8 +126,12 @@ def projection(frontend):
     for native, (kind, values) in graph.nodes.items():
         target = wire_type(native)
         if kind == "enum":
+            decoders = {"rgn::NavigationSourceDomain": ("decodeSourceDomain", "ground"),
+                        "rgn::CardinalAxis": ("decodeCardinalAxis", "positiveX")}
+            decoder, fallback = decoders.get(native, ("decode", None))
             declaration, codec = c_values.status(
-                native, target, "rgn" + target.removeprefix("Rgn"), values, unsigned_constants=True)
+                native, target, "rgn" + target.removeprefix("Rgn"), values, unsigned_constants=True,
+                invalid=fallback, decode_name=decoder)
             wire.append(declaration)
             codecs.append(codec)
             continue
@@ -121,20 +139,24 @@ def projection(frontend):
         if native in DECODE_RECORDS:
             args = ", ".join(f"value.{field}" if typ in SCALARS else
                              f"{DECODE_EXTERNAL[typ]}(value.{field})" for field, typ in values)
-            codecs.append(f"inline {native} decode(const {target}& value) noexcept {{ return {{{args}}}; }}\n")
+            signature = "" if any(typ == "std::string_view" for _, typ in values) else " noexcept"
+            codecs.append(f"inline {native} decode(const {target}& value){signature} {{ return {{{args}}}; }}\n")
         else:
             args = ", ".join(encode(typ, f"value.{field}") for field, typ in values)
             codecs.append(f"inline {target} encode(const {native}& value) noexcept {{ return {{{args}}}; }}\n")
     return "".join(wire), "".join(codecs)
 
 
-ENTRIES = """typedef struct RgnSessionCatalogueHandle RgnSessionCatalogueHandle;
-typedef struct RgnSessionProfileHandle RgnSessionProfileHandle;
-typedef struct RgnSessionHandle RgnSessionHandle;
-typedef struct RgnSessionKey {
+KEY = """typedef struct RgnSessionKey {
     const char* bytes;
     size_t length;
 } RgnSessionKey;
+"""
+
+
+ENTRIES = """typedef struct RgnSessionCatalogueHandle RgnSessionCatalogueHandle;
+typedef struct RgnSessionProfileHandle RgnSessionProfileHandle;
+typedef struct RgnSessionHandle RgnSessionHandle;
 typedef struct RgnSessionCatalogueEntry {
     RgnSessionKey key;
     RgnExecutionSourceRevision model;
@@ -209,6 +231,43 @@ typedef struct RgnSessionGroundSampler {
     RgnSessionGroundRevision revision;
     RgnSessionGroundSample sample;
 } RgnSessionGroundSampler;
+typedef struct RgnSessionCompositionGround {
+    const RgnGroundHandle* mesh;
+    RgnSessionGroundMovementSettings settings;
+    RgnSessionGroundMovementLimits limits;
+    const RgnSessionKey* movements;
+    size_t movementCount;
+} RgnSessionCompositionGround;
+typedef struct RgnSessionCompositionVolume {
+    const RgnVolumeHandle* volume;
+    RgnSessionVolumeMovementLimits limits;
+    const RgnSessionVolumeMovementVariant* variants;
+    size_t variantCount;
+    const RgnSessionKey* movements;
+    size_t movementCount;
+    RgnExecutionVec3 translation;
+    bool useQuaternion;
+    RgnSessionCardinalAxis x, y, z;
+    double rotationScalar;
+    RgnExecutionVec3 rotationVector;
+    RgnExecutionOptionalDouble maximumPositionRoundTripError, maximumVelocityRoundTripError;
+} RgnSessionCompositionVolume;
+typedef struct RgnSessionCompositionSetup {
+    RgnSessionRequest request;
+    RgnSessionCompositionGround ground;
+    RgnSessionCompositionVolume volume;
+    const RgnSessionSourcePort* ports;
+    size_t portCount;
+    const RgnSessionSourceTransfer* transfers;
+    size_t transferCount;
+    RgnSessionSourceDomain initialDomain, terminalDomain;
+    RgnSessionSourceCompositionLimits limits;
+} RgnSessionCompositionSetup;
+typedef struct RgnSessionPortCopy {
+    RgnSearchRevision source;
+    size_t count;
+    RgnSearchCopyStatus status;
+} RgnSessionPortCopy;
 typedef struct RgnSessionOpening {
     RgnSessionIncrementalCreationStatus strategy;
     RgnSessionProblem problem;
@@ -247,9 +306,23 @@ RgnExecutionStatus rgnSessionOpenGround(const RgnSessionGroundSetup* setup, cons
                                        RgnSessionGroundSampler sampler,
                                        RgnExecutionHost current, RgnExecutionHost planning,
                                        RgnSessionHandle** slot, RgnSessionOpening* output);
+/* Same host-state transfer rule as Ground. Both geometry handles are required.
+   Declarations and key bytes are borrowed and immutable through opening.
+   Ground states use world coordinates; Volume states use local coordinates.
+   Transfers index declared ports. The sampler belongs to this request body. */
+RgnExecutionStatus rgnSessionOpenComposition(const RgnSessionCompositionSetup* setup,
+                                            RgnSessionGroundSampler sampler, RgnExecutionHost current,
+                                            RgnExecutionHost planning, RgnSessionHandle** slot,
+                                            RgnSessionOpening* output);
 bool rgnSessionGroundOffer(RgnSessionGroundScope scope, const RgnExecutionMovementState* state);
 bool rgnSessionGroundConsume(RgnSessionGroundScope scope, uint64_t work);
 RgnExecutionStatus rgnSessionReport(RgnSessionHandle* owner, RgnSessionReport* output);
+RgnExecutionStatus rgnSessionCompositionStatistics(RgnSessionHandle* owner,
+                                                   RgnSessionSourceCompositionStatistics* output);
+/* Copies all active port IDs in declaration order. Short capacity reports the
+   required count and source without writing IDs. No callbacks or grant. */
+RgnExecutionStatus rgnSessionCopySourcePorts(RgnSessionHandle* owner, RgnSearchState* ports,
+                                           size_t capacity, RgnSessionPortCopy* output);
 RgnExecutionStatus rgnSessionAdvance(RgnSessionHandle* owner, uint64_t maximumSteps, RgnSessionReport* output);
 /* planning transfers one new independent immutable host state. The change set
    is borrowed through this call. A committed update retains its own grant. */
@@ -299,7 +372,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     wire, codecs = projection(Frontend(args.clang))
-    fingerprint = c_values.fingerprint(wire + ENTRIES)
+    fingerprint = c_values.fingerprint(KEY + wire + ENTRIES)
     # Include every C family that contributes values or handles to this ABI.
     for family in ABI_DEPENDENCIES:
         fingerprint = c_values.fingerprint(fingerprint + (args.output / (family + ".h")).read_text(encoding="utf-8"))
@@ -309,9 +382,9 @@ def main():
         "session.h": note + '#ifndef RGN_SESSION_H\n#define RGN_SESSION_H\n'
         + includes + f'#define rgnSessionAbiFingerprintValue 0x{fingerprint}ULL\n'
         '#ifdef __cplusplus\nextern "C" {\n#endif\n'
-        + wire + ENTRIES + '#ifdef __cplusplus\n}\n#endif\n#endif\n',
+        + KEY + wire + ENTRIES + '#ifdef __cplusplus\n}\n#endif\n#endif\n',
         "session_codec.h": note + '#pragma once\n#include "session.h"\n'
-        f'#include <{HEADER}>\n#include "execution_codec.h"\n#include "search_codec.h"\n'
+        f'#include <{HEADER}>\n#include "execution_codec.h"\n#include "search_codec.h"\n#include "session_input.h"\n'
         '#include <exception>\nnamespace rgn_c::session {\n' + codecs + '}\n',
     }
     for name, source in outputs.items():
