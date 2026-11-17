@@ -528,13 +528,21 @@ jusqu'à l'arrivée, les refus et le chemin JNI public préexistant.
 Le [lissage de session C](docs/build.md#installed-session-smoothing)
 exerce la référence cubique, vérifie la continuité et règle l'arrivée
 sur la courbe publiée. C et JNI partagent les protections des transferts
-mixtes. Le reciblage exige ensuite l'admission de suivi `follow` et
-ses permissions explicites, car l'admission directe ne fournit pas de
-politique de reprise. Raccorder ses réglages et son grant à l'autorité
-existante. Vérifier le suffixe et l'échéance après un reçu appliqué, le
-refus de capacité et le reçu inconnu. Relever les opérations requises
-par les consommateurs C/FFM avant de supprimer l'ancien adaptateur.
-Linux reste à qualifier.
+mixtes. Le [suivi linéaire C](docs/build.md#installed-session-retarget)
+adopte l'autorité native avec sa politique et son crédit. L'arrivée à
+l'échéance après reciblage, le refus du modèle et le reçu inconnu
+passent sous Windows.
+
+Migrer les derniers consommateurs du modèle hôte historique. Le
+contrat C `host-table` couvre encore la table de modèles, ses plafonds,
+les doublons et le conflit de configuration avec un transfert de gravité.
+Les contrats C++ `movement_model_contract` et `engagement_contract`
+appellent encore les anciens prêts de callbacks et utilisent aussi les
+modèles échantillonnés. Préserver leurs preuves de propriété et de
+consommation via les vrais propriétaires JNI et le paquet C installé.
+Retirer ensuite les terminaux et leurs sélections jextract devenus
+orphelins. Les tests et le code encore utilisés guident l'ordre de
+retrait. Linux reste à qualifier.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

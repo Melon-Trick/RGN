@@ -10283,6 +10283,37 @@ contrôle de l'enveloppe physique.
 [SciPy, conditions de bord naturelles](https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.CubicSpline.html),
 [SQLite, publication transactionnelle](https://www.sqlite.org/lang_transaction.html).
 
+<a id="installed-session-following-design"></a>
+#### Adoption du suivi linéaire et du suffixe de phase
+
+Le profil C sélectionne une stratégie linéaire du registre natif,
+les poids, les limites de balayage et de récupération ainsi que
+les plafonds de configuration et de politique. Le résolveur
+natif valide et capture ces réglages. L'admission vérifie la
+révision et l'épisode du guide avant de résoudre les modèles et
+les jonctions. Le lissage et le suivi C épinglent les mêmes objets
+et appliquent les protections communes des transferts mixtes.
+Une sélection par clé de catalogue seule pourrait viser un modèle
+qui n'appartient plus au guide courant.
+[C++, partage de durée de vie](https://eel.is/c++draft/util.smartptr.shared),
+[Rust FFI, emprunts et représentation](https://doc.rust-lang.org/nomicon/ffi.html),
+[Oracle JNI, références et transitions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+La même session adopte `follow` avec un grant dont la durée de vie
+suit le résultat de publication natif. Le rapport expose les faits
+de préparation de la politique et les coûts de conversion. Une
+demande de reciblage passe par la politique, la validation physique
+et le rappel du modèle. Le reçu appliqué remplace le suffixe avec
+la même échéance et la même autorité. Un reçu inconnu maintient la
+commande en attente. Accorder un nouveau grant à chaque commande
+permettrait de dépasser le plafond d'admission et de rejouer une
+commande à effet incertain. Le suivi C prend ici un registre
+linéaire intégré. Les programmes, l'orientation et l'évitement
+demandent leurs propres contrats de projection.
+[ROS 2 Control, représentation des trajectoires](https://control.ros.org/rolling/doc/ros2_controllers/joint_trajectory_controller/doc/trajectory.html),
+[SQLite, contrôle de publication](https://www.sqlite.org/lang_transaction.html),
+[C++, durée de vie](https://eel.is/c++draft/basic.life).
+
 ### Diagnostic concret
 
 Le transport historique C/FFM contient 92 fichiers. Le répertoire JNI qualifié contient

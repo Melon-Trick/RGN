@@ -27285,5 +27285,43 @@ Le contrat JNI NaturalCubic passe avec JDK 25 et `-Xcheck:jni` sur
 le DLL reconstruit. Les six régressions natives et C11 strict passent.
 L'inventaire du DLL C installé compte 85 exports. L'empreinte Session
 préliminaire change et les consommateurs régénèrent leurs déclarations.
-Le reciblage par suivi et Linux restent à qualifier.
+Le [lot suivant](#installed-session-retarget) qualifie le reciblage
+par suivi. Linux reste à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="installed-session-retarget"></a>
+## Suivi linéaire et reciblage depuis le paquet C
+
+T172/P46, U25. Les réglages du profil passent par le résolveur natif.
+L'admission de suivi est liée à la révision et à l'épisode du guide.
+Elle publie le rapport de politique, le crédit utilisé et les octets
+de préparation. L'ouverture directe et le suivi conservent leur
+crédit seulement lorsque le propriétaire natif adopte l'autorité.
+[Décision et sources](architecture.md#installed-session-following-design).
+
+Les 25 tests Session Rust passent sur le paquet Windows installé.
+Les quatre nouveaux contrats vérifient les cas suivants.
+
+- Le modèle accepte le suffixe construit depuis la vitesse observée.
+  Son reçu conserve le propriétaire et l'horloge globale. Le premier
+  pas du suffixe repart à zéro et l'arrivée conserve l'échéance.
+- Le prédicat refuse la modification. L'arrêt confirmé porte sur
+  la phase d'origine et libère son propriétaire.
+- Après un reçu inconnu, la commande et le crédit restent détenus.
+  La fermeture et une nouvelle admission sont refusées. Le reçu
+  tardif suivi d'un arrêt règle le suffixe réellement appliqué.
+- L'épisode périmé, le manque de crédit et un octet sous chacune des
+  bornes d'entrée et de contrôle laissent le guide intact. Les bornes
+  exactes permettent l'admission.
+
+Les cinq régressions natives de reciblage et le contrat JNI NaturalCubic
+passent sur Windows. La surface vérifiée ici est le suivi linéaire intégré.
+La compilation C11 stricte et les 86 exports installés passent.
+Clang-format 22.1.8 contrôle 773 fichiers. L'audit de nommage analyse
+les trois unités modifiées, avec 56 fichiers couverts, 717 hors portée
+et aucun diagnostic. L'exécutable natif temporaire de 53 436 454 octets
+a été retiré après vérification.
+L'empreinte Session préliminaire change. Les consommateurs régénèrent
+leurs déclarations. Linux et la migration des derniers consommateurs
+du transport C/FFM restent ouverts.
 [Portée](../tools/test/DEVELOPMENT.md).

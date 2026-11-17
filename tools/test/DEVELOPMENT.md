@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : reciblage hôte par le suivi du paquet C -->
+
+Rejouer Session Rust depuis le paquet installé. Vérifier l'admission de
+suivi et ses refus de révision et de quotas, le suffixe appliqué et
+l'arrivée à l'échéance, le refus d'un modèle avec arrêt confirmé, et le
+reçu inconnu sans resoumission ni renouvellement de grant. Rejouer les
+contrats natifs de reciblage et JNI NaturalCubic. Contrôler C11, les
+exports, le format et le nommage.
+
 <!-- Scope T172 P46 : lissage de session dans le paquet C -->
 
 Rejouer Session Rust sur le paquet installé. Vérifier la publication et

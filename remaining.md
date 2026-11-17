@@ -372,8 +372,10 @@ des cas au paquet C installé. Les deux formes JNI restent vérifiées.
 Le [modèle hôte du paquet C](docs/build.md#installed-host-model) est
 utilisé depuis Rust par un profil Volume jusqu'à l'arrivée. Le [lissage
 cubique de session](docs/build.md#installed-session-smoothing) exécute
-la proposition lissée et protège les transferts mixtes. Le reciblage et
-Linux restent à qualifier avant retrait des consommateurs historiques.
+la proposition lissée et protège les transferts mixtes. Le [suivi
+linéaire et le reciblage](docs/build.md#installed-session-retarget)
+conservent l'autorité et l'échéance depuis le paquet installé.
+Les derniers consommateurs historiques et Linux restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.
