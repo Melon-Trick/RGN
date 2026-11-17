@@ -635,6 +635,18 @@ d'un profil lorsque le registre régional est intégré et l'exposition
 du refus d'une clé indisponible. Examiner la réutilisation de la
 capture des registres déjà utilisée par les plans locaux, en gardant
 la recherche globale et la recherche locale distinctes.
+Appliquer la [règle vérifiée sur RFUI](docs/architecture.md#rfui-multilanguage-workflow)
+aux extensions de cette frontière. Partir de l'opération native et de sa
+politique, réutiliser les conversions de génération correspondant à cette
+forme et garder l'adaptation des références JVM dans JNI. Pour la prochaine
+extension du paquet C, repérer la première signature de session ressaisie
+que le lecteur existant peut dériver. Vérifier la propagation d'un changement
+et d'un retrait, l'export binaire et le consommateur installé qui exerce les
+refus et la durée de vie. Les sources, alternatives et limites figurent dans
+la règle de maintenance.
+Relecture du checkout RFUI et validation de cette mise à jour documentaire :
+fondation 5/5, inventaires C/JNI et cinq cas de recherche et session Rust
+rejoués sous Windows depuis les arbres existants.
 Poursuivre la qualification Linux lorsque le runner peut démarrer.
 Les seuls anciens adaptateurs ne bloquent plus le passage par le
 produit JNI. Les critères de fin P46 s'appliquent encore.

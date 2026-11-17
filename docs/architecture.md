@@ -10890,6 +10890,51 @@ et le packaging d'un SDK Rust restent à qualifier.
 <a id="binding-maintenance-rule"></a>
 #### Règle de maintenance des bindings
 
+<a id="rfui-multilanguage-workflow"></a>
+Le checkout RFUI `a1aed13370a8b489a00a9a2ebee4e1da3711dad3` confirme le découpage.
+`bindings/java` possède le paquet Java, son pont JNI et sa cible CMake liée à
+`RFUI::Kernel`. Les aides applicatives résident sous `java/`. La tâche
+`generateNativeSources` utilise gdx-jnigen, à partir des méthodes `native` Java
+et de leurs fragments C++. Le checkout contient une seule cible de langage.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/a1aed13370a8b489a00a9a2ebee4e1da3711dad3/bindings/README.md),
+[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/a1aed13370a8b489a00a9a2ebee4e1da3711dad3/gradle/java-native.gradle),
+[cible native RFUI](https://github.com/Melon-Trick/RFUI/blob/a1aed13370a8b489a00a9a2ebee4e1da3711dad3/bindings/java/CMakeLists.txt).
+
+Dans RGN, le chemin d'une capacité va du contrat C++ et de sa politique de
+projection à deux produits. `rgn-java-bindings` génère la frontière JNI et
+garde les références, appels hôtes et exceptions JVM. `rgn-c-bindings`
+génère les headers C installés et expose les mêmes opérations natives sous
+handles opaques. Rust génère ses déclarations brutes depuis ce paquet et
+écrit sa façade sûre pour exprimer les prêts, erreurs et fermetures. Un autre
+langage apte à appeler C réutilise ce même paquet. Les profils, budgets,
+refus et effets de navigation restent sous l'autorité C++.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[bindgen](https://rust-lang.github.io/rust-bindgen/introduction.html),
+[Wasmtime, API C et autres langages](https://docs.wasmtime.dev/lang.html).
+
+Pour une forme déjà couverte, sélectionner l'opération C++ avec sa politique
+existante. Générer les signatures, représentations et conversions mécaniques
+à partir de la déclaration. Étendre le lecteur ou la politique partagée
+lorsqu'une forme se répète. Les adaptations propres au langage restent à la
+frontière. Une déclaration C++ modifiée doit régénérer les sorties concernées.
+Un retrait doit aussi retirer l'export. Pour une clôture ou un rappel, vérifier
+les durées de vie et les refus avec un consommateur du paquet installé.
+Les [changements](build.md#installed-change-binding),
+[recherches](build.md#installed-search-binding) et
+[exécutions](build.md#installed-execution-binding) fournissent déjà ces points
+d'appui. Les terminaux C de session ont encore des signatures manuscrites.
+Générer ces familles au fil des capacités exposées permet de retirer les
+anciens raccords une fois leurs consommateurs vérifiés. Une génération qui
+part de Java lie le contrat à la JVM. Un pont Rust `cxx` distinct exigerait
+une déclaration des signatures dans son propre module, tandis que la
+projection C installée permet de conserver le même pont pour les autres
+langages. Faire transiter Java par C imposerait de migrer ses propriétaires
+et de requalifier ses callbacks pour obtenir une frontière binaire unique.
+[CXX, comparaison avec bindgen](https://docs.rs/cxx/latest/cxx/#comparison-vs-bindgen-and-cbindgen),
+[Rust FFI, callbacks et destruction](https://doc.rust-lang.org/nomicon/ffi.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
 La relecture de RFUI au commit `9ddb8ce9e31f7dcd835ced3e7604cf776371bff7`
 confirme le chemin de `NativeArithmeticBinding.info`. Gradle découvre la
 méthode `native`, gdx-jnigen matérialise son fragment C++, un traitement de
