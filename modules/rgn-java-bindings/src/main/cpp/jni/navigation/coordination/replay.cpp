@@ -5,7 +5,9 @@
 #include "../../support/list_cursor.h"
 #include "../../support/sequence.h"
 #include "rgn_internal_jni_coordination_NativeCoordinationReplay.h"
+#include <algorithm>
 #include <array>
+#include <bit>
 
 namespace rgn_java::jni::navigation::coordination {
 namespace {
@@ -107,24 +109,32 @@ jobject run(JNIEnv& env, SchedulePeer& peer, Operation&& operation) {
                                "NUMERIC_RANGE",
                                "WORK_LIMIT",
                                "REFUSED"};
-    const auto finish = [&](Status result) {
-        return report(env, peer, names.at(static_cast<std::size_t>(result)));
-    };
+    Status result{};
     try {
-        return finish(operation());
+        result = operation();
     } catch (const Refusal& refusal) {
-        return finish(refusal.status);
+        result = refusal.status;
     } catch (const rgn::QuotaResource::LimitExceeded&) {
         return report(env, peer, "MEMORY_LIMIT");
     } catch (const std::bad_alloc&) {
         return report(env, peer, "ALLOCATION_FAILURE");
     }
+    return report(env, peer, names.at(static_cast<std::size_t>(result)));
 }
 
-Status open(JNIEnv& env, SchedulePeer& peer, jobject values) {
+Status open(JNIEnv& env, SchedulePeer& peer, jobject values, jlongArray output) {
     if (peer.path.empty())
         return Status::invalid;
     const auto count = peer.path.size() == 1 ? std::size_t{0} : peer.routes.size();
+    const auto next = peer.replay ? peer.replay->cursor.nextSlot() : 0;
+    if (output && next < peer.path.size() - 1) {
+        const auto capacity = env.GetArrayLength(output);
+        pending(env);
+        if (count > static_cast<std::size_t>(capacity))
+            return Status::stateLimit;
+        if (!peer.work.consume(count))
+            return Status::workLimit;
+    }
     const auto input = members<rgn::CoordinationReplayInput>(
         env, peer, values, count, "rgn/coordination/CoordinationReplay$Member", [&](jobject value) {
             Record input(env, value);
@@ -141,6 +151,22 @@ Status open(JNIEnv& env, SchedulePeer& peer, jobject values) {
     }
     return peer.replay->cursor.open(input, peer.progress, peer.work);
 }
+
+void publishProgress(JNIEnv& env, jlongArray output, std::span<const std::uint64_t> progress) {
+    // A routes: O(A) time and fixed stack, with no retained native or JVM
+    // allocation for the array. Capacity and A copy credits were checked
+    // before opening; copy only the admitted prefix of the existing scratch.
+    std::array<jlong, 32> block;
+    for (std::size_t begin = 0; begin < progress.size();) {
+        const auto count = std::min(block.size(), progress.size() - begin);
+        for (std::size_t index = 0; index < count; ++index)
+            block[index] = std::bit_cast<jlong>(progress[begin + index]);
+        env.SetLongArrayRegion(
+            output, static_cast<jsize>(begin), static_cast<jsize>(count), block.data());
+        pending(env);
+        begin += count;
+    }
+}
 }
 
 ReplayState::ReplayState(std::pmr::memory_resource& memory,
@@ -156,11 +182,17 @@ using namespace rgn_java::jni;
 namespace coordination = rgn_java::jni::navigation::coordination;
 
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_coordination_NativeCoordinationReplay_openValue(
-    JNIEnv* env, jclass, jlong handle, jobject members) {
+    JNIEnv* env, jclass, jlong handle, jobject members, jlongArray output) {
     return invoke<jobject>(*env, [&] {
         auto& peer = coordination::schedulePeer(handle);
-        return coordination::run(
-            *env, peer, [&] { return coordination::open(*env, peer, members); });
+        auto status = rgn::CoordinationReplayStatus::invalid;
+        const auto result = coordination::run(*env, peer, [&] {
+            status = coordination::open(*env, peer, members, output);
+            return status;
+        });
+        if (output && status == rgn::CoordinationReplayStatus::ready && !Call::current()->failed())
+            coordination::publishProgress(*env, output, peer.progress);
+        return result;
     });
 }
 

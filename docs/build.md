@@ -24864,6 +24864,28 @@ cinq unités et les en-têtes touchés sans diagnostic. Il lit 103 fichiers
 et laisse 700 hors périmètre. Les deux exécutables de test ciblés ont
 été retirés après validation, libérant 82 Mo.
 
+<a id="jni-replay-open-progress-109"></a>
+
+### Progression à l'ouverture sur le paquet Java
+
+T172/P46, U06/U25, JNI109. La surcharge `CoordinationReplay.open`
+publie dans le tableau fourni les valeurs calculées pendant la
+même ouverture. Les tests passent au plafond exact avec un crédit
+de copie par route. Une capacité trop courte refuse avant dépense.
+Une révision périmée, des membres incompatibles, une seconde
+ouverture ou un refus de ressources laissent le tableau intact.
+Une ouverture sans arête le laisse intact également. Le parcours
+de rejeu nominal lit la progression à l'ouverture, approuve les
+deux commandes et règle leurs reçus après changement de monde.
+[Contrat, alternatives et sources](architecture.md#jni-replay-open-progress-design).
+
+Les quatre catégories ciblées du paquet Windows et la garde de
+compatibilité JNI passent sous JDK25 et `-Xcheck:jni`. Foundation
+5/5, clang-format 22.1.8 sur 702 fichiers et format Java idempotent.
+Le nommage de `replay.cpp` passe sans diagnostic, avec 69 fichiers
+couverts et 633 hors portée. Le paquet Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="coordination-replay-java-rust"></a>
 ## Parité Java et Rust du rejeu coordonné
 

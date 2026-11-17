@@ -11330,6 +11330,34 @@ Travaux indépendants consultés :
 Ces sources motivent les mécanismes et alternatives ; elles ne prouvent pas leur
 implémentation dans RGN. [Etat du retrait du lot manuel](build.md#binding-generation-audit).
 
+<a id="jni-replay-open-progress-design"></a>
+
+### Progression publiée à l'ouverture du rejeu
+
+T172/P46, U06/U25. La surcharge Java de `CoordinationReplay.open`
+emprunte un tableau d'appelant. Elle vérifie la capacité et débite
+un crédit par route avant de présenter les membres au curseur.
+Le noyau décode la progression dans le tampon du calendrier pendant
+l'ouverture. Après un rapport READY construit, le pont copie le
+préfixe correspondant aux routes. Les autres statuts et les
+exceptions de rappel préservent le tableau. Les ouvertures sans
+arête et l'entrée historique conservent leur protocole et leur crédit.
+
+Relire `CoordinationSchedule.slot` redécoderait l'arête sous crédit
+et pourrait constater une révision plus récente. Retenir une copie
+par ouverture ajouterait du stockage au calendrier. Écrire
+directement dans le tableau pendant le décodage exposerait un
+résultat intermédiaire alors que le noyau peut encore refuser un
+membre. Le raccord lit le tampon existant après succès. Pour A
+routes, il ajoute O(A) travail et O(1) pile avec un bloc de taille
+fixe. Aucun tampon supplémentaire n'est retenu. L'allocation JVM
+du rapport reste soumise au contrat de l'appel JNI. Si elle lève une
+exception après une ouverture native, le tableau reste intact et le
+curseur peut déjà être ouvert, comme avec l'entrée historique.
+[Projet C++, vue bornée `span`](https://eel.is/c++draft/views.span),
+[Oracle JNI, copie d'une région de tableau](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#setprimitivetypearrayregion-routines),
+[C++ Core Guidelines, réemploi d'un tableau d'appelant](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f20-for-out-output-values-prefer-return-values-to-output-parameters).
+
 <a id="generated-owner-probe"></a>
 ### Première preuve : owner natif généré et politiques de binding
 

@@ -2,6 +2,7 @@
 package rgn.internal.jni.coordination;
 
 import java.util.List;
+import java.util.Objects;
 import rgn.coordination.CoordinationReplay;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.Observation;
@@ -22,9 +23,18 @@ final class NativeCoordinationReplay extends NativeOwner.View implements Coordin
 
     @Override
     public Report open(List<Member> members) {
+        return openSlot(members, null);
+    }
+
+    @Override
+    public Report open(List<Member> members, long[] progress) {
+        return openSlot(members, Objects.requireNonNull(progress));
+    }
+
+    private Report openSlot(List<Member> members, long[] progress) {
         long address = enter();
         try {
-            return openValue(address, members);
+            return openValue(address, members, progress);
         } finally {
             leave();
         }
@@ -52,7 +62,7 @@ final class NativeCoordinationReplay extends NativeOwner.View implements Coordin
         }
     }
 
-    private static native Report openValue(long address, List<Member> members);
+    private static native Report openValue(long address, List<Member> members, long[] progress);
     private static native Report approveValue(long address, int member, MovementExecution execution,
                                               Observation fresh);
     private static native Report settleValue(long address, List<MovementExecution> executions);

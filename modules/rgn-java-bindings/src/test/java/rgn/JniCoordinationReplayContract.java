@@ -112,7 +112,15 @@ public final class JniCoordinationReplayContract {
             var cursor = calendar.replay();
             JniGroupStartContract.require(calendar.replay() == cursor && cursor.nextSlot() == 0,
                                           "one cursor on the same calendar");
-            check(cursor.open(members(fixture)), Status.READY, 0);
+            var selected = calendar.slot(0).slot().orElseThrow().progress();
+            long[] progress = {-7, -8, -9};
+            check(cursor.open(members(fixture), progress), Status.READY, 0);
+            JniGroupStartContract.require(progress[0] == selected[0] &&
+                                              progress[1] == selected[1] && progress[2] == -9,
+                                          "opening writes only the prefix in route order");
+            progress[0] = -6;
+            check(cursor.open(members(fixture), progress), Status.INVALID, 0);
+            JniGroupStartContract.require(progress[0] == -6, "duplicate open preserves output");
             check(cursor.settle(fixture.owners), Status.AWAITING_BOUNDARY, 0);
             check(cursor.approve(0, fixture.owners.get(0), fixture.drivers.get(0).current),
                   Status.REFUSED, 0);
@@ -128,7 +136,9 @@ public final class JniCoordinationReplayContract {
             var model = fixture.model.info().model();
             var empty = new Route(1, List.of(state), List.of(), List.of(model));
             try (var calendar = selected(new World(), List.of(empty), WORK, BYTES)) {
-                check(calendar.replay().open(List.of()), Status.COMPLETED, 0);
+                long[] tail = {-1};
+                check(calendar.replay().open(List.of(), tail), Status.COMPLETED, 0);
+                JniGroupStartContract.require(tail[0] == -1, "no-edge replay writes no progress");
             }
         }
     }
@@ -142,8 +152,17 @@ public final class JniCoordinationReplayContract {
                                     first.holdModels()));
             try (var calendar = selected(world, routes, WORK, BYTES)) {
                 var cursor = calendar.replay();
-                check(cursor.open(members(fixture).reversed()), Status.INVALID, 0);
-                check(cursor.open(members(fixture)), Status.READY, 0);
+                long[] shortOutput = {-1};
+                var before = calendar.read().resources().work();
+                var shortOpen = cursor.open(members(fixture), shortOutput);
+                check(shortOpen, Status.STATE_LIMIT, 0);
+                JniGroupStartContract.require(shortOpen.work() == before && shortOutput[0] == -1,
+                                              "short output refuses before capture or work");
+                long[] progress = {-3, -4};
+                check(cursor.open(members(fixture).reversed(), progress), Status.INVALID, 0);
+                JniGroupStartContract.require(progress[0] == -3 && progress[1] == -4,
+                                              "invalid bindings leave decoded progress private");
+                check(cursor.open(members(fixture), progress), Status.READY, 0);
                 fixture.prepareBegins();
                 check(cursor.approve(0, fixture.owners.getFirst(),
                                      fixture.drivers.getFirst().current),
@@ -203,15 +222,27 @@ public final class JniCoordinationReplayContract {
                 check(open, Status.READY, 0);
                 exactWork = open.work();
             }
-            try (var exact = selected(new World(), routes, exactWork, BYTES)) {
-                check(exact.replay().open(members(fixture)), Status.READY, 0);
+            var projectionWork = exactWork + routes.size();
+            try (var exact = selected(new World(), routes, projectionWork, BYTES)) {
+                long[] progress = {-1, -1};
+                var opened = exact.replay().open(members(fixture), progress);
+                check(opened, Status.READY, 0);
+                JniGroupStartContract.require(opened.work() == projectionWork && progress[0] == 0 &&
+                                                  progress[1] == 0,
+                                              "projection uses exactly one credit per route");
                 check(exact.replay().settle(fixture.owners), Status.WORK_LIMIT, 0);
             }
-            try (var tight = selected(new World(), routes, exactWork - 1, BYTES)) {
-                check(tight.replay().open(members(fixture)), Status.WORK_LIMIT, 0);
+            try (var tight = selected(new World(), routes, projectionWork - 1, BYTES)) {
+                long[] progress = {-1, -2};
+                check(tight.replay().open(members(fixture), progress), Status.WORK_LIMIT, 0);
+                JniGroupStartContract.require(progress[0] == -1 && progress[1] == -2,
+                                              "work refusal leaves the whole output intact");
             }
             try (var tight = selected(new World(), routes, WORK, calendarPeak)) {
-                check(tight.replay().open(members(fixture)), Status.MEMORY_LIMIT, 0);
+                long[] progress = {-1, -2};
+                check(tight.replay().open(members(fixture), progress), Status.MEMORY_LIMIT, 0);
+                JniGroupStartContract.require(progress[0] == -1 && progress[1] == -2,
+                                              "native memory refusal leaves the output intact");
             }
             fixture.untouched();
         }
@@ -245,9 +276,12 @@ public final class JniCoordinationReplayContract {
             }
             var cursor = calendar.replay();
             var revision = calendar.read().revision();
-            var slot = calendar.slot(0).slot().orElseThrow();
-            var opened = cursor.open(members(fixture));
+            var slot = parity ? calendar.slot(0).slot().orElseThrow() : null;
+            long[] progress = {-1, -2};
+            var opened = cursor.open(members(fixture), progress);
             check(opened, Status.READY, 0);
+            JniGroupStartContract.require(progress[0] == 0 && progress[1] == 0,
+                                          "read the starting positions from the same open");
             fixture.prepareBegins();
             var firstApproved =
                 cursor.approve(0, fixture.owners.getFirst(), fixture.drivers.getFirst().current);
@@ -295,7 +329,11 @@ public final class JniCoordinationReplayContract {
                 driver.effects == applied && driver.current.owner().isEmpty() &&
                     firstDriver.current.time() == DURATION && driver.current.time() == DURATION,
                 "both genuine receipts settle once after the old world changes");
-            check(cursor.open(members(fixture)), Status.STALE, 1);
+            var afterStale = new long[] {-1, -2};
+            check(cursor.open(members(fixture), afterStale), Status.STALE, 1);
+            JniGroupStartContract.require(afterStale[0] == -1 && afterStale[1] == -2 &&
+                                              progress[0] == 0 && progress[1] == 0,
+                                          "stale open preserves prior and current output");
             var stale = calendar.slot(0);
             JniGroupStartContract.require(stale.status() == Availability.STALE &&
                                               stale.slot().isEmpty(),

@@ -31,6 +31,11 @@ public interface CoordinationReplay {
      * For a calendar without edges, use an empty list. */
     Report open(List<Member> members);
 
+    /** Opens a slot and copies its starting progress in route order into the supplied array.
+     * The array must have room for every route when opening a slot. READY writes that prefix.
+     * The suffix and all outputs on other statuses remain intact. Copy work uses the same grant. */
+    Report open(List<Member> members, long[] progress);
+
     /** Check the actual pending begin just before the host's atomic publication.
      * Group verification, permits and command submission remain with their existing owners. */
     Report approve(int member, MovementExecution execution, Observation fresh);

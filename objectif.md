@@ -708,14 +708,18 @@ vérifie sans mutation la commande en attente et son observation,
 avant ou après révocation. La qualification Linux reste ouverte.
 La [population JNI108](docs/build.md#java-public-population-inspection-jni108)
 expose l'inspection et l'alias sous plafond avec les réglages
-de la préparation et les compteurs du même index. Continuer l'audit
-sur les données du rejeu. `CoordinationReplay::open` décode déjà
-la progression du créneau dans un tampon fourni par l'appelant.
-Le raccord Java ne rend que le statut et exige une lecture
-`CoordinationSchedule.slot` distincte pour relire la progression.
-Vérifier les conditions de publication d'une copie de cette
-progression avec l'ouverture, sous le crédit d'origine, et
-les refus de révision, état ou mémoire avant engagement du curseur.
+de la préparation et les compteurs du même index. Le [rejeu
+JNI109](docs/build.md#jni-replay-open-progress-109) restitue la
+progression dès l'ouverture, dans le tableau fourni et sous le
+crédit initial.
+
+Le [banc C/Rust du rejeu](docs/build.md#coordination-replay-java-rust)
+valide déjà la composition physique partagée. Sa projection de
+`CoordinationReplay::open` reconnaît le `span` de sortie dans l'AST
+mais le garde comme scratch interne. Étendre cette projection au
+tampon d'appelant, sous quota, à partir de la politique de prêt
+existante. Vérifier que bindgen et la façade Rust consomment cette
+sortie et que le scénario garde la parité jusqu'au règlement des reçus.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

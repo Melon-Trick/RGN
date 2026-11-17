@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : progression à l'ouverture du rejeu Java -->
+
+Cibler `testJniCoordinationReplayCompositionPackage`,
+`testJniCoordinationReplayContractsPackage`,
+`testJniCoordinationReplayResourcesPackage`,
+`testJniCoordinationReplayConsumersPackage` et `testJniCompatibilityJava`.
+Vérifier la copie du seul préfixe sous le crédit initial, les refus
+d'état, de capacité, de crédit et de mémoire, et conserver le vrai
+parcours jusqu'aux reçus après un changement de monde.
+
 <!-- Scope T172 P46 : inspection publique de la population d'évitement -->
 
 Cibler `testJniPopulationContractsPackage`, `testJniPopulationOwnershipPackage`,
