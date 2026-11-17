@@ -157,7 +157,8 @@ void composition() {
                     == rgnReady
                 && result.preference.velocity.x == 1,
             "owned recipes compose through the same registry");
-    require(rgnSteeringRecipeCompose(selected, &input, &observed, nullptr, &result) != rgnReady,
+    require(rgnSteeringRegistryComposeRecipe(nullptr, selected, &input, &observed, nullptr, &result)
+                != rgnReady,
             "a custom recipe cannot silently choose an unavailable integrated strategy");
     require(rgnSteeringRecipeDestroy(selected) == rgnReady, "destroy custom recipe");
     require(registry.add("host.angular", rgnSteeringAxisAngular) == rgnReady,
@@ -224,6 +225,17 @@ void contracts() {
                 && report.issue == rgnSteeringIncompatibleAxis
                 && registry.host.calculations == calls,
             "role incompatibility is rejected by the native registry before callbacks");
+    auto* choice = recipe(registry.handle, "host.preference");
+    RgnSteeringExtendedComposition observations{};
+    observations.axes.target.position = {8, 0, 0};
+    observations.linear = {nullptr, 1};
+    RgnSteeringExtendedReport preference{};
+    require(rgnSteeringRegistryComposeRecipe(
+                registry.handle, choice, &input, &observations, nullptr, &preference)
+                    == rgnInvalid
+                && !preference.preference.hasVelocity && registry.host.calculations == calls,
+            "a malformed C key cannot inherit the recipe key or invoke the host");
+    require(rgnSteeringRecipeDestroy(choice) == rgnReady, "retire recipe");
 }
 void resources() {
     Registry count(1);
@@ -260,7 +272,9 @@ void ownership() {
     require(registry.add(mutableKey) == rgnReady, "lifetime calculation");
     std::memset(mutableKey, 'x', sizeof(mutableKey) - 1);
     auto input = request();
-    auto* choice = recipe(registry.handle, "host.preference");
+    char recipeKey[] = "host.preference";
+    auto* choice = recipe(registry.handle, recipeKey);
+    std::memset(recipeKey, 'x', sizeof(recipeKey) - 1);
     RgnSteeringExtendedComposition observations{};
     observations.axes.target.position = {8, 0, 0};
     RgnSteeringExtendedReport result{};

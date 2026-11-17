@@ -201,7 +201,7 @@ enum {
 /* Immutable axis recipe; no observation or authority retained.
  * All handle operations are confined to its creating thread. No use after destroy.
  * maximumBytes bounds native payload allocations; fixed owner/control bytes are
- * reported separately. Inspect keys borrow the live handle, never free them. */
+ * reported separately. */
 typedef struct RgnSteeringRecipe RgnSteeringRecipe;
 typedef struct RgnSteeringRecipeInput {
     const RgnSteeringKey *radial, *tangential, *linear, *normal, *facing, *drive;
@@ -213,10 +213,6 @@ typedef struct RgnSteeringRecipeReport {
     RgnSteeringIssue issue;
     uint32_t reserved;
 } RgnSteeringRecipeReport;
-typedef struct RgnSteeringRecipeInfo {
-    RgnSteeringKey radial, tangential, linear, normal, facing, drive;
-    uint32_t normalVelocity, reserved;
-} RgnSteeringRecipeInfo;
 
 enum {
     rgnSteeringSupportAny = 0,
@@ -572,27 +568,7 @@ RGN_JAVA_API RgnStatus rgnSelectPlanarControls(const RgnPlanarControlInput* inpu
  * output. Neutral/algorithm failures preserve the kernel's zero axes/frame. */
 RGN_JAVA_API RgnStatus rgnSelectPlanarControlsDetailed(const RgnPlanarControlInput*,
                                                        RgnPlanarControlSelection*);
-// The drive tag selects one union member. Coast reads no payload.
-// Optional scalar pointers distinguish an absent value from a literal zero.
-RGN_JAVA_API RgnStatus rgnSteeringRecipeCreate(const RgnSteeringRecipeInput*,
-                                               RgnSteeringRecipe**,
-                                               RgnSteeringRecipeReport*);
-RGN_JAVA_API RgnStatus rgnSteeringRecipeInspect(const RgnSteeringRecipe*, RgnSteeringRecipeInfo*);
-/* One independent owner-thread handle, same immutable C++ payload. Fixed handle
-   allocation only; no new key/table, work grant or execution authority. */
-RGN_JAVA_API RgnStatus rgnSteeringRecipeShare(const RgnSteeringRecipe*, RgnSteeringRecipe**);
-/* Additive ABI 5 program operations. Reentrant refusal leaves outputs untouched.
- * Inspect/Choice keys borrow the live program; Guard copies its node by value.
- * Out-of-range inspections return rgnAbsent. Compose creates no movement authority. */
 RGN_JAVA_API RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe*);
-/* Only canonical absent keys {NULL,0} inherit from the recipe. Explicit keys
- * must match it; normal/facing/drive observation blocks are never fabricated.
- * Uses the call's one grant through decode, native bind and native evaluation. */
-RGN_JAVA_API RgnStatus rgnSteeringRecipeCompose(const RgnSteeringRecipe*,
-                                                const RgnSteeringInput*,
-                                                const RgnSteeringExtendedComposition*,
-                                                const RgnSteeringSpringSettings*,
-                                                RgnSteeringExtendedReport*);
 RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnTriangle* triangles,
                                      uint64_t triangleCount,
@@ -1509,6 +1485,7 @@ typedef struct RgnSteeringAlgorithmPlane {
 } RgnSteeringAlgorithmPlane;
 typedef struct RgnSteeringAlgorithmDrive {
     uint32_t kind, reserved;
+    // The drive tag selects one union member. Coast reads no payload.
     RgnSteeringDriveValue value;
 } RgnSteeringAlgorithmDrive;
 /* Exact, normalized callback input. Every pointer borrows this invocation. */
@@ -1588,11 +1565,15 @@ RGN_JAVA_API RgnStatus rgnSteeringRegistryCompose(const RgnSteeringRegistry*,
                                                   const RgnSteeringExtendedComposition*,
                                                   const RgnSteeringSpringSettings*,
                                                   RgnSteeringExtendedReport*);
-/* Null registry preserves the integrated registry for the legacy wrappers. */
+/* A null registry selects the integrated strategies. */
 RGN_JAVA_API RgnStatus rgnSteeringRecipeCreateWithRegistry(const RgnSteeringRecipeInput*,
                                                            const RgnSteeringRegistry*,
                                                            RgnSteeringRecipe**,
                                                            RgnSteeringRecipeReport*);
+/* A null registry selects the integrated strategies. Only canonical absent
+ * keys {NULL,0} inherit. Explicit keys must match the recipe, and its
+ * observation blocks must be supplied. Decoding, binding and evaluation
+ * spend from the same work grant. */
 RGN_JAVA_API RgnStatus rgnSteeringRegistryComposeRecipe(const RgnSteeringRegistry*,
                                                         const RgnSteeringRecipe*,
                                                         const RgnSteeringInput*,

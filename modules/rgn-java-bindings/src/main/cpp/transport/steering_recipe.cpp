@@ -14,9 +14,6 @@ struct RgnSteeringRecipe {
 
 namespace rgn_java::steering_wire {
 using namespace rgn;
-RgnSteeringRecipe* shareRecipe(const SteeringRecipe& value) {
-    return new RgnSteeringRecipe(value);
-}
 RgnStatus borrowRecipe(const RgnSteeringRecipe* handle, const SteeringRecipe*& recipe) noexcept {
     recipe = nullptr;
     if (CallGuard::busy())
@@ -30,22 +27,13 @@ RgnStatus borrowRecipe(const RgnSteeringRecipe* handle, const SteeringRecipe*& r
 }
 
 RgnStatus copyRecipe(const RgnSteeringRecipe* handle,
-                     std::optional<SteeringRecipe>& output) noexcept {
+                     std::optional<SteeringChoice>& output) noexcept {
     if (!handle)
         return rgnInvalid;
     if (handle->owner != std::this_thread::get_id())
         return rgnWrongThread;
     output = handle->recipe;
     return rgnReady;
-}
-
-RgnStatus copyRecipe(const RgnSteeringRecipe* handle,
-                     std::optional<SteeringChoice>& output) noexcept {
-    std::optional<SteeringRecipe> recipe;
-    const auto status = copyRecipe(handle, recipe);
-    if (status == rgnReady)
-        output = *recipe;
-    return status;
 }
 const SteeringRecipe* fixedRecipe(const std::optional<SteeringChoice>& choice) noexcept {
     return choice ? std::get_if<SteeringRecipe>(&*choice) : nullptr;
@@ -114,27 +102,6 @@ namespace {
 using namespace rgn;
 using namespace rgn_java;
 using namespace rgn_java::steering_wire;
-RgnSteeringKey inspected(std::optional<std::string_view> key) noexcept {
-    return key ? RgnSteeringKey{key->data(), key->size()} : RgnSteeringKey{};
-}
-}
-
-RgnSteeringRecipeInfo rgn_java::steering_wire::recipeInfo(const SteeringRecipe& recipe) noexcept {
-    const auto axes = recipe.axes();
-    return {inspected(axes.radial),
-            inspected(axes.tangential),
-            inspected(axes.linear),
-            inspected(axes.normal),
-            inspected(axes.facing),
-            inspected(axes.drive),
-            axes.normalVelocity,
-            0};
-}
-
-extern "C" RgnStatus rgnSteeringRecipeCreate(const RgnSteeringRecipeInput* input,
-                                             RgnSteeringRecipe** handle,
-                                             RgnSteeringRecipeReport* output) {
-    return rgnSteeringRecipeCreateWithRegistry(input, nullptr, handle, output);
 }
 
 extern "C" RgnStatus rgnSteeringRecipeCreateWithRegistry(const RgnSteeringRecipeInput* input,
@@ -218,19 +185,6 @@ extern "C" RgnStatus rgnSteeringRecipeCreateWithRegistry(const RgnSteeringRecipe
     }
 }
 
-extern "C" RgnStatus rgnSteeringRecipeInspect(const RgnSteeringRecipe* handle,
-                                              RgnSteeringRecipeInfo* output) {
-    if (!output)
-        return rgnInvalid;
-    *output = {};
-    const SteeringRecipe* recipe{};
-    if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
-        return status;
-    const CallGuard call;
-    *output = recipeInfo(*recipe);
-    return rgnReady;
-}
-
 extern "C" RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe* handle) {
     const SteeringRecipe* recipe{};
     if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
@@ -238,27 +192,4 @@ extern "C" RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe* handle) {
     const CallGuard call;
     delete handle;
     return rgnReady;
-}
-
-extern "C" RgnStatus rgnSteeringRecipeShare(const RgnSteeringRecipe* handle,
-                                            RgnSteeringRecipe** output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output)
-        return rgnInvalid;
-    *output = nullptr;
-    const SteeringRecipe* recipe{};
-    if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
-        return status;
-    const CallGuard call;
-    try {
-        // O(1) sharing of immutable keys; one fixed handle. Allocator/refcount,
-        // upstream lifetime and last-owner retirement costs remain separate.
-        *output = shareRecipe(*recipe);
-        return rgnReady;
-    } catch (const std::bad_alloc&) {
-        return rgnAllocationFailure;
-    } catch (...) {
-        return rgnNativeFailure;
-    }
 }

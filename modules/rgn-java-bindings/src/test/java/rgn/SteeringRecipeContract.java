@@ -58,10 +58,15 @@ public final class SteeringRecipeContract {
         try (var recipe = open()) {
             require(recipe.axes().linear().orElseThrow().equals("rgn.seek")
                 && recipe.axes().radial().isEmpty() && !recipe.axes().normalVelocity(), "native inspection");
-            var actual = recipe.compose(input(USE), intent(null));
-            var expected = steering.composeExtended(input(USE), intent("rgn.seek"));
-            require(actual.preference().status() == Status.READY
-                && actual.preference().velocity().equals(expected.preference().velocity()), "native parity");
+            var request = input(USE);
+            var actual = recipe.compose(request, intent(null)).preference();
+            var expected = steering.composeExtended(request, intent("rgn.seek")).preference();
+            require(actual.status() == Status.READY &&
+                        actual.velocity().orElseThrow().equals(
+                            new Vec3(request.settings().maximumSpeed(), 0, 0)) &&
+                        actual.velocity().equals(expected.velocity()) &&
+                        actual.configuration().orElseThrow().equals(request.configuration()),
+                    "native seek preserves configured speed, direction and revision");
         }
     }
     private static void ownership() throws Exception {
@@ -94,6 +99,12 @@ public final class SteeringRecipeContract {
             require(conflict.preference().status() == Status.INVALID && conflict.preference().velocity().isEmpty(),
                     "no overwrite");
             require(recipe.compose(input(USE), intent("")).preference().status() == Status.INVALID, "empty is invalid");
+            var extraAxis = new ExtendedComposition(
+                new Composition(new Target(TARGET, null), "rgn.seek", null, null, null), null, null,
+                null, OptionalDouble.empty(), null, null, null, null, NO_SETTINGS);
+            var unexpected = recipe.compose(input(USE), extraAxis).preference();
+            require(unexpected.status() == Status.INVALID && unexpected.velocity().isEmpty(),
+                    "an undeclared axis cannot publish a preference");
         }
         var unknown = SteeringRecipe.builder(SETUP).linear("unknown").build();
         require(unknown.recipe().isEmpty() && unknown.report().issue() == Issue.UNKNOWN_STRATEGY, "unknown");
@@ -115,7 +126,9 @@ public final class SteeringRecipeContract {
             var exactUse = new Steering.Limits(3, 64, 8192, 0, 0, work);
             require(recipe.compose(input(exactUse), intent(null)).preference().status() == Status.READY, "exact use");
             var lessUse = new Steering.Limits(3, 64, 8192, 0, 0, work - 1);
-            require(recipe.compose(input(lessUse), intent(null)).preference().status() == Status.WORK_LIMIT, "one less use");
+            var refusedUse = recipe.compose(input(lessUse), intent(null)).preference();
+            require(refusedUse.status() == Status.WORK_LIMIT && refusedUse.velocity().isEmpty(),
+                    "one less credit leaves the preference empty");
         }
         var lessWork = new SteeringRecipe.Limits(128, 8192, 4096, measured.work() - 1);
         require(SteeringRecipe.builder(lessWork).linear("rgn.seek").build().report().status() == Status.WORK_LIMIT,
@@ -141,15 +154,25 @@ public final class SteeringRecipeContract {
     private static void composition(Steering steering) {
         try (var recipe = SteeringRecipe.builder(SETUP).drive("rgn.move-velocity")
                              .facing("rgn.face-target").build().recipe().orElseThrow()) {
-            var actual = recipe.compose(input(USE), facingIntent(null, null, EPOCH));
-            var expected = steering.composeExtended(input(USE), facingIntent("rgn.face-target", "rgn.move-velocity", EPOCH));
+            var request = input(USE);
+            var actual = recipe.compose(request, facingIntent(null, null, EPOCH));
+            var expected = steering.composeExtended(
+                request, facingIntent("rgn.face-target", "rgn.move-velocity", EPOCH));
             require(actual.preference().status() == Status.READY && actual.preference().angularVelocity().isPresent()
                 && actual.preference().velocity().equals(expected.preference().velocity())
                 && actual.preference().angularVelocity().equals(expected.preference().angularVelocity()), "two axes");
-            var stale = recipe.compose(input(USE), facingIntent(null, null, new Epoch(EPOCH.frame(), 1.75)));
+            var turn = actual.preference().angularVelocity().orElseThrow();
+            double expectedTurn = Math.PI / (2 * request.settings().facing().responseTime());
+            require(actual.preference().velocity().orElseThrow().equals(new Vec3(2, 0, 0)) &&
+                        turn.x() == 0 && turn.z() == 0 && Math.abs(turn.y() - expectedTurn) < 1e-11,
+                    "velocity and quarter turn follow the configured drive and facing");
+            var stale =
+                recipe.compose(request, facingIntent(null, null, new Epoch(EPOCH.frame(), 1.75)));
             require(stale.preference().status() == Status.STALE && stale.preference().issue() == Issue.STALE_FACING
                 && stale.preference().velocity().isEmpty(), "no refreshing epoch");
-            require(recipe.compose(input(USE), intent(null)).preference().status() != Status.READY, "no fake blocks");
+            var missing = recipe.compose(request, intent(null)).preference();
+            require(missing.status() == Status.MISSING_DATA && missing.velocity().isEmpty(),
+                    "missing observation blocks leave the preference empty");
         }
         var gains = new SpringSettings(4, 4, .5, OptionalDouble.empty());
         try (var recipe = SteeringRecipe.builder(SETUP).linear("rgn.spring").build().recipe().orElseThrow()) {

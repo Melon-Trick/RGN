@@ -627,14 +627,6 @@ rgn_java::steering_wire::selectComposition(const RgnSteeringInput& input,
                             : selectSimple(input, *selection.simple, work, conversion);
 }
 
-extern "C" RgnStatus rgnSteeringRecipeCompose(const RgnSteeringRecipe* handle,
-                                              const RgnSteeringInput* input,
-                                              const RgnSteeringExtendedComposition* observations,
-                                              const RgnSteeringSpringSettings* spring,
-                                              RgnSteeringExtendedReport* output) {
-    return rgnSteeringRegistryComposeRecipe(nullptr, handle, input, observations, spring, output);
-}
-
 extern "C" RgnStatus
 rgnSteeringRegistryComposeRecipe(const RgnSteeringRegistry* registryHandle,
                                  const RgnSteeringRecipe* handle,

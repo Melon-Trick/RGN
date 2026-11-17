@@ -237,8 +237,10 @@ public final class SteeringRegistryFfmContract {
                     wire.input(input()), observed, MemorySegment.NULL, output) == RgnNative.rgnReady()
                     && RgnVec3.x(RgnSteeringReport.velocity(RgnSteeringExtendedReport.preference(output))) == 1,
                     "custom recipe uses explicit native registry");
-                require(RgnNative.rgnSteeringRecipeCompose(recipe, wire.input(input()), observed,
-                    MemorySegment.NULL, output) != RgnNative.rgnReady(), "no ambient registry selection");
+                require(RgnNative.rgnSteeringRegistryComposeRecipe(
+                            MemorySegment.NULL, recipe, wire.input(input()), observed,
+                            MemorySegment.NULL, output) != RgnNative.rgnReady(),
+                        "no ambient registry selection");
             } finally {
                 require(RgnNative.rgnSteeringRecipeDestroy(recipe) == RgnNative.rgnReady(), "destroy recipe");
             }
