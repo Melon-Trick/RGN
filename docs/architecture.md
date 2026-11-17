@@ -15069,9 +15069,38 @@ Accepter une simple révision de modèle permettrait de confondre deux objets
 différents. Recopier les clés sur tous les arcs ajouterait une représentation
 dont les sources construites avec les modèles résolus peuvent se passer. Les
 sources JNI qui reconstruisent leurs modèles restent refusées sous sélection.
-Le prochain raccord transmettra les clés des régions et ports pour résoudre
-les objets autorisés depuis ce même profil, sans assimiler l'identité d'un arc
-de guide à celle d'un modèle physique.
+Les [fournisseurs JNI avec références](#regional-catalogue-jni-design) résolvent
+leurs choix dans ce même profil avec les budgets existants.
 [Detour, liens explicites](https://recastnav.com/structdtOffMeshConnection.html),
 [Nav2, métadonnées d'arcs](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/),
 [OMPL, validation des mouvements](https://ompl.kavrakilab.org/stateValidation.html).
+
+<a id="regional-catalogue-jni-design"></a>
+
+## Références catalogue des régions et des ports Java
+
+T172/P46, U07/U08/U19/U25. Un `RegionalGeometry.ProfiledProvider` déclare le
+sous-ensemble des mouvements de chaque région Ground ou Volume. Un
+`RegionalRoute.CataloguePort` déclare la référence et la durée d'un passage.
+Chaque `RegionalMovementReference` associe une clé existante à la révision
+du modèle attendue. Sans profil, la résolution du guide peut exposer cette
+révision comme métadonnée. La résolution physique utilise le profil capturé
+pour obtenir le modèle qui sera validé dans le noyau. La réparation utilise
+sa propre capture pendant tous les lookups.
+
+Les comparaisons de clés et de choix reprennent le contrôle des compositions
+locales. Les octets de clés de région sont débités du transfert. Le lookup de
+port reprend sa borne temporaire et le travail du guide. La sortie conserve
+le modèle résolu et la révision attendue, avec un espace fixe. La clé ne vit
+que dans le rappel. Les identités des régions, des arcs et des modèles restent
+distinctes. L'autorité conserve la sélection dont proviennent ses fenêtres.
+
+Déduire la clé d'un identifiant d'arc confondrait le graphe avec le modèle.
+Construire un modèle à partir d'une deuxième description contournerait la
+sélection et ses surcharges. Une autre option serait de retenir le texte de
+chaque port pour le lookup physique. Résoudre dans la portée du rappel ne
+retient que les données nécessaires au port. Les raccords hors ancre après
+arrêt demandent encore un choix de modèle par référence.
+[Detour, identifiants de liens](https://recastnav.com/structdtOffMeshConnection.html),
+[Nav2, métadonnées d'arcs](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/),
+[Oracle JNI, portée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

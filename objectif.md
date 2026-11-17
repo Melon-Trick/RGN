@@ -636,15 +636,15 @@ sa stratégie globale.
 
 Le [catalogue régional C++](docs/build.md#regional-catalogue-policy) utilise
 les choix résolus dans les régions et contrôle les ports, les phases
-préparées et les transferts. JNI garde le refus des fournisseurs déclaratifs
-qui construisent des modèles indépendants.
+préparées et les transferts. Les [références JNI](docs/build.md#regional-catalogue-jni)
+raccordent ce contrat à la géométrie et aux ports Java. Les parcours à deux
+fenêtres atteignent l'arrivée en Ground et Volume, en direct et en réparation.
 
 Prochaine action : poursuivre la [parité publique](docs/build.md#binding-contract-coverage)
-en raccordant les clés de région et de port dans JNI. Chercher les choix dans
-le profil capturé, avec les mêmes limites de clés que pour les rôles locaux.
-Garder les révisions de région et d'arc distinctes de la révision du modèle.
-Vérifier le refus d'une clé inconnue ou d'un modèle périmé et un parcours
-multifenêtre jusqu'à l'arrivée sous sélection constante.
+sur les raccords hors ancre après arrêt. Résoudre le raccord par référence
+avec la même sélection, sous le budget de préparation de la demande. Préserver
+la preuve d'arrêt, le contrôle du but d'origine et la validation de la pose
+dans le nouveau monde avant toute reprise.
 Les [six premiers rapports de session C](docs/build.md#generated-c-session-reports)
 appliquent la [règle vérifiée sur RFUI](docs/architecture.md#rfui-multilanguage-workflow).
 Étendre la génération aux familles requises par les consommateurs. Garder

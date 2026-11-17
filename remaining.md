@@ -415,8 +415,9 @@ s'appliquent aux fenêtres typées et à leurs transferts.
 Le [registre physique régional](docs/build.md#regional-search-registry)
 est sélectionnable pour les fenêtres directes et réparables. Le
 [catalogue régional C++](docs/build.md#regional-catalogue-policy) contrôle les
-ports, phases et transferts. Le raccord des clés de région et de port dans
-JNI reste ouvert.
+ports, phases et transferts. Les [références JNI](docs/build.md#regional-catalogue-jni)
+exercent le catalogue des régions et des ports en Ground et Volume. Les
+raccords hors ancre après arrêt restent à projeter.
 La qualification Linux et l'audit exhaustif des façades publiques restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité

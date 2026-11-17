@@ -27940,5 +27940,31 @@ tout chargement et avec zéro crédit.
 Le formatage vérifie 705 fichiers C++ et les lignes Java modifiées. Le
 nommage couvre 65 fichiers côté noyau, 640 hors portée, et 86 côté JNI,
 619 hors portée, sans diagnostic. Le manifeste de projection a été
-régénéré avec des sorties identiques. La projection de clés Java et la
-qualification Linux restent à réaliser. [Périmètre](../tools/test/DEVELOPMENT.md).
+régénéré avec des sorties identiques. La [projection des clés Java](#regional-catalogue-jni)
+complète ce raccord. [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-catalogue-jni"></a>
+
+## Références de mouvements pour les régions et ports Java
+
+T172/P46, U07/U08/U19/U25, JNI88. Les régions Ground et Volume et les ports
+peuvent déclarer des références au catalogue résolu du profil. La lecture du
+guide expose la révision annoncée du port. L'ouverture physique résout
+l'objet et contrôle sa révision, puis le noyau valide le mouvement. Les
+déclarations historiques restent utilisables pour les profils sans sélection.
+[Décision et sources](architecture.md#regional-catalogue-jni-design).
+
+Sous Windows, quatre parcours à deux fenêtres atteignent un reçu d'arrivée
+sous l'autorité initiale, en Ground et Volume, en direct et avec réparation.
+Le paquet emploie une clé UTF-8, vérifie la révision lue dans le guide et
+refuse clé inconnue, port périmé et quota de lookup nul avant le chargement.
+Une référence périmée de la première région arrête le chargement avant la
+seconde. Cinq tâches Java, cinq cas régionaux C++ et l'inventaire des exports
+JNI passent. Le test des ressources des compositions locales confirme le
+contrat partagé de sélection.
+
+Les projections de contrôle sont régénérées. Le formatage couvre 705 fichiers
+C++ et les fichiers Java modifiés. Le nommage couvre 53 fichiers côté noyau,
+652 hors portée, et 94 côté JNI, 611 hors portée, sans diagnostic. La sélection
+des raccords hors ancre après arrêt et la qualification Linux restent ouvertes.
+[Périmètre](../tools/test/DEVELOPMENT.md).
