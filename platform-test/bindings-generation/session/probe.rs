@@ -259,13 +259,14 @@ struct Events {
 struct World {
     revision: Rc<Cell<u64>>,
     blocked: bool,
+    blocked_model: Option<u64>,
     events: Rc<Events>,
 }
 
 unsafe extern "C" fn validate(
     state: *mut c_void,
     scope: RgnExecutionScope,
-    _candidate: *const RgnExecutionMovementCandidate,
+    candidate: *const RgnExecutionMovementCandidate,
     output: *mut RgnExecutionMovementBodyCheck,
 ) -> bool {
     let world = unsafe { &*state.cast::<World>() };
@@ -277,14 +278,18 @@ unsafe extern "C" fn validate(
     if !unsafe { rgnExecutionConsume(scope, 1) } {
         return false;
     }
+    let blocked = world.blocked
+        || world
+            .blocked_model
+            .is_some_and(|model| unsafe { (*candidate).modelRevision.identity == model });
     unsafe {
         *output = RgnExecutionMovementBodyCheck {
-            status: if world.blocked {
+            status: if blocked {
                 rgnExecutionMovementStatusRefused
             } else {
                 rgnExecutionMovementStatusReady
             },
-            refusal: if world.blocked {
+            refusal: if blocked {
                 rgnExecutionMovementRefusalCollision
             } else {
                 rgnExecutionMovementRefusalNone
@@ -302,10 +307,20 @@ unsafe extern "C" fn retire(state: *mut c_void) {
 }
 
 fn host(epoch: &Rc<Cell<u64>>, blocked: bool, events: &Rc<Events>) -> RgnExecutionHost {
+    configured_host(epoch, blocked, None, events)
+}
+
+fn configured_host(
+    epoch: &Rc<Cell<u64>>,
+    blocked: bool,
+    blocked_model: Option<u64>,
+    events: &Rc<Events>,
+) -> RgnExecutionHost {
     RgnExecutionHost {
         state: Box::into_raw(Box::new(World {
             revision: epoch.clone(),
             blocked,
+            blocked_model,
             events: events.clone(),
         }))
         .cast(),
@@ -593,6 +608,11 @@ fn apply_advance(
     observation.state.position = sample.sample.position;
     observation.state.velocity = sample.sample.velocity;
     observation.state.hostState = sample.sample.hostState;
+    if command.phaseFinal {
+        observation.state.support = command.candidate.request.terminal.support;
+    } else if sample.sample.contact.present {
+        observation.state.support = sample.sample.contact.value.support;
+    }
     observation.time += command.end - command.begin;
     observation.version += 1;
     observation.owner.present = !command.isFinal;
@@ -1444,6 +1464,16 @@ unsafe extern "C" fn retire_sampler(state: *mut c_void) {
     samples.retired.set(samples.retired.get() + 1);
 }
 
+fn ground_sampler(samples: &Rc<Samples>) -> RgnSessionGroundSampler {
+    samples.epoch.set(1);
+    RgnSessionGroundSampler {
+        state: Box::into_raw(Box::new(samples.clone())).cast(),
+        retire: Some(retire_sampler),
+        revision: Some(sample_revision),
+        sample: Some(sample_state),
+    }
+}
+
 #[test]
 fn ground() {
     let mesh = Ground::build();
@@ -1470,13 +1500,7 @@ fn ground() {
         },
     };
     let samples = Rc::new(Samples::default());
-    samples.epoch.set(1);
-    let sampler = RgnSessionGroundSampler {
-        state: Box::into_raw(Box::new(samples.clone())).cast(),
-        retire: Some(retire_sampler),
-        revision: Some(sample_revision),
-        sample: Some(sample_state),
-    };
+    let sampler = ground_sampler(&samples);
     let events = Rc::new(Events::default());
     let current = Rc::new(Cell::new(1));
     let mut session = Session(ptr::null_mut());
@@ -1578,4 +1602,425 @@ fn ground() {
     drop(session);
     assert_eq!(samples.retired.get(), 1);
     assert_eq!(events.retired.get(), 4);
+}
+
+const MIXED_GROUND: &[u8] = b"host.ground";
+const MIXED_TRANSFER: &[u8] = b"host.transfer";
+const MIXED_TRANSFER_MODEL: u64 = 83;
+const MIXED_VOLUME_ORIGIN: f64 = GROUND_ORIGIN + 10.0;
+
+struct MixedFixture {
+    ground: Ground,
+    volume: Volume,
+    profile: Profile,
+    ground_keys: [RgnSessionKey; 1],
+    volume_keys: [RgnSessionKey; 1],
+    ports: [RgnSessionSourcePort; 2],
+    transfers: [RgnSessionSourceTransfer; 1],
+}
+
+impl MixedFixture {
+    fn new() -> Self {
+        let mut floor = movement(MIXED_GROUND, 81, 1.0);
+        floor.description.endpoints = rgnExecutionEndpointSupportRequired;
+        floor.description.contact = rgnExecutionMovementContactContinuousSupport;
+        let mut transfer = movement(MIXED_TRANSFER, MIXED_TRANSFER_MODEL, 1.0);
+        transfer.description.endpoints = rgnExecutionEndpointSupportAny;
+        let (catalogue, created) = Catalogue::create(&[floor, movement(MAIN, 82, 1.0), transfer]);
+        assert_eq!(created.status, rgnSessionMovementCatalogueStatusReady);
+        let ground_keys = [key(MIXED_GROUND)];
+        let volume_keys = [key(MAIN)];
+        let (profile, resolved) = Profile::create(
+            &catalogue,
+            b"rgn.dstarlite",
+            &[ground_keys[0], volume_keys[0], key(MIXED_TRANSFER)],
+        );
+        assert_eq!(resolved.status, rgnSessionConfigurationStatusReady);
+        Self {
+            ground: Ground::build(),
+            volume: Volume::build(),
+            profile,
+            ground_keys,
+            volume_keys,
+            ports: [
+                RgnSessionSourcePort {
+                    domain: rgnSessionSourceDomainGround,
+                    state: ground_state(GROUND_ORIGIN + 5.0, 1.0),
+                },
+                RgnSessionSourcePort {
+                    domain: rgnSessionSourceDomainVolume,
+                    state: state(2.0),
+                },
+            ],
+            transfers: [RgnSessionSourceTransfer {
+                from: 0,
+                target: 1,
+                movement: key(MIXED_TRANSFER),
+                duration: DURATIONS[0],
+            }],
+        }
+    }
+
+    fn setup(&self) -> RgnSessionCompositionSetup {
+        let base = setup(&self.profile);
+        let mut request = base.request;
+        request.initial = ground_state(GROUND_ORIGIN + 1.0, 1.0);
+        RgnSessionCompositionSetup {
+            request,
+            ground: RgnSessionCompositionGround {
+                mesh: self.ground.0,
+                settings: RgnSessionGroundMovementSettings {
+                    edgeSpacing: 4.0,
+                    maximumProjectionDistance: 1.0,
+                },
+                limits: RgnSessionGroundMovementLimits {
+                    maximumStates: 64,
+                    maximumBytes: MEMORY,
+                },
+                movements: self.ground_keys.as_ptr(),
+                movementCount: self.ground_keys.len(),
+            },
+            volume: RgnSessionCompositionVolume {
+                volume: self.volume.0,
+                limits: base.sourceLimits,
+                variants: base.variants,
+                variantCount: base.variantCount,
+                movements: self.volume_keys.as_ptr(),
+                movementCount: self.volume_keys.len(),
+                translation: vector(MIXED_VOLUME_ORIGIN, 0.0, 0.0),
+                useQuaternion: false,
+                x: rgnSessionCardinalAxisNegativeX,
+                y: rgnSessionCardinalAxisPositiveY,
+                z: rgnSessionCardinalAxisNegativeZ,
+                rotationScalar: 0.0,
+                rotationVector: vector(0.0, 0.0, 0.0),
+                maximumPositionRoundTripError: unsafe { mem::zeroed() },
+                maximumVelocityRoundTripError: unsafe { mem::zeroed() },
+            },
+            ports: self.ports.as_ptr(),
+            portCount: self.ports.len(),
+            transfers: self.transfers.as_ptr(),
+            transferCount: self.transfers.len(),
+            initialDomain: rgnSessionSourceDomainGround,
+            terminalDomain: rgnSessionSourceDomainVolume,
+            limits: RgnSessionSourceCompositionLimits {
+                maximumPorts: 16,
+                maximumTransfers: 16,
+                maximumMovementKeys: 16,
+                maximumKeyBytes: 128,
+                maximumRetainedBytes: MEMORY,
+                maximumScratchBytes: MEMORY,
+            },
+        }
+    }
+}
+
+fn open_mixed(
+    setup: &RgnSessionCompositionSetup,
+    current: &Rc<Cell<u64>>,
+    events: &Rc<Events>,
+    samples: &Rc<Samples>,
+) -> (Session, RgnExecutionStatus, RgnSessionOpening) {
+    let mut session = Session(ptr::null_mut());
+    let mut result: RgnSessionOpening = unsafe { mem::zeroed() };
+    let status = unsafe {
+        rgnSessionOpenComposition(
+            setup,
+            ground_sampler(samples),
+            host(current, false, events),
+            host(&Rc::new(Cell::new(1)), false, events),
+            &mut session.0,
+            &mut result,
+        )
+    };
+    (session, status, result)
+}
+
+fn composition_statistics(session: &Session) -> RgnSessionSourceCompositionStatistics {
+    output(|out| unsafe { rgnSessionCompositionStatistics(session.0, out) })
+}
+
+#[test]
+fn mixed() {
+    let fixture = MixedFixture::new();
+    let input = fixture.setup();
+    let events = Rc::new(Events::default());
+    let samples = Rc::new(Samples::default());
+    let live = Rc::new(Cell::new(1));
+    let (session, status, opening) = open_mixed(&input, &live, &events, &samples);
+    assert_eq!(status, rgnExecutionOk);
+    assert_eq!(opening.problem.issue, rgnSessionIssueNone, "{opening:?}");
+    assert!(!session.0.is_null());
+    drop(fixture);
+    assert_eq!(samples.retired.get(), 0);
+
+    let ready = session.finish();
+    assert_eq!(ready.phase, rgnSessionPhaseReady, "{ready:?}");
+    let stats = composition_statistics(&session);
+    assert_eq!((stats.ports, stats.transfers), (2, 1));
+    assert!(stats.work > 0 && stats.retainedBytes > 0);
+    assert!(stats.peakRetainedBytes >= stats.retainedBytes && stats.peakScratchBytes > 0);
+    let sentinel = RgnSearchState { value: u64::MAX };
+    let mut ports = [sentinel; 3];
+    let short: RgnSessionPortCopy =
+        output(|out| unsafe { rgnSessionCopySourcePorts(session.0, ports.as_mut_ptr(), 1, out) });
+    assert_eq!(short.status, rgnSearchCopyBufferTooSmall);
+    assert_eq!(short.count, 2);
+    assert_eq!(
+        (short.source.identity, short.source.revision),
+        (ready.source.identity, ready.source.revision)
+    );
+    assert!(ports.iter().all(|id| id.value == sentinel.value));
+
+    let copied: RgnSessionPortCopy = output(|out| unsafe {
+        rgnSessionCopySourcePorts(session.0, ports.as_mut_ptr(), ports.len(), out)
+    });
+    assert_eq!(copied.status, rgnSearchCopyCopied);
+    assert_eq!(ports[2].value, sentinel.value);
+    let ids = [ports[0].value, ports[1].value];
+    let original = path(&session, ready);
+    let left = original
+        .iter()
+        .position(|step| step.state.value == ids[0])
+        .unwrap();
+    let right = original
+        .iter()
+        .position(|step| step.state.value == ids[1])
+        .unwrap();
+    assert_eq!(right, left + 1);
+    assert!(original[right].action.present);
+
+    publish(&session, &live, 2);
+    let blocked = session.update(
+        configured_host(
+            &Rc::new(Cell::new(2)),
+            false,
+            Some(MIXED_TRANSFER_MODEL),
+            &events,
+        ),
+        &Changes::with_ids(1, 2, &ids),
+        2,
+        WORK,
+    );
+    assert!(blocked.committed, "{blocked:?}");
+    assert_eq!(session.finish().phase, rgnSessionPhaseNoPath);
+    publish(&session, &live, 3);
+    let reopened = session.update(
+        host(&Rc::new(Cell::new(3)), false, &events),
+        &Changes::with_ids(2, 3, &ids),
+        3,
+        WORK,
+    );
+    assert!(reopened.committed, "{reopened:?}");
+    let repaired = session.finish();
+    assert_eq!(repaired.phase, rgnSessionPhaseReady);
+    assert_eq!(repaired.search.search.cost, ready.search.search.cost);
+    let mut repaired_ports = [sentinel; 2];
+    let copied: RgnSessionPortCopy = output(|out| unsafe {
+        rgnSessionCopySourcePorts(
+            session.0,
+            repaired_ports.as_mut_ptr(),
+            repaired_ports.len(),
+            out,
+        )
+    });
+    assert_eq!(copied.status, rgnSearchCopyCopied);
+    assert_eq!(repaired_ports.map(|id| id.value), ids);
+
+    assert!(session.admit(1).committed);
+    let mut observation = RgnExecutionMovementObservation {
+        body: input.request.body,
+        source: world_revision(3),
+        version: 1,
+        time: 0.0,
+        state: input.request.initial,
+        owner: unsafe { mem::zeroed() },
+    };
+    begin(&session, &mut observation);
+    let mut crossed = false;
+    let ticks_per_phase = (DURATIONS[0] / STEP).ceil() as usize;
+    for _ in 0..original.len() * (ticks_per_phase + 1) {
+        let proposal = propose(&session, &observation);
+        assert!(proposal.present, "{proposal:?}");
+        let command = proposal.command;
+        if command.kind == rgnExecutionMovementCommandKindTransition {
+            if command.candidate.modelRevision.identity == MIXED_TRANSFER_MODEL {
+                assert_eq!(
+                    command.candidate.request.terminal.position.x,
+                    MIXED_VOLUME_ORIGIN - 2.0
+                );
+                assert_eq!(command.candidate.request.terminal.position.z, -1.0);
+                crossed = true;
+            }
+            observation.version += 1;
+            let applied = acknowledge(
+                &session,
+                command,
+                rgnExecutionReceiptStatusApplied,
+                observation,
+            );
+            assert_eq!(applied.event, rgnExecutionEventBegan);
+            continue;
+        }
+        let applied = apply_advance(&session, &mut observation, command);
+        if applied.event == rgnExecutionEventCompleted {
+            break;
+        }
+        assert_eq!(applied.event, rgnExecutionEventAdvanced, "{applied:?}");
+    }
+    let arrival: RgnExecutionMovementObservation =
+        output(|out| unsafe { rgnSessionArrival(session.0, out) });
+    assert!(crossed);
+    assert_eq!(arrival.state.position.x, MIXED_VOLUME_ORIGIN - 7.0);
+    assert_eq!(arrival.state.position.z, -1.0);
+    assert!(!arrival.state.support.present && !arrival.owner.present);
+    drop(session);
+    assert_eq!(samples.retired.get(), 1);
+    assert_eq!(events.retired.get(), 4);
+}
+
+#[test]
+fn mixed_limits() {
+    let fixture = MixedFixture::new();
+    let valid = fixture.setup();
+    for (input, issue) in [
+        (
+            RgnSessionCompositionSetup {
+                request: RgnSessionRequest {
+                    work: 0,
+                    ..valid.request
+                },
+                ..valid
+            },
+            rgnSessionIssueWorkLimit,
+        ),
+        (
+            RgnSessionCompositionSetup {
+                request: RgnSessionRequest {
+                    memoryBytes: 0,
+                    ..valid.request
+                },
+                ..valid
+            },
+            rgnSessionIssueMemoryLimit,
+        ),
+        (
+            RgnSessionCompositionSetup {
+                limits: RgnSessionSourceCompositionLimits {
+                    maximumPorts: 1,
+                    ..valid.limits
+                },
+                ..valid
+            },
+            rgnSessionIssueMemoryLimit,
+        ),
+    ] {
+        let events = Rc::new(Events::default());
+        let samples = Rc::new(Samples::default());
+        let (session, status, result) =
+            open_mixed(&input, &Rc::new(Cell::new(1)), &events, &samples);
+        assert_eq!(status, rgnExecutionOk);
+        assert!(session.0.is_null());
+        assert_eq!(result.problem.issue, issue);
+        assert_eq!(samples.token.get(), 0);
+        assert_eq!(samples.retired.get(), 1);
+        assert_eq!(events.retired.get(), 2);
+        assert_eq!(events.visits.get(), 0);
+    }
+    let events = Rc::new(Events::default());
+    let samples = Rc::new(Samples::default());
+    let (baseline, status, opened) = open_mixed(&valid, &Rc::new(Cell::new(1)), &events, &samples);
+    assert_eq!(status, rgnExecutionOk);
+    assert_eq!(opened.problem.issue, rgnSessionIssueNone);
+    let measured = composition_statistics(&baseline);
+    let baseline_cost = baseline.finish().search.search.cost;
+    drop(baseline);
+    let retained = measured.peakRetainedBytes;
+    let scratch = measured.peakScratchBytes;
+    for (maximum_retained, maximum_scratch, short) in [
+        (retained, valid.limits.maximumScratchBytes, false),
+        (retained - 1, valid.limits.maximumScratchBytes, true),
+        (valid.limits.maximumRetainedBytes, scratch, false),
+        (valid.limits.maximumRetainedBytes, scratch - 1, true),
+    ] {
+        let input = RgnSessionCompositionSetup {
+            limits: RgnSessionSourceCompositionLimits {
+                maximumRetainedBytes: maximum_retained,
+                maximumScratchBytes: maximum_scratch,
+                ..valid.limits
+            },
+            ..valid
+        };
+        let (session, status, result) =
+            open_mixed(&input, &Rc::new(Cell::new(1)), &events, &samples);
+        assert_eq!(status, rgnExecutionOk);
+        if short {
+            assert!(session.0.is_null());
+            assert_eq!(
+                result.problem.issue, rgnSessionIssueMemoryLimit,
+                "{result:?}"
+            );
+        } else {
+            assert_eq!(result.problem.issue, rgnSessionIssueNone, "{result:?}");
+            let report = session.finish();
+            assert_eq!(report.phase, rgnSessionPhaseReady);
+            assert_eq!(report.search.search.cost, baseline_cost);
+        }
+    }
+}
+
+#[test]
+fn mixed_frame() {
+    let fixture = MixedFixture::new();
+    let valid = fixture.setup();
+    let events = Rc::new(Events::default());
+    let samples = Rc::new(Samples::default());
+    let reflected = RgnSessionCompositionSetup {
+        volume: RgnSessionCompositionVolume {
+            z: rgnSessionCardinalAxisPositiveZ,
+            ..valid.volume
+        },
+        ..valid
+    };
+    let (session, status, _) = open_mixed(&reflected, &Rc::new(Cell::new(1)), &events, &samples);
+    assert_eq!(status, rgnExecutionInvalid);
+    assert!(session.0.is_null());
+    assert_eq!(samples.token.get(), 0);
+    assert_eq!(samples.retired.get(), 1);
+    assert_eq!(events.retired.get(), 2);
+
+    let (baseline, status, opened) = open_mixed(&valid, &Rc::new(Cell::new(1)), &events, &samples);
+    assert_eq!(status, rgnExecutionOk);
+    assert_eq!(opened.problem.issue, rgnSessionIssueNone);
+    let ready = baseline.finish();
+    assert_eq!(ready.phase, rgnSessionPhaseReady);
+    let baseline_cost = ready.search.search.cost;
+    drop(baseline);
+    let mut quaternion = RgnSessionCompositionSetup {
+        volume: RgnSessionCompositionVolume {
+            useQuaternion: true,
+            rotationVector: vector(0.0, 1.0, 0.0),
+            ..valid.volume
+        },
+        ..valid
+    };
+    let (unbounded, status, refused) =
+        open_mixed(&quaternion, &Rc::new(Cell::new(1)), &events, &samples);
+    assert_eq!(status, rgnExecutionOk);
+    assert!(unbounded.0.is_null());
+    assert_eq!(refused.problem.issue, rgnSessionIssueSource);
+    assert_eq!(refused.problem.source, rgnSearchSourceInvalid);
+    let exact = RgnExecutionOptionalDouble {
+        present: true,
+        value: 0.0,
+    };
+    quaternion.volume.maximumPositionRoundTripError = exact;
+    quaternion.volume.maximumVelocityRoundTripError = exact;
+    let (rotated, status, opened) =
+        open_mixed(&quaternion, &Rc::new(Cell::new(1)), &events, &samples);
+    assert_eq!(status, rgnExecutionOk);
+    assert_eq!(opened.problem.issue, rgnSessionIssueNone, "{opened:?}");
+    let report = rotated.finish();
+    assert_eq!(report.phase, rgnSessionPhaseReady);
+    assert_eq!(report.search.search.cost, baseline_cost);
 }
