@@ -2,7 +2,6 @@
 #include "../plan/publication.h"
 #include "declared_provider.h"
 #include "geometry_provider.h"
-#include "guide.h"
 #include "route_query.h"
 #include "../../support/owner_scope.h"
 #include <bit>
@@ -308,12 +307,6 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_residentBytesValue
 namespace {
 using regional::RegionalCaps;
 using regional::readCaps;
-struct GuideStep {
-    regional::GuidePeer& guide;
-    std::size_t index, maximumLookupBytes;
-    rgn::MovementBody body;
-    rgn::SourceRevision window;
-};
 struct RouteOrigin {
     rgn::RegionalRouteTopology& topology;
     rgn::SourceRevision revision;
@@ -323,7 +316,7 @@ struct ResolvedStep {
     const rgn::RegionalMovementRequest& request;
     RouteOrigin origin;
 };
-using Opening = std::variant<jobject, GuideStep, ResolvedStep>;
+using Opening = std::variant<jobject, ResolvedStep>;
 struct PreparedWindow {
     rgn::NavigationProblem problem;
     std::unique_ptr<navigation::PlanPeer> plan{};
@@ -467,33 +460,7 @@ PreparedWindow prepareWindow(JNIEnv* env,
     root->memory.begin();
     rgn::RegionalMovementRequest input{};
     std::optional<RouteOrigin> origin;
-    if (const auto* route = std::get_if<GuideStep>(&opening)) {
-        // Native immutable guide storage is shared by all selected refinements.
-        // O(1) borrowed path/metadata here; only the selected step is resolved.
-        // Host callbacks/kernel checks and loading have their own measured costs.
-        auto step = rgn::resolveRegionalStep(route->guide.topology,
-                                             route->guide.report,
-                                             route->guide.path,
-                                             route->index,
-                                             route->body,
-                                             route->window,
-                                             route->maximumLookupBytes,
-                                             owner->work,
-                                             owner->memory);
-        rgn::NavigationProblem issue;
-        if (step.status != rgn::SearchSourceStatus::ready || !step.request)
-            issue = {rgn::NavigationIssue::source,
-                     step.status == rgn::SearchSourceStatus::ready
-                         ? rgn::SearchSourceStatus::invalid
-                         : step.status};
-        if (root->memory.failure() != rgn::NavigationIssue::none)
-            issue = {root->memory.failure()};
-        if (issue.issue != rgn::NavigationIssue::none)
-            return {issue, std::move(owner)};
-        input = std::move(*step.request);
-        origin.emplace(
-            route->guide.topology, route->guide.report.revision, route->guide.path.back().state);
-    } else if (const auto* selected = std::get_if<ResolvedStep>(&opening)) {
+    if (const auto* selected = std::get_if<ResolvedStep>(&opening)) {
         input = selected->request;
         origin.emplace(selected->origin);
     } else {
@@ -553,35 +520,6 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openValue(JNIEnv* 
         auto window =
             prepareWindow(env, handle, builder, request, callback, readCaps(*env, limits));
         return navigation::publishPlan(*env, window.problem, std::move(window.plan));
-    });
-}
-JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openRouteValue(
-    JNIEnv* env,
-    jclass,
-    jlong handle,
-    jobject profile,
-    jobject search,
-    jobject guide,
-    jlong index,
-    jlong body,
-    jobject window,
-    jobject callback,
-    jobject limits,
-    jlong maximumLookupBytes) {
-    return invoke<jobject>(*env, [&] {
-        auto& retained = readPeer<regional::GuidePeer>(
-            *env, guide, "rgn/internal/jni/navigation/regional/NativeRegionalGuide");
-        OwnerScope borrowed(*env, guide);
-        const GuideStep route{retained,
-                              navigation::size(index),
-                              navigation::size(maximumLookupBytes),
-                              {std::bit_cast<std::uint64_t>(body)},
-                              movement::readRevision(*env, window)};
-        auto builder = profileBuilder(*env, profile, search);
-        auto prepared =
-            prepareWindow(env, handle, builder, route, callback, readCaps(*env, limits));
-        return navigation::publishPlan(*env, prepared.problem, std::move(prepared.plan));
     });
 }
 namespace {

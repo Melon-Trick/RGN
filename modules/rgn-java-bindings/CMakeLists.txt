@@ -126,7 +126,6 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/regional/geometry_provider.cpp
     src/main/cpp/jni/navigation/regional/topology.cpp
     src/main/cpp/jni/navigation/regional/route_query.cpp
-    src/main/cpp/jni/navigation/regional/guide.cpp
     src/main/cpp/jni/navigation/regional/execution.cpp
     src/main/cpp/jni/navigation/plan/admission.cpp
     src/main/cpp/jni/navigation/steering/execution.cpp
@@ -211,8 +210,7 @@ set_source_files_properties(
     src/main/cpp/jni/navigation/search/raw/query.cpp
     src/main/cpp/jni/navigation/search/raw/source.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp;${rgnIncrementalGenerated}/cpp")
-set_property(SOURCE src/main/cpp/jni/navigation/regional/guide.cpp
-    src/main/cpp/jni/navigation/regional/topology.cpp
+set_property(SOURCE src/main/cpp/jni/navigation/regional/topology.cpp
     src/main/cpp/jni/navigation/coordination/schedule.cpp
     src/main/cpp/jni/navigation/regional/route_query.cpp APPEND PROPERTY
     INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp")

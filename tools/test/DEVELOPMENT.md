@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : retrait de la copie dédiée du guide régional -->
+
+Cibler `testJniRegionalPlan{Composition,Contracts,Ownership,Resources,Consumers}Package`,
+`testRegionalRoutePackage`, la garde de révision et l'inventaire d'exports JNI.
+Vérifier l'identité de l'hôte capturé, les identifiants complets, le refus
+avant chargement et l'arrêt confirmé après fermeture du guide public.
+Rejouer `rgn.native-regional-{route-search-owner,route-refusals,resources}` pour
+le plafond exact et moins un octet, le cache partagé, le travail et le scratch.
+Vérifier la génération des contrôles après retrait de la projection du lien brut
+et rejouer `testJniRawQuery{Composition,Ownership,Resources}Java`.
+
 <!-- Scope T172 P46 : retrait de l'ouverture régionale brute sur guide vivant -->
 
 Cibler `testJniRegionalPlan{Composition,Contracts,Ownership,Resources,Consumers}Package`,

@@ -61,18 +61,6 @@ public final class NativeRegionCallbacks extends NativeCallback {
             return Objects.requireNonNull(provider.load(requested, context));
         }
     }
-    private static RegionalRouteAnchor anchor(NativeRegionalWorld.Topology topology, long state,
-                                              long token) {
-        try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(topology.anchor(state, context));
-        }
-    }
-    private static RegionalRouteLink link(NativeRegionalWorld.Topology topology, long from,
-                                          long target, long action, long token) {
-        try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(topology.link(from, target, action, context));
-        }
-    }
     private static RegionalRouteAnchor publicAnchor(PublicRegionalTopology topology, long state,
                                                     long token) {
         try (var context = NativeQueryContext.open(token)) {

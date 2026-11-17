@@ -4,36 +4,24 @@
 #include <rgn/support/quota_resource.h>
 #include <bit>
 #include "RegionalRouteAnchor.h"
-#include "RegionalRouteLink.h"
 #include "raw_values.h"
 #include "../../movement/values.h"
 #include "../../support/query_context.h"
 
 namespace rgn_java::jni::navigation::regional {
 using Status = rgn::SearchSourceStatus;
-Topology::Topology(JNIEnv& env, jobject source, std::size_t bytes, Input input)
+Topology::Topology(JNIEnv& env, jobject source, std::size_t bytes)
     : host_(env, source, false, bytes),
       dispatch_(env, source, "rgn/internal/jni/navigation/regional/NativeRegionCallbacks", 64),
-      callbackBytes_(bytes), input_(input) {
-    if (input == Input::declared) {
-        anchor_ = dispatch_.method(
-            env,
-            "publicAnchor",
-            "(Lrgn/internal/jni/navigation/regional/PublicRegionalTopology;JJ)Lrgn/internal/jni/navigation/regional/RegionalRouteAnchor;");
-        link_ = dispatch_.method(
-            env,
-            "publicLink",
-            "(Lrgn/internal/jni/navigation/regional/PublicRegionalTopology;JJJJ)Lrgn/internal/jni/navigation/regional/PublicRegionalTopology$DeclaredLink;");
-        return;
-    }
+      callbackBytes_(bytes) {
     anchor_ = dispatch_.method(
         env,
-        "anchor",
-        "(Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Topology;JJ)Lrgn/internal/jni/navigation/regional/RegionalRouteAnchor;");
+        "publicAnchor",
+        "(Lrgn/internal/jni/navigation/regional/PublicRegionalTopology;JJ)Lrgn/internal/jni/navigation/regional/RegionalRouteAnchor;");
     link_ = dispatch_.method(
         env,
-        "link",
-        "(Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Topology;JJJJ)Lrgn/internal/jni/navigation/regional/RegionalRouteLink;");
+        "publicLink",
+        "(Lrgn/internal/jni/navigation/regional/PublicRegionalTopology;JJJJ)Lrgn/internal/jni/navigation/regional/PublicRegionalTopology$DeclaredLink;");
 }
 namespace {
 Status sourceStatus(rgn::MovementStatus value) {
@@ -169,13 +157,8 @@ rgn::RegionalRouteLink Topology::readLink(rgn::SearchState from,
                                                    std::bit_cast<jlong>(target.value),
                                                    std::bit_cast<jlong>(action.value),
                                                    token));
-            auto result = input_ == Input::declared
-                              ? declaredLink(env,
-                                             value,
-                                             child,
-                                             callbackBytes_ - sizeof(rgn::RegionalRouteLink),
-                                             configuration)
-                              : generated::readValue<rgn::RegionalRouteLink>(env, value);
+            auto result = declaredLink(
+                env, value, child, callbackBytes_ - sizeof(rgn::RegionalRouteLink), configuration);
             if (result.status != Status::ready && result.port)
                 return rgn::RegionalRouteLink{Status::invalid, {}};
             return result;

@@ -16,7 +16,6 @@ import rgn.internal.jni.movement.MovementValues;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.BoundSearchRegistry;
 import rgn.internal.jni.navigation.search.NativeRegistries;
-import rgn.navigation.search.SearchSpace;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
 import rgn.movement.MovementValidator;
@@ -84,10 +83,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
         Load load(Revision region, QueryContext context);
     }
     /** The same revision covers the abstract graph, goal, body/profile, anchors and links. */
-    public interface Topology extends SearchSpace {
-        RegionalRouteAnchor anchor(long state, QueryContext context);
-        RegionalRouteLink link(long from, long target, long action, QueryContext context);
-    }
     private NativeRegionalWorld(long handle) { super(handle); }
     public static NativeRegionalWorld open(Revision revision, Vec3 gravity,
                                             MovementValidator validator) {
@@ -150,28 +145,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
         long handle = enter();
         try {
             return openValue(handle, profile, search, request, provider, limits);
-        } finally {
-            leave();
-        }
-    }
-    /** Resolve only the selected native guide step, without recopying its path.
-     * Lookup/load/preparation use the plan's one cumulative grant. */
-    public NativePlan.Build openRoute(NativeProfile profile, NativeRegistries search,
-                                      NativeRegionalGuide guide, long index, long body,
-                                      Revision window, Provider provider, Limits limits,
-                                      long maximumLookupBytes) {
-        Objects.requireNonNull(profile);
-        Objects.requireNonNull(search);
-        Objects.requireNonNull(guide);
-        Objects.requireNonNull(window);
-        Objects.requireNonNull(provider);
-        Objects.requireNonNull(limits);
-        if (index < 0 || maximumLookupBytes < 0)
-            throw new IllegalArgumentException("Negative regional lookup limit/index");
-        long handle = enter();
-        try {
-            return openRouteValue(handle, profile, search, guide, index, body, window, provider,
-                                  limits, maximumLookupBytes);
         } finally {
             leave();
         }
@@ -274,10 +247,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
                                                      NativeRegistries search,
                                                      RegionalRequest request, Provider provider,
                                                      Limits limits);
-    private static native NativePlan.Build
-    openRouteValue(long handle, NativeProfile profile, NativeRegistries search,
-                   NativeRegionalGuide guide, long index, long body, Revision window,
-                   Provider provider, Limits limits, long maximumLookupBytes);
     private static native RouteBuild refineRepairValue(long handle, NativeRegionalRouteQuery query,
                                                        long index, Revision window,
                                                        RegionalRefinement.Provider declared,

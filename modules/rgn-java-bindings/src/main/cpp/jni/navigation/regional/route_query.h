@@ -15,9 +15,7 @@ struct RouteQuery {
                rgn::SearchLimits limits,
                std::string_view strategy,
                bool repairable)
-        : topology(
-              std::make_shared<Topology>(env, source, callbackBytes, Topology::Input::declared)),
-          localWork(credits),
+        : topology(std::make_shared<Topology>(env, source, callbackBytes)), localWork(credits),
           grant(repairable ? std::make_shared<rgn::WorkBudget>(credits) : nullptr),
           work(grant ? *grant : localWork), body(body), limits(limits), strategy(strategy),
           search(*topology, pathBytes, *std::pmr::new_delete_resource()) {}

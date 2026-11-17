@@ -4,15 +4,10 @@
 #include <rgn/planning/regional_route.h>
 
 namespace rgn_java::jni::navigation::regional {
-// Call-local adapter over the same SearchSpace used to produce the guide.
-// No query, copied graph, authority or retained guide is added here.
+// The captured host supplies both abstract search and selected-step lookup.
 class Topology final : public rgn::RegionalRouteTopology {
 public:
-    enum class Input {
-        captured,
-        declared
-    };
-    Topology(JNIEnv&, jobject, std::size_t maximumCallbackBytes, Input = Input::captured);
+    Topology(JNIEnv&, jobject, std::size_t maximumCallbackBytes);
     rgn::SourceRevision revision() const noexcept override {
         return host_.revision();
     }
@@ -46,7 +41,6 @@ private:
     raw::Host host_;
     CallbackDispatch dispatch_;
     const std::size_t callbackBytes_;
-    const Input input_;
     jmethodID anchor_{}, link_{};
 };
 }

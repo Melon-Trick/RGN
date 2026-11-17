@@ -60,8 +60,7 @@ REGIONAL_INPUTS = {name: 'rgn/internal/jni/navigation/regional/' + target for na
     ('rgn::RegionalMovementAnchor', 'RegionalAnchor'),
     ('rgn::RegionalMovementPort', 'RegionalPort'),
     ('rgn::RegionalMovementRequest', 'RegionalRequest'),
-    ('rgn::RegionalRouteAnchor', 'RegionalRouteAnchor'),
-    ('rgn::RegionalRouteLink', 'RegionalRouteLink'))}
+    ('rgn::RegionalRouteAnchor', 'RegionalRouteAnchor'))}
 REGIONAL_HEADERS = {name: ('rgn/planning/regional_route.h' if 'RegionalRoute' in name else REGIONAL_HEADER)
                     for name in REGIONAL_INPUTS}
 REGIONAL_LEAVES = {
