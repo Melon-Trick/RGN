@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : transfert régional coordonné Java -->
+
+Cibler `testRegionalRoutePackage`, `testJniRegionalPlanConsumersPackage`,
+`testJniPermitProtectionContractsJava`, `testJniAvoidingExecutionContractsPackage`
+et `testJniCompatibilityJava`. Exercer le transfert Ground et Volume,
+le plafond de préparation, les deux permis sur la frontière, le
+renouvellement, le reçu inconnu, la révocation et l'arrêt observé.
+Rejouer les utilisateurs du décodeur commun et le transfert ordinaire.
+
 <!-- Scope T172 P46 : inspection directe d'un port sous profil -->
 
 Cibler `testRegionalRoutePackage`, `testJniRegionalRouteQueryJava`,

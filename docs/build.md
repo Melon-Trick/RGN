@@ -28496,6 +28496,32 @@ unités modifiées et l'en-tête partagé sans diagnostic, soit 74 fichiers
 analysés et 628 hors portée. Clang-format 22.1.8 passe sur 702 fichiers.
 Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="java-coordinated-regional-transfer-jni102"></a>
+
+## Transfert régional coordonné sur le paquet Java
+
+T172/P46, U02/U14/U25, JNI102. Ground et Volume transfèrent la fenêtre sous
+la même autorité. La préparation refuse à un octet du plafond et laisse le
+successeur ouvert. À la borne exacte, elle transfère le plan et garde les
+deux fenêtres. À la frontière observée, la commande lie les deux permis.
+Le banc exerce le renouvellement après déviation, le reçu inconnu et
+le reçu dépourvu de l'empreinte coordonnée. Le reçu correspondant libère
+la fenêtre sortante. L'arrivée observée règle la protection de la phase.
+L'absence de permis, le permis périmé et la révocation bloquent l'effet
+et les deux fenêtres restent sous l'autorité jusqu'à l'arrêt observé.
+
+Le banc qualifie l'autorité du corps transféré et la protection de sa
+phase. La publication avec une seconde autorité en maintien reste à
+exercer avec une preuve de séparation sur le même passage.
+[Contrat et sources](architecture.md#java-coordinated-regional-transfer-design).
+
+`testRegionalRoutePackage`, `testJniRegionalPlanConsumersPackage`,
+`testJniPermitProtectionContractsJava`, `testJniAvoidingExecutionContractsPackage`
+et `testJniCompatibilityJava` passent sur Windows. Clang-tidy analyse
+les quatre unités C++ et l'en-tête modifiés sans diagnostic. L'audit
+couvre 79 fichiers et en laisse 623 hors portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

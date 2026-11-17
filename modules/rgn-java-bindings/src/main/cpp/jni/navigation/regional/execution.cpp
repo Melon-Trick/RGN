@@ -3,6 +3,7 @@
 #include "repair.h"
 #include "../../movement/values.h"
 #include "rgn_internal_jni_navigation_execution_NativeExecution.h"
+#include <rgn/motion/avoidance.h>
 #include <algorithm>
 #include <bit>
 
@@ -73,7 +74,13 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_regionalFrontierValue
 }
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_execution_NativeExecution_stageRegionalValue(
-    JNIEnv* env, jclass, jobject source, jobject input, jobject permit, jlong maximumBytes) {
+    JNIEnv* env,
+    jclass,
+    jobject source,
+    jobject input,
+    jobject permit,
+    jlong maximumBytes,
+    jboolean coordinated) {
     return invoke<jobject>(*env, [&] {
         return owner_access::withOwner(*env, source, [&](auto& owner) -> jobject {
             if constexpr (std::is_same_v<std::remove_reference_t<decltype(owner)>,
@@ -101,8 +108,12 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_stageRegionalValue(
                     std::find(owner.regionalMemory.begin(), owner.regionalMemory.end(), nullptr);
                 if (slot == owner.regionalMemory.end())
                     return movement::movementStatus(*env, rgn::MovementStatus::memoryLimit);
-                const auto result = successor.value->stageRegional(
-                    *value, movement::readRevision(*env, permit), navigation::size(maximumBytes));
+                const auto revision = movement::readRevision(*env, permit);
+                const auto bytes = navigation::size(maximumBytes);
+                const auto result =
+                    coordinated == JNI_TRUE
+                        ? successor.value->stageCoordinatedRegional(*value, revision, bytes)
+                        : successor.value->stageRegional(*value, revision, bytes);
                 if (result == rgn::MovementStatus::ready)
                     *slot = successor.memoryOwner;
                 return movement::movementStatus(*env, result);
@@ -112,7 +123,12 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_stageRegionalValue(
 }
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_execution_NativeExecution_regionalContinuationValue(
-    JNIEnv* env, jclass, jobject source, jobject observation, jobject permit) {
+    JNIEnv* env,
+    jclass,
+    jobject source,
+    jobject observation,
+    jobject permit,
+    jobject coordination) {
     return invoke<jobject>(*env, [&] {
         return owner_access::withOwner(*env, source, [&](auto& owner) -> jobject {
             if constexpr (std::is_same_v<std::remove_reference_t<decltype(owner)>,
@@ -123,9 +139,17 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_regionalContinuationV
                 auto& value = owner_access::slot(owner);
                 if (!value)
                     return execution::result(*env, owner_access::currentView(owner), {});
-                const auto proposal =
-                    value->proposeRegionalContinuation(movement::readObservation(*env, observation),
-                                                       movement::readRevision(*env, permit));
+                const auto observed = movement::readObservation(*env, observation);
+                const auto proposal = [&] {
+                    if (!coordination)
+                        return value->proposeRegionalContinuation(
+                            observed, movement::readRevision(*env, permit));
+                    Record header(*env, coordination);
+                    const auto renewed =
+                        permit ? std::optional{movement::readRevision(*env, permit)} : std::nullopt;
+                    return value->proposeCoordinatedRegionalContinuation(
+                        observed, execution::readPhasePermitHeader(*env, header), renewed);
+                }();
                 return execution::result(*env,
                                          owner_access::currentView(owner),
                                          proposal.update,

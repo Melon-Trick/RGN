@@ -15275,6 +15275,35 @@ sélection. L'appel typé exige un profil doté d'une table de mouvements.
 [Projet C++, durée de vie des objets](https://eel.is/c++draft/basic.life),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
 
+<a id="java-coordinated-regional-transfer-design"></a>
+
+## Transfert régional coordonné en Java
+
+T172/P46, U02/U14/U25. La même autorité expose la préparation du
+successeur coordonné et la proposition du passage au point de jonction
+observé. Le staging réutilise le prêt du plan, le plafond régional et les
+deux ancrages mémoire. Le plan public est consommé seulement si le
+transfert de sa fenêtre réussit. Le noyau vérifie les références et prépare
+la phase entrante sous le crédit d'exécution déjà engagé.
+
+La proposition lit l'en-tête fixe de `PhaseCoordination.Permit` par le
+codec commun au registre de protection et à l'évitement. Elle conserve les
+références régionale et coordonnée dans la commande native existante. Le
+contrat régional laisse à l'hôte la validation du programme des pairs
+et la publication atomique sous les deux permis. Le reçu acquitté par
+l'hôte règle la commande. Une lecture du permis ne crée aucune preuve de
+couverture des pairs. Un reçu inconnu laisse la protection en vigueur.
+
+Une seconde autorité diviserait le reçu et le crédit engagé. Utiliser
+l'entrée ORCA pour ce passage chargerait son index de population et ses
+preuves alors que la cible est le début de la fenêtre déjà sélectionnée.
+La projection du permis coûte O(1) temps et espace pour P pairs, hors
+validation hôte et calcul physique. Les deux ancrages mémoire déjà
+présents suffisent pour la fenêtre courante et sa successeure.
+[Oracle JNI, appels et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Projet C++, durée de vie des objets](https://eel.is/c++draft/basic.life),
+[C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
+
 <a id="published-profile-openings-design"></a>
 
 ## Ouvertures du profil publié et reprise sur le terminal commun

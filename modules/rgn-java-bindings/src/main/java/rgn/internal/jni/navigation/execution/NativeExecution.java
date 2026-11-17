@@ -101,13 +101,24 @@ public final class NativeExecution {
         /** Transfer only. The public view closes the consumed plan after READY. */
         default MovementStatus stageRegional(NativePlan successor, Revision permit,
                                              long maximumBytes) {
+            return stageRegional(successor, permit, maximumBytes, false);
+        }
+        default MovementStatus stageRegional(NativePlan successor, Revision permit,
+                                             long maximumBytes, boolean coordinated) {
             if (maximumBytes < 0)
                 throw new IllegalArgumentException("Negative regional allowance");
             return stageRegionalValue(this, Objects.requireNonNull(successor),
-                                      Objects.requireNonNull(permit), maximumBytes);
+                                      Objects.requireNonNull(permit), maximumBytes, coordinated);
         }
         default Result proposeRegionalContinuation(Observation current, Revision permit) {
             return regionalContinuationValue(this, Objects.requireNonNull(current),
+                                             Objects.requireNonNull(permit), null);
+        }
+        default Result proposeCoordinatedRegionalContinuation(Observation current,
+                                                              PhaseCoordination.Permit permit,
+                                                              Optional<Revision> renewedPermit) {
+            return regionalContinuationValue(this, Objects.requireNonNull(current),
+                                             renewedPermit.orElse(null),
                                              Objects.requireNonNull(permit));
         }
         @Override void close();
@@ -127,9 +138,11 @@ public final class NativeExecution {
     private static native Optional<RegionalFrontier> regionalFrontierValue(Owner source);
     private static native Optional<RegionalStop> regionalStopValue(Owner source);
     private static native MovementStatus stageRegionalValue(Owner source, NativePlan successor,
-                                                            Revision permit, long maximumBytes);
+                                                            Revision permit, long maximumBytes,
+                                                            boolean coordinated);
     private static native Result regionalContinuationValue(Owner source, Observation current,
-                                                           Revision permit);
+                                                           Revision permit,
+                                                           PhaseCoordination.Permit coordination);
     public enum AdmissionDisposition { READY, NOT_READY, AUTHORITY_UNRESOLVED, REFUSED }
     public record Policy(Revision revision, long phase, MovementStatus detail,
                          boolean targetChanged, long work, long peakBytes) {}

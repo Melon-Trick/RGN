@@ -30,6 +30,7 @@ inline void requireReleased(const View& owner) {
         throw std::logic_error("Resolve physical authority before closing navigation");
 }
 rgn::ExecutionReceipt readReceipt(JNIEnv&, jobject);
+rgn::MovementPhasePermit readPhasePermitHeader(JNIEnv&, Record&);
 jobject snapshot(JNIEnv&, const View&, const rgn::ExecutionUpdate&);
 jobject command(JNIEnv&, const rgn::MovementCommand&);
 jobject result(JNIEnv&,

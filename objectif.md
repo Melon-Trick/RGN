@@ -682,14 +682,16 @@ recherche physique. Le [retrait de l'ouverture brute du guide réparable](docs/b
 conserve les plafonds, les preuves d'exclusion et les règles de
 fermeture sur la fabrique publique. La [résidence agrégée du monde régional](docs/build.md#regional-world-public-resident)
 est lisible sur ce même propriétaire. L'[inspection directe sous sélection](docs/build.md#regional-direct-selected-lookup-jni101)
-vérifie un port sous le crédit du guide, avant chargement. Prochaine
-action de [parité publique](docs/build.md#binding-contract-coverage) :
-raccorder le transfert régional coordonné à l'autorité Java existante.
-`NavigationPlan::stageCoordinatedRegional` et
-`MovementExecution::proposeCoordinatedRegionalContinuation` ont des
-consommateurs C++ et Studio. Java expose les terminaux régionaux
-ordinaires. Vérifier le transfert du plan, les deux permis, la frontière
-observée et le règlement du reçu avec les propriétaires Java existants.
+vérifie un port sous le crédit du guide, avant chargement. Le
+[transfert régional coordonné JNI102](docs/build.md#java-coordinated-regional-transfer-jni102)
+conserve les deux permis, le reçu et les fenêtres sous la même autorité.
+Prochaine action de [parité publique](docs/build.md#binding-contract-coverage) :
+qualifier la transaction hôte avec deux autorités Java. Reprendre le
+passage Studio où un pair maintient une position sous reçu appliqué.
+Vérifier la séparation du trajet soumis et le refus d'un pair qui a
+changé avant publication, en réutilisant les preuves de trace et la
+protection existantes. Identifier le raccord public manquant si ces
+preuves ne couvrent pas la commande de transition.
 Vérifier les écarts régionaux restants avant de clore cette portée.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques

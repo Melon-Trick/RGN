@@ -636,8 +636,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   conserve ses plafonds et ses preuves après le retrait de l'ouverture
   brute du banc. La [résidence agrégée publique](docs/build.md#regional-world-public-resident)
   suit les plans sous le plafond du monde. L'[inspection JNI101](docs/build.md#regional-direct-selected-lookup-jni101)
-  vérifie les ports d'un guide direct contre le profil. Le transfert
-  régional coordonné en Java et la qualification Linux restent ouverts.
+  vérifie les ports d'un guide direct contre le profil. Le
+  [transfert coordonné JNI102](docs/build.md#java-coordinated-regional-transfer-jni102)
+  conserve les deux permis sous l'autorité Java. La preuve du passage
+  avec un pair en maintien et la qualification Linux restent ouvertes.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

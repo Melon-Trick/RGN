@@ -112,23 +112,10 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_coordination_NativePermitProtect
     return invoke<jobject>(*env, [&] {
         auto& owner = execution::protection(handle);
         Record input(*env, permit);
-        const auto population =
-            movement::readRevision(*env, input.object("population", "Lrgn/support/Revision;"));
-        const auto frame =
-            movement::readRevision(*env, input.object("frame", "Lrgn/support/Revision;"));
-        if (!population.identity || !population.revision || !frame.identity || !frame.revision)
+        const auto value = execution::readPhasePermitHeader(*env, input);
+        if (!value.population.identity || !value.population.revision || !value.frame.identity
+            || !value.frame.revision)
             return execution::report(*env, owner, rgn::MovementStatus::invalidInput);
-        // Fixed metadata only: peers/proofs are validated by coordination, never
-        // copied or retained by this registration. No host callback or new grant.
-        const rgn::MovementPhasePermit value{
-            movement::readRevision(*env, input.object("revision", "Lrgn/support/Revision;")),
-            population,
-            frame,
-            {std::bit_cast<std::uint64_t>(input.wide("body"))},
-            std::bit_cast<std::uint64_t>(input.wide("observationVersion")),
-            input.number("sampledAt"),
-            input.number("duration"),
-            {}};
         return execution::report(
             *env, owner, owner.value.offer(value, movement::readObservation(*env, observation)));
     });

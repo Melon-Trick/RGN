@@ -188,9 +188,17 @@ public interface MovementExecution {
     public Optional<RegionalStop> regionalStop();
     /** Reprepare the first incoming phase under the current authority and grant. */
     public Proposal proposeRegionalContinuation(Observation current, Revision renewedPermit);
+    /** Prepare a staged coordinated transfer at the observed frontier. The host
+     * verifies the peer proof and commits the regional and coordination permits
+     * before applying the command. Pass a renewed regional permit for a deviated frontier. */
+    public Proposal proposeCoordinatedRegionalContinuation(Observation current, Permit permit,
+                                                           Optional<Revision> renewedPermit);
     /** Stage one successor. READY transfers its window and closes the consumed plan. */
     public Status stageRegional(NavigationPlan successor, Revision permit,
                                 long maximumRegionalBytes);
+    /** Stage a successor whose transfer requires a coordination permit. */
+    public Status stageCoordinatedRegional(NavigationPlan successor, Revision regionalPermit,
+                                           long maximumRegionalBytes);
     /** Payload retained by the current and staged windows under this authority. */
     public long regionalResidentBytes();
     /** The host supplies the actual observed outcome, including an explicit unknown outcome. */

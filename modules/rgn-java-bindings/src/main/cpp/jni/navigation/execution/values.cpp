@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
 #include "../../movement/values.h"
+#include <rgn/motion/avoidance.h>
 #include <array>
 #include <bit>
 
@@ -82,6 +83,19 @@ jobject recovery(JNIEnv& env, const rgn::ExecutionRecoveryReport& value) {
                      static_cast<jboolean>(value.stopObserved));
 }
 }
+rgn::MovementPhasePermit readPhasePermitHeader(JNIEnv& env, Record& input) {
+    // The fixed header costs O(1) reads and stack, regardless of the peer
+    // count. Callers that validate peer geometry attach their own bounded span.
+    return {movement::readRevision(env, input.object("revision", "Lrgn/support/Revision;")),
+            movement::readRevision(env, input.object("population", "Lrgn/support/Revision;")),
+            movement::readRevision(env, input.object("frame", "Lrgn/support/Revision;")),
+            {std::bit_cast<std::uint64_t>(input.wide("body"))},
+            std::bit_cast<std::uint64_t>(input.wide("observationVersion")),
+            input.number("sampledAt"),
+            input.number("duration"),
+            {}};
+}
+
 rgn::ExecutionReceipt readReceipt(JNIEnv& env, jobject value) {
     Record input(env, value);
     const auto observed = optionalValue(env, input.object("observation", "Ljava/util/Optional;"));

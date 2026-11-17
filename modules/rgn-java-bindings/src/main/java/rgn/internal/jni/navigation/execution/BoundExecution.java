@@ -113,7 +113,24 @@ public final class BoundExecution implements MovementExecution {
             () -> ExecutionValues.proposal(owner.proposeRegionalContinuation(current, permit)));
     }
     @Override
+    public Proposal proposeCoordinatedRegionalContinuation(Observation current,
+                                                           PhaseCoordination.Permit permit,
+                                                           Optional<Revision> renewedPermit) {
+        return call(()
+                        -> ExecutionValues.proposal(owner.proposeCoordinatedRegionalContinuation(
+                            current, permit, renewedPermit)));
+    }
+    @Override
     public Status stageRegional(NavigationPlan successor, Revision permit, long maximumBytes) {
+        return stageRegional(successor, permit, maximumBytes, false);
+    }
+    @Override
+    public Status stageCoordinatedRegional(NavigationPlan successor, Revision permit,
+                                           long maximumBytes) {
+        return stageRegional(successor, permit, maximumBytes, true);
+    }
+    private Status stageRegional(NavigationPlan successor, Revision permit, long maximumBytes,
+                                 boolean coordinated) {
         Objects.requireNonNull(permit);
         if (maximumBytes < 0)
             throw new IllegalArgumentException("Negative regional memory limit");
@@ -121,7 +138,8 @@ public final class BoundExecution implements MovementExecution {
             var next = BoundPlan.nativeValue(successor);
             if (owner == next)
                 return Status.INVALID;
-            var status = MovementValues.status(owner.stageRegional(next, permit, maximumBytes));
+            var status =
+                MovementValues.status(owner.stageRegional(next, permit, maximumBytes, coordinated));
             if (status == Status.READY)
                 successor.close();
             return status;

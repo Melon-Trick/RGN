@@ -367,14 +367,7 @@ void Input::publicPermit(JNIEnv& env,
     permit.peers = peers_;
 }
 void Input::permitFields(JNIEnv& env, Record& input) {
-    permit_.emplace(
-        movement::readRevision(env, input.object("revision", "Lrgn/support/Revision;")),
-        movement::readRevision(env, input.object("population", "Lrgn/support/Revision;")),
-        movement::readRevision(env, input.object("frame", "Lrgn/support/Revision;")),
-        rgn::MovementBody{std::bit_cast<std::uint64_t>(input.wide("body"))},
-        std::bit_cast<std::uint64_t>(input.wide("observationVersion")),
-        input.number("sampledAt"),
-        input.number("duration"),
-        peers_);
+    permit_ = navigation::execution::readPhasePermitHeader(env, input);
+    permit_->peers = peers_;
 }
 }

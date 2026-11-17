@@ -8,6 +8,8 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
+import rgn.coordination.PermitProtection;
+import rgn.coordination.PhaseCoordination;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
@@ -73,6 +75,7 @@ public final class RegionalRouteContract {
 
     enum DetailKind { DECLARED, GROUND, VOLUME }
     private enum RenewalCase { SMALL, LARGE, STALE, REVOKED }
+    private enum TransferCase { APPLIED, RENEWED_UNKNOWN, MISSING, STALE, REVOKED }
 
     static final class Host implements RegionalRoute.Host {
         private final boolean blocked;
@@ -1066,6 +1069,162 @@ public final class RegionalRouteContract {
         }
     }
 
+    private static void coordinatedTransfer(DetailKind kind, TransferCase scenario) {
+        int first = REGIONS - 3, nextIndex = first + 1;
+        long limit = 1 << 21;
+        var regional = permitFor(nextIndex);
+        var coordination = new Revision(991, 1);
+        MovementValidator validator =
+            (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1);
+        try (var world = RegionalWorld.open(WORLD, REST, validator);
+             var route = RegionalRoute.open(input(SearchStrategy.A_STAR, true, 2),
+                                            new Host(false, false, 0L))) {
+            require(finish(route).status() == Status.READY, "guide for coordinated transfer");
+            try (var start = loadStep(route, world, first, limit, kind);
+                 var next = loadStep(route, world, nextIndex, limit, kind)) {
+                double duration = next.plan().phase(0).orElseThrow().duration();
+                var execution = start.plan().admit(new Revision(53, 1));
+                long one = execution.regionalResidentBytes();
+                long both = one + next.detailResidentBytes();
+                require(execution.stageCoordinatedRegional(next.plan(), regional, both - 1) ==
+                                Status.MEMORY_LIMIT &&
+                            next.plan().report().status() == Status.READY &&
+                            execution.regionalResidentBytes() == one,
+                        "a short grant preserves the incoming plan");
+                require(execution.stageCoordinatedRegional(next.plan(), regional, both) ==
+                                Status.READY &&
+                            execution.regionalResidentBytes() == both,
+                        "coordination stages the successor with both roots retained");
+                try {
+                    next.plan().report();
+                    throw new AssertionError("Consumed coordinated successor was left open");
+                } catch (IllegalStateException expected) {
+                    require(execution.regionalResidentBytes() == both, "transfer keeps both roots");
+                }
+                route.close();
+                var host = new ExecutionDriver(4, WORLD, tileState(2 * first + .5, kind));
+                boolean renew = scenario == TransferCase.RENEWED_UNKNOWN;
+                reachFrontier(execution, host, renew ? .02 : 0);
+                Optional<Revision> renewed =
+                    renew ? Optional.of(new Revision(regional.identity(), regional.revision() + 1))
+                          : Optional.empty();
+                var before = host.current;
+                var permit = new PhaseCoordination.Permit(
+                    coordination, new Revision(992, 1), new Revision(993, 1), before.body(),
+                    before.version() - (scenario == TransferCase.STALE ? 1 : 0), before.time(),
+                    duration, List.of(), new PhaseCoordination.Limits(0, 0, 0));
+                if (scenario == TransferCase.MISSING || scenario == TransferCase.STALE) {
+                    var proposal = scenario == TransferCase.MISSING
+                                       ? execution.propose(before, .25)
+                                       : execution.proposeCoordinatedRegionalContinuation(
+                                             before, permit, renewed);
+                    Status expected =
+                        scenario == TransferCase.MISSING ? Status.REFUSED : Status.STALE;
+                    require(proposal.command().isEmpty() &&
+                                proposal.report().movement() == expected &&
+                                host.current.equals(before),
+                            "missing or stale proof cannot publish a transfer");
+                    stopCoordinatedTransfer(execution, host, both);
+                } else {
+                    settleCoordinatedTransfer(execution, host, permit, renewed.orElse(regional),
+                                              renewed, windowFor(nextIndex), both, scenario);
+                }
+                require(world.residentBytes() == 0, "settled route retires shared memory");
+            }
+        }
+    }
+
+    private static void stopCoordinatedTransfer(MovementExecution execution, ExecutionDriver host,
+                                                long resident) {
+        require(execution.regionalResidentBytes() == resident, "retain both windows until stop");
+        var stop = execution.propose(host.current, .25).command().orElseThrow();
+        require(stop.kind() == CommandKind.INTERRUPT &&
+                    execution.acknowledge(host.apply(stop, null)).phase() == Phase.INTERRUPTED &&
+                    host.current.owner().isEmpty() && execution.regionalResidentBytes() == 0,
+                "only the observed interruption releases the two windows");
+    }
+
+    private static void settleCoordinatedTransfer(MovementExecution execution, ExecutionDriver host,
+                                                  PhaseCoordination.Permit permit,
+                                                  Revision regional, Optional<Revision> renewed,
+                                                  Revision window, long resident,
+                                                  TransferCase scenario) {
+        try (var protection = PermitProtection.open(permit.revision().identity(), 4096)) {
+            var before = host.current;
+            require(protection.offer(permit, before).status() == Status.READY,
+                    "offer protection for the exact observation");
+            var proposal =
+                execution.proposeCoordinatedRegionalContinuation(before, permit, renewed);
+            var command = proposal.command().orElseThrow();
+            require(command.kind() == CommandKind.TRANSITION &&
+                        command.execution().equals(before.owner().orElseThrow()) &&
+                        command.before().equals(before) &&
+                        command.phase().initial().equals(before.state()) &&
+                        command.coordination().orElseThrow().equals(permit.revision()) &&
+                        command.regionalContinuation().orElseThrow().equals(regional) &&
+                        command.regionalRevision().orElseThrow().equals(window),
+                    "the host receives the observed boundary and both permits for one command");
+            if (scenario == TransferCase.REVOKED) {
+                protection.revoke(permit.revision());
+                require(protection.commit(execution, command, before, 1).status() != Status.READY,
+                        "withdrawal blocks publication");
+                var declined =
+                    new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
+                                Issue.MOVEMENT_FAILURE, Status.STALE, Optional.of(before));
+                require(execution.acknowledge(declined).phase() == Phase.NEEDS_INTERRUPTION &&
+                            host.current.equals(before),
+                        "host refusal preserves the actual observation");
+                stopCoordinatedTransfer(execution, host, resident);
+                return;
+            }
+            require(protection.commit(execution, command, before, 1).state() ==
+                        PermitProtection.State.COMMITTED,
+                    "commit protection before applying the checked regional permit");
+            var applied = host.apply(command, null);
+            if (scenario == TransferCase.RENEWED_UNKNOWN) {
+                var unknown =
+                    new Receipt(command.execution(), command.sequence(), Disposition.UNKNOWN,
+                                Issue.OUTCOME_UNKNOWN, Status.READY, Optional.empty());
+                require(execution.acknowledge(unknown).authority() == Authority.UNKNOWN &&
+                            execution.regionalResidentBytes() == resident &&
+                            protection.read().protectedUntil().isPresent(),
+                        "unknown receipt retains both leases and the permit");
+            }
+            var wrong = new Receipt(applied.execution(), applied.sequence(), applied.disposition(),
+                                    applied.issue(), applied.movement(), applied.observation(),
+                                    applied.regionalRevision(), applied.regionalContinuation(),
+                                    Optional.empty());
+            var refused = execution.acknowledge(wrong);
+            require(refused.phase() == Phase.AWAITING_RECEIPT &&
+                        refused.issue() == Issue.INVALID_RECEIPT &&
+                        execution.regionalResidentBytes() == resident,
+                    "a receipt without the coordination stamp settles neither lease");
+            require(execution.acknowledge(applied).phase() == Phase.ACTIVE &&
+                        execution.regionalResidentBytes() < resident,
+                    "the matching receipt retires the outgoing window");
+            boolean settled = false;
+            for (int tick = 0; tick < 32 && execution.report().phase() != Phase.COMPLETED; tick++) {
+                var advance = execution.propose(host.current, .25).command().orElseThrow();
+                require(settled ? advance.coordination().isEmpty()
+                                : advance.coordination().orElseThrow().equals(permit.revision()),
+                        "the incoming protected phase carries the permit");
+                var receipt = host.apply(advance, ExecutionDriver.references(execution, advance));
+                if (!settled && advance.phaseFinal()) {
+                    require(
+                        protection.complete(execution, advance, host.current, .001, .001).state() ==
+                            PermitProtection.State.IDLE,
+                        "the observed endpoint settles protection");
+                    settled = true;
+                }
+                execution.acknowledge(receipt);
+            }
+            require(settled && execution.report().arrival().orElseThrow().equals(host.current) &&
+                        Math.abs(host.current.state().position().x() - (2 * (REGIONS - 1) + .5)) <
+                            .001,
+                    "same authority completes the protected phase and reaches the destination");
+        }
+    }
+
     private static void foreignWorld(Path library) throws Exception {
         RegionalWorld foreign = () -> {
             throw new AssertionError("native backend must not operate an unrelated world");
@@ -1231,6 +1390,9 @@ public final class RegionalRouteContract {
         regionalRenewal(library, DetailKind.VOLUME, RenewalCase.LARGE);
         regionalRenewal(library, DetailKind.GROUND, RenewalCase.STALE);
         regionalRenewal(library, DetailKind.VOLUME, RenewalCase.REVOKED);
+        coordinatedTransfer(DetailKind.GROUND, TransferCase.APPLIED);
+        for (var scenario : TransferCase.values())
+            coordinatedTransfer(DetailKind.VOLUME, scenario);
         RegionalRestartContract.run(library);
         RegionalRepairContract.run();
         guideRegistry();
