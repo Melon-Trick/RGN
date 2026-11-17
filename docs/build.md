@@ -5427,7 +5427,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `GroundMesh`, `VolumeGeometry`, `NavigationContext`, `NavigationSourceComposition` et géométrie régionale | [Lectures paginées, fournisseur externe et capture JNI](#binding-advanced-parity-c35), [précontrôle public des sources](#jni-public-source-selection), ports, transferts et sampler par corps | La sélection qualifie les rôles et transferts. L'ouverture vérifie ensuite la géométrie et l'admission physique. |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences et `MovementCatalogue` sur JNI, sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Capture JNI du modèle de catalogue](#jni-catalogue-model-owner), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
-| `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
+| `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [sous-chaînes de profil](#profile-subchains-parity-jni90), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | `AgentPlanRequest` depuis un `NavigationContext` | `NavigationContext.agent` et `AgentPlanRequest` | [Audit des terminaux et des formes de reprise](#agent-request-parity-jni90) | Le constructeur C++ sans contexte est une entrée du builder natif. Le terminal Java utilise un contexte capturé. |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication/annulation, `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile), [requête JNI directe](#public-incremental-query), [annulation Java et C](#session-planning-cancellation-bindings), lots et sessions du paquet C sous quotas | [Retrait du banc C/FFM autonome](#legacy-incremental-query-retirement). [Retrait des registres injectés du banc C](#legacy-context-registry-retirement). [Registre Java](#public-incremental-registry), [capture Java](#captured-java-incremental-registry) et [couches Java](#java-repair-layers) qualifiés. Un remesh sans mapping exige un redémarrage. |
@@ -28050,6 +28050,30 @@ conservation des acquisitions après fermeture du profil. Cet audit couvre la
 demande et ses terminaux. Les sous-chaînes et fabriques du profil gardent leur
 audit dédié. La reprise régionale utilise sa propre façade et sa qualification.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="profile-subchains-parity-jni90"></a>
+
+## Sous-chaînes du builder de profil sous JNI90
+
+T172/P46, U25. Les sous-chaînes C++ et Java exposent les choix de routage,
+la chaîne ordonnée de lissage, les recettes et programmes de steering avec
+évitement, le suivi linéaire ou par programme avec poids, axes et reprise
+locale, ainsi que la politique de reprise d'exécution. Java expose les
+plafonds à la fabrique et les compteurs de capture et de construction dans
+le rapport du terminal. Les ouvertures de plans et sessions depuis un
+profil publié font l'objet d'un audit distinct.
+
+`ProfileRouting.commonRepair` complète le routage. Les formes intégrée et
+littérale partagent la même déclaration et le même plafond que la méthode
+du builder parent. Les tests vérifient un remplacement à la borne de
+11 octets, le refus à 12, ainsi que le choix final et sa provenance dans
+une projection de demande. L'héritage, les surcharges, les propriétaires
+et les rappels de factories s'exercent jusque dans les sessions. Les cinq
+catégories `RepairLayer` et le contrat `ProfileComposition` passent sur le
+paquet Windows. Le manifeste JNI et les bibliothèques existantes ont été
+réutilisés. Linux reste à qualifier.
+[Décision et sources](architecture.md#profile-routing-common-repair-design),
+[périmètre](../tools/test/DEVELOPMENT.md).
 
 <a id="generated-c-session-commands"></a>
 

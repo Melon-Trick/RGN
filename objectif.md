@@ -643,10 +643,15 @@ fenêtres atteignent l'arrivée en Ground et Volume, en direct et en réparation
 Les reprises [directe](docs/build.md#regional-catalogue-stop-jni) et
 [sur guide réparable](docs/build.md#regional-repair-stop-jni) atteignent le
 but initial après un arrêt confirmé. L'[audit du terminal fluide de demande](docs/build.md#agent-request-parity-jni90)
-rejoue ses cinq catégories sur le paquet JNI90. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : comparer les
-sous-chaînes et fabriques de `NavigationProfileBuilder` à la façade Java,
-avec leurs politiques de construction, de provenance et de capture.
+rejoue ses cinq catégories sur le paquet JNI90. Les
+[sous-chaînes de profil](docs/build.md#profile-subchains-parity-jni90)
+incluent désormais la réparation commune dans `ProfileRouting`.
+Prochaine action de [parité publique](docs/build.md#binding-contract-coverage) :
+comparer les ouvertures de plans et sessions par profil publié en Ground,
+Volume et mixte. Vérifier le choix des sources et des registres, les formes
+orientées et les captures après fermeture. L'audit distingue un terminal
+public qualifié d'un raccord interne conservé par un banc. Rejouer les
+consommateurs publics avant tout retrait d'un raccord historique.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

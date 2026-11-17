@@ -605,7 +605,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [génération et façade Java
   incrémentale](docs/kernel.md#java-incremental-parity-audit) sont qualifiées.
   Le [catalogue Java autonome](docs/build.md#java-movement-catalogue) est
-  qualifié. L'audit des terminaux et des sources avancées reste ouvert.
+  qualifié. Les [sous-chaînes de profil](docs/build.md#profile-subchains-parity-jni90)
+  couvrent aussi la réparation commune sous le plafond existant. L'audit
+  des terminaux d'ouverture et des sources avancées reste ouvert.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

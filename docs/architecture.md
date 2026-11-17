@@ -15210,3 +15210,19 @@ but permettent une nouvelle vue avec une nouvelle révision de monde.
 [D* Lite, réparation depuis le départ courant](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf),
 [OMPL, validation physique de mouvement](https://ompl.kavrakilab.org/stateValidation.html),
 [Oracle JNI, références locales et globales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="profile-routing-common-repair-design"></a>
+
+## Déclaration commune dans le routage fluide Java
+
+T172/P46, U25. `ProfileRouting.commonRepair` projette `Routing::commonRepair`
+avec une clé littérale ou une stratégie intégrée. La sous-chaîne et le
+builder parent écrivent la même déclaration. Son remplacement déduit
+l'ancienne clé du plafond de staging. La priorité et la provenance des
+couches commune, profil et demande restent calculées par le même terminal
+natif. Un autre champ dans la sous-chaîne aurait introduit une priorité à
+arbitrer et un second décompte pour une seule déclaration. L'ajout utilise
+la projection JNI de réparation commune existante.
+[C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Oracle JNI, programmes et bibliothèques natifs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
