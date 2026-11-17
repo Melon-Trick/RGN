@@ -383,10 +383,10 @@ RgnStatus repair(RgnPlan* plan,
     }
 }
 
-RgnStatus reanchor(RgnPlan* plan,
-                   const RgnSessionDeparture* departure,
-                   const RgnSessionStoppedDeparture* stopped,
-                   RgnRepairReport* output) {
+} // namespace
+
+RgnStatus
+rgnSessionReanchor(RgnPlan* plan, const RgnSessionDeparture* departure, RgnRepairReport* output) {
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
@@ -396,8 +396,6 @@ RgnStatus reanchor(RgnPlan* plan,
     reportSession(output->session, *plan);
     output->disposition = rgnRepairInvalid;
     if (!departure || !validRevision(departure->request))
-        return rgnInvalid;
-    if (stopped && (!valid(stopped->observation) || stopped->hasConnector > 1 || stopped->reserved))
         return rgnInvalid;
     if (revision(departure->source) != revision(output->session.source)
         || revision(departure->graph) != revision(output->session.graph)
@@ -410,15 +408,7 @@ RgnStatus reanchor(RgnPlan* plan,
         auto& owner = *plan->incremental;
         const auto request = revision(departure->request);
         const SearchState initial{departure->initial};
-        const auto update =
-            stopped ? owner.session->reanchorFromStop(
-                          {observation(stopped->observation),
-                           initial,
-                           stopped->hasConnector ? std::optional{SearchAction{stopped->connector}}
-                                                 : std::nullopt},
-                          request,
-                          *work)
-                    : owner.session->reanchor(initial, request, *work);
+        const auto update = owner.session->reanchor(initial, request, *work);
         return completeUpdate(*output, *plan, update, std::move(work), owner.snapshotRevision);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
@@ -426,7 +416,6 @@ RgnStatus reanchor(RgnPlan* plan,
         return rgnNativeFailure;
     }
 }
-} // namespace
 
 RgnStatus rgnSessionRepair(RgnPlan* plan,
                            const RgnSessionChange* change,
@@ -504,15 +493,4 @@ RgnStatus rgnSessionCopyPathSteps(RgnPlan* plan,
     } catch (...) {
         return rgnNativeFailure;
     }
-}
-
-RgnStatus
-rgnSessionReanchor(RgnPlan* plan, const RgnSessionDeparture* departure, RgnRepairReport* output) {
-    return reanchor(plan, departure, nullptr, output);
-}
-
-RgnStatus rgnSessionReanchorFromStop(RgnPlan* plan,
-                                     const RgnSessionStoppedDeparture* departure,
-                                     RgnRepairReport* output) {
-    return reanchor(plan, departure ? &departure->departure : nullptr, departure, output);
 }

@@ -334,7 +334,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnRepairReport",
             "RgnVolumeSessionInput",
             "RgnSessionPath", "RgnSessionDeparture",
-            "RgnSessionPathStep", "RgnSessionStoppedDeparture",
+            "RgnSessionPathStep",
             "RgnSessionAdmissionReport",
             "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep",
             "RgnPhase", "RgnPlanReport", "RgnGroundHost",

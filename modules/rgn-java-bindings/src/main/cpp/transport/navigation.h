@@ -845,18 +845,6 @@ RGN_JAVA_API RgnStatus rgnEngagementBounds(RgnMovementEngagement*,
 /* NULL destruction is harmless. Never reuse a non-null pointer after destruction. */
 RGN_JAVA_API RgnStatus rgnEngagementDestroy(RgnMovementEngagement*);
 
-typedef struct RgnSessionStoppedDeparture {
-    RgnSessionDeparture departure;
-    RgnObservation observation;
-    uint64_t connector;
-    uint32_t hasConnector, reserved;
-} RgnSessionStoppedDeparture;
-// Confirm a released stop under the current planning and live revision.
-// A newer world epoch requires a fresh sample of the exact stopped state and
-// an incident action whose connector is validated under that epoch.
-RGN_JAVA_API RgnStatus rgnSessionReanchorFromStop(RgnPlan* plan,
-                                                  const RgnSessionStoppedDeparture* departure,
-                                                  RgnRepairReport* report);
 typedef struct RgnExecutionCommand {
     // kind uses the rgnCommand* catalogue above.
     // Retarget's begin is old phase time, end=0 in the new suffix. Hosts that
