@@ -1,4 +1,16 @@
-<!-- Scope T172 P46 : retrait du résolveur C des demandes de mouvement -->
+<!-- Scope T172 P46 : retrait du résolveur C des demandes de profil -->
+
+Rejouer `testProfileRequestPackage`, `testProfileCompositionPackage`,
+les cinq catégories `testJniPublicProfileRequest*Java` et celles du banc C
+des sections. Vérifier les valeurs héritées, le
+plafond de chemin à zéro, la provenance commune facultative, les conflits
+de révision et le budget exact de réparation. Le banc C doit piloter
+le plan après écrasement des clés et fermeture du profil. Comparer les
+exports et les projections jextract, puis lancer `testNativeAbiJava`
+et `testBindingRuntimeFfmJava`. Appliquer le format et l'audit de nommage
+aux unités touchées en réutilisant les arbres configurés.
+
+<!-- Scope historique T172 P46 : retrait du résolveur C des demandes de mouvement -->
 
 Exécuter `testMovementRequestPackage` sur le paquet JNI et vérifier ses cinq
 catégories. Rejouer les bancs C de profil et de sections qui conservent
@@ -6490,8 +6502,9 @@ Cibler aussi ^rgn[.]incremental-destination-(routes|resources)$ pour les oracles
 natifs exacts. Les tests de préparation n'appliquent aucune commande.
 
 
-Pour T168, construire `rgn_java_profile_request_contract` et les contrats
-transport Ground/Volume/mixte ; cibler
+Portée historique T168, avant le retrait C66. Le banc utilisait
+`rgn_java_profile_request_contract` et les contrats transport
+Ground/Volume/mixte avec
 `^rgn[.]java-(profile-request-|ground-contract$|volume-contract$|mixed-contract$)`
 dans les arbres Windows/Linux existants. Cinq catégories et trois régressions.
 JVM : `:rgn-java-bindings:testProfileRequestJava` et

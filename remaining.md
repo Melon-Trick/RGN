@@ -312,8 +312,10 @@ profils. Le [lot C64](docs/build.md#standalone-catalogue-c-abi-retirement)
 retire neuf exports du catalogue et de l'inspection des mouvements du
 profil. Le paquet JNI couvre la capture et la durée de vie. Le
 [lot C65](docs/build.md#movement-request-c-abi-retirement) retire la
-résolution C des demandes de mouvement et sa fabrique dédiée. Le résolveur
-C des demandes de profil reste à auditer.
+résolution C des demandes de mouvement et sa fabrique dédiée. Le
+[lot C66](docs/build.md#profile-request-c-abi-retirement) retire le
+résolveur C des demandes de profil. Les constructeurs et ouvertures C
+encore utilisés par les bancs restent à auditer.
 Le [paquet C préliminaire](docs/build.md#installed-change-binding) couvre le
 partage de `SearchChangeSet` par un consommateur Rust externe sur Windows.
 La qualification Linux et le raccord des opérations avec rappels restent ouverts.

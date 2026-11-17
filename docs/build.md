@@ -26287,3 +26287,38 @@ correspondent aux déclarations `javac -h`. Le formateur 22.1.8 vérifie
 702 fichiers hors de ce contrôle. Le banc et son objet C obsolètes ont
 libéré 146 395 octets. La qualification Linux reste ouverte.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="profile-request-c-abi-retirement"></a>
+## Demandes de profil résolues par JNI
+
+T172/P46, U25. C66 retire `rgnNavigationProfileResolveRequest`, sa source
+et ses trois records exclusifs. Le banc dédié et ses enregistrements
+CTest sont retirés. Le C conserve les limites de lecture des sections,
+la création configurée et l'assemblage. Le banc des sections ouvre
+le plan depuis le profil assemblé après écrasement des clés d'entrée.
+Il ferme le profil et pilote le plan jusqu'au reçu d'arrivée.
+Cette ouverture exerce directement la durée de vie des entrées copiées.
+Garder le résolveur pour copier un profil de test conserverait un
+deuxième protocole de demande et de rapport.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les demandes JNI vérifient que la limite de chemin à zéro est explicite
+et que la recherche conserve ses valeurs héritées. Deux révisions
+identiques pour la recherche et la réparation sont refusées. Le quota
+de travail exact reproduit les deux rapports pour chaque stratégie
+incrémentale testée. Un crédit de moins échoue. Le profil composé
+préserve la provenance commune facultative dans les deux rapports.
+
+Sous Windows, les cinq catégories C des sections et l'inventaire JNI
+passent, ainsi que les deux bancs Java installés, les cinq catégories
+JNI publiques des demandes et les deux contrôles directs C/FFM.
+jextract retire les trois records de demande et conserve les limites
+et les rapports de composition. Le PE C passe de 160 à 159 exports.
+Les 404 exports JNI correspondent aux déclarations `javac -h`.
+Le formateur 22.1.8 vérifie
+751 fichiers. L'audit de deux unités couvre 49 fichiers, avec 702
+fichiers hors de cette portée. Trois artefacts C obsolètes, soit
+1 126 644 octets, ont été supprimés. La qualification Linux reste ouverte.
+[Portée](../tools/test/DEVELOPMENT.md).

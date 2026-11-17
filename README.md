@@ -172,6 +172,9 @@ et de la durée de vie des modèles hôtes.
 Le [lot C65](docs/build.md#movement-request-c-abi-retirement) retire les
 entrées C dédiées aux demandes de mouvement. Le paquet JNI couvre leurs
 permissions, leurs plafonds et les rapports avec réparation.
+Le [lot C66](docs/build.md#profile-request-c-abi-retirement) retire le
+résolveur C général des demandes de profil. Le paquet JNI couvre
+l'héritage, la provenance et le travail cumulé de réparation.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

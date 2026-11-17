@@ -283,12 +283,19 @@ entrées C dédiées aux demandes de mouvement et sept records. Le paquet JNI
 valide les permissions, la provenance et les plafonds cumulés avec et sans
 réparation sous Windows. La qualification Linux reste ouverte.
 
-Auditer `rgnNavigationProfileResolveRequest`. Ses appels restants résident
-dans les bancs C de profil et de sections. Comparer l'héritage du profil,
-le chemin explicitement vide, la provenance commune et les refus de
-révision aux demandes publiques JNI. Garder les preuves C qui ouvrent ou
-composent des sections avec des entrées encore actives. Conserver
-`RgnNavigationResolutionLimits` pour les lecteurs d'assemblage.
+Le [lot C66](docs/build.md#profile-request-c-abi-retirement) retire le
+résolveur C général des demandes de profil. Le paquet JNI couvre le chemin
+à zéro, la provenance commune facultative et les révisions et quotas de
+réparation. Le banc des sections valide l'ouverture et le pilotage après
+écrasement des clés et fermeture du profil. La qualification Linux reste
+ouverte.
+
+Auditer `rgnNavigationProfileCreateConfigured` et
+`rgnNavigationProfileOpenGround`. Le banc C des sections est leur seul
+appelant. Comparer ses refus de configuration de spline naturelle, ses
+plafonds et son exécution après fermeture aux chemins JNI publics.
+Conserver les tests C de l'assemblage des sections, ainsi que les formats
+Ground partagés avec les entrées qui les utilisent encore.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
