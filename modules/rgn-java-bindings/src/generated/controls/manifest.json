@@ -1,6 +1,6 @@
 {
   "inputs": {
-    "tools/bindings/controls.py": "815d8407622d2c64c0b51d14d23cde1cd9f75e98ae3eb7475292a52989dc2dbf",
+    "tools/bindings/controls.py": "04d4b8264c8ed163cf86414af423705f4d6272da1cd15593fd6b45d8c3fba6c2",
     "tools/bindings/common.py": "8ce2cd0ea6074a08335b15045ffcbd55299163765815b7180c4b88cb4aca9ba4",
     "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
     "tools/bindings/jni_values.py": "e70787984359bc60d079af43e3575fc8a60303f94e49271b6eba0d3148d6d53f",
@@ -36,8 +36,6 @@
   },
   "outputs": {
     "cpp/RegionalAnchor.h": "cfd521a16a9a892aa70155c30c3a01b1bda605f84835d81073b29c26ce65bbb5",
-    "cpp/RegionalPort.h": "cb7e43ce38fe841c78c813672a15fecba754f976ffd5bdff20267ba24d029bd9",
-    "cpp/RegionalRequest.h": "914cef85b98fa7770c40995ad1200df7b0308d2153e47c9e5ef066453ff37fba",
     "cpp/RegionalRouteAnchor.h": "177012bd2526dad1ac54ad4e89c5d9791f3f518a9c5b2f119cda7086d954dbbb",
     "cpp/catalogue_controls.h": "bc4cdcb62899ddb332caa7ccb9d3a05667fdc6514d321aae5b9f51a7a330fc29",
     "cpp/choice_controls.h": "1ff126367287313273af9683ccd1f3d2a35ba164ac393ed7e88acc7a63c39f9f",
@@ -74,8 +72,6 @@
     "java/rgn/internal/jni/navigation/profile/ProfileMetadata.java": "691b98cd323b3e72d4b107530d6c8d017648004f0b7ed5314e0fdf667c020729",
     "java/rgn/internal/jni/navigation/profile/ProfileStatistics.java": "0226e512d49cb1910626a0fec9d16f6955c03eecd55d5ca58d524cc4e3377c02",
     "java/rgn/internal/jni/navigation/regional/RegionalAnchor.java": "eefd1f6e4e3041139f0550183a93c15c02f7ac36b22c232574d00ee9dd617d69",
-    "java/rgn/internal/jni/navigation/regional/RegionalPort.java": "eac2a6dc57d2593ab5e033b61d27222a8021bc1e3be0ba1cebccd1b143ae2b31",
-    "java/rgn/internal/jni/navigation/regional/RegionalRequest.java": "aea8faabfa22dc006f37a4e6bf3e13ca49e4b4d830000f8a1735883bbcd44c0d",
     "java/rgn/internal/jni/navigation/regional/RegionalRouteAnchor.java": "956e6b24605616e5ff3afa158df06c33239f6665a9f7066931b5019c89ce3f89",
     "java/rgn/internal/jni/navigation/session/SessionPorts.java": "29e6a88f075bd51fb5e755369c90fde38f9674f98fa308616dee0f093150eb8b",
     "java/rgn/internal/jni/navigation/steering/SteeringConfiguration.java": "9f97b9a2476e70522c6706915389446ce0f62fd722ecbfda23a4e734d6ead754"

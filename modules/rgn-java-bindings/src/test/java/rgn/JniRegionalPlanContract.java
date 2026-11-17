@@ -16,8 +16,6 @@ import rgn.geometry.Bounds;
 import rgn.geometry.PlacementRotation;
 import rgn.geometry.Rotation;
 import rgn.geometry.Vec3;
-import rgn.internal.jni.movement.catalogue.BoundCatalogue;
-import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.navigation.plan.NativePlan;
@@ -26,9 +24,6 @@ import rgn.internal.jni.navigation.profile.BoundProfile;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.regional.NativeRegionalWorld;
 import rgn.internal.jni.navigation.regional.NativeRegionalRouteQuery;
-import rgn.internal.jni.navigation.regional.RegionalAnchor;
-import rgn.internal.jni.navigation.regional.RegionalRequest;
-import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.search.SearchStrategy;
 import rgn.internal.runtime.NativeLibrary;
@@ -63,12 +58,9 @@ import rgn.support.Status;
 
 /** Real regional windows, host effects and bounded allocator captures after staging. */
 public final class JniRegionalPlanContract {
-    private static final long BYTES = 1 << 20, WORK = 1000000, BODY = Long.MIN_VALUE + 42;
+    static final long BODY = Long.MIN_VALUE + 42;
+    private static final long BYTES = 1 << 20, WORK = 1000000;
     private static final Revision WORLD = new Revision(7, 2), EXECUTION = new Revision(500, 1);
-    private static final Rotation IDENTITY = new Rotation.Cardinal(
-        Rotation.Axis.POSITIVE_X, Rotation.Axis.POSITIVE_Y, Rotation.Axis.POSITIVE_Z);
-    private static final NativeRegionalWorld.Limits LIMITS = new NativeRegionalWorld.Limits(
-        new NativePlan.Limits(WORK, BYTES, BYTES), BYTES, BYTES, BYTES);
     private static void require(boolean condition, String message) {
         if (!condition)
             throw new AssertionError(message);
@@ -120,7 +112,7 @@ public final class JniRegionalPlanContract {
                                                         : Optional.empty());
         }
     }
-    static final class Fixture implements AutoCloseable, NativeRegionalWorld.Provider {
+    static final class Fixture implements AutoCloseable {
         final MovementCatalogue models =
             MovementCatalogue
                 .create(new Revision(90, 1),
@@ -133,17 +125,13 @@ public final class JniRegionalPlanContract {
                 .catalogue()
                 .orElseThrow();
         final NativeProfile profile = JniMovementSourceContract.profile("rgn.astar");
-        final NativeRegistries registries =
-            NativeRegistries.integrated(BYTES).registries().orElseThrow();
         final JniSessionContract.World host = new JniSessionContract.World();
         final NativeRegionalWorld world;
         int loads;
         QueryContext borrowed;
         RuntimeException error;
         Runnable nested;
-        boolean stale, missing, overdraw, allocateTooMuch, changeWorld;
-        NativeContext.SourceLimits sourceLimits =
-            new NativeContext.SourceLimits(BYTES, BYTES, BYTES);
+        boolean stale, missing, changeWorld;
         Fixture() { this(BYTES); }
         Fixture(long sharedBytes) { this(sharedBytes, false); }
         Fixture(long sharedBytes, boolean exclusiveClose) {
@@ -160,13 +148,6 @@ public final class JniRegionalPlanContract {
                 nested.run();
             if (error != null)
                 throw error;
-            if (overdraw)
-                context.consume(context.remainingWork() + 1);
-            if (allocateTooMuch)
-                try {
-                    context.allocate(BYTES * 2, 8);
-                } catch (IllegalStateException ignored) {
-                }
             if (changeWorld)
                 host.revision = new Revision(7, 3);
             if (missing)
@@ -176,33 +157,9 @@ public final class JniRegionalPlanContract {
             var data = new RegionalRefinement.SourceRegion(
                 source, models,
                 new Bounds(new Vec3(2 * index - 1, -1, -1), new Vec3(2 * index + 3, 1, 1)),
-                RegionalRouteContract.REST, Optional.empty(), sourceLimits.maximumScratchBytes(),
-                new MovementSource.Limits(sourceLimits.maximumCallbackBytes()));
+                RegionalRouteContract.REST, Optional.empty(), BYTES,
+                new MovementSource.Limits(BYTES));
             return new RegionalRefinement.SourceLoad(Status.READY, Optional.of(data));
-        }
-        public NativeRegionalWorld.Load load(Revision requested, QueryContext context) {
-            var result = loadSource(requested, context);
-            return new NativeRegionalWorld.Load(
-                result.status() == Status.READY ? Availability.READY : Availability.MISSING_DATA,
-                result.region().map(region
-                                    -> new NativeRegionalWorld.Region(
-                                        region.source(),
-                                        ((BoundCatalogue)models).borrowForCapture(),
-                                        region.bounds(), region.translation(), IDENTITY,
-                                        Optional.empty(), Optional.empty(), sourceLimits)));
-        }
-        RegionalRequest request(int index) {
-            return new RegionalRequest(new RegionalAnchor(region(index), 0),
-                                       new RegionalAnchor(region(index), 2), Optional.empty(), BODY,
-                                       new Revision(300 + index, 1));
-        }
-        NativePlan.Build open(int index, NativeRegionalWorld.Limits limits) {
-            return world.open(profile, registries, request(index), this, limits);
-        }
-        NativePlan open(int index) {
-            var result = open(index, LIMITS);
-            require(result.plan().isPresent(), "open " + result.report());
-            return result.plan().orElseThrow();
         }
         RegionalRefinement.Result sourceWindow(RegionalRoute guide,
                                                NavigationProfile selectedProfile, int index) {
@@ -216,7 +173,6 @@ public final class JniRegionalPlanContract {
         void retireInputs() {
             models.close();
             profile.close();
-            registries.close();
             world.close();
         }
         public void close() { retireInputs(); }
@@ -235,11 +191,6 @@ public final class JniRegionalPlanContract {
     }
     private static ExecutionDriver driver() {
         return new ExecutionDriver(BODY, WORLD, JniMovementSourceContract.state(0));
-    }
-    private static NativeRegionalWorld.Limits limits(long work, long load, long provider,
-                                                     long callback) {
-        return new NativeRegionalWorld.Limits(new NativePlan.Limits(work, BYTES, BYTES), load,
-                                              provider, callback);
     }
     private static final Revision TOPOLOGY = new Revision(Long.MIN_VALUE + 700, 1);
     private static final long FIRST = Long.MIN_VALUE + 800, GOAL = FIRST + 2;
@@ -333,15 +284,6 @@ public final class JniRegionalPlanContract {
                         stopped.destination() == GOAL && plan.regionalResidentBytes() == 0,
                     "observed stop preserves the full-width destination and releases the window");
             }
-        }
-        try (var f = new Fixture(); var local = f.open(0)) {
-            ready(local);
-            admit(local);
-            var driver = driver();
-            JniExecutionContract.begin(local, driver);
-            JniExecutionContract.stop(local, driver);
-            require(local.regionalStop().isEmpty(),
-                    "a window opened without a guide produces no regional destination");
         }
     }
 
@@ -1044,15 +986,10 @@ public final class JniRegionalPlanContract {
     }
     private static void contracts() {
         guideContracts();
-        try (var fixture = new Fixture()) {
-            var input = new RegionalRequest(new RegionalAnchor(region(0), Long.MIN_VALUE),
-                                            new RegionalAnchor(region(0), 2), Optional.empty(),
-                                            BODY, new Revision(399, 1));
-            var built =
-                fixture.world.open(fixture.profile, fixture.registries, input, fixture, LIMITS);
-            require(built.plan().isEmpty() &&
-                        built.report().problem().source() == Availability.NUMERIC_RANGE &&
-                        fixture.loads == 0,
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = sourceGuide(new SourceGuideHost(1, 0, 0, Long.MIN_VALUE))) {
+            refusedWindow(Status.NUMERIC_RANGE, () -> fixture.sourceWindow(route, profile, 0));
+            require(fixture.loads == 0,
                     "joined IDs outside the native bit domain refuse before loading");
         }
         try (var first = new Fixture(); var other = new Fixture();
@@ -1069,30 +1006,31 @@ public final class JniRegionalPlanContract {
                         successor.sequence().isPresent() && plan.pending().command().isEmpty(),
                     "equal world revisions do not manufacture native world identity");
         }
-        for (String failure : List.of("missing", "stale", "world", "collision"))
-            try (var fixture = new Fixture()) {
+        for (String failure : List.of("missing", "stale", "world")) {
+            try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+                 var route = localSourceGuide()) {
                 fixture.missing = failure.equals("missing");
                 fixture.stale = failure.equals("stale");
                 fixture.changeWorld = failure.equals("world");
-                fixture.host.blocked = failure.equals("collision");
-                var built = fixture.open(0, LIMITS);
-                if (failure.equals("collision")) {
-                    require(built.plan().isPresent(), "search owner before physical refusal");
-                    try (var plan = built.plan().orElseThrow()) {
-                        require(plan.advance(1024).status() != Status.READY &&
-                                    plan.sequence().isEmpty(),
-                                "collision cannot become preparation");
-                    }
-                } else
-                    require(
-                        built.plan().isEmpty() &&
-                            built.report().status() ==
-                                (failure.equals("missing") ? Status.MISSING_DATA : Status.STALE),
-                        "explicit region refusal " + failure + " " + built.report());
-                require(fixture.world.residentBytes() == 0,
-                        "refused windows leave no regional payload");
+                var expected = fixture.missing ? Status.MISSING_DATA : Status.STALE;
+                refusedWindow(expected, () -> fixture.sourceWindow(route, profile, 0));
+                require(fixture.loads == 1 && fixture.world.residentBytes() == 0,
+                        "a refused source leaves no regional payload");
             }
-        try (var fixture = new Fixture(); var plan = fixture.open(0)) {
+        }
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = localSourceGuide()) {
+            fixture.host.blocked = true;
+            try (var window = fixture.sourceWindow(route, profile, 0)) {
+                var plan = BoundPlan.nativeValue(window.plan());
+                require(plan.advance(1024).status() != Status.READY && plan.sequence().isEmpty(),
+                        "collision cannot become preparation");
+            }
+            require(fixture.world.residentBytes() == 0, "collision releases regional payload");
+        }
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = localSourceGuide(); var window = fixture.sourceWindow(route, profile, 0)) {
+            var plan = BoundPlan.nativeValue(window.plan());
             expect(IllegalStateException.class,
                    () -> plan.stageRegional(plan, new Revision(800, 1), BYTES));
             require(plan.regionalFrontier().isEmpty(), "no fabricated frontier before authority");
@@ -1141,9 +1079,11 @@ public final class JniRegionalPlanContract {
     }
     private static void ownership() throws Exception {
         guideOwnership();
-        try (var fixture = new Fixture(BYTES, true)) {
-            try (var plan = fixture.open(0)) {
+        try (var fixture = new Fixture(BYTES, true); var profile = fixture.selectedProfile();
+             var route = localSourceGuide()) {
+            try (var window = fixture.sourceWindow(route, profile, 0)) {
                 requireRetainedWorld(fixture.world);
+                var plan = BoundPlan.nativeValue(window.plan());
                 ready(plan);
                 admit(plan);
                 JniExecutionContract.finish(plan, driver());
@@ -1153,35 +1093,35 @@ public final class JniRegionalPlanContract {
             fixture.world.close();
             expect(IllegalStateException.class, fixture.world::residentBytes);
         }
-        try (var fixture = new Fixture()) {
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = localSourceGuide()) {
             fixture.nested = () -> expect(IllegalStateException.class, fixture.world::close);
-            var built = fixture.open(0, LIMITS);
-            require(built.plan().isPresent(), "nested close refusal preserves source");
-            expect(IllegalStateException.class, () -> fixture.borrowed.consume(1));
-            try (var plan = built.plan().orElseThrow()) {
+            try (var window = fixture.sourceWindow(route, profile, 0)) {
+                expect(IllegalStateException.class, () -> fixture.borrowed.consume(1));
                 fixture.retireInputs();
+                var plan = BoundPlan.nativeValue(window.plan());
                 ready(plan);
                 admit(plan);
                 JniExecutionContract.finish(plan, driver());
             }
         }
-        try (var fixture = new Fixture()) {
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = localSourceGuide()) {
             var original = new IllegalArgumentException("regional provider first cause");
             fixture.error = original;
-            var failed = fixture.open(0, LIMITS);
-            require(failed.plan().isEmpty() && failed.report().failure().orElseThrow() == original,
-                    "original provider cause");
+            var failed = refusedWindow(Status.CALLBACK_FAILURE,
+                                       () -> fixture.sourceWindow(route, profile, 0));
+            require(failed.getCause() == original, "original provider cause");
             fixture.error = null;
-            try (var plan = fixture.open(0)) {
-                ready(plan);
+            try (var window = fixture.sourceWindow(route, profile, 0)) {
+                ready(BoundPlan.nativeValue(window.plan()));
             }
-            require(failed.report().failure().orElseThrow() == original,
-                    "later success cannot erase old cause");
+            require(failed.getCause() == original, "later success preserves the earlier cause");
             var failure = new AtomicReference<Throwable>();
             Thread.ofVirtual()
                 .start(() -> {
-                    try {
-                        fixture.open(0);
+                    try (var window = fixture.sourceWindow(route, profile, 0)) {
+                        throw new AssertionError("accepted a second thread");
                     } catch (Throwable value) {
                         failure.set(value);
                     }
@@ -1193,7 +1133,10 @@ public final class JniRegionalPlanContract {
         var failure = new AtomicReference<Throwable>();
         Thread.ofVirtual()
             .start(() -> {
-                try (var fixture = new Fixture(); var plan = fixture.open(0)) {
+                try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+                     var route = localSourceGuide();
+                     var window = fixture.sourceWindow(route, profile, 0)) {
+                    var plan = BoundPlan.nativeValue(window.plan());
                     ready(plan);
                     admit(plan);
                     JniExecutionContract.finish(plan, driver());
@@ -1206,8 +1149,7 @@ public final class JniRegionalPlanContract {
     }
     private static void resources() {
         guideResources();
-        long control = NativeRegionalWorld.controlBytes(), provider =
-                                                               NativeRegionalWorld.providerBytes();
+        long control = NativeRegionalWorld.controlBytes();
         var refused =
             NativeRegionalWorld.create(new JniSessionContract.World(), control - 1, BYTES);
         require(refused.world().isEmpty() && refused.status() == Status.MEMORY_LIMIT,
@@ -1217,55 +1159,30 @@ public final class JniRegionalPlanContract {
                              .orElseThrow()) {
             require(world.residentBytes() == 0, "exact world control no implicit detail");
         }
-        try (var fixture = new Fixture()) {
-            var spentCaps = new NativeRegionalWorld.Limits(
-                new NativePlan.Limits(1, BYTES, BYTES, 1), BYTES, provider, BYTES);
-            var spent = fixture.open(0, spentCaps);
-            require(spent.plan().isEmpty() && spent.report().status() == Status.WORK_LIMIT &&
-                        spent.report().work() == 1 && fixture.loads == 0,
-                    "regional preparation keeps the credit already consumed");
-            var smallProvider = fixture.open(0, limits(WORK, BYTES, provider - 1, BYTES));
-            require(smallProvider.plan().isEmpty() &&
-                        smallProvider.report().status() == Status.MEMORY_LIMIT &&
-                        smallProvider.report().work() == 0 && fixture.loads == 0,
-                    "provider control refusal precedes loading and work");
-            for (var bounded :
-                 List.of(limits(0, BYTES, provider, BYTES), limits(WORK, 0, provider, BYTES),
-                         limits(WORK, BYTES, provider, 0))) {
-                var built = fixture.open(0, bounded);
-                require(built.plan().isEmpty() && (built.report().status() == Status.WORK_LIMIT ||
-                                                   built.report().status() == Status.MEMORY_LIMIT),
-                        "explicit resource refusal " + built.report());
-                require(fixture.world.residentBytes() == 0, "failed load releases shared bytes");
-            }
-            fixture.sourceLimits = new NativeContext.SourceLimits(
-                NativeContext.sourceControls().controlBytes(), BYTES, BYTES);
-            try (var plan =
-                     fixture.open(0, limits(WORK, BYTES, provider, BYTES)).plan().orElseThrow()) {
-                ready(plan);
-            }
-            fixture.sourceLimits = new NativeContext.SourceLimits(
-                NativeContext.sourceControls().controlBytes() - 1, BYTES, BYTES);
-            require(fixture.open(0, LIMITS).report().status() == Status.MEMORY_LIMIT,
-                    "source control one short");
-            fixture.sourceLimits = new NativeContext.SourceLimits(BYTES, BYTES, BYTES);
-            fixture.overdraw = true;
-            require(fixture.open(0, LIMITS).report().status() == Status.WORK_LIMIT,
-                    "ignored overdraw latched");
-            fixture.overdraw = false;
-            fixture.allocateTooMuch = true;
-            require(fixture.open(0, LIMITS).report().status() == Status.MEMORY_LIMIT,
-                    "ignored scratch refusal latched");
-            fixture.allocateTooMuch = false;
-            try (var plan = fixture.open(0)) {
-                ready(plan);
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = localSourceGuide()) {
+            var window = new Revision(300, 1);
+            var noWork = new RegionalRefinement.Profiled(
+                fixture.host.revision, window, RegionalRouteContract.REST, profile,
+                new RegionalRefinement.WindowLimits(0, LOOKUP_BYTES, BYTES, BYTES));
+            refusedWindow(Status.WORK_LIMIT,
+                          () -> route.refineSource(0, noWork, fixture::loadSource, fixture.world));
+            require(fixture.loads == 0, "physical load cannot start with an empty work grant");
+            var noLoad = new RegionalRefinement.Profiled(
+                fixture.host.revision, window, RegionalRouteContract.REST, profile,
+                new RegionalRefinement.WindowLimits(WORK, LOOKUP_BYTES, BYTES, 0));
+            refusedWindow(Status.MEMORY_LIMIT,
+                          () -> route.refineSource(0, noLoad, fixture::loadSource, fixture.world));
+            require(fixture.world.residentBytes() == 0, "refused load leaves no shared payload");
+            try (var result = fixture.sourceWindow(route, profile, 0)) {
+                ready(BoundPlan.nativeValue(result.plan()));
             }
             require(fixture.world.residentBytes() == 0,
-                    "new explicit load reuses unchanged aggregate cap");
+                    "a later load can use the same aggregate cap");
         }
-        try (var fixture = new Fixture(0)) {
-            require(fixture.open(0, LIMITS).report().status() == Status.MEMORY_LIMIT,
-                    "aggregate shared cap preserved");
+        try (var fixture = new Fixture(0); var profile = fixture.selectedProfile();
+             var route = localSourceGuide()) {
+            refusedWindow(Status.MEMORY_LIMIT, () -> fixture.sourceWindow(route, profile, 0));
             require(fixture.world.residentBytes() == 0,
                     "failed aggregate capture leaves no payload");
         }

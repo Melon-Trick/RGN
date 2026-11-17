@@ -58,8 +58,6 @@ LOCAL_TARGET = 'rgn/internal/jni/navigation/steering/SteeringConfiguration'
 REGIONAL_HEADER = 'rgn/planning/regional_movement.h'
 REGIONAL_INPUTS = {name: 'rgn/internal/jni/navigation/regional/' + target for name, target in (
     ('rgn::RegionalMovementAnchor', 'RegionalAnchor'),
-    ('rgn::RegionalMovementPort', 'RegionalPort'),
-    ('rgn::RegionalMovementRequest', 'RegionalRequest'),
     ('rgn::RegionalRouteAnchor', 'RegionalRouteAnchor'))}
 REGIONAL_HEADERS = {name: ('rgn/planning/regional_route.h' if 'RegionalRoute' in name else REGIONAL_HEADER)
                     for name in REGIONAL_INPUTS}
@@ -67,8 +65,6 @@ REGIONAL_LEAVES = {
     'rgn::SearchSourceStatus': ('rgn/navigation/search/SearchSpace$Availability', 'navigation::readAvailability'),
     'rgn::SourceRevision': ('rgn/support/Revision', 'movement::readRevision'),
     'rgn::SearchState': ('long', None),
-    'rgn::MovementBody': ('long', None),
-    'std::shared_ptr<const MovementModel>': ('rgn/movement/MovementModel', None),
     **{name: (target, 'readValue<' + name + '>') for name, target in REGIONAL_INPUTS.items()}}
 
 # Scalar/owner leaf policies, not a second record field inventory. Clang derives

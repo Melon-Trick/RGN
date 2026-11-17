@@ -57,8 +57,9 @@ final class JniRegionalRepairContract {
     }
     private static NativeRegionalRouteQuery.Build open(JniRegionalPlanContract.Fixture f, int revision,
         long exclusions, long exclusionBytes, NativeRegionalWorld.Limits limits, boolean complete) {
-        var input = new RegionalRoute.Input(TOPOLOGY, 0, 2, f.request(0).body(), SearchStrategy.DIJKSTRA,
-            complete, new RegionalRoute.Limits(limits.plan().work(), 32, 64, BYTES, 2, 128, BYTES));
+        var input = new RegionalRoute.Input(
+            TOPOLOGY, 0, 2, JniRegionalPlanContract.BODY, SearchStrategy.DIJKSTRA, complete,
+            new RegionalRoute.Limits(limits.plan().work(), 32, 64, BYTES, 2, 128, BYTES));
         return NativeRegionalRouteQuery.openRepair(input, new Host(), new NativeRegionalRouteQuery.RepairSettings(
             new Revision(revision, 1), f.profile, f.world, limits, BYTES, BYTES, exclusions, exclusionBytes));
     }
@@ -98,7 +99,7 @@ final class JniRegionalRepairContract {
                 settle(first, Status.READY);
                 require(first.report().work() == route.report().work() && first.report().work() > before,
                         "guide and physical plan debit the exact same grant");
-                var driver = new ExecutionDriver(f.request(0).body(), f.host.revision,
+                var driver = new ExecutionDriver(JniRegionalPlanContract.BODY, f.host.revision,
                                                  first.sequence().orElseThrow().initial());
                 require(first.admit(new Revision(2304, 1)).committed(), "admit the first window");
                 JniExecutionContract.begin(first, driver);
@@ -151,6 +152,18 @@ final class JniRegionalRepairContract {
                 new NativePlan.Limits(WORK, BYTES, BYTES, 1), BYTES, BYTES, BYTES);
             require(open(f, 2308, 1, 24, predebited, true).status() == Status.INVALID,
                     "repair setup cannot install a different preparation grant");
+            long provider = NativeRegionalWorld.providerBytes();
+            var insufficient = new NativeRegionalWorld.Limits(
+                new NativePlan.Limits(WORK, BYTES, BYTES), BYTES, provider - 1, BYTES);
+            var noControl = open(f, 2310, 1, 24, insufficient, true);
+            require(noControl.status() == Status.MEMORY_LIMIT && noControl.work() == 0 &&
+                        noControl.query().isEmpty(),
+                    "provider control one byte short refuses before work");
+            var exact = new NativeRegionalWorld.Limits(new NativePlan.Limits(WORK, BYTES, BYTES),
+                                                       BYTES, provider, BYTES);
+            try (var admitted = open(f, 2311, 1, 24, exact, true).query().orElseThrow()) {
+                require(admitted.report().work() == 0, "exact provider control fits");
+            }
             found(route);
             var missing = f.world.refineRepair(route, 1, WINDOW,
                 (revision, bytes, work) -> new RegionalRefinement.Load(Status.MISSING_DATA, null, 1));
@@ -201,6 +214,15 @@ final class JniRegionalRepairContract {
             require(remaining > 0, "the fixture must leave some page credits");
             for (long index = 0; index < remaining; ++index)
                 require(route.copyPage(0, 1, BYTES).status() == Status.READY, "one credit per cached step");
+            var refused =
+                f.world.refineRepairGeometry(route, 0, WINDOW, (revision, bytes, work) -> {
+                    throw new AssertionError("an exhausted guide attempted physical loading");
+                });
+            require(refused.preparation()
+                                .map(value -> value.report().status())
+                                .orElse(refused.lookupStatus()) == Status.WORK_LIMIT &&
+                        route.report().work() == maximum,
+                    "physical refinement never renews the exhausted shared grant");
             require(route.report().work() == maximum &&
                         route.publishRevision(new Revision(TOPOLOGY.identity(), 2)) == Status.READY,
                     "publish a newer topology without buying credits");

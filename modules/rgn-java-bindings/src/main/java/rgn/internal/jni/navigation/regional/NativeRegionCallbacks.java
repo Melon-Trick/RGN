@@ -9,8 +9,6 @@ import rgn.geometry.Rotation;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.movement.MovementValues;
 import rgn.internal.jni.movement.catalogue.BoundCatalogue;
-import rgn.internal.jni.navigation.context.NativeContext;
-import rgn.internal.jni.navigation.context.NativeContext.SourceLimits;
 import rgn.internal.jni.support.NativeCallback;
 import rgn.internal.jni.support.NativeQueryContext;
 import rgn.movement.CubicMovement;
@@ -71,7 +69,6 @@ public final class NativeRegionCallbacks extends NativeCallback {
     }
     static NativeRegionalWorld.Provider borrowSource(RegionalRefinement.SourceProvider provider) {
         Objects.requireNonNull(provider);
-        long controlBytes = NativeContext.sourceControls().controlBytes();
         return (requested, context) -> {
             var value = Objects.requireNonNull(provider.load(requested, context));
             return new NativeRegionalWorld.Load(
@@ -80,14 +77,13 @@ public final class NativeRegionCallbacks extends NativeCallback {
                         throw new IllegalArgumentException(
                             "Regional catalogue is not owned by the RGN native backend");
                     var rotation = region.rotation();
-                    var limits = new SourceLimits(controlBytes, region.maximumScratchBytes(),
-                                                  region.callbacks().maximumCallbackBytes());
                     return new NativeRegionalWorld.Region(
                         region.source(), models.borrowForCapture(), region.bounds(),
                         region.translation(),
                         rotation.map(PlacementRotation::rotation).orElse(IDENTITY),
                         rotation.map(PlacementRotation::maximumPositionError),
-                        rotation.map(PlacementRotation::maximumVelocityError), limits);
+                        rotation.map(PlacementRotation::maximumVelocityError),
+                        region.maximumScratchBytes(), region.callbacks().maximumCallbackBytes());
                 }));
         };
     }

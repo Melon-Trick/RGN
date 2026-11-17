@@ -8,7 +8,6 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Rotation;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.movement.catalogue.NativeCatalogue;
-import rgn.internal.jni.navigation.context.NativeContext.SourceLimits;
 import rgn.internal.jni.navigation.context.RequestWorld;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.execution.BoundExecution;
@@ -57,10 +56,10 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
         }
     }
     /** Sources own their models through the captured catalogue. Bounds use the common frame. */
-    public record
-        Region(MovementSource source, NativeCatalogue models, Bounds bounds, Vec3 translation,
-               Rotation rotation, Optional<Double> maximumRoundTripError,
-               Optional<Double> maximumVelocityRoundTripError, SourceLimits limits) {
+    record Region(MovementSource source, NativeCatalogue models, Bounds bounds, Vec3 translation,
+                  Rotation rotation, Optional<Double> maximumRoundTripError,
+                  Optional<Double> maximumVelocityRoundTripError, long maximumScratchBytes,
+                  long maximumCallbackBytes) {
         public Region {
             Objects.requireNonNull(source);
             Objects.requireNonNull(models);
@@ -69,17 +68,16 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
             Objects.requireNonNull(rotation);
             Objects.requireNonNull(maximumRoundTripError);
             Objects.requireNonNull(maximumVelocityRoundTripError);
-            Objects.requireNonNull(limits);
         }
     }
-    public record Load(Availability status, Optional<Region> region) {
+    record Load(Availability status, Optional<Region> region) {
         public Load {
             Objects.requireNonNull(status);
             Objects.requireNonNull(region);
         }
     }
     @FunctionalInterface
-    public interface Provider {
+    interface Provider {
         Load load(Revision region, QueryContext context);
     }
     /** The same revision covers the abstract graph, goal, body/profile, anchors and links. */
@@ -138,22 +136,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
         long handle = enter();
         try {
             return residentBytesValue(handle);
-        } finally {
-            leave();
-        }
-    }
-    /** Joined local state/action IDs must fit the kernel's 62-bit domain.
-     * Out-of-range IDs are refused natively; the bridge never truncates/remaps them. */
-    public NativePlan.Build open(NativeProfile profile, NativeRegistries search,
-                                 RegionalRequest request, Provider provider, Limits limits) {
-        Objects.requireNonNull(profile);
-        Objects.requireNonNull(search);
-        Objects.requireNonNull(request);
-        Objects.requireNonNull(provider);
-        Objects.requireNonNull(limits);
-        long handle = enter();
-        try {
-            return openValue(handle, profile, search, request, provider, limits);
         } finally {
             leave();
         }
@@ -268,10 +250,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     private static native Build createValue(MovementWorld world, long maximumHandleBytes,
                                             long maximumRegionalBytes, boolean exclusiveClose);
     private static native long residentBytesValue(long handle);
-    private static native NativePlan.Build openValue(long handle, NativeProfile profile,
-                                                     NativeRegistries search,
-                                                     RegionalRequest request, Provider provider,
-                                                     Limits limits);
     private static native RouteBuild refineRepairValue(long handle, NativeRegionalRouteQuery query,
                                                        long index, Revision window,
                                                        RegionalRefinement.Provider declared,

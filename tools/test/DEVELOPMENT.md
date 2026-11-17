@@ -1,3 +1,15 @@
+<!-- Scope T172 P46 : retrait de l'ouverture régionale locale de banc -->
+
+Cibler les cinq catégories de `JniRegionalPlan`, le parcours
+`testRegionalRoutePackage`, les catégories ressources/ownership de source
+locale `testJniMovementSource{Resources,Ownership}Java`, la garde de
+compatibilité et l'inventaire JNI. Les fenêtres publiques doivent préserver
+le refus numérique avant chargement, la mutation du monde, le refus
+physique, les rappels expirés, le confinement et les quotas. Le banc
+réparable exerce le contrôle exact du fournisseur et vérifie que le
+chargement ne démarre pas sous un crédit épuisé. Régénérer et vérifier
+les projections de contrôle après retrait des valeurs du banc.
+
 <!-- Scope T172 P46 : transferts de fenêtres avec MovementSource public -->
 
 Sur `testJniRegionalPlan{Composition,Contracts,Consumers}Package`, transférer

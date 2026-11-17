@@ -5,10 +5,7 @@
 #include "route_query.h"
 #include "../../support/owner_scope.h"
 #include <bit>
-#include <limits>
-#include <variant>
 #include "../context/source.h"
-#include "../profile/profile.h"
 #include "../search/registry.h"
 #include "../detail/memory.h"
 #include "../../geometry/values.h"
@@ -17,7 +14,6 @@
 #include "../../movement/values.h"
 #include "../../support/callback_dispatch.h"
 #include "../../support/query_context.h"
-#include "RegionalRequest.h"
 #include "rgn_internal_jni_navigation_regional_NativeRegionalWorld.h"
 #include <rgn/navigation/regional_route.h>
 #include <rgn/support/quota_resource.h>
@@ -70,17 +66,14 @@ struct Transfer {
 };
 class Provider final : public rgn::RegionalMovementProvider {
 public:
-    Provider(JNIEnv& env,
-             jobject callback,
-             std::size_t bytes,
-             rgn::MovementBody body,
-             std::optional<Transfer> transfer)
+    Provider(
+        JNIEnv& env, jobject callback, std::size_t bytes, rgn::MovementBody body, Transfer transfer)
         : dispatch_(
               env, callback, "rgn/internal/jni/navigation/regional/NativeRegionCallbacks", 128),
           bytes_(bytes), body_(body), transfer_(transfer) {
-        if (transfer_ && transfer_->detail != Detail::source) {
+        if (transfer_.detail != Detail::source) {
             load_ =
-                transfer_->detail == Detail::declared
+                transfer_.detail == Detail::declared
                     ? dispatch_.method(
                           env,
                           "loadDeclared",
@@ -109,7 +102,7 @@ public:
                                            const rgn::NavigationConfiguration& configuration,
                                            rgn::WorkBudget& work,
                                            std::pmr::memory_resource& memory) override {
-        if (!transfer_ || transfer_->detail != Detail::geometry)
+        if (transfer_.detail != Detail::geometry)
             return {Status::unsupported, {}};
         return loadRegion(revision, work, memory, &configuration);
     }
@@ -119,7 +112,7 @@ private:
                                          rgn::WorkBudget& work,
                                          std::pmr::memory_resource& memory,
                                          const rgn::NavigationConfiguration* configuration) {
-        if (transfer_ && transfer_->detail != Detail::source) {
+        if (transfer_.detail != Detail::source) {
             if (bytes_ < sizeof(rgn::LoadedMovementRegion))
                 return {Status::memoryLimit, {}};
             return dispatch_.call(
@@ -131,16 +124,16 @@ private:
                                                    load_,
                                                    callback,
                                                    movement::revision(env, revision),
-                                                   static_cast<jlong>(transfer_->bytes),
+                                                   static_cast<jlong>(transfer_.bytes),
                                                    static_cast<jlong>(work.limit() - work.used())));
-                    if (transfer_->detail == Detail::declared)
+                    if (transfer_.detail == Detail::declared)
                         return readDeclaredRegion(env,
                                                   type,
                                                   description_,
                                                   output,
                                                   revision,
                                                   body_,
-                                                  transfer_->bytes,
+                                                  transfer_.bytes,
                                                   work,
                                                   memory);
                     return readGeometryRegion(env,
@@ -149,7 +142,7 @@ private:
                                               output,
                                               revision,
                                               body_,
-                                              transfer_->bytes,
+                                              transfer_.bytes,
                                               work,
                                               memory,
                                               configuration);
@@ -158,17 +151,14 @@ private:
         if (!work.consume(1))
             return {Status::workLimit, {}};
         constexpr auto descriptorBytes = sizeof(rgn::LoadedMovementRegion);
-        if (bytes_ < descriptorBytes || (transfer_ && transfer_->bytes < descriptorBytes))
+        if (bytes_ < descriptorBytes || transfer_.bytes < descriptorBytes)
             return {Status::memoryLimit, {}};
         // The callback's transient scratch is bounded by both the ingress
         // grant and the parent load resource. O(1) quota controls, with no
         // retained allocation or catalogue/graph copy. The captured source
         // instead uses the load resource, which survives the callback.
-        rgn::QuotaResource scratch(transfer_ ? transfer_->bytes - descriptorBytes
-                                             : std::numeric_limits<std::size_t>::max(),
-                                   memory);
-        rgn::WorkContext context{
-            work, transfer_ ? static_cast<std::pmr::memory_resource&>(scratch) : memory};
+        rgn::QuotaResource scratch(transfer_.bytes - descriptorBytes, memory);
+        rgn::WorkContext context{work, scratch};
         QueryScope scope(context);
         return dispatch_.call(
             rgn::RegionalMovementLoad{Status::callbackFailure, {}},
@@ -199,13 +189,6 @@ private:
                         return rgn::RegionalMovementLoad{
                             status == Status::ready || region ? Status::invalid : status, {}};
                     Record loaded(env, region);
-                    Record limits(
-                        env,
-                        loaded.object(
-                            "limits",
-                            "Lrgn/internal/jni/navigation/context/NativeContext$SourceLimits;"));
-                    if (size(limits.wide("maximumControlBytes")) < movementSourceControlBytes())
-                        return rgn::RegionalMovementLoad{Status::memoryLimit, {}};
                     const auto bounds =
                         geometry::bounds(env, loaded.object("bounds", "Lrgn/geometry/Bounds;"));
                     const auto rotation = geometry::readRotation(
@@ -223,8 +206,8 @@ private:
                         env,
                         loaded.object("source", "Lrgn/navigation/source/MovementSource;"),
                         models,
-                        size(limits.wide("maximumScratchBytes")),
-                        size(limits.wide("maximumCallbackBytes")),
+                        size(loaded.wide("maximumScratchBytes")),
+                        size(loaded.wide("maximumCallbackBytes")),
                         memory);
                     return rgn::RegionalMovementLoad{
                         Status::ready,
@@ -247,7 +230,7 @@ private:
     CallbackDispatch dispatch_;
     std::size_t bytes_;
     rgn::MovementBody body_;
-    std::optional<Transfer> transfer_;
+    Transfer transfer_;
     jmethodID load_{}, description_{};
 };
 bool RegionalCaps::admitsControls(std::size_t extraBytes) const noexcept {
@@ -327,7 +310,6 @@ struct ResolvedStep {
     const rgn::RegionalMovementRequest& request;
     RouteOrigin origin;
 };
-using Opening = std::variant<jobject, ResolvedStep>;
 struct PreparedWindow {
     rgn::NavigationProblem problem;
     std::unique_ptr<navigation::PlanPeer> plan{};
@@ -378,15 +360,6 @@ struct RouteResult {
     bool finalStep{};
     rgn::RegionalMovementStatistics statistics{};
 };
-rgn::NavigationBuilder profileBuilder(JNIEnv& env, jobject profileInput, jobject search) {
-    const auto& configuration =
-        readPeer<profile::ProfilePeer>(
-            env, profileInput, "rgn/internal/jni/navigation/profile/NativeProfile")
-            .value.configuration;
-    rgn::NavigationBuilder builder;
-    builder.configuration(configuration).search(navigation::captureStaticRegistry(env, search));
-    return builder;
-}
 jobject routeResult(JNIEnv& env, const RouteResult& result, jobject plan = nullptr) {
     return construct(env,
                      "rgn/internal/jni/navigation/regional/NativeRegionalWorld$RouteBuild",
@@ -453,41 +426,27 @@ rgn::NavigationProblem resolveStopConnector(JNIEnv& env,
 PreparedWindow prepareWindow(JNIEnv* env,
                              jlong handle,
                              rgn::NavigationBuilder& builder,
-                             Opening opening,
+                             const ResolvedStep& opening,
                              jobject callback,
                              RegionalCaps caps,
-                             std::optional<regional::Transfer> transfer = {},
-                             const StoppedOpening* stopped = nullptr) {
+                             regional::Transfer transfer,
+                             const StoppedOpening* stopped) {
     navigation::reserveLocals(*env);
-    if (!caps.admitsControls())
-        return {{rgn::NavigationIssue::memoryLimit}};
     const auto root = regional::peer(handle).value;
     auto world = std::shared_ptr<movement::World>(root, &root->world);
     auto owner =
         std::make_unique<navigation::PlanPeer>(world, caps.work, caps.planBytes, root->memory);
-    if (!owner->work.consume(caps.consumedWork))
-        return {{rgn::NavigationIssue::workLimit}, std::move(owner)};
     owner->begin();
     root->memory.begin();
-    rgn::RegionalMovementRequest input{};
-    std::optional<RouteOrigin> origin;
-    if (const auto* selected = std::get_if<ResolvedStep>(&opening)) {
-        input = selected->request;
-        origin.emplace(selected->origin);
-    } else {
-        input =
-            generated::readValue<rgn::RegionalMovementRequest>(*env, std::get<jobject>(opening));
-    }
-    if (origin)
-        owner->regionalDestination =
-            navigation::RegionalDestination{origin->revision.identity, origin->goal};
+    const auto& [input, origin] = opening;
+    owner->regionalDestination =
+        navigation::RegionalDestination{origin.revision.identity, origin.goal};
     std::optional<rgn::RegionalStopOrigin> departure;
     if (stopped) {
         std::optional<rgn::NavigationStopConnector> connector;
         // Reuse the physical window's transfer cap, memory and grant. Key lookup
         // does not debit the abstract route or retain a copy of the selected name.
-        const auto issue =
-            resolveStopConnector(*env, *stopped, transfer ? transfer->bytes : 0, *owner, connector);
+        const auto issue = resolveStopConnector(*env, *stopped, transfer.bytes, *owner, connector);
         if (issue.issue != rgn::NavigationIssue::none)
             return {issue, std::move(owner)};
         departure.emplace(*stopped->previous, stopped->observed, std::move(connector));
@@ -509,29 +468,13 @@ PreparedWindow prepareWindow(JNIEnv* env,
         built.plan.reset();
         built.problem = {root->memory.failure()};
     }
-    if (origin && origin->topology.revision() != origin->revision) {
+    if (origin.topology.revision() != origin.revision) {
         built.plan.reset();
         built.problem = {rgn::NavigationIssue::stale};
     }
     owner->value = std::move(built.plan);
     return {built.problem, std::move(owner), statistics};
 }
-}
-JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openValue(JNIEnv* env,
-                                                                        jclass,
-                                                                        jlong handle,
-                                                                        jobject profile,
-                                                                        jobject search,
-                                                                        jobject request,
-                                                                        jobject callback,
-                                                                        jobject limits) {
-    return invoke<jobject>(*env, [&] {
-        auto builder = profileBuilder(*env, profile, search);
-        auto window =
-            prepareWindow(env, handle, builder, request, callback, readCaps(*env, limits));
-        return navigation::publishPlan(*env, window.problem, std::move(window.plan));
-    });
 }
 namespace {
 jobject refineRouteStep(JNIEnv* env,
