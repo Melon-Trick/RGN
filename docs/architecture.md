@@ -2049,9 +2049,10 @@ L'ancien terminal ne peut pas substituer d'autres révisions/grants dans ce mode
 Une faute/requête réentrante ferme la composition ; close libère son acquisition.
 
 Acquérir une recette par copie partagée native indépendante lors de configuration,
-avant de publier le nouvel état et retirer la précédente. Ajouter l'export C
-minimal rgnSteeringRecipeShare, qui copie le SteeringRecipe C++ immuable : O(1)
-hors allocateur/refcount, un handle fixe, aucune nouvelle clé/table/autorité.
+avant de publier le nouvel état et retirer la précédente. La capture JNI
+partage le `SteeringRecipe` C++ immuable via `NativeChoice`. Elle coûte O(1)
+hors allocateur/refcount et borne la taille du handle. Le [lot
+C71](build.md#steering-recipe-shortcuts-retirement) retire l'ancienne entrée C.
 Pas de pin conservé sur l'objet utilisateur ; celui-ci peut être fermé après le
 setter. Le builder détient au plus un handle capturé, libéré après résolution,
 faute ou close. Le payload est existant et partagé ; contrôle standard/VM exclu

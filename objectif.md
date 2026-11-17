@@ -330,12 +330,20 @@ vérifiés sont reportés dans la [matrice](docs/build.md#binding-contract-cover
 Les vues MemorySegment des callbacks JNI restent empruntées. Les
 downcalls jextract appartiennent aux bancs. Linux reste à qualifier.
 
-Le relevé statique des 147 exports C historiques pointe vers un seul
-nom sans consommateur de banc ou de build, `rgnSteeringRecipeShare`.
-Auditer cette projection et son helper interne, puis les entrées de
-recette qui ne servent qu'aux bancs C. Comparer les preuves de possession,
-de composition avec registre et de refus au paquet Java. Garder les
-appels C/FFM dont les scénarios couvrent encore une frontière propre.
+Le [lot C71](docs/build.md#steering-recipe-shortcuts-retirement) retire
+quatre exports et le banc C autonome de recette. Le paquet JNI couvre
+les valeurs, le confinement, les refus et les quotas. Le registre C/FFM
+garde la preuve de copie des clés et de refus du descripteur nul.
+Le lecteur commun JNI rejette désormais les discordances de
+cardinalité des termes avant les callbacks. Huit contrôles natifs et
+quatorze tâches Java/FFM passent sous Windows. Linux reste à qualifier.
+
+Auditer la sélection planaire. `rgnSelectPlanarControls` ne fait que
+projeter les axes de `rgnSelectPlanarControlsDetailed`. Comparer les
+consommateurs C et jextract de chacune et le contrat public JNI pour
+les rapports de repère, les directions neutres et les refus de réglage.
+Préserver la preuve C des dispositions et des valeurs avant retrait.
+Examiner aussi le rôle indépendant de `rgnPlanarSettingsValid`.
 
 La relecture locale de RFUI confirme trois éléments à appliquer ensemble :
 une cible par binding, la génération renouvelée au build et un inventaire

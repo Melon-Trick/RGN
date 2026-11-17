@@ -185,6 +185,8 @@ Le [lot C69](docs/build.md#repair-profile-c-abi-retirement) unifie
 l'assemblage C des profils avec réparation et vérifie le routage par
 ses appels aux providers. Le [lot C70](docs/build.md#profile-assembly-shortcuts-retirement)
 retire trois raccourcis des bancs et conserve leur assembleur commun.
+Le [lot C71](docs/build.md#steering-recipe-shortcuts-retirement) qualifie
+les recettes intégrées sur JNI et garde le registre C et ses rappels.
 Le [paquet C hors JVM](docs/build.md#installed-search-binding) expose A* et Dijkstra sur un graphe fourni par un hôte Rust. Il expose aussi
 [l'exécution déclarative](docs/build.md#installed-execution-binding) avec
 reçus, confirmations d'arrivée et d'arrêt.

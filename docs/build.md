@@ -8320,8 +8320,9 @@ résolveur. L'ancien mode profile() conserve sa résolution réutilisable et ses
 consommateurs. Le mode composé est confiné, fermé au premier terminal ou à une
 faute de setup ; un proxy ne renouvelle aucun grant après fermeture.
 
-configuration acquiert immédiatement une copie partagée du SteeringRecipe C++
-par rgnSteeringRecipeShare. L'objet utilisateur peut ensuite fermer ; capture,
+Dans ce lot historique, la configuration acquérait une copie partagée du
+`SteeringRecipe` C++ par `rgnSteeringRecipeShare`. Le [retrait C71](#steering-recipe-shortcuts-retirement)
+documente la capture JNI qui assure cette durée de vie aujourd'hui. L'objet utilisateur peut ensuite fermer ; capture,
 profil publié et phase préparée possèdent chacun leur durée de vie. Au plus
 un handle capturé par builder, libéré au terminal, à la faute ou à close ; pas
 de pin utilisateur durable, reconstruction depuis axes() ou copie des clés.
@@ -8909,6 +8910,8 @@ Ground/Volume/mixte. Pas de campagne globale Studio/Paper.
 
 Commandes (CMake/CTest configurés et PATH du compilateur MinGW sous Windows) :
 
+Commandes historiques, avant le [retrait du banc de recette](#steering-recipe-shortcuts-retirement).
+
 ~~~text
 cmake --build build/gradle/products/rgn-kernel/native/<OS> --parallel 2 --target rgn.navigation-profile-contracts rgn.configuration-capture-contracts rgn.navigation-steering-recipe-contracts rgn.steering-program-contracts rgn.steering-recipe-contracts rgn.steering-guard-builder-contracts rgn.steering-execution-contracts rgn.steering-axes-contracts rgn.kernel-build-contract
 ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.](navigation-profile-|configuration-capture-|navigation-steering-recipe-|steering-(program-|recipe-|guard-builder-|axes-configuration$|execution-(owned-program|configured-recipe|continuation-(ground|volume|refusals|receipts|permits))$)|kernel-build-contract$)"
@@ -9006,6 +9009,8 @@ sections/profils/requêtes, owners recette/programme, steering/phases et ouvertu
 Ground/Volume/mixte. Aucun code du kernel changé et aucune campagne native,
 Studio ou Paper relancée pour ce lot de transport.
 
+Commandes historiques, avant le [retrait du banc de recette](#steering-recipe-shortcuts-retirement).
+
 ~~~text
 cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_profile_steering_program_contract rgn_java_steering_program_contract rgn_java_steering_recipe_contract rgn_java_steering_contract rgn_java_steering_phase_contract rgn_java_profile_steering_contract rgn_java_section_request_contract rgn_java_profile_request_contract rgn_java_movement_request_contract rgn_java_contract rgn_java_volume_contract rgn_java_mixed_contract rgn_java_profile_layout
 ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure --parallel 2 -R "^rgn[.]java-(steering-(program-|recipe-|contract$|phase-contract$)|profile-steering-|section-request-|profile-request-|movement-request-|ground-contract$|volume-contract$|mixed-contract$)"
@@ -9096,6 +9101,8 @@ Les 40 autres C sont les régressions ciblées de profils/sections/requêtes,
 owners programme/recette, steering/phases et ouvertures Ground/Volume/mixte.
 Les 19 tâches JVM restent celles de profile-steering-choice-transport :
 consommateurs directs, aucune campagne générale native/Studio/Paper.
+
+Commandes historiques, avant le [retrait du banc de recette](#steering-recipe-shortcuts-retirement).
 
 ~~~text
 cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --parallel 2 --target rgn_java_steering_program_phase_contract rgn_java_profile_steering_program_contract rgn_java_steering_program_contract rgn_java_steering_recipe_contract rgn_java_steering_contract rgn_java_steering_phase_contract rgn_java_profile_steering_contract rgn_java_section_request_contract rgn_java_profile_request_contract rgn_java_movement_request_contract rgn_java_contract rgn_java_volume_contract rgn_java_mixed_contract rgn_java_profile_layout
@@ -11438,8 +11445,9 @@ registre existant. Le 11 novembre 2026, Windows et Linux passent chacun
   l'arrivée par les reçus. La fermeture du registre est refusée pendant
   sa rétention par la politique. Elle réussit après destruction du plan.
 
-Les six cibles de base et celle de phases ci-dessous sont reconstruites
-avant CTest dans chaque arbre `rgn-java-bindings/native/<OS>` existant.
+Ce relevé historique P38 liste les cibles reconstruites avant CTest.
+Le [lot C71](#steering-recipe-shortcuts-retirement) retire le banc
+autonome de recette et précise ses remplacements dans la suite actuelle.
 
 ```text
 rgn_java_steering_registry_contract
@@ -26582,4 +26590,59 @@ terminaux JNI vérifiés et les entrées directes. Le relevé de références
 du transport historique trouve 146 noms cités dans les bancs ou le build.
 Il reste à vérifier l'ancienne projection `rgnSteeringRecipeShare` et à
 examiner par famille la pertinence des autres preuves directes.
+[Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="steering-recipe-shortcuts-retirement"></a>
+## Recettes de steering sur JNI et registre C direct
+
+T172/P46, U06/U07/U25. C71 retire les quatre exports
+`rgnSteeringRecipeShare`, `rgnSteeringRecipeInspect`,
+`rgnSteeringRecipeCreate` et `rgnSteeringRecipeCompose`. Le banc C autonome
+est remplacé par les preuves du paquet Java. La création et la composition
+C passent par les entrées avec registre. Le registre nul sélectionne les
+stratégies intégrées. Les bancs C et FFM vérifient qu'une recette à clé
+hôte requiert le registre adapté. Le banc C du registre reprend la
+copie d'une clé mutable et le rejet d'un pointeur nul de longueur non
+nulle avant appel hôte. La projection jextract retire le raccourci de
+composition et le record d'inspection.
+
+La copie partagée du choix natif vers un profil utilise `NativeChoice`
+sur JNI. La recette immuable reste retenue par la capture. Les sections C
+encore qualifiées copient la même valeur native dans leur choix de steering.
+Cette copie O(1) partage les clés existantes. Les coûts de l'allocateur et
+de la dernière libération sont distincts. Maintenir le banc autonome
+aurait continué à exposer une inspection de chaînes empruntées en plus
+de l'instantané possédé du produit Java.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Le contrôle de confinement du registre JNI vérifie maintenant le statut
+public `WRONG_THREAD` de `RegistryException` et la conservation du
+registre. Le prêt de mémoire du callback garde son exception interne
+de thread. La suite a aussi reproduit une divergence de lecture. Le
+lecteur JNI suivait `size` et `get` et pouvait accepter une liste dont
+l'itérateur déclarait un autre nombre de termes. Il passe désormais par
+le `ListCursor` commun sous les mêmes plafonds. Une fin prématurée ou
+des termes en excès renvoient `INVALID` avant tout calcul ou validation
+du registre. La conversion native est O(N + K) pour N termes et K octets
+de clés, avec une seule traversée et la même mémoire PMR. Le travail
+interne de l'itérateur Java reste à la charge de l'hôte. Une copie Java
+supplémentaire aurait ajouté un chemin d'allocation et de validation.
+[Java List](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html),
+[Rust ExactSizeIterator](https://doc.rust-lang.org/std/iter/trait.ExactSizeIterator.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Le banc Java vérifie les valeurs analytiques de déplacement et de
+rotation, la révision, le confinement, l'axe inattendu et le bloc
+d'observation absent, les refus sans sortie et les quotas exacts.
+Le banc de recettes renforcé passe sur le paquet avant et après retrait.
+Sous Windows, huit vérifications natives et quatorze tâches Java/FFM
+passent. Les 143 exports C correspondent au header, contre 147
+auparavant. Les 404 exports JNI correspondent aux déclarations
+`javac -h`. Le formateur 22.1.8 vérifie 752 fichiers. L'audit de
+nommage couvre 64 fichiers via cinq unités, sans diagnostic. Les 688
+autres sont hors portée. Le build local a retiré l'objet du banc C
+de recette.
+Linux reste à qualifier.
 [Portée](../tools/test/DEVELOPMENT.md).

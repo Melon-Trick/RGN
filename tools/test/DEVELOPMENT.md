@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : recette intégrée JNI et registre C direct -->
+
+Exécuter `testSteeringRecipePackage` (axes, possession, validité, ressources
+et composition), `testSteeringRecipePhasePackage`, `testProfileSteeringPackage` et
+les cinq catégories du registre JNI. Rejouer `testSteeringJava` pour
+le lecteur des termes intégré. Relier les bancs C du registre et
+des sections, vérifier la copie des clés, les entrées brutes, les profils
+qui empruntent une recette et leurs quotas. Rejouer les quatre catégories
+`testSteeringRegistryFfm*Java`, `testNativeAbiJava` et l'inventaire
+des exports. Formater et contrôler le nommage des unités touchées.
+
 <!-- Scope T172 P46 : retrait des raccourcis C de l'assemblage de profil -->
 
 Sur le paquet Java, rejouer `SourceCompositionContract` pour `domains`,
@@ -378,7 +389,10 @@ Les références au banc `steering-program-phase` dans les anciens lots
 décrivent les validations historiques.
 [Résultats C49](../../docs/build.md#steering-program-observation-c-abi-retirement).
 
-<!-- Scope T172 P46 : steering autonome, retrait C48 -->
+<!-- Scope historique T172 P46 : steering autonome, retrait C48 -->
+
+Depuis [C71](../../docs/build.md#steering-recipe-shortcuts-retirement), utiliser
+le scope recette JNI et registre C en tête de ce document.
 
 Avec un chemin jextract absent, lancer `testSteeringCompositionPackage`,
 `testSteeringRecipePackage` et `testSteeringProgramPackage`. Sous WSL,
@@ -3286,7 +3300,7 @@ la bibliothèque seule. Le `buildNative` plus large appartenait au build histori
 `OrientedContextContract program-facing` et `NativeAbiContract`.
 Ce lot de transport ne qualifie pas la façade publique du registre.
 
-Pour P38, cibler `rgn.java-steering-registry-*` pour les inscriptions,
+Le scope historique P38 ciblait `rgn.java-steering-registry-*` pour les inscriptions,
 callbacks, recettes/programmes et le suivi Ground réellement exécuté.
 Ajouter les régressions directes `rgn.java-steering-recipe-*`,
 `rgn.java-steering-program-*` et `rgn.java-profile-steering-program-*`.
@@ -6705,7 +6719,7 @@ Vingt-quatre CTests par OS. resources/ownership du binaire recette affichent
 les octets/crédits et la taille inline ; ce n'est pas du temps CPU ou du RSS.
 Pas de qualification Java de recette déduite de cette unité native.
 
-Pour P07–P09 (première unité transport) cibler cinq catégories C/Java des
+Les validations historiques P07–P09 ciblaient cinq catégories C/Java des
 recettes : axes/valeurs, ownership/thread, validité/fraîcheur, ressources
 exactes, composition multi-axes/spring. Tester refus des clés contradictoires
 ou malformées, bloc manquant, travail/octet de moins et survie des inputs.
