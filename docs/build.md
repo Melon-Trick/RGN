@@ -28269,6 +28269,30 @@ refus de transfert vers une session, vers un suivi sans fenêtre régionale
 et entre deux mondes de même révision sont vérifiés. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-local-raw-retirement-jni96"></a>
+
+## Retrait de l'ouverture locale brute en JNI96
+
+T172/P46, U07/U25. Le banc des fenêtres hébergées utilise `refineSource`
+pour le refus d'un identifiant hors plage, les révisions du monde et
+de la source, le refus physique, le confinement et la fermeture. Une
+cause de rappel remonte à l'appelant public. Les refus de travail et
+de mémoire laissent la ressource réutilisable. Le banc de réparation
+vérifie le plafond exact du fournisseur, son refus à un octet de moins
+et le refus de chargement après épuisement du budget partagé. Le banc
+de source locale garde la mesure du contrôle de capture.
+[Décision et sources](architecture.md#regional-local-raw-retirement-design).
+
+Les cinq catégories régionales, le parcours complet, les deux contrats
+de source locale et la garde de compatibilité passent sous Windows. Le
+paquet installé retire `NativeRegionalWorld.openValue` ainsi que les
+projections Java et C++ de la demande et du port de banc. L'inventaire
+vérifie 395 exports. Le banc du générateur valide les 20 projections
+conservées et la publication bornée. Les deux chaînes de fenêtres gardent un
+pic partagé de 2 048 octets. Formatage de 702 fichiers C++ et nommage de
+77 fichiers dans la portée analysée, 625 hors portée, sans diagnostic.
+Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

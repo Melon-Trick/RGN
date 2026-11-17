@@ -663,14 +663,14 @@ La [source de mouvement hôte JNI95](docs/build.md#regional-host-movement-source
 couvre l'acquisition bornée et la durée de vie du catalogue. Les
 [transferts de source hôte](docs/build.md#regional-host-source-rolling)
 exercent la fenêtre locale et les chaînes de 4 et 12 fenêtres via le
-terminal public. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : migrer les
-refus, la durée de vie des prêts et la mutation du monde encore
-exercés via `openValue`. Comparer les gardes de contrôle du fournisseur
-et le crédit consommé aux tests natifs et aux contrats de réparation.
-Retirer l'ouverture et les projections privées devenues orphelines
-après ce transfert. La sélection attestée et la reprise de cette source
-restent à qualifier.
+terminal public. Le [retrait JNI96](docs/build.md#regional-local-raw-retirement-jni96)
+raccorde les refus et la durée de vie des prêts aux parcours publics
+et la garde du fournisseur au guide réparable. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : raccorder la
+reprise après arrêt avec `SourceProvider` aux terminaux direct et
+réparable. Préserver le monde et la destination prouvés, le connecteur,
+le crédit partagé et les refus avant chargement. Examiner ensuite la
+sélection attestée par la source.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

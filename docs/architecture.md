@@ -15369,3 +15369,25 @@ réparée et les sources attestant cette sélection ont leur propre contrat.
 [Oracle JNI, portée des références et fils](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
 [C++ Core Guidelines, propriété partagée](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership).
+
+<a id="regional-local-raw-retirement-design"></a>
+
+## Préparation Java à partir du pas résolu
+
+T172/P46, U07/U25. Le préparateur d'une fenêtre Java reçoit le pas déjà
+résolu, sa provenance régionale et le plafond du fournisseur. La voie du
+banc qui décodait une demande de fenêtre indépendante est retirée. Les
+contrôles d'IDs, de révision et de physique suivent le même chemin depuis
+le guide public. Le plafond de scratch reste débité de la ressource de
+chargement. Le contrôle fixe des sources reste vérifié dans le contrat
+de capture local et celui du fournisseur dans le guide réparable.
+
+Conserver la voie d'ouverture du banc aurait gardé un second décodage
+JNI et un pré-débit propre à ce banc. La réparation vérifie le budget
+cumulatif déjà débité avant de charger. Les tests de capture et de durée
+de vie exercent maintenant les propriétaires qui portent ces garanties.
+La reprise via un fournisseur hôte reste à raccorder aux ouvertures
+publiques existantes.
+[Oracle JNI, signatures et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
+[Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
