@@ -346,6 +346,12 @@ partagent leurs choix entre sessions. Les trois réparateurs passent
 depuis Rust. Les autres sections et sources, les modèles hôtes
 opaques et le paquet Linux restent ouverts. Le [banc Ground C](docs/build.md#ground-session-shortcut-retirement)
 exerce les mêmes réparations via les entrées communes.
+La [session Ground installée](docs/build.md#installed-ground-session) passe
+depuis Rust avec les mêmes contrats de demande, de rapport, d'admission et
+d'exécution que Volume. Les bancs C historiques utilisent désormais la
+[copie détaillée](docs/build.md#legacy-session-detailed-path). La
+[régénération des déclarations](docs/build.md#rust-transitive-header-dependencies)
+suit les inclusions du paquet distribué.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

@@ -414,14 +414,31 @@ assertions. Le paquet JNI couvre les cinq catégories publiques. La
 [matrice](docs/build.md#binding-contract-coverage) pointe les preuves
 directes encore portées par les bancs C de plan/session.
 
-Poursuivre avec la copie du chemin historique. Les versions C
-`rgnSessionCopyPath` et `rgnSessionCopyPathSteps` utilisent le même
-opérateur natif. Vérifier capacité, octets temporaires et absence
-d'écriture au refus avec la version détaillée dans les bancs Ground
-et Volume, puis retirer le raccourci d'IDs si ces preuves restent
-équivalentes. Les façades Java gardent leurs deux formes et leurs
-quotas propres. Qualifier aussi le paquet C Linux et poursuivre la
-parité des compositions de profil et des sources.
+La [session Ground installée](docs/build.md#installed-ground-session) utilise
+la même demande, le même profil et la même autorité que Volume. La
+[copie détaillée](docs/build.md#legacy-session-detailed-path) remplace le
+raccourci d'IDs dans les bancs historiques. Les validations Windows passent.
+Linux reste ouvert, car le [runner n'a pas démarré](https://github.com/Melon-Trick/RGN/actions/runs/44017676761).
+
+La [revue RFUI](docs/architecture.md#binding-maintenance-rule) confirme le
+build propriétaire, la génération automatique et le contrôle des exports.
+Une opération RGN reste définie en C++. Les langages FFI consomment le même
+paquet C. Le Java actuel conserve JNI et sa gestion des références. Une
+modification temporaire du rapport Ground atteint le C et le Rust sans
+retouche du générateur. Une nouvelle signature de terminal demande encore
+une sélection explicite. Les [dépendances Rust](docs/build.md#rust-transitive-header-dependencies)
+sont lues depuis bindgen par CMake. Une liste de headers manuelle risquait
+d'oublier Ground ou une future famille, et une génération systématique
+recompilerait un client à jour.
+
+Ensuite, relever les écarts du réancrage au départ et après un arrêt observé
+entre la session C installée, le kernel et le JNI public. Vérifier la
+provenance, les révisions, les budgets et l'effet sur un plan admis avant
+de raccorder une opération. Réutiliser les politiques de projection et
+les rapports existants. Préserver les deux contrats s'ils exigent des
+preuves différentes. Vérifier la dérive d'une déclaration et ses refus
+depuis le paquet, puis retirer un ancien terminal seulement si tous ses
+consommateurs et capacités sont couverts.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

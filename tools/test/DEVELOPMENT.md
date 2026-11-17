@@ -1,3 +1,27 @@
+<!-- Scope T172 P46 : dépendances de la génération Rust -->
+
+Reconstruire le banc Rust Session dans son arbre existant. Vérifier
+qu'un changement horodaté de `ground.h` installé relance bindgen sans
+modifier `session.h`, puis qu'un build identique ne régénère rien.
+Rejouer la session Ground et la disposition des types générés.
+
+<!-- Scope T172 P46 : Ground dans le paquet C -->
+
+Relier et installer la cible C existante. Vérifier depuis Rust le
+maillage Ground, l'ouverture avec un profil partagé et des états
+échantillonnés, la réparation sous topologie fixe et l'admission.
+Vérifier les limites, les refus hôtes, l'expiration des ports d'appel
+et la régression Volume. Compiler les headers installés ensemble en
+C11 strict, contrôler les exports, formater et auditer le nommage.
+
+<!-- Scope T172 P46 : copie C détaillée du chemin historique -->
+
+Relier seulement les bancs Ground et Volume de session et exécuter
+leurs contrats directs. Vérifier les capacités et octets temporaires,
+les sentinelles, les révisions et la présence de l'action entrante.
+Rejouer les scénarios JNI publics de contrats et de ressources. Comparer
+les exports C et JNI. Formater et auditer les unités touchées.
+
 <!-- Scope T172 P46 : raccord Ground au contrat C de session commun -->
 
 Relier `rgn_java_contract`. Exécuter les contrats Ground C et l'inventaire

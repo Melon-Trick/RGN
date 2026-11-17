@@ -10451,6 +10451,36 @@ et le packaging d'un SDK Rust restent à qualifier.
 <a id="binding-maintenance-rule"></a>
 #### Règle de maintenance des bindings
 
+La relecture de RFUI au commit `9ddb8ce9e31f7dcd835ced3e7604cf776371bff7`
+confirme le chemin de `NativeArithmeticBinding.info`. Gradle découvre la
+méthode `native`, gdx-jnigen matérialise son fragment C++, un traitement de
+portabilité prépare la sortie et la cible JNI appelle `RFUI::Kernel`.
+`verify-abi.py` vérifie ensuite les déclarations `javac -h` contre le binaire.
+RFUI documente de futures cibles par langage et son générateur consomme les
+déclarations Java. Copier ce point de départ pour Rust obligerait RGN à
+prolonger des contrats JVM dans une projection hors JVM.
+[Sources du binding RFUI](https://github.com/Melon-Trick/RFUI/tree/9ddb8ce9e31f7dcd835ced3e7604cf776371bff7/bindings),
+[build natif RFUI](https://github.com/Melon-Trick/RFUI/blob/9ddb8ce9e31f7dcd835ced3e7604cf776371bff7/docs/native-build.md),
+[gdx-jnigen](https://github.com/libgdx/gdx-jnigen).
+
+Pour ajouter un langage utilisant la FFI C, installer `rgn-c-bindings`,
+générer ses déclarations depuis les headers installés et écrire la façade
+idiomatique qui matérialise ses durées de vie et ses erreurs. Le kernel
+possède les opérations et les conserve accessibles au DSL C++. La couche
+C partagée possède les handles opaques, les emprunts et les appels hôtes
+à exposer. Le binding Java continue d'utiliser sa cible JNI et possède les
+références et exceptions JVM. Une forme existante doit propager un changement
+de déclaration sans modifier ses projections à la main. Un nouvel échange
+de propriétaire ou un nouveau type de rappel exige une politique explicite
+et un scénario qui exerce ses refus. Les signatures des terminaux de session
+C sont encore sélectionnées manuellement. Les valeurs natives et les
+dispositions sont dérivées. L'[ouverture Ground](build.md#installed-ground-session)
+exerce cette frontière avec la même session que Volume.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[SQLite, objets opaques](https://sqlite.org/c3ref/intro.html),
+[bindgen](https://rust-lang.github.io/rust-bindgen/),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
 RGN reprend de RFUI la cible CMake et le packaging propres à chaque binding.
 Chaque cible lie le produit C++. Les aides de l'hôte vivent dans leur intégration.
 La relecture locale au commit `2cda2411b8414da7a685c5b58d0961eccd428af9`

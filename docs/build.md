@@ -5443,7 +5443,7 @@ preuves suivantes restent à migrer depuis le banc C historique.
 
 | Entrée C | Consommateur direct restant | Preuve JNI correspondante |
 | --- | --- | --- |
-| `rgnSessionCopyPath`, `rgnSessionCopyPathSteps` | `ground_contract.c` et `volume_contract.c` vérifient capacités, octets et sentinelles | `JniPublicSessionContract` vérifie les deux formes et les limites du tableau Java |
+| `rgnSessionCopyPathSteps` | `ground_contract.c` et `volume_contract.c` vérifient capacités, octets et sentinelles | `JniPublicSessionContract` vérifie les deux formes et les limites du tableau Java |
 | `rgnSessionReanchor`, `rgnSessionReanchorFromStop` | `ground_contract.c` et `volume_contract.c` exercent les révisions brutes, l'incident et le budget | Le [contrat JNI public](#jni-public-session) vérifie le changement de départ et l'arrêt observé |
 | `rgnPlanSourceComposition`, `rgnSessionSourcePorts` | `source_composition_contract.c` couvre les statistiques et la copie bornée des IDs | `SourceCompositionContract` vérifie les mêmes observations et les limites via les façades JNI |
 
@@ -26885,3 +26885,84 @@ de nommage couvre 44 fichiers via deux unités sans diagnostic.
 Les 717 autres restent hors portée. Les opérations détaillées
 restantes sont recensées dans la [matrice](#binding-contract-coverage).
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="legacy-session-detailed-path"></a>
+## Copie détaillée des chemins du banc C historique
+
+Les bancs Ground et Volume utilisent `rgnSessionCopyPathSteps`. Cette
+opération conserve chaque ID, son éventuelle action entrante et les deux
+révisions. Elle charge les pas natifs au budget temporaire et consulte le
+même grant de planification. Les refus de capacité et d'octets laissent le
+tampon entier intact. Une copie valide laisse intact le reste du tampon.
+Le raccourci historique `rgnSessionCopyPath` est supprimé. Les deux formes
+du DSL Java passent via JNI. Le paquet C préliminaire conserve sa propre
+fonction `rgnSessionCopyPath`, qui y livre les pas détaillés.
+[ISO C++, vues de tableaux](https://eel.is/c++draft/span.overview),
+[SQLite, taille et stockage de l'appelant](https://sqlite.org/c3ref/bind_blob.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Sous Windows, les deux contrats C, le contrôle JNI et les deux tâches
+publiques JNI de contrats et de ressources passent sur le paquet sans
+jextract. La bibliothèque historique passe de 138 à 137 exports. JNI
+compte 404 exports, conformes à `javac -h`. Le contrôle de nommage
+analyse les trois unités modifiées et couvre 45 fichiers. Les 720 autres
+sont hors portée. [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="installed-ground-session"></a>
+## Session Ground dans le paquet C installé
+
+`rgnGroundBuild` construit un maillage Recast immuable sous quotas.
+Pour N triangles, la conversion consomme N crédits et O(N) mémoire et
+temps transitoires sous son plafond. Le champ de travail du rapport
+continue de mesurer le constructeur natif. Le grant total débite la
+conversion et le constructeur. O(1) stockage supplémentaire suffit à
+garder la géométrie par handle, hors bloc de contrôle et coûts du maillage.
+Les valeurs de construction et leurs codecs proviennent des déclarations
+C++. Un essai ajoute un champ dans une copie temporaire de `GroundBuildStatistics`
+et le retrouve dans le header C, le codec et la déclaration Rust. L'empreinte
+change également, sans retouche du générateur.
+[Recast, unités et limites](https://recastnav.com/structrcConfig.html),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/).
+
+`rgnSessionOpenGround` prend le même `RgnSessionRequest` que Volume.
+Le provider reçoit un port temporaire borné, le point local, sa position
+monde et la révision du maillage. Sa révision est relue dans les contrôles
+natifs. Le planning et le monde courant restent deux états hôtes détenus.
+Le même propriétaire natif répare, admet et règle les reçus. Le rapport
+peut exposer le nombre d'états canoniques pour une réparation à topologie
+fixe. L'ABI préliminaire de session change. Régénérer les déclarations du
+client depuis le paquet correspondant.
+[Recast, représentation du navmesh](https://recastnav.com/classdtNavMesh.html),
+[Rust FFI, callbacks](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks),
+[SQLite, état hôte détenu](https://www.sqlite.org/c3ref/create_function.html).
+
+Sous Windows, sept catégories du client Rust installé et cinq contrôles
+natifs de session passent. Ground couvre le refus de mémoire temporaire,
+le repère translaté, l'expiration du port, le partage après fermeture des
+handles de configuration, le blocage et la réouverture du chemin à
+topologie constante, l'admission, le refus de la commande et la révision
+périmée du sampler. Les six headers compilent ensemble en C11 strict.
+Le paquet expose 71 symboles. Le formateur 22.1.8 vérifie 765 fichiers.
+Le contrôle de nommage couvre 50 fichiers via trois unités sans diagnostic.
+Les 715 autres restent hors portée. La qualification Linux du paquet est
+ouverte. Le dernier runner consulté n'a pas démarré et GitHub signale un
+échec de paiement récent ou un plafond de dépenses.
+[Portée](../tools/test/DEVELOPMENT.md),
+[exécution GitHub Actions](https://github.com/Melon-Trick/RGN/actions/runs/44017676761).
+
+<a id="rust-transitive-header-dependencies"></a>
+## Dépendances de génération du client Rust
+
+Le banc transmet à CMake le fichier de dépendances de bindgen. Le build
+suit le graphe d'inclusions réellement lu. Une liste tenue à la main
+devrait suivre chaque export de famille. Une régénération à chaque build
+perdrait l'incrémentalité. Sur Windows avec Ninja, une modification de
+l'horodatage de `ground.h` installé déclenche la génération de `bindings.rs`
+et la compilation sans toucher à `session.h`. Le build suivant est à jour.
+Les sept catégories Rust de session repassent, dont Ground et 116
+vérifications de disposition. Les trois catégories du client Rust de
+changements repassent aussi. Linux reste à vérifier pour ce raccord de build.
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
+[CMake, DEPFILE](https://cmake.org/cmake/help/latest/command/add_custom_command.html),
+[Ninja, dépendances d'en-têtes](https://ninja-build.org/manual.html#ref_headers).

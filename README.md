@@ -200,6 +200,9 @@ Volume à la réparation, puis aux commandes et reçus natifs depuis Rust.
 Le [catalogue et les profils C](docs/build.md#installed-session-movement-profiles)
 partagent les modèles sélectionnés entre sessions. LPA*, D* Lite et D*
 sont qualifiés sur ce parcours.
+La [session Ground C](docs/build.md#installed-ground-session) réutilise le
+même profil et la même autorité. Le client Rust vérifie le repère du maillage,
+les rappels hôtes, la réparation et l'admission sous Windows.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
