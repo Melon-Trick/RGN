@@ -45,6 +45,52 @@ inline RgnExecutionProposal encodeProposal(const rgn::ExecutionProposal& value) 
             value.command ? execution::encode(*value.command) : RgnExecutionMovementCommand{}};
 }
 
+inline RgnExecutionStatus engagementBounds(const std::optional<rgn::MovementEngagement>& current,
+                                           const RgnExecutionMovementEngagement* expected,
+                                           double begin,
+                                           double end,
+                                           std::uint64_t credits,
+                                           std::size_t bytes,
+                                           RgnExecutionEngagementBounds* output) noexcept {
+    if (!expected || !output)
+        return rgnExecutionInvalid;
+    if (!current || current->receiptSequence() != expected->receiptSequence)
+        return rgnExecutionAbsent;
+    const auto& applied = current->observation();
+    const auto& stamp = expected->observation;
+    if (!applied.owner || !stamp.owner.present
+        || *applied.owner != execution::decodeExecutionSourceRevision(stamp.owner.value)
+        || applied.source != execution::decodeExecutionSourceRevision(stamp.source)
+        || applied.version != stamp.version || applied.body.value != stamp.body.value
+        || applied.time != stamp.time)
+        return rgnExecutionAbsent;
+
+    // The live view and stamp check take O(1) time and storage. Only the model
+    // query uses variable work/scratch, charged to this call; the host's own
+    // allocations and the execution's grant are outside these counters.
+    return call([&] {
+        rgn::WorkBudget work(credits);
+        rgn::QuotaResource memory(bytes, *std::pmr::new_delete_resource());
+        std::pmr::monotonic_buffer_resource scratch(&memory);
+        rgn::WorkContext context{work, scratch};
+        const auto result = current->bounds(begin, end, context);
+        auto status = result.status;
+        if (work.exhausted())
+            status = rgn::MovementStatus::workLimit;
+        else if (memory.exhausted())
+            status = rgn::MovementStatus::memoryLimit;
+        else if (memory.allocationFailed())
+            status = rgn::MovementStatus::allocationFailure;
+        const bool present = status == rgn::MovementStatus::ready && result.bounds.has_value();
+        *output = {{execution::encode(status),
+                    present,
+                    present ? execution::encode(*result.bounds) : RgnExecutionAabb{}},
+                   work.used(),
+                   memory.peak()};
+        return rgnExecutionOk;
+    });
+}
+
 inline RgnExecutionStatus samplePending(const rgn::MovementCommand* pending,
                                         rgn::MovementWorld& world,
                                         std::uint64_t sequence,

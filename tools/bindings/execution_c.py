@@ -39,6 +39,8 @@ VIEWS = {
     "Aabb": (("minimum", "minimum"), ("maximum", "maximum")),
     "MovementCandidate": (("request", "request"), ("program", "program"),
                           ("sourceRevision", "sourceRevision"), ("modelRevision", "modelRevision")),
+    "MovementEngagement": (("observation", "observation"), ("receiptSequence", "receiptSequence"),
+                           ("remaining", "remaining")),
     "MovementCommand": tuple((name, name) for name in (
         "execution", "sequence", "kind", "before", "candidate", "begin", "end", "coordination",
         "regionalRevision", "regionalContinuation", "steeringBoundary", "phaseFinal",
@@ -232,6 +234,11 @@ typedef struct RgnExecutionBounds {
     bool present;
     RgnExecutionAabb bounds;
 } RgnExecutionBounds;
+typedef struct RgnExecutionEngagementBounds {
+    RgnExecutionBounds result;
+    uint64_t work;
+    size_t peakBytes;
+} RgnExecutionEngagementBounds;
 
 typedef struct RgnExecutionModelHandle RgnExecutionModelHandle;
 typedef bool (*RgnExecutionModelPredict)(void*, RgnExecutionScope,
@@ -302,6 +309,16 @@ RgnExecutionStatus rgnExecutionAcknowledge(RgnExecutionHandle* owner, const RgnE
 RgnExecutionStatus rgnExecutionInterrupt(RgnExecutionHandle* owner, RgnExecutionUpdate* update);
 RgnExecutionStatus rgnExecutionArrival(RgnExecutionHandle* owner, RgnExecutionMovementObservation* observation);
 RgnExecutionStatus rgnExecutionStopped(RgnExecutionHandle* owner, RgnExecutionMovementObservation* observation);
+/* Copy receipt-backed facts from the current active phase. The copy holds no model
+   or authority. Absent leaves the output untouched. */
+RgnExecutionStatus rgnExecutionEngagement(RgnExecutionHandle* owner, RgnExecutionMovementEngagement* output);
+/* Query the reference envelope (without body extent) relative to the applied
+   observation. The expected copy must identify the same live receipt. An absent
+   or different receipt leaves output untouched. The query has its own work and
+   scratch grant, and may call the model synchronously. */
+RgnExecutionStatus rgnExecutionEngagementBoundsFor(RgnExecutionHandle* owner,
+    const RgnExecutionMovementEngagement* expected, double begin, double end, uint64_t work,
+    size_t scratchBytes, RgnExecutionEngagementBounds* output);
 /* Update coherent physical metadata. This neither applies a command nor settles a receipt. */
 RgnExecutionStatus rgnExecutionUpdateWorld(RgnExecutionHandle* owner, RgnExecutionSourceRevision revision,
                                            RgnExecutionVec3 gravity);

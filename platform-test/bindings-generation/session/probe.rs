@@ -843,9 +843,35 @@ fn execute_and_stop(session: &mut Session, events: &Events) {
     assert_eq!(applied.event, rgnExecutionEventBegan);
     let report: RgnExecutionReport = output(|out| unsafe { rgnSessionExecution(session.0, out) });
     assert_eq!(report.authority, rgnExecutionAuthorityOwned);
+    let engagement: RgnExecutionMovementEngagement =
+        output(|out| unsafe { rgnSessionEngagement(session.0, out) });
+    assert_eq!(engagement.receiptSequence, begin.command.sequence);
+    assert_eq!(engagement.observation.version, observation.version);
+    let bounds: RgnExecutionEngagementBounds = output(|out| unsafe {
+        rgnSessionEngagementBoundsFor(
+            session.0,
+            &engagement,
+            0.0,
+            engagement.remaining,
+            WORK,
+            MEMORY,
+            out,
+        )
+    });
+    assert_eq!(bounds.result.status, rgnExecutionMovementStatusReady);
+    assert!(bounds.result.present);
+    assert_eq!(
+        output::<RgnExecutionReport>(|out| unsafe { rgnSessionExecution(session.0, out) }).work,
+        report.work
+    );
 
     let step = propose(session, &observation);
     assert!(step.present);
+    let mut copied = MaybeUninit::<RgnExecutionMovementEngagement>::uninit();
+    assert_eq!(
+        unsafe { rgnSessionEngagement(session.0, copied.as_mut_ptr()) },
+        rgnExecutionAbsent
+    );
     let applied = apply_advance(session, &mut observation, step.command);
     assert_eq!(applied.event, rgnExecutionEventAdvanced);
     assert!(observation.state.position.x > 1.0);
@@ -2329,6 +2355,7 @@ struct ModelEvents {
     predictions: Cell<usize>,
     samples: Cell<usize>,
     bounds: Cell<usize>,
+    bounds_extra_work: Cell<u64>,
     poses: Cell<usize>,
     advances: Cell<usize>,
     references: Cell<usize>,
@@ -2487,7 +2514,7 @@ unsafe extern "C" fn model_sample(
 
 unsafe extern "C" fn model_bounds(
     state: *mut c_void,
-    _scope: RgnExecutionScope,
+    scope: RgnExecutionScope,
     candidate: *const RgnExecutionMovementCandidate,
     _begin: f64,
     _end: f64,
@@ -2495,6 +2522,15 @@ unsafe extern "C" fn model_bounds(
 ) -> bool {
     let events = unsafe { &*state.cast::<ModelEvents>() };
     events.bounds.set(events.bounds.get() + 1);
+    if events.bounds_extra_work.get() > 0 {
+        events
+            .reentry
+            .set(unsafe { rgnSessionEngagement(ptr::null_mut(), ptr::null_mut()) });
+        events.token.set(scope);
+        // Simulate a cooperative callback reporting a valid envelope even
+        // after the work charge was refused. The native latch must prevail.
+        unsafe { rgnExecutionConsume(scope, events.bounds_extra_work.get()) };
+    }
     let request = unsafe { &(*candidate).request };
     let mut lower = combine_vectors(
         request.initial.position,
@@ -2774,6 +2810,71 @@ fn host_model_session_motion() {
     drop(session);
     assert_eq!(model_events.retired.get(), 1);
     assert_eq!(events.retired.get(), 2);
+}
+
+#[test]
+fn host_model_engagement() {
+    let events = Rc::new(Events::default());
+    let model_events = Rc::new(ModelEvents::default());
+    let session = host_model_session(&model_events, &events, None);
+    assert_eq!(session.finish().phase, rgnSessionPhaseReady);
+    assert!(session.admit(1).committed);
+    let mut observation = RgnExecutionMovementObservation {
+        body: RgnExecutionMovementBody { value: 1 },
+        source: world_revision(1),
+        version: 1,
+        time: 0.0,
+        state: state(1.0),
+        owner: unsafe { mem::zeroed() },
+    };
+    begin(&session, &mut observation);
+    let live: RgnExecutionMovementEngagement =
+        output(|out| unsafe { rgnSessionEngagement(session.0, out) });
+    let before = model_events.bounds.get();
+    let report: RgnExecutionReport = output(|out| unsafe { rgnSessionExecution(session.0, out) });
+    model_events.bounds_extra_work.set(2);
+    // One credit for engagement.bounds, one for dispatch and two from the host.
+    for (credits, status, spent) in [
+        (3, rgnExecutionMovementStatusWorkLimit, 2),
+        (4, rgnExecutionMovementStatusReady, 4),
+    ] {
+        let result: RgnExecutionEngagementBounds = output(|out| unsafe {
+            rgnSessionEngagementBoundsFor(session.0, &live, 0.0, 0.0, credits, MEMORY, out)
+        });
+        assert_eq!(result.result.status, status);
+        assert_eq!(result.work, spent);
+        assert_eq!(
+            result.result.present,
+            status == rgnExecutionMovementStatusReady
+        );
+        assert_eq!(model_events.reentry.get(), rgnExecutionReentrant);
+        assert!(!unsafe { rgnExecutionConsume(model_events.token.get(), 1) });
+    }
+    assert_eq!(model_events.bounds.get(), before + 2);
+    assert_eq!(
+        output::<RgnExecutionReport>(|out| unsafe { rgnSessionExecution(session.0, out) }).work,
+        report.work
+    );
+    model_events.bounds_extra_work.set(0);
+    let _: RgnExecutionUpdate = output(|out| unsafe { rgnSessionInterrupt(session.0, out) });
+    let stop = propose(&session, &observation);
+    assert!(stop.present);
+    assert_eq!(stop.command.kind, rgnExecutionMovementCommandKindInterrupt);
+    observation.owner.present = false;
+    observation.state.velocity = vector(0.0, 0.0, 0.0);
+    observation.version += 1;
+    assert_eq!(
+        acknowledge(
+            &session,
+            stop.command,
+            rgnExecutionReceiptStatusApplied,
+            observation
+        )
+        .event,
+        rgnExecutionEventInterrupted
+    );
+    drop(session);
+    assert_eq!(model_events.retired.get(), 1);
 }
 
 fn drive_host_session(session: &Session, phases: usize) {

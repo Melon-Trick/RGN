@@ -496,6 +496,32 @@ RgnExecutionStatus rgnSessionArrival(RgnSessionHandle* owner,
     return rgnExecutionOk;
 }
 
+RgnExecutionStatus rgnSessionEngagement(RgnSessionHandle* owner,
+                                        RgnExecutionMovementEngagement* output) {
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
+        return status;
+    if (!output)
+        return rgnExecutionInvalid;
+    const auto result = owner->session->engagement();
+    if (!result)
+        return rgnExecutionAbsent;
+    *output = exec::encode(*result);
+    return rgnExecutionOk;
+}
+
+RgnExecutionStatus rgnSessionEngagementBoundsFor(RgnSessionHandle* owner,
+                                                 const RgnExecutionMovementEngagement* expected,
+                                                 double begin,
+                                                 double end,
+                                                 std::uint64_t work,
+                                                 std::size_t scratchBytes,
+                                                 RgnExecutionEngagementBounds* output) {
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
+        return status;
+    return rgn_c::engagementBounds(
+        owner->session->engagement(), expected, begin, end, work, scratchBytes, output);
+}
+
 RgnExecutionStatus rgnSessionPropose(RgnSessionHandle* owner,
                                      const RgnExecutionMovementObservation* observation,
                                      double step,

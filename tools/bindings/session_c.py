@@ -447,6 +447,11 @@ RgnExecutionStatus rgnSessionFollow(RgnSessionHandle* owner, RgnSearchRevision e
 RgnExecutionStatus rgnSessionExecution(RgnSessionHandle* owner, RgnExecutionReport* output);
 /* Copies the last confirmed arrival of the current authority, if any. */
 RgnExecutionStatus rgnSessionArrival(RgnSessionHandle* owner, RgnExecutionMovementObservation* output);
+/* Same live receipt and reference bounds contract as rgnExecutionEngagement. */
+RgnExecutionStatus rgnSessionEngagement(RgnSessionHandle* owner, RgnExecutionMovementEngagement* output);
+RgnExecutionStatus rgnSessionEngagementBoundsFor(RgnSessionHandle* owner,
+    const RgnExecutionMovementEngagement* expected, double begin, double end, uint64_t work,
+    size_t scratchBytes, RgnExecutionEngagementBounds* output);
 RgnExecutionStatus rgnSessionPropose(RgnSessionHandle* owner, const RgnExecutionMovementObservation* observation,
                                     double step, RgnExecutionProposal* output);
 RgnExecutionStatus rgnSessionPending(RgnSessionHandle* owner, RgnExecutionMovementCommand* output);

@@ -202,6 +202,24 @@ RgnExecutionStatus rgnExecutionStopped(RgnExecutionHandle* owner,
     return inspect(owner, output, &rgn::MovementExecution::stopped);
 }
 
+RgnExecutionStatus rgnExecutionEngagement(RgnExecutionHandle* owner,
+                                          RgnExecutionMovementEngagement* output) {
+    return inspect(owner, output, &rgn::MovementExecution::engagement);
+}
+
+RgnExecutionStatus rgnExecutionEngagementBoundsFor(RgnExecutionHandle* owner,
+                                                   const RgnExecutionMovementEngagement* expected,
+                                                   double begin,
+                                                   double end,
+                                                   std::uint64_t work,
+                                                   std::size_t scratchBytes,
+                                                   RgnExecutionEngagementBounds* output) {
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
+        return status;
+    return rgn_c::engagementBounds(
+        owner->execution->engagement(), expected, begin, end, work, scratchBytes, output);
+}
+
 RgnExecutionStatus rgnExecutionUpdateWorld(RgnExecutionHandle* owner,
                                            RgnExecutionSourceRevision revision,
                                            RgnExecutionVec3 gravity) {

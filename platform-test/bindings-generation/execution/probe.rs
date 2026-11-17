@@ -606,6 +606,120 @@ fn settlement() {
 }
 
 #[test]
+fn engagement() {
+    let (mut owner, _) = Execution::new(true);
+    let mut ledger = Ledger::new(true);
+    let mut copied = MaybeUninit::<RgnExecutionMovementEngagement>::uninit();
+    assert_eq!(
+        unsafe { rgnExecutionEngagement(owner.slot, copied.as_mut_ptr()) },
+        rgnExecutionAbsent
+    );
+    let first = owner.propose(&ledger.observation).command;
+    let applied = ledger.apply(&owner, first);
+    owner.receipt(receipt(
+        first,
+        rgnExecutionReceiptStatusUnknown,
+        ledger.observation,
+    ));
+    assert_eq!(
+        unsafe { rgnExecutionEngagement(owner.slot, copied.as_mut_ptr()) },
+        rgnExecutionAbsent
+    );
+    assert_eq!(owner.receipt(applied).event, rgnExecutionEventBegan);
+    let engaged: RgnExecutionMovementEngagement =
+        read(|out| unsafe { rgnExecutionEngagement(owner.slot, out) });
+    assert_eq!(engaged.receiptSequence, first.sequence);
+    assert_eq!(engaged.observation.version, ledger.observation.version);
+    assert_eq!(engaged.observation.owner.value.identity, GRANT.identity);
+    assert_eq!(engaged.remaining, first.candidate.request.duration);
+    let work = owner.report().work;
+    for (end, credits, status) in [
+        (engaged.remaining, 0, rgnExecutionMovementStatusWorkLimit),
+        (f64::NAN, WORK, rgnExecutionMovementStatusInvalidInput),
+        (engaged.remaining, WORK, rgnExecutionMovementStatusReady),
+    ] {
+        let bounds: RgnExecutionEngagementBounds = read(|out| unsafe {
+            rgnExecutionEngagementBoundsFor(owner.slot, &engaged, 0.0, end, credits, MEMORY, out)
+        });
+        assert_eq!(bounds.result.status, status);
+        assert_eq!(
+            bounds.result.present,
+            status == rgnExecutionMovementStatusReady
+        );
+        assert!(bounds.work <= credits && bounds.peakBytes <= MEMORY);
+        if bounds.result.present {
+            assert!(bounds.result.bounds.minimum.x <= ledger.observation.state.position.x);
+            assert!(bounds.result.bounds.maximum.x >= first.candidate.request.terminal.position.x);
+        }
+        assert_eq!(owner.report().work, work);
+    }
+
+    let next = owner.propose(&ledger.observation).command;
+    let advance = ledger.apply(&owner, next);
+    owner.receipt(advance);
+    let mut bounds = unsafe { MaybeUninit::<RgnExecutionEngagementBounds>::zeroed().assume_init() };
+    bounds.work = WORK;
+    assert_eq!(
+        unsafe {
+            rgnExecutionEngagementBoundsFor(
+                owner.slot,
+                &engaged,
+                0.0,
+                0.0,
+                WORK,
+                MEMORY,
+                &mut bounds,
+            )
+        },
+        rgnExecutionAbsent
+    );
+    assert_eq!(bounds.work, WORK);
+    let current: RgnExecutionMovementEngagement =
+        read(|out| unsafe { rgnExecutionEngagement(owner.slot, out) });
+    assert_eq!(current.receiptSequence, next.sequence);
+    assert!(current.remaining < engaged.remaining);
+    let mut wrong_grant = current;
+    wrong_grant.observation.owner.value.revision ^= 1;
+    assert_eq!(
+        unsafe {
+            rgnExecutionEngagementBoundsFor(
+                owner.slot,
+                &wrong_grant,
+                0.0,
+                0.0,
+                WORK,
+                MEMORY,
+                &mut bounds,
+            )
+        },
+        rgnExecutionAbsent
+    );
+    let raw = owner.slot as usize;
+    assert_eq!(
+        std::thread::spawn(move || unsafe {
+            rgnExecutionEngagement(raw as *mut RgnExecutionHandle, ptr::null_mut())
+        })
+        .join()
+        .unwrap(),
+        rgnExecutionWrongThread
+    );
+
+    owner.interrupt();
+    assert_eq!(
+        unsafe { rgnExecutionEngagement(owner.slot, copied.as_mut_ptr()) },
+        rgnExecutionAbsent
+    );
+    let stop = owner.propose(&ledger.observation).command;
+    let stopped = ledger.apply(&owner, stop);
+    assert_eq!(owner.receipt(stopped).event, rgnExecutionEventInterrupted);
+    assert_eq!(owner.close(), rgnExecutionOk);
+    assert_eq!(
+        current.observation.version,
+        advance.observation.value.version
+    );
+}
+
+#[test]
 fn resources() {
     for (mut config, expected) in [
         (setup(false), rgnExecutionMovementStatusWorkLimit),
