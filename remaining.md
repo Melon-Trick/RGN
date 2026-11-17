@@ -365,6 +365,10 @@ les trois registres injectés. Les projections C historiques correspondantes
 sont retirées. La [session mixte installée](docs/build.md#installed-mixed-session)
 qualifie la composition, les ports, les plafonds et le règlement du
 transfert depuis Rust sous Windows. Linux reste ouvert pour ce paquet.
+La [copie de trajet du paquet C](docs/build.md#installed-session-path-copy)
+rapporte les révisions, l'effectif et le plafond temporaire requis. La
+copie détaillée du transport Java historique est retirée après transfert
+des cas au paquet C installé. Les deux formes JNI restent vérifiées.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

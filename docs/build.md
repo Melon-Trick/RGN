@@ -5438,12 +5438,9 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
 
 Le [paquet JNI de session](#ground-session-shortcut-retirement) rejoue
-les cinq catégories publiques. Pour les plans et sessions, les
-preuves suivantes restent à migrer depuis le banc C historique.
-
-| Entrée C | Consommateur direct restant | Preuve JNI correspondante |
-| --- | --- | --- |
-| `rgnSessionCopyPathSteps` | `ground_contract.c` et `volume_contract.c` vérifient capacités, octets et sentinelles | `JniPublicSessionContract` vérifie les deux formes et les limites du tableau Java |
+les cinq catégories publiques. La [copie de trajet installée](#installed-session-path-copy)
+porte les assertions C de provenance, de mémoire et de crédits. Le
+contrat JNI public exerce toujours les deux formes de copie.
 
 `NavigationProfile.profile(...)` utilise `BoundProfileBuilder` et
 `NativeProfile`. `NavigationContext` capture les sources avec
@@ -27151,3 +27148,43 @@ Le paquet expose les modèles déclaratifs déjà qualifiés. Les modèles
 hôtes opaques et la validation Linux restent ouverts. L'empreinte
 préliminaire C change ; régénérer les déclarations du client.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="installed-session-path-copy"></a>
+### Copie de trajet bornée et révisionnée dans le paquet C
+
+La copie C du trajet expose les révisions de source, de graphe et de
+demande, le nombre de pas, les octets de conversion requis et le
+résultat de la copie. Lorsque le plan est prêt mais que la capacité ou
+le plafond par appel est trop faible, elle publie ces données sans
+toucher aux pas. Le rapport décrit l'épisode consulté lors de l'appel,
+y compris si le contrôle natif constate ensuite une péremption. Sans
+plan prêt, le nombre de pas et la taille requise valent zéro.
+
+Les vérifications de taille coûtent O(1) et précèdent l'allocation et
+le travail du solveur. Pour N pas, la conversion réussie écrit O(N)
+pas et alloue N pas natifs transitoires, dans un sous-quota du PMR de
+session. Les pas retournés conservent l'action entrante et le coût
+préfixe. L'enveloppe ne mesure pas le tampon appelant ni le scratch
+du solveur. La copie charge le grant de planning retenu.
+[ISO C++, vues contiguës](https://eel.is/c++draft/span.overview),
+[ISO C++, ressources mémoire](https://eel.is/c++draft/mem.res),
+[SQLite, stockage appelant](https://sqlite.org/c3ref/blob_read.html).
+
+Sous Windows, le client Rust installé vérifie les octets du tampon
+et la queue inutilisée, le plafond exact, un octet de moins et le
+refus pour un crédit manquant. Il vérifie aussi la provenance lors du
+refus d'une source Ground devenue périmée. Quatorze catégories Rust,
+les trois scénarios du paquet JNI et les en-têtes C11 passent. Le
+transport C de test retire son entrée détaillée et ses deux structures
+FFM. Le paquet C garde son unique copie et 78 exports. La signature
+et l'empreinte C préliminaires changent ; régénérer les déclarations.
+
+Le banc Volume restant et les deux contrôles FFM passent. Le binaire
+historique passe de 132 à 131 exports. JNI garde ses 404 exports.
+Le formateur vérifie 768 fichiers. L'audit de nommage couvre 50 fichiers
+via l'unité C du paquet et 44 via les deux unités historiques. Les unités
+hors portée sont respectivement 718 et 724. Linux reste à qualifier.
+Le dernier job consulté reste sans runner à cause d'un paiement ou du
+plafond de dépenses.
+[Portée](../tools/test/DEVELOPMENT.md),
+[exécution GitHub Actions](https://github.com/Melon-Trick/RGN/actions/runs/44025697807).

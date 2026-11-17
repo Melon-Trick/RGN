@@ -483,12 +483,31 @@ restent dans le budget global. La projection ne crée aucune autorité.
 [Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
 [D* Lite](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf).
 
-La dernière comparaison directe de la copie de trajet reste dans les
-bancs Ground et Volume historiques. Vérifier que la copie installée
-expose l'effectif et la provenance au refus, couvre le plafond temporaire
-par appel et garde le grant de planning. Aligner les rapports et les
-sentinelles avant le retrait d'une entrée consommée. Préserver la copie
-structurée et la qualification des deux formes JNI publiques.
+La [copie de trajet installée](docs/build.md#installed-session-path-copy)
+reprend les limites du dernier raccord historique de copie. Les deux
+formes Java restent qualifiées via les propriétaires JNI.
+
+Le rapport de copie C expose les révisions, le nombre de pas et les
+octets de conversion requis. Vérifier la capacité, le plafond par appel
+et la marge du PMR avant de consulter le solveur. Une arène de conversion
+sous-quota applique ce plafond sans créer de grant. Le scratch interne
+du solveur reste sous ses propres limites. La copie réussie accepte les
+pas structurés et le coût préfixe ; un refus préserve les pas appelants.
+Une lecture en deux appels sans provenance dans le résultat obligerait le
+client à rapprocher lui-même les versions. Une copie directe dans le
+format C l'exposerait à l'écriture partielle avant la validation native.
+[ISO C++, vues contiguës](https://eel.is/c++draft/span.overview),
+[ISO C++, ressources mémoire](https://eel.is/c++draft/mem.res),
+[SQLite, tampon appelant](https://sqlite.org/c3ref/blob_read.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Le paquet C de profil crée actuellement des modèles déclaratifs. Auditer
+le contrat C++ et les [modèles hôtes déjà qualifiés en JNI](docs/build.md#host-movement-model-binding)
+pour raccorder une extension opaque au catalogue installé. Établir la
+propriété des callbacks et de leurs révisions, les crédits des rappels et
+le partage entre profils avant l'ouverture. Tester la reconstruction d'une
+phase réelle et les limites avant de retirer un chemin historique qui porte
+encore une capacité avancée.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

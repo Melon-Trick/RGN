@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : copie de trajet C et retrait historique -->
+
+Installer le paquet C et vérifier la taille et la provenance au refus,
+le plafond exact et un octet de moins, le tampon entier et le grant
+retenu. Rejouer la péremption Ground, les sessions directes et mixtes,
+les copies JNI publiques et le banc Volume restant. Contrôler C11,
+FFM, les exports, le format et le nommage ciblé.
+
 <!-- Scope T172 P46 : session Ground/Volume du paquet C -->
 
 Rejouer la composition mixte depuis Rust et le SDK C installé. Vérifier
