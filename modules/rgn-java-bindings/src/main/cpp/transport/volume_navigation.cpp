@@ -211,14 +211,11 @@ RgnStatus build(RgnPlan& plan,
                 const RgnVolumeInput& input,
                 const RgnVolumeHost& host,
                 std::span<const RgnVolumeVariant> variants,
-                std::span<const RgnVolumeMove> moves,
-                const RgnNavigationOptions* options) {
+                std::span<const RgnVolumeMove> moves) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
         return rgnInvalid;
-    auto values = settings(plan, input, strategy);
-    if (const auto status = configureOptions(values, options, plan.work); status != rgnReady)
-        return status;
+    const auto values = settings(plan, input, strategy);
     VolumeInputs data;
     if (const auto status = buildInputs(plan, input, host, variants, moves, data);
         status != rgnReady)
@@ -230,17 +227,18 @@ RgnStatus build(RgnPlan& plan,
                 {input.sourceBytes, input.sourceScratchBytes, input.proposalsPerState});
     builder.movements(data.choices);
     return finishPlanning(
-        plan, builder, values, {input.body}, input.request, input.initial, input.terminal, options);
+        plan, builder, values, {input.body}, input.request, input.initial, input.terminal);
 }
-RgnStatus openVolumePlan(const RgnVolumeInput* input,
-                         const RgnVolumeVariant* variants,
-                         uint64_t variantCount,
-                         const RgnVolumeMove* moves,
-                         uint64_t moveCount,
-                         const RgnVolumeHost* host,
-                         const RgnNavigationOptions* options,
-                         RgnPlan** handle,
-                         RgnPlanReport* output) {
+} // namespace
+
+RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
+                        const RgnVolumeVariant* variants,
+                        uint64_t variantCount,
+                        const RgnVolumeMove* moves,
+                        uint64_t moveCount,
+                        const RgnVolumeHost* host,
+                        RgnPlan** handle,
+                        RgnPlanReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -260,7 +258,7 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
         if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
             return planReport(*output, *plan, rgnWorkLimit);
         const auto status =
-            build(*plan, *input, *host, {variants, variantCount}, {moves, moveCount}, options);
+            build(*plan, *input, *host, {variants, variantCount}, {moves, moveCount});
         planReport(*output, *plan, status);
         if (status == rgnReady || status == rgnPlanning)
             *handle = plan.release();
@@ -271,32 +269,16 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
         return output->status = rgnNativeFailure;
     }
 }
-} // namespace
-
-RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
-                        const RgnVolumeVariant* variants,
-                        uint64_t variantCount,
-                        const RgnVolumeMove* moves,
-                        uint64_t moveCount,
-                        const RgnVolumeHost* host,
-                        RgnPlan** handle,
-                        RgnPlanReport* output) {
-    return openVolumePlan(
-        input, variants, variantCount, moves, moveCount, host, nullptr, handle, output);
-}
-
-namespace {
-RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
-                            const RgnVolumeVariant* variants,
-                            uint64_t variantCount,
-                            const RgnVolumeMove* moves,
-                            uint64_t moveCount,
-                            const RgnVolumeHost* snapshot,
-                            RgnValidatePhase live,
-                            void* liveUser,
-                            const RgnNavigationOptions* options,
-                            RgnPlan** handle,
-                            RgnSessionReport* output) {
+RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
+                           const RgnVolumeVariant* variants,
+                           uint64_t variantCount,
+                           const RgnVolumeMove* moves,
+                           uint64_t moveCount,
+                           const RgnVolumeHost* snapshot,
+                           RgnValidatePhase live,
+                           void* liveUser,
+                           RgnPlan** handle,
+                           RgnSessionReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -327,8 +309,6 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
         if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
             return planReport(output->plan, *plan, rgnWorkLimit);
         auto values = settings(*plan, volume, strategy);
-        if (const auto status = configureOptions(values, options, plan->work); status != rgnReady)
-            return planReport(output->plan, *plan, status);
         VolumeInputs data;
         const auto prepared = buildInputs(
             *plan, volume, *snapshot, {variants, variantCount}, {moves, moveCount}, data);
@@ -343,66 +323,12 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                        data.variants,
                        {volume.sourceBytes, volume.sourceScratchBytes, volume.proposalsPerState});
         builder.movements(data.choices);
-        const auto status = finishSession(*plan,
-                                          builder,
-                                          std::move(values),
-                                          session,
-                                          std::move(planning),
-                                          live,
-                                          liveUser,
-                                          options);
+        const auto status = finishSession(
+            *plan, builder, std::move(values), session, std::move(planning), live, liveUser);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
     } catch (...) {
         return output->plan.status = rgnNativeFailure;
     }
-}
-} // namespace
-
-RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
-                           const RgnVolumeVariant* variants,
-                           uint64_t variantCount,
-                           const RgnVolumeMove* moves,
-                           uint64_t moveCount,
-                           const RgnVolumeHost* snapshot,
-                           RgnValidatePhase live,
-                           void* liveUser,
-                           RgnPlan** handle,
-                           RgnSessionReport* output) {
-    return openVolumeSession(input,
-                             variants,
-                             variantCount,
-                             moves,
-                             moveCount,
-                             snapshot,
-                             live,
-                             liveUser,
-                             nullptr,
-                             handle,
-                             output);
-}
-
-RgnStatus rgnVolumeSessionWithOptions(const RgnVolumeSessionInput* input,
-                                      const RgnVolumeVariant* variants,
-                                      uint64_t variantCount,
-                                      const RgnVolumeMove* moves,
-                                      uint64_t moveCount,
-                                      const RgnVolumeHost* snapshot,
-                                      RgnValidatePhase live,
-                                      void* liveUser,
-                                      const RgnNavigationOptions* options,
-                                      RgnPlan** handle,
-                                      RgnSessionReport* output) {
-    return openVolumeSession(input,
-                             variants,
-                             variantCount,
-                             moves,
-                             moveCount,
-                             snapshot,
-                             live,
-                             liveUser,
-                             options,
-                             handle,
-                             output);
 }

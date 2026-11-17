@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 66
+    rgnAbiCurrent = 67
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -422,18 +422,6 @@ RGN_JAVA_API RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
                                      const RgnVolumeHost* host,
                                      RgnPlan** plan,
                                      RgnPlanReport* report);
-// Settings and strategy IDs are borrowed at open. Null anchor selects the
-// usual Ground opening without an additional anchor callback.
-RGN_JAVA_API RgnStatus rgnGroundPlanWithOptions(const RgnGroundInput* input,
-                                                const RgnTriangle* triangles,
-                                                uint64_t triangleCount,
-                                                const RgnMove* moves,
-                                                uint64_t moveCount,
-                                                const RgnGroundHost* host,
-                                                RgnValidateGroundAnchor anchor,
-                                                const RgnNavigationOptions* options,
-                                                RgnPlan** plan,
-                                                RgnPlanReport* report);
 /* Domain-independent resolved profile. Geometry, source options and callbacks
    belong to each open. Input arrays are borrowed through create only. A zero
    acceleration presence flag delegates that bound to the host's validator. */
@@ -500,17 +488,6 @@ RGN_JAVA_API RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
                                         void* liveUser,
                                         RgnPlan** plan,
                                         RgnSessionReport* report);
-RGN_JAVA_API RgnStatus rgnVolumeSessionWithOptions(const RgnVolumeSessionInput* input,
-                                                   const RgnVolumeVariant* variants,
-                                                   uint64_t variantCount,
-                                                   const RgnVolumeMove* moves,
-                                                   uint64_t moveCount,
-                                                   const RgnVolumeHost* snapshot,
-                                                   RgnValidatePhase live,
-                                                   void* liveUser,
-                                                   const RgnNavigationOptions* options,
-                                                   RgnPlan** plan,
-                                                   RgnSessionReport* report);
 // Publish a newer revision of the same live world once the live callback's
 // data reflect it. This neither adopts a planning snapshot nor repairs a plan.
 RGN_JAVA_API RgnStatus rgnSessionPublishWorld(RgnPlan* plan, RgnRevision revision);
@@ -639,25 +616,6 @@ typedef struct RgnSessionAdmissionReport {
     RgnExecutionReport execution;
     uint32_t committed, hasExecution;
 } RgnSessionAdmissionReport;
-typedef struct RgnFollowingGuide {
-    RgnRevision revision;
-    uint64_t phaseCount, episode;
-} RgnFollowingGuide;
-typedef struct RgnFollowingAdmissionInput {
-    RgnRevision guide, permissions, policy, execution;
-    uint64_t episode;
-    const uint64_t *modelPhases, *fixedJunctions;
-    uint64_t modelCount, junctionCount, maximumPermissionBytes, work;
-} RgnFollowingAdmissionInput;
-typedef struct RgnFollowingAdmissionReport {
-    RgnSessionAdmissionReport admission;
-    RgnRevision guide, permissions, policy, configuration;
-    uint64_t work, policyWork, residentBytes, peakBytes, quotaControlBytes;
-    RgnStatus policyStatus;
-    uint32_t hasPolicyReport;
-} RgnFollowingAdmissionReport;
-// Plans report episode 0. Sessions report the current search episode.
-RGN_JAVA_API RgnStatus rgnFollowingGuide(RgnPlan* plan, RgnFollowingGuide* output);
 typedef struct RgnReferenceSample {
     RgnVec3 position, velocity, acceleration;
     uint64_t hostState;
@@ -1258,14 +1216,6 @@ RGN_JAVA_API RgnStatus rgnSteeringRegistryComposeRecipe(const RgnSteeringRegistr
                                                         const RgnSteeringExtendedComposition*,
                                                         const RgnSteeringSpringSettings*,
                                                         RgnSteeringExtendedReport*);
-// Model phases are zero-based representatives of distinct guide models.
-// Fixed junctions are strictly increasing boundary indices in [1, phaseCount).
-// Plans report episode 0. Sessions require the exact current search episode.
-RGN_JAVA_API RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan*,
-                                                     const RgnFollowingAdmissionInput*,
-                                                     const RgnSteeringRegistry*,
-                                                     RgnFollowingAdmissionReport*);
-
 /* Static SearchQuery/SearchSpace transport. These are result/source codes,
  * not an extensible algorithm catalogue. Existing ABI records are unchanged. */
 typedef struct RgnSearchQuery RgnSearchQuery;

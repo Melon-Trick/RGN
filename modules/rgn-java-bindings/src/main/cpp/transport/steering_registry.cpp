@@ -6,6 +6,7 @@
 #include <array>
 #include <bit>
 #include <limits>
+#include <memory>
 #include <thread>
 #include <type_traits>
 
@@ -101,14 +102,15 @@ public:
                    limits.maximumScratchBytes} {
         if (source.motion) {
             const auto& value = *source.motion;
+            const uint32_t timeModel = value.timeModel == SteeringTargetTimeModel::linear
+                                           ? rgnSteeringLinearTarget
+                                           : rgnSteeringInstantaneousTarget;
             motion_ = {wire(value.velocity),
                        wireRevision(value.frame),
                        wireRevision(value.observation),
                        value.sampledAt,
                        value.validUntil,
-                       value.timeModel == SteeringTargetTimeModel::linear
-                           ? rgnSteeringLinearTarget
-                           : rgnSteeringInstantaneousTarget,
+                       timeModel,
                        0};
             input.target.motion = &motion_;
         }
@@ -275,9 +277,8 @@ constexpr std::array axes{SteeringAxis::linear,
 
 struct RgnSteeringRegistry {
     const std::thread::id owner{std::this_thread::get_id()};
-    std::shared_ptr<RegistryState> state;
-    explicit RgnSteeringRegistry(const RgnSteeringRegistryInput& input)
-        : state(std::make_shared<RegistryState>(input)) {}
+    RegistryState state;
+    explicit RgnSteeringRegistry(const RgnSteeringRegistryInput& input) : state(input) {}
 };
 
 namespace {
@@ -289,9 +290,9 @@ RgnStatus check(const RgnSteeringRegistry* handle) noexcept {
     return handle->owner == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
 }
 void report(const RgnSteeringRegistry* handle, RgnSteeringRegistryReport& output) noexcept {
-    output = {handle->state->strategies,
-              handle->state->keyBytes,
-              handle->state->work.used(),
+    output = {handle->state.strategies,
+              handle->state.keyBytes,
+              handle->state.work.used(),
               sizeof(RgnSteeringRegistry)};
 }
 }
@@ -301,15 +302,7 @@ RgnStatus rgn_java::steering_wire::borrowRegistry(const RgnSteeringRegistry* han
     output = nullptr;
     if (const auto status = check(handle); status != rgnReady)
         return status;
-    output = &handle->state->registry;
-    return rgnReady;
-}
-RgnStatus rgn_java::steering_wire::shareRegistry(
-    const RgnSteeringRegistry* handle,
-    std::shared_ptr<const rgn::SteeringRegistry>& output) noexcept {
-    if (const auto status = check(handle); status != rgnReady)
-        return status;
-    output = {handle->state, &handle->state->registry};
+    output = &handle->state.registry;
     return rgnReady;
 }
 
@@ -355,7 +348,7 @@ extern "C" RgnStatus rgnSteeringRegistryAdd(RgnSteeringRegistry* handle,
             report(handle, output);
         }
     } onExit{handle, *output};
-    auto& state = *handle->state;
+    auto& state = handle->state;
     if (!definition || !definition->calculate || definition->reserved
         || definition->axis >= axes.size() || !key.data || !key.bytes || key.bytes > PTRDIFF_MAX)
         return rgnInvalid;
@@ -405,8 +398,6 @@ extern "C" RgnStatus rgnSteeringRegistryInspect(const RgnSteeringRegistry* handl
 extern "C" RgnStatus rgnSteeringRegistryDestroy(RgnSteeringRegistry* handle) {
     if (const auto status = check(handle); status != rgnReady)
         return status;
-    if (handle->state.use_count() != 1)
-        return rgnAuthorityUnresolved;
     const CallGuard call;
     delete handle;
     return rgnReady;

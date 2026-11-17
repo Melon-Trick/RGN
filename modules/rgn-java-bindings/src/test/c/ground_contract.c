@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
-#include "following_contract.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -496,26 +495,6 @@ static int incrementalGround(uint32_t strategy) {
     return 1;
 }
 
-static int followingGround(int fenced) {
-    Host world = {.bodyTop = .5};
-    RgnGroundHost host = {sample, validate, &world};
-    RgnMove local = motion;
-    local.generationDistance = 3.25;
-    RgnFollowingSettings settings = followingSettings();
-    const RgnNavigationOptions options = {.following = &settings};
-    RgnPlan* plan = NULL;
-    RgnPlanReport report;
-    RgnStatus status = rgnGroundPlanWithOptions(
-        &fixture, triangles, 2, &local, 1, &host, NULL, &options, &plan, &report);
-    for (unsigned slice = 0; status == rgnPlanning && slice < 1024; ++slice)
-        status = rgnPlanAdvance(plan, 8, &report);
-    const RgnObservation observed = {
-        .source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1};
-    return followingCheck(status == rgnReady && plan, "Ground following plan is ready")
-           && followingDrive(plan, observed, fixture.terminal.position, fenced, NULL, NULL)
-           && rgnPlanDestroy(plan) == rgnReady;
-}
-
 static int cancelGroundPlan(int prepare) {
     Host world = {.bodyTop = .5};
     RgnGroundHost host = {sample, validate, &world};
@@ -545,71 +524,11 @@ static int cancelGroundPlan(int prepare) {
     return rgnPlanDestroy(plan) == rgnReady && cancelled;
 }
 
-typedef struct RegistryHost {
-    RgnSteeringRegistry* registry;
-    uint64_t calls;
-} RegistryHost;
-
-static RgnStatus registryPreference(void* user,
-                                    const RgnSteeringAlgorithmInput* input,
-                                    const RgnSteeringAlgorithmSettings* settings,
-                                    uint64_t context,
-                                    RgnSteeringAlgorithmResult* output) {
-    RegistryHost* host = user;
-    ++host->calls;
-    if (!input || !settings || rgnSteeringAlgorithmConsume(context, 1) != rgnReady
-        || rgnSteeringRegistryDestroy(host->registry) != rgnReentrant)
-        return rgnCallbackFailure;
-    output->velocity = (RgnVec3){2, 0, 0};
-    output->hasVelocity = 1;
-    return rgnReady;
-}
-
-static int registeredFollowing(void) {
-    RegistryHost algorithm = {0};
-    const RgnSteeringRegistryInput limits = {1, 128, 4096};
-    RgnSteeringRegistryReport registered;
-    if (rgnSteeringRegistryCreate(&limits, &algorithm.registry, &registered) != rgnReady)
-        return 0;
-    const RgnSteeringKey key = {"host.preference", 15};
-    const RgnSteeringAlgorithmDefinition definition = {
-        &algorithm, registryPreference, NULL, rgnSteeringAxisLinear, 0};
-    if (rgnSteeringRegistryAdd(algorithm.registry, key, &definition, &registered) != rgnReady)
-        return 0;
-    Host world = {.bodyTop = .5};
-    const RgnGroundHost host = {sample, validate, &world};
-    RgnMove local = motion;
-    local.generationDistance = 3.25;
-    RgnFollowingSettings following = followingSettings();
-    following.strategy = key;
-    const RgnNavigationOptions options = {.following = &following};
-    RgnPlan* plan = NULL;
-    RgnPlanReport report;
-    RgnStatus status = rgnGroundPlanWithOptions(
-        &fixture, triangles, 2, &local, 1, &host, NULL, &options, &plan, &report);
-    for (unsigned slice = 0; status == rgnPlanning && slice < 1024; ++slice)
-        status = rgnPlanAdvance(plan, 8, &report);
-    const RgnObservation observed = {
-        .source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1};
-    const uint64_t goalPose = fixture.terminal.hostState;
-    return followingCheck(status == rgnReady && plan, "custom registry Ground plan")
-           && followingDriveWithRegistry(
-               plan, observed, fixture.terminal.position, 0, NULL, &goalPose, algorithm.registry)
-           && followingCheck(algorithm.calls > 0,
-                             "custom calculation reaches the actual followed guide")
-           && rgnPlanDestroy(plan) == rgnReady
-           && rgnSteeringRegistryDestroy(algorithm.registry) == rgnReady;
-}
-
-int main(int argc, char** argv) {
-    if (argc == 2 && strcmp(argv[1], "registry") == 0)
-        return registeredFollowing() ? 0 : 1;
-    if (argc == 2 && strcmp(argv[1], "following") == 0)
-        return followingGround(0) && followingGround(1) ? 0 : 1;
+int main(void) {
     Host world = {.bodyTop = .5};
     if (rgnAbiVersion() != rgnAbiCurrent || !planarControls()
         || !exercise(&world, fixture, motion, rgnReady) || !cancelGroundPlan(0)
-        || !cancelGroundPlan(1) || !followingGround(0) || !followingGround(1))
+        || !cancelGroundPlan(1))
         return 1;
     world = (Host){.bodyTop = 1};
     if (!exercise(&world, fixture, motion, rgnNoPath) || !world.validations)

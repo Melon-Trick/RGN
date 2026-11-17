@@ -62,12 +62,7 @@ rgn::MovementBuilder movementBuilder(const RgnMove&, std::optional<double>) noex
 std::optional<rgn::MovementContact> movementContact(uint32_t) noexcept;
 std::string_view strategyKey(uint32_t) noexcept;
 rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&, RgnRevision);
-rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&,
-                                                 RgnRevision,
-                                                 rgn::WorkBudget&,
-                                                 const RgnNavigationOptions*);
 RgnStatus configurationStatus(rgn::ConfigurationStatus) noexcept;
-RgnStatus configureOptions(rgn::NavigationSettings&, const RgnNavigationOptions*, rgn::WorkBudget&);
 RgnStatus configureProfileOptions(rgn::NavigationSettings&,
                                   const RgnNavigationOptions*,
                                   const RgnOrientedFollowingAxes*,
@@ -116,8 +111,7 @@ RgnStatus finishPlanning(RgnPlan&,
                          rgn::MovementBody,
                          RgnRevision request,
                          RgnState initial,
-                         RgnState terminal,
-                         const RgnNavigationOptions* = nullptr);
+                         RgnState terminal);
 RgnStatus openResolvedPlan(RgnPlan&,
                            rgn::NavigationBuilder&,
                            const rgn::NavigationConfiguration&,
@@ -148,8 +142,7 @@ RgnStatus finishSession(RgnPlan&,
                         const SessionInput&,
                         std::shared_ptr<HostWorld> planning,
                         RgnValidatePhase live,
-                        void* liveUser,
-                        const RgnNavigationOptions* = nullptr);
+                        void* liveUser);
 RgnStatus openResolvedSession(RgnPlan&,
                               rgn::NavigationBuilder&,
                               const rgn::NavigationConfiguration&,
