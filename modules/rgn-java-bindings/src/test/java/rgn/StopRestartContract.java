@@ -37,7 +37,7 @@ public final class StopRestartContract {
     private static final NavigationContext.Limits CONTEXT =
         new NavigationContext.Limits(0, 0, 1, 65536, WORK, 1024, 8192);
     private static final NavigationStop.Limits CAPTURE = new NavigationStop.Limits(65536, 65536);
-    private static final NavigationStop.SetupLimits SETUP = new NavigationStop.SetupLimits(13, 11);
+    private static final NavigationStop.SetupLimits SETUP = new NavigationStop.SetupLimits(WORK, 11);
     private static final AgentPlanRequest.SessionRevisions REVISIONS =
         new AgentPlanRequest.SessionRevisions(new Revision(23, 2), new Revision(24, 2), REQUEST);
     private static void require(boolean valid, String text) {
@@ -101,7 +101,12 @@ public final class StopRestartContract {
                 OLD, interruption.sequence(), MovementExecution.Disposition.UNKNOWN,
                 MovementExecution.Issue.OUTCOME_UNKNOWN, Status.READY, Optional.empty()));
             require(execution.stopped(CAPTURE).isEmpty(), "unknown stop effect is not a proof");
-            refused(Status.AUTHORITY_UNRESOLVED, request::close);
+            if (session != null)
+                refused(Status.AUTHORITY_UNRESOLVED, session::close);
+            else
+                refused(Status.AUTHORITY_UNRESOLVED, plan::close);
+            request.close();
+            request = null;
             execution.acknowledge(physical.apply(interruption, null));
             observed = physical.current;
             proof = execution.stopped(CAPTURE).orElseThrow();
@@ -260,8 +265,8 @@ public final class StopRestartContract {
                              var profile = profile(flying)) {
                             setup(request, stopped.proof, stopped.observed, profile, connector,
                                   SETUP);
-                            require(request.stopSetupReport().orElseThrow().work() ==
-                                        (connector ? 13 : 1),
+                            long setupWork = request.stopSetupReport().orElseThrow().work();
+                            require(connector ? setupWork > 1 : setupWork == 1,
                                     "explicit bounded setup work");
                             stopped.proof.close();
                             stopped.proof = null;
@@ -275,37 +280,46 @@ public final class StopRestartContract {
     private static void resources() {
         try (var stopped = new Stopped(false, false)) {
             var info = stopped.proof.info();
+            require(info.wireBytes() == 0, "JNI copies the proof facts without a wire buffer");
             try (var extra =
                      stopped.execution
                          .stopped(new NavigationStop.Limits(info.nativeBytes(), info.wireBytes()))
                          .orElseThrow()) {
-                require(extra.info().equals(info), "exact native/wire proof caps");
+                require(extra.info().equals(info), "exact native proof cap and zero wire budget");
             }
             refused(Status.MEMORY_LIMIT,
                     ()
                         -> stopped.execution.stopped(
                             new NavigationStop.Limits(info.nativeBytes() - 1, info.wireBytes())));
-            refused(Status.MEMORY_LIMIT,
-                    ()
-                        -> stopped.execution.stopped(
-                            new NavigationStop.Limits(info.nativeBytes(), info.wireBytes() - 1)));
             stopped.retireOld();
             var host = new Host();
             try (var context = context(false, host, CONTEXT); var profile = profile(false);
                  var request = request(context, host, false, stopped.observed, false, true, 4096)) {
                 refused(Status.WORK_LIMIT,
+                        () -> setup(request, stopped.proof, stopped.observed, null, false,
+                                    new NavigationStop.SetupLimits(0, 11)));
+                require(request.stopSetupReport().orElseThrow().status() == Status.WORK_LIMIT,
+                        "refusal remains observable");
+                try (var ordinary = request.open(REQUEST, WORK)) {
+                    ready(ordinary);
+                }
+                setup(request, stopped.proof, stopped.observed, profile, true, SETUP);
+                var measured = request.stopSetupReport().orElseThrow();
+                refused(Status.WORK_LIMIT,
                         ()
                             -> setup(request, stopped.proof, stopped.observed, profile, true,
-                                     new NavigationStop.SetupLimits(12, 11)));
+                                     new NavigationStop.SetupLimits(measured.work() - 1, 11)));
                 refused(Status.MEMORY_LIMIT,
                         ()
                             -> setup(request, stopped.proof, stopped.observed, profile, true,
-                                     new NavigationStop.SetupLimits(13, 10)));
-                setup(request, stopped.proof, stopped.observed, profile, true, SETUP);
-                long bytes = request.stopSetupReport().orElseThrow().wireBytes();
+                                     new NavigationStop.SetupLimits(WORK, 10)));
+                long bytes = measured.wireBytes();
                 try (var exact =
                          request(context, host, false, stopped.observed, false, true, bytes)) {
-                    setup(exact, stopped.proof, stopped.observed, profile, true, SETUP);
+                    setup(exact, stopped.proof, stopped.observed, profile, true,
+                          new NavigationStop.SetupLimits(measured.work(), 11));
+                    require(exact.stopSetupReport().orElseThrow().equals(measured),
+                            "exact connector setup work and wire limits");
                     long work;
                     try (var plan = exact.open(REQUEST, WORK)) {
                         work = ready(plan).work();

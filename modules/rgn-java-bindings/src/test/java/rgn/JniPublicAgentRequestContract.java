@@ -193,16 +193,24 @@ public final class JniPublicAgentRequestContract {
         }
     }
     private static void resources() {
-        try (var legacy = NavigationContextContract.context(
-                 true, new NavigationContextContract.Host(), NavigationContextContract.LIMITS)) {
-            try {
-                legacy.agent(BODY, new AgentPlanRequest.Limits(BYTES, 0, 0));
-                throw new AssertionError("legacy context ignored aggregate caps");
-            } catch (IllegalArgumentException expected) {
-                try (var historical = legacy.agent(BODY, new AgentPlanRequest.Limits(BYTES))) {
-                    require(historical.stopSetupReport().isEmpty(), "historical form preserved");
+        var host = new NavigationContextContract.Host();
+        try (var context = NavigationContextContract.context(true, host, NavigationContextContract.LIMITS);
+             var profile = NavigationContextContract.profile(true);
+             var request = context.agent(42, new AgentPlanRequest.Limits(BYTES, 0, 0))) {
+            var world = NavigationContextContract.world(true, host);
+            request.usingProfile(profile).in(world)
+                .from(NavigationContextContract.initial(true)).goal(NavigationContextContract.terminal(true));
+            resource(Status.MEMORY_LIMIT, () -> {
+                try (var plan = request.open(REQUEST, WORK)) {
+                    return plan.advance(1024).status();
                 }
-            }
+            });
+            request.planning(world);
+            resource(Status.MEMORY_LIMIT, () -> {
+                try (var session = request.openSession(REVISIONS, WORK)) {
+                    return session.advance(1024).plan().status();
+                }
+            });
         }
         try (var context = JniMovementSourceContract.context(new JniSessionContract.Host());
              var exact = BoundAgentRequest.create(
