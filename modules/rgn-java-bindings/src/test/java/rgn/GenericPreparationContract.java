@@ -545,6 +545,7 @@ public final class GenericPreparationContract {
                 sampled.close();
                 result = prepare(request(reinserted, model, new Queries(), LIMITS));
                 try (var plan = result.plan().orElseThrow()) {
+                    reinserted.close();
                     drive(plan);
                 }
             }

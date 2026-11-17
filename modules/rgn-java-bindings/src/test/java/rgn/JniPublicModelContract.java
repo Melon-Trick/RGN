@@ -16,6 +16,7 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.Contact;
 import rgn.movement.HostMovementModel;
 import rgn.movement.MovementModel;
+import rgn.movement.MovementStatus;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
@@ -74,7 +75,7 @@ public final class JniPublicModelContract {
     }
     private static void creation() {
         var build =
-            BoundModel.sampled(SOURCE, JniModelOwnersContract.request().body(), trace(), LIMITS);
+            MovementModel.sampled(SOURCE, JniModelOwnersContract.request().body(), trace(), LIMITS);
         require(build.status() == Status.READY, "real trace creation " + build);
         try (var model = build.model().orElseThrow();
              var prepared =
@@ -95,9 +96,7 @@ public final class JniPublicModelContract {
                     "extension identity intact");
         }
     }
-    private static void ownership() throws Exception {
-        var model = hosted(new JniModelOwnersContract.Host());
-        var facts = model.info();
+    private static void refuseForeignClose(MovementModel model) throws InterruptedException {
         var failure = new AtomicReference<Throwable>();
         Thread.ofVirtual()
             .start(() -> {
@@ -109,6 +108,11 @@ public final class JniPublicModelContract {
             })
             .join();
         require(failure.get() instanceof WrongThreadException, "native owner thread retained");
+    }
+    private static void ownership() throws Exception {
+        var model = hosted(new JniModelOwnersContract.Host());
+        var facts = model.info();
+        refuseForeignClose(model);
         try (var prepared =
                  JniModelOwnersContract.prepare(model, new JniModelOwnersContract.World())) {
             refused(Status.AUTHORITY_UNRESOLVED, model::close);
@@ -121,13 +125,16 @@ public final class JniPublicModelContract {
         expect(IllegalStateException.class,
                () -> JniModelOwnersContract.prepare(model, new JniModelOwnersContract.World()));
         var trace =
-            BoundModel.sampled(SOURCE, JniModelOwnersContract.request().body(), trace(), LIMITS)
+            MovementModel.sampled(SOURCE, JniModelOwnersContract.request().body(), trace(), LIMITS)
                 .model()
                 .orElseThrow();
         try (trace; var prepared =
                         JniModelOwnersContract.prepare(trace, new JniModelOwnersContract.World())) {
+            refuseForeignClose(trace);
+            var traceFacts = trace.info();
             trace.close();
-            require(prepared.sample(1, SAMPLE).status() == Status.READY,
+            require(trace.info() == traceFacts &&
+                        prepared.sample(1, SAMPLE).status() == Status.READY,
                     "ordinary trace captures close independently");
         }
     }
@@ -135,7 +142,7 @@ public final class JniPublicModelContract {
         var sizes = NativeModel.controls();
         long wire = sizes.sampledBytes() + 2 * sizes.stepBytes();
         for (int delta = 0; delta < 2; delta++) {
-            var built = BoundModel.sampled(
+            var built = MovementModel.sampled(
                 SOURCE, JniModelOwnersContract.request().body(), trace(),
                 new MovementModel.Limits(sizes.peerBytes(), BYTES, WORK, wire - delta));
             require(built.status() == (delta == 0 ? Status.READY : Status.MEMORY_LIMIT),
@@ -148,6 +155,21 @@ public final class JniPublicModelContract {
                 }
             }
         }
+        var shortHandle = MovementModel.sampled(
+            SOURCE, JniModelOwnersContract.request().body(), trace(),
+            new MovementModel.Limits(sizes.peerBytes() - 1, BYTES, WORK, wire));
+        require(shortHandle.status() == Status.MEMORY_LIMIT && shortHandle.model().isEmpty() &&
+                    shortHandle.info().handleBytes() == sizes.peerBytes() &&
+                    shortHandle.info().work() == 0,
+                "one-byte-short handle refused before conversion");
+        var input = trace();
+        var noTraceStorage = new SampledMovement(input.model(), input.initial(), input.steps(),
+                                                input.contact(), input.cost(), input.priority(), 0);
+        var shortTrace = MovementModel.sampled(
+            SOURCE, JniModelOwnersContract.request().body(), noTraceStorage, LIMITS);
+        require(shortTrace.status() == Status.MEMORY_LIMIT && shortTrace.model().isEmpty() &&
+                    shortTrace.info().detail() == MovementStatus.MEMORY_LIMIT,
+                "native trace storage cap enforced separately");
         for (var limits : List.of(new MovementModel.Limits(0, BYTES, WORK, BYTES),
                                   new MovementModel.Limits(BYTES, 0, WORK, BYTES),
                                   new MovementModel.Limits(BYTES, BYTES, WORK, 0))) {
@@ -166,6 +188,22 @@ public final class JniPublicModelContract {
                                          HostMovementModel.Capabilities.NONE));
     }
     private static void diagnostics() {
+        var input = trace();
+        var first = input.steps().getFirst();
+        var clipped = new SampledMovementStep(
+            first.terminal(), new Bounds(new Vec3(0, 0, 0), new Vec3(0.5, 0, 0)));
+        for (var steps : List.of(List.<SampledMovementStep>of(), List.of(clipped))) {
+            var invalid = new SampledMovement(input.model(), input.initial(), steps,
+                                             input.contact(), input.cost(), input.priority(), BYTES);
+            var result = MovementModel.sampled(
+                SOURCE, JniModelOwnersContract.request().body(), invalid, LIMITS);
+            require(result.status() == Status.INVALID && result.model().isEmpty() &&
+                        result.info().detail() == MovementStatus.INVALID_INPUT &&
+                        result.info().model().equals(MODEL),
+                    "bad trace refused with its native detail and revision");
+            require((result.info().work() == 0) == steps.isEmpty(),
+                    "missing steps need no work, invalid geometry charges visited work");
+        }
         var host = new JniModelOwnersContract.Host();
         try (var model = hosted(host)) {
             var cause = new IllegalArgumentException("host cause");
