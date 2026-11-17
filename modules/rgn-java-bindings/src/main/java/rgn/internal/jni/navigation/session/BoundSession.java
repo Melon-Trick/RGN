@@ -167,6 +167,14 @@ public class BoundSession implements NavigationSession {
         });
     }
     @Override
+    public Report cancel() {
+        return call(() -> {
+            var report = peer.cancel();
+            preparationFailure = null;
+            return checked(report);
+        });
+    }
+    @Override
     public Optional<Statistics> sourceComposition() {
         return call(() -> {
             var report = peer.report();

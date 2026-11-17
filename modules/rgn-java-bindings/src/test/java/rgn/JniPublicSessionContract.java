@@ -223,6 +223,30 @@ public final class JniPublicSessionContract {
         }
     }
     private static void contracts() {
+        for (boolean prepared : new boolean[] {false, true}) {
+            try (var f = new Fixture("rgn.dstarlite")) {
+                NavigationSession s = f.session;
+                if (prepared)
+                    f.ready();
+                var before = s.report();
+                int calls = f.validator.calls;
+                var cancelled = s.cancel();
+                require(cancelled.plan().status() == Status.CANCELLED &&
+                            cancelled.plan().work() == before.plan().work() &&
+                            cancelled.episode() == before.episode() &&
+                            cancelled.graph().equals(before.graph()) &&
+                            cancelled.request().equals(before.request()),
+                        "cancellation keeps the planning stamp and consumed grant");
+                require(s.cancel().equals(cancelled) && s.advance(32).equals(cancelled)
+                            && f.validator.calls == calls,
+                        "cancelled planning is terminal and consumes no more work");
+                var states = new long[] {17, 19};
+                require(s.copyPath(states, BYTES).status() == Status.CANCELLED &&
+                            Arrays.equals(states, new long[] {17, 19}) &&
+                            s.phase(0).isEmpty() && !s.admit(EXECUTION, WORK).committed(),
+                        "cancelled proposal cannot be copied or admitted");
+            }
+        }
         try (var f = new Fixture("rgn.dstarlite")) {
             f.ready();
             var s = f.session;
@@ -281,7 +305,7 @@ public final class JniPublicSessionContract {
             var failure = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {
                 try {
-                    f.session.report();
+                    f.session.cancel();
                 } catch (Throwable e) {
                     failure.set(e);
                 }
@@ -293,7 +317,7 @@ public final class JniPublicSessionContract {
                     "wrong thread diagnostic");
             f.validator.nested = () -> {
                 try {
-                    f.session.report();
+                    f.session.cancel();
                     throw new AssertionError("reentry");
                 } catch (PlanningException e) {
                     require(e.report().status() == Status.REENTRANT, "reentrant");
@@ -340,6 +364,7 @@ public final class JniPublicSessionContract {
                     "new authority after stop");
             journey(f.session, driver);
         }
+        cancelWhilePending();
         try (var f = new Fixture("rgn.lpastar")) {
             var cause = new IllegalArgumentException("public session host cause");
             f.validator.error = cause;
@@ -349,6 +374,37 @@ public final class JniPublicSessionContract {
             } catch (PlanningException e) {
                 require(e.getCause() == cause, "first cause identity");
             }
+        }
+    }
+    private static void cancelWhilePending() {
+        try (var f = new Fixture("rgn.lpastar")) {
+            f.ready();
+            require(f.session.admit(EXECUTION, WORK).committed(), "admit before cancellation");
+            var driver = driver();
+            JniPublicPhaseContract.apply(
+                f.session.execution(), driver,
+                f.session.propose(driver.current, .25).command().orElseThrow());
+            var advance = f.session.propose(driver.current, .25).command().orElseThrow();
+            f.session.acknowledge(new MovementExecution.Receipt(
+                EXECUTION, advance.sequence(), MovementExecution.Disposition.UNKNOWN,
+                MovementExecution.Issue.OUTCOME_UNKNOWN, Status.READY, Optional.empty()));
+            var pending = f.session.execution().report();
+            require(f.session.cancel().plan().status() == Status.CANCELLED,
+                    "cancel only the planning episode");
+            var after = f.session.execution().report();
+            require(after.authority() == MovementExecution.Authority.UNKNOWN &&
+                        after.pendingSequence() == advance.sequence() &&
+                        after.work() == pending.work() && !after.interruptionRequested(),
+                    "pending command and original execution grant survive cancellation");
+            require(f.session.propose(driver.current, .25).command().isEmpty(),
+                    "unknown effect cannot be resubmitted");
+            JniPublicPhaseContract.apply(f.session.execution(), driver, advance);
+            f.session.requestInterruption();
+            JniPublicPhaseContract.apply(
+                f.session.execution(), driver,
+                f.session.propose(driver.current, .25).command().orElseThrow());
+            require(f.session.execution().report().authority() == MovementExecution.Authority.FREE,
+                    "resolved interruption after planning cancellation");
         }
     }
     private static void resources() {

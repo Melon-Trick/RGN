@@ -77,6 +77,9 @@ public interface NavigationSession extends AutoCloseable {
 
     public Report advance(long maximumSteps);
 
+    /** Cancel planning and discard its proposal. Any admitted authority still settles receipts. */
+    public Report cancel();
+
     /** Read the exact range if the source declares one. This does not consume planning work. */
     public Optional<CanonicalRange> canonicalRange();
 
