@@ -651,13 +651,17 @@ passent sur le paquet Windows. Les [fenêtres publiques JNI92](docs/build.md#reg
 exercent les plafonds et rappels déclaratifs et géométriques après retrait
 des deux exports internes. Le parcours public couvre maintenant le refus
 avant résultat, l'emprunt du guide pendant le chargement et la facturation
-unique du chemin matérialisé. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : comparer les
-deux entrées de guide restantes (`NativeRegionalGuide` et requête régionale
-native à fournisseur de source brute). Identifier la preuve native des
-contrôles à un octet près, du crédit de préparation épuisé et de l'identité
-de la source brute. Les migrer vers le contrat correspondant avant de
-supprimer les entrées exercées uniquement par le banc.
+unique du chemin matérialisé. Le
+[raffinement sur guide vivant JNI93](docs/build.md#regional-live-guide-jni93)
+utilise la façade publique jusqu'au transfert et à l'arrêt. Les seuils de
+contrôle du fournisseur brut et le crédit consommé restent exercés via le
+préparateur local partagé. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : remplacer les
+preuves de `NativeRegionalGuide` par celles du cache de chemin natif et du
+guide public. Vérifier le plafond exact du chemin dans le noyau, l'identité
+du propriétaire capturé, les refus de résolution, la durée des rappels et
+l'arrêt observé. Retirer la copie dédiée et ses exports quand ces preuves
+sont reprises.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

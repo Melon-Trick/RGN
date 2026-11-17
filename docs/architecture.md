@@ -15271,3 +15271,25 @@ Les chemins de test qui injectent une source native brute restent soumis
 [Oracle JNI, signatures et chargement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
+
+<a id="regional-live-guide-refinement-design"></a>
+
+## Raffinement sous le guide vivant
+
+T172/P46, U25. Le guide vivant résout un pas et le préparateur régional
+construit une fenêtre sous le crédit physique de l'appel. Le coût de la
+première matérialisation appartient au budget du guide. Le test de transfert
+utilise `RegionalRoute.refineInWorld`, qui porte cette séparation jusque
+dans les rapports publics et conserve le but du guide dans le plan.
+Le préparateur partagé exerce toujours les limites internes du fournisseur
+et le crédit déjà consommé dans son contrat de source brute locale.
+
+Conserver un export pour injecter une source brute dans un guide vivant
+aurait multiplié les signatures privées à chaque évolution de l'ouverture.
+La façade suppose des données déclarées ou géométriques avec un plafond de
+transfert. Les gardes internes du fournisseur brut relèvent de son contrat
+ciblé. L'ancien guide copié garde ses preuves propres jusqu'au transfert de
+ses contrôles d'identité et de mémoire.
+[Oracle JNI, références et liaison](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).

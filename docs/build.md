@@ -28146,6 +28146,30 @@ chemin en plus du coût de résolution. Les fenêtres suivantes utilisent
 le chemin déjà matérialisé. Le cas de transfert à zéro octet et
 `testJniRegionalPlanConsumersPackage` passent sur ce même paquet.
 
+<a id="regional-live-guide-jni93"></a>
+
+## Raffinement public sur guide vivant en JNI93
+
+T172/P46, U25. Le consommateur déclenche deux fenêtres déclarées par
+`RegionalRoute.refineInWorld`. Il vérifie l'écart de travail égal à la
+longueur du chemin entre le premier accès et le suivant, le refus sur
+guide périmé et le refus avant chargement à crédit physique nul. Il
+transfère le plan sous la même autorité et observe l'arrêt après fermeture
+du guide. Le contrat local du préparateur garde le refus à un octet de
+moins sur les contrôles du fournisseur et le crédit déjà consommé au moment
+du refus. [Décision et sources](architecture.md#regional-live-guide-refinement-design).
+
+Les cinq catégories de `JniRegionalPlan`, le parcours `RegionalRoute`
+et la garde de révision passent sur le paquet installé Windows. L'inspection
+du binaire confirme le retrait d'`openQueryRouteValue` et la présence des
+deux exports de raffinement. L'inventaire compte 401 exports. Les parcours
+de quatre et douze fenêtres gardent un pic partagé de 2 048 octets sur leur
+fixture. Formatage de 705 fichiers C++, nommage de 85 fichiers dans la portée
+JNI avec 620 hors portée et aucun diagnostic, formatage Java et Foundation
+5/5. Linux reste à qualifier. Le lancement Ubuntu WSL renvoie
+`Wsl/Service/E_UNEXPECTED`.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C
