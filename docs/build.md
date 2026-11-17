@@ -26487,3 +26487,56 @@ Le formateur 22.1.8 vérifie 751 fichiers. L'audit de nommage couvre
 autres fichiers sont hors de cette portée. Linux reste à qualifier.
 Ce contrat préliminaire couvre les deux stratégies intégrées et les
 opérations d'un graphe statique fourni par l'hôte. [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="installed-execution-binding"></a>
+## Exécution déclarative C installée
+
+T172/P46, U03/U07/U25. `RGN::CBindings` installe `rgn/execution.h`.
+L'hôte déclare le modèle et le mouvement. La préparation C++ interroge
+son monde pour valider le corps sur la trajectoire complète. Les tokens
+synchrones donnent accès aux bornes, aux échantillons et aux crédits de
+la même tentative. Ils expirent au retour et le thread ouvrant possède le
+handle. Recherche et exécution partagent la portée d'appel. Les codecs
+générés restent dans des espaces de noms propres à chaque famille afin
+que deux vues d'un même type C++ puissent avoir des formes C distinctes.
+
+La préparation construit une seule autorité `MovementExecution`.
+L'hôte passe ses observations, lit la commande immuable et applique les
+effets ou les refuse. Le reçu confirme chaque commande. Une lecture ou un
+échantillonnage se fait sans appliquer d'effet. Après un changement de révision
+du monde, la commande pendante garde son reçu à régler. Le slot n'est effacé qu'après acceptation
+du contrôle natif de libération. Les preuves d'arrivée et d'arrêt
+viennent des observations confirmées. Le journal appartient à l'hôte.
+Ce contrat couvre une phase déclarative. Les séquences et les
+sessions de planification demandent leurs propres projections.
+
+Une portée utilise O(1) espace de pile, sans registre d'emprunts ni
+allocation. L'identifiant monotone peut nécessiter plusieurs CAS sous
+contention. La taille du handle est plafonnée. Le modèle et la
+préparation utilisent la même limite PMR sans réserver de copie SDK ou
+de second bloc de contrôle pour l'emprunt interne de l'allocateur.
+L'hôte et les frais d'allocateur ont leurs propres coûts. La lecture
+d'un échantillon de commande débite son propre budget, avec des
+plafonds distincts de ceux de l'autorité. Copier le simulateur Studio dans le
+paquet aurait réservé l'exécution à la physique de cette fixture. Le
+banc Java reste séparé et l'ancien générateur C de cette fixture est retiré.
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[Rust FFI, callbacks](https://doc.rust-lang.org/nomicon/ffi.html#callbacks-from-c-code-to-rust-functions),
+[SQLite, fermeture conditionnelle](https://www.sqlite.org/c3ref/close.html),
+[LLVM, Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html).
+
+Sous Windows x64, le client installé passe six CTest. Ils couvrent
+les 48 layouts, le crédit et la mémoire, une validation de collision
+refusée, la fermeture confinée, un reçu perdu sans second effet, l'arrêt
+après révision du monde, ainsi que deux arrivées avec et sans support.
+Le cas sans support exerce aussi un programme de pose hôte. Un nouveau
+champ de diagnostic est projeté vers C, Rust et les valeurs Java/JNI.
+Le test compile le pont C++ dérivé et les déclarations Rust sans modifier
+la source ou le paquet installé. Les douze CTest des autres clients Rust
+et les trois catégories Java JNI ciblées passent. Les trois headers
+sont valides en C11 strict. La DLL de 954 368 octets après strip expose
+36 symboles, dont 16 pour l'exécution. Elle importe `KERNEL32` et
+`msvcrt`. Le formateur vérifie 753 fichiers. L'audit de nommage couvre
+25 fichiers reliés aux trois unités C, sans diagnostic. Les 728 autres
+sont hors portée. Linux reste à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).

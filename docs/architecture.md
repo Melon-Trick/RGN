@@ -10542,10 +10542,13 @@ les callbacks de graphe et d'opération au même paquet. Le callback de
 recherche ouvre une portée de provider quand le solveur délégué demande
 un état ou des successeurs. Seule la portée courante autorise ses
 opérations. Un refus de copie laisse le tampon C intact.
-Le [pilote d'exécution](build.md#generated-execution-rust-parity)
-couvre encore le règlement d'effets au niveau du banc de développement.
-Une politique de compatibilité pour la distribution publique reste à
-définir au-delà de l'empreinte du paquet préliminaire.
+La [tranche d'exécution installée](build.md#installed-execution-binding)
+partage les portées synchrones avec la recherche. Elle prépare une phase
+déclarative et expose la commande et le reçu de l'autorité C++. Le client
+garde le journal des effets et confirme l'arrivée ou l'arrêt via le reçu.
+Le slot reste valide tant que le noyau voit une commande pendante ou une
+autorité non libérée. Une politique de compatibilité pour la distribution
+publique reste à définir au-delà de l'empreinte du paquet préliminaire.
 [Wasmtime, diffusion d'une API C](https://docs.wasmtime.dev/lang.html),
 [CMake, paquets installés](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html),
 [Rust bindgen](https://rust-lang.github.io/rust-bindgen/),

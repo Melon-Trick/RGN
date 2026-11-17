@@ -316,13 +316,22 @@ changements passent sous Windows. Le pilote de parité JNI compare le
 chemin et les IDs pour A* et Dijkstra. Le test de dérive propage un
 paramètre C++ aux trois sorties. Les raisons et limites sont dans docs.
 
-La prochaine tranche hors JVM audite le
-[pilote d'exécution](docs/build.md#generated-execution-rust-parity).
-Inventorier les fabriques et reçus réellement utilisés, l'état hôte et
-les conditions de fermeture. Dériver le minimum de projections
-distribuables cohérentes avec le propriétaire C++ existant, puis
-qualifier le maintien ou le refus de fermeture sur le paquet installé.
-Garder les régressions ciblées des deux parcours déjà installés.
+Le [paquet C d'exécution](docs/build.md#installed-execution-binding)
+installe la préparation déclarative, la proposition, le reçu, l'arrêt et
+l'arrivée d'une phase. Le client publie les effets et garde son journal.
+Le slot survit à un reçu inconnu. Six tests d'exécution, douze régressions
+Rust et trois tests JNI passent sous Windows. Linux et les séquences
+restent hors de cette qualification.
+
+Reprendre la fermeture de P46 par l'audit des anciens assemblages C
+`rgnNavigationProfileAssembleWithMovementModels` et
+`rgnNavigationProfileAssembleWithRoutingDomains`. Identifier leurs appels
+réels et la part du banc qui se répète avec
+`rgnNavigationProfileAssembleWithSearchKeys`. Qualifier les domaines,
+les extensions hôtes et les refus du paquet Java avant tout retrait.
+Mettre à jour la couverture des terminaux publics Java avec les routes
+JNI actuelles. Les vues MemorySegment empruntées par JNI restent des
+types de transport Java, à distinguer des downcalls jextract des bancs.
 
 La relecture locale de RFUI confirme trois éléments à appliquer ensemble :
 une cible par binding, la génération renouvelée au build et un inventaire
@@ -334,9 +343,9 @@ possèdent les références et emprunts propres à leur langage ; le kernel
 possède les effets et les quotas. Réutiliser le transport C historique ou
 basculer tout Java vers FFM dupliquerait la migration sans preuve d'un
 gain. Les parcours Rust installés sous Windows couvrent les pages de
-changements et les rappels de recherche statique. L'exécution et le
-règlement des effets restent au niveau du banc. La qualification Linux
-du paquet installé reste ouverte.
+changements, la recherche statique avec rappels et le règlement
+des reçus d'une phase déclarative. La qualification Linux du paquet
+installé reste ouverte.
 [RFUI](docs/architecture.md#binding-maintenance-rule),
 [Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
 [SQLite, objets et durées de vie](https://sqlite.org/cintro.html),

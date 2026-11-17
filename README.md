@@ -184,7 +184,9 @@ JNI couvre leurs refus, quotas, ports et réparations.
 Le [lot C69](docs/build.md#repair-profile-c-abi-retirement) unifie
 l'assemblage C des profils avec réparation et vérifie le routage par
 ses appels aux providers. Le [paquet C hors JVM](docs/build.md#installed-search-binding)
-expose aussi A* et Dijkstra sur un graphe fourni par un hôte Rust.
+expose A* et Dijkstra sur un graphe fourni par un hôte Rust. Il expose aussi
+[l'exécution déclarative](docs/build.md#installed-execution-binding) avec
+reçus, confirmations d'arrivée et d'arrêt.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

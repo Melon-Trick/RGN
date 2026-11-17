@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : autorité d'exécution C installée -->
+
+Compiler le paquet C et son client Rust depuis le préfixe existant.
+Vérifier l'ABI, les portées de validation, les limites et la fermeture,
+la perte de reçu, l'interruption et la confirmation d'arrivée. Comparer
+les exports, compiler les headers en C11 strict, rejouer la génération
+d'un diagnostic natif et les deux autres clients Rust installés. Exécuter
+les cas JNI `ownership`, `resources` et `consumers` sur le paquet Java
+existant. Formater et contrôler le nommage des unités touchées.
+
 <!-- Scope T172 P46 : recherche C installée et callbacks hôtes -->
 
 Compiler le paquet C existant, vérifier les exports dérivés et les deux
