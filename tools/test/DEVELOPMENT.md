@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : reprise régionale avec un MovementSource hôte -->
+
+Sur `testJniRegionalPlanConsumersPackage`, exercer le départ direct et
+réparable avec une source hôte. Vérifier les refus avant rappel sur arrêt
+non confirmé, mauvais ancrage ou but, monde révisé sans connecteur et
+crédit partagé épuisé. Après un arrêt hors ancre, vérifier le connecteur
+sur la pose observée, le maintien du but et l'arrivée sous l'autorité
+suivante. Rejouer les quatre autres catégories régionales, le parcours
+`testRegionalRoutePackage` et la garde de compatibilité. Contrôler les exports.
+
 <!-- Scope T172 P46 : retrait de l'ouverture régionale locale de banc -->
 
 Cibler les cinq catégories de `JniRegionalPlan`, le parcours

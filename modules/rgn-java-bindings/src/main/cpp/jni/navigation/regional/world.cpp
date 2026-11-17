@@ -64,6 +64,28 @@ struct Transfer {
     std::size_t bytes;
     Detail detail;
 };
+struct DetailInput {
+    jobject callback;
+    Detail kind;
+
+    bool admitted(JNIEnv& env, const rgn::NavigationConfiguration& configuration) const {
+        const auto domains = configuration.values().routingDomains;
+        if (!rgn::validRoutingDomains(domains))
+            return false;
+        if (kind != Detail::geometry)
+            return !configuration.hasMovements() && rgn::allowsRegionalDomain(domains, {});
+        return !configuration.hasMovements() || supportsCatalogueProvider(env, callback);
+    }
+};
+std::optional<DetailInput> pickDetail(jobject declared, jobject geometry, jobject source) {
+    if (int(bool(declared)) + int(bool(geometry)) + int(bool(source)) != 1)
+        return std::nullopt;
+    if (geometry)
+        return DetailInput{geometry, Detail::geometry};
+    if (source)
+        return DetailInput{source, Detail::source};
+    return DetailInput{declared, Detail::declared};
+}
 class Provider final : public rgn::RegionalMovementProvider {
 public:
     Provider(
@@ -545,7 +567,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
     jobject restart) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        if (int(bool(declared)) + int(bool(geometry)) + int(bool(source)) != 1)
+        const auto detail = regional::pickDetail(declared, geometry, source);
+        if (!detail)
             return routeResult(*env, {status(*env, "INVALID"), 0});
         const auto physical = regional::readRefinement(*env, input);
         const auto checked = regional::checkWorld(regional::peer(handle).value->world, physical);
@@ -558,31 +581,23 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
                                      : "INVALID";
             return routeResult(*env, {status(*env, result), 0});
         }
-        if ((resolved.configuration->hasMovements()
-             && !regional::supportsCatalogueProvider(*env, geometry))
-            || !rgn::validRoutingDomains(resolved.configuration->values().routingDomains)
-            || (!geometry
-                && !rgn::allowsRegionalDomain(resolved.configuration->values().routingDomains, {})))
+        if (!detail->admitted(*env, *resolved.configuration))
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         auto search = navigation::captureStaticRegistry(*env, selectedSearch);
         if (!search->contains(resolved.configuration->values().strategy))
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         rgn::NavigationBuilder builder;
         builder.configuration(*resolved.configuration).search(std::move(search));
-        const auto detail = geometry ? regional::Detail::geometry
-                            : source ? regional::Detail::source
-                                     : regional::Detail::declared;
-        const auto provider = geometry ? geometry : (source ? source : declared);
         return refineRouteStep(env,
                                handle,
                                std::move(builder),
                                query,
                                index,
                                physical.window,
-                               provider,
+                               detail->callback,
                                physical.caps,
                                physical.maximumLookupBytes,
-                               regional::Transfer{physical.maximumTransferBytes, detail},
+                               regional::Transfer{physical.maximumTransferBytes, detail->kind},
                                restart,
                                *resolved.configuration);
     });
@@ -596,11 +611,13 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
                                                                                 jobject window,
                                                                                 jobject declared,
                                                                                 jobject geometry,
+                                                                                jobject source,
                                                                                 jobject restart,
                                                                                 jlong anchor) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        if (bool(declared) == bool(geometry))
+        const auto detail = regional::pickDetail(declared, geometry, source);
+        if (!detail)
             return routeResult(*env, {status(*env, "INVALID"), 0});
         auto& route = readPeer<regional::RouteQuery>(
             *env, query, "rgn/internal/jni/navigation/regional/NativeRegionalRouteQuery");
@@ -609,11 +626,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
         const auto& repair = route.repair;
         if (!repair || repair->world.get() != &root->world)
             return routeResult(*env, {status(*env, "INVALID"), 0});
-        if (repair->configuration.hasMovements()
-            && !regional::supportsCatalogueProvider(*env, geometry))
-            return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
-        if (!geometry
-            && !rgn::allowsRegionalDomain(repair->configuration.values().routingDomains, {}))
+        if (!detail->admitted(*env, repair->configuration))
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         StoppedOpening stopped{&repair->configuration};
         if (const auto* issue = stopped.read(*env, restart, index, route.body))
@@ -667,13 +680,11 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
         builder.body(route.body, movement::shareWorld(repair->world))
             .configuration(repair->configuration)
             .search(repair->search);
-        regional::Provider provider(
-            *env,
-            geometry ? geometry : declared,
-            repair->limits.callbackBytes,
-            route.body,
-            regional::Transfer{repair->maximumTransferBytes,
-                               geometry ? regional::Detail::geometry : regional::Detail::declared});
+        regional::Provider provider(*env,
+                                    detail->callback,
+                                    repair->limits.callbackBytes,
+                                    route.body,
+                                    regional::Transfer{repair->maximumTransferBytes, detail->kind});
         rgn::RegionalMovementStatistics statistics;
         rgn::NavigationIssue aggregate;
         {

@@ -132,6 +132,11 @@ public interface RegionalRoute extends AutoCloseable {
                                                   RegionalRefinement.SourceProvider provider,
                                                   RegionalWorld world);
 
+    /** Resume from a confirmed stop using a host movement source for the first step. */
+    public RegionalRefinement.Result
+    refineSourceFromStop(RegionalRefinementInput input, RegionalRefinement.SourceProvider provider,
+                         RegionalWorld world, Departure departure);
+
     /** Refine the first step of a new guide from the previous confirmed stop. */
     public RegionalRefinement.Result refineFromStop(RegionalRefinementInput input,
         RegionalRefinement.Provider provider, RegionalWorld world, Departure departure);
@@ -152,6 +157,10 @@ public interface RegionalRoute extends AutoCloseable {
     public RegionalRefinement.Result refineRepairGeometry(
         long index, Revision window, RegionalGeometry.Provider provider);
 
+    /** Prepare a host source under the repair view's cumulative work grant. */
+    public RegionalRefinement.Result refineRepairSource(long index, Revision window,
+                                                        RegionalRefinement.SourceProvider provider);
+
     /** Resume from a confirmed stop at the guide's selected first anchor.
      * The captured repair view supplies the world, profile and cumulative grant. */
     public RegionalRefinement.Result refineRepairFromStop(long anchor, Revision window,
@@ -162,6 +171,11 @@ public interface RegionalRoute extends AutoCloseable {
     public RegionalRefinement.Result
     refineRepairGeometryFromStop(long anchor, Revision window, RegionalGeometry.Provider provider,
                                  Departure departure);
+
+    /** Resume a host source under the repair view's captured world and work grant. */
+    public RegionalRefinement.Result
+    refineRepairSourceFromStop(long anchor, Revision window,
+                               RegionalRefinement.SourceProvider provider, Departure departure);
 
     public Status publishRevision(Revision topology);
 

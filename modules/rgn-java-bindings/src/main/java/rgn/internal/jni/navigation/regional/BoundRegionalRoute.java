@@ -107,7 +107,16 @@ public final class BoundRegionalRoute implements RegionalRoute {
                                                   RegionalRefinement.SourceProvider provider,
                                                   RegionalWorld world) {
         query.checkOpen();
-        return plan(NativeRegionalWorld.require(world).refineSource(query, index, input, provider));
+        return plan(
+            NativeRegionalWorld.require(world).refineSource(query, index, input, provider, null));
+    }
+    @Override
+    public RegionalRefinement.Result
+    refineSourceFromStop(RegionalRefinementInput input, RegionalRefinement.SourceProvider provider,
+                         RegionalWorld world, Departure departure) {
+        query.checkOpen();
+        return plan(NativeRegionalWorld.require(world).refineSource(
+            query, 0, input, provider, Objects.requireNonNull(departure)));
     }
     @Override
     public RegionalRefinement.Result refineFromStop(RegionalRefinementInput input,
@@ -149,6 +158,11 @@ public final class BoundRegionalRoute implements RegionalRoute {
         return plan(repairWorld().refineRepairGeometry(query, index, window, provider));
     }
     @Override
+    public RegionalRefinement.Result
+    refineRepairSource(long index, Revision window, RegionalRefinement.SourceProvider provider) {
+        return plan(repairWorld().refineRepairSource(query, index, window, provider, null, 0));
+    }
+    @Override
     public RegionalRefinement.Result refineRepairFromStop(long anchor, Revision window,
                                                           RegionalRefinement.Provider provider,
                                                           Departure departure) {
@@ -160,6 +174,13 @@ public final class BoundRegionalRoute implements RegionalRoute {
                                  Departure departure) {
         return plan(
             repairWorld().refineRepairGeometryFromStop(query, anchor, window, provider, departure));
+    }
+    @Override
+    public RegionalRefinement.Result
+    refineRepairSourceFromStop(long anchor, Revision window,
+                               RegionalRefinement.SourceProvider provider, Departure departure) {
+        return plan(repairWorld().refineRepairSource(query, 0, window, provider,
+                                                     Objects.requireNonNull(departure), anchor));
     }
     private static RegionalRefinement.Result plan(NativeRegionalWorld.RouteBuild result) {
         var build = result.preparation().orElseThrow(
