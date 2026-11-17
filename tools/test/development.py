@@ -114,6 +114,58 @@ def grounding():
                      lock, re.MULTILINE), "FlameGraph must remain pinned"
 
 
+def binding_commands(jobs, offline):
+    windows = sys.platform == "win32"
+    platform = "Windows" if windows else "Linux"
+    products = ROOT / "build/gradle/products"
+    kernel = products / "rgn-kernel/native" / platform
+    jni = products / "rgn-java-bindings/native" / platform
+    probe = products / "rgn-kernel/binding-probe" / platform
+    bridge = probe / "c-bindings"
+    package = bridge / "package"
+    gradle = ROOT / ("gradlew.bat" if windows else "gradlew")
+    command = [gradle, "--no-daemon", "--console=plain", f"-Prgn.jobs={jobs}"]
+    if offline:
+        command.append("--offline")
+    java_tasks = (
+        "testJniPublicSessionContractsPackage", "testJniPublicSessionOwnershipPackage",
+        "testJniPublicSessionConsumersPackage", "testJniCompatibilityJava",
+    )
+    yield [*command, *(f":rgn-java-bindings:{task}" for task in java_tasks)]
+
+    yield ["cmake", "--build", kernel, "--parallel", str(jobs), "--target",
+           "rgn.navigation-session-contracts"]
+    yield from binding_ctests(kernel, "rgn.navigation-session-authority",
+                              "rgn.navigation-session-stop-connector")
+    yield from binding_ctests(jni, "rgn.java-jni-exports")
+
+    yield ["cmake", "-S", ROOT / "modules/rgn-c-bindings", "-B", bridge, "-G", "Ninja",
+           "-DCMAKE_BUILD_TYPE=Debug", "-DBUILD_TESTING=ON", "-DCMAKE_INSTALL_LIBDIR=lib",
+           f"-DRGNKernel_DIR={kernel}"]
+    yield ["cmake", "--build", bridge, "--parallel", str(jobs), "--target", "rgn_c_bindings"]
+    yield from binding_ctests(bridge, "rgn.c-bindings-exports")
+    yield ["cmake", "--install", bridge, "--prefix", package]
+
+    rust_scopes = {
+        "execution": ("engagement", "settlement", "layout"),
+        "session": ("repair", "ownership", "cancel_planning", "host_model_engagement",
+                    "stopped_departure", "layout"),
+    }
+    for family, scopes in rust_scopes.items():
+        tree = probe / f"{family}-external"
+        yield ["cmake", "-S", ROOT / "platform-test/bindings-generation" / family,
+               "-B", tree, "-G", "Ninja", "-DBUILD_TESTING=ON",
+               f"-DRGNCBindings_DIR={package / 'lib/cmake/RGNCBindings'}"]
+        yield ["cmake", "--build", tree, "--parallel", str(jobs), "--target", f"rgn_{family}_rust"]
+        yield from binding_ctests(tree, *(f"rgn.{family}-rust-{scope}" for scope in scopes))
+
+
+def binding_ctests(tree, *tests):
+    for name in tests:
+        yield ["ctest", "--test-dir", tree, "--output-on-failure", "--no-tests=error",
+               "-R", f"^{re.escape(name)}$"]
+
+
 CHECKS = {"retired-implementation": retirement, "approved-foundation-entrypoints": entrypoints,
           "preserved-reference-inputs": preserved, "active-document-links": documents,
           "proposal-grounding-and-flamegraph": grounding}
@@ -121,10 +173,33 @@ CHECKS = {"retired-implementation": retirement, "approved-foundation-entrypoints
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scope", required=True, choices=("refoundation", "foundation", "profiling-bootstrap"))
+    parser.add_argument("--scope", required=True,
+                        choices=("refoundation", "foundation", "profiling-bootstrap", "bindings"))
     parser.add_argument("--python-test", action="append", default=[])
+    parser.add_argument("--jobs", type=int, help="parallel build jobs for the bindings scope")
+    parser.add_argument("--offline", action="store_true", help="use Gradle's local cache for bindings")
     parser.add_argument("--plan", action="store_true")
     args = parser.parse_args()
+    if args.scope == "bindings":
+        if args.python_test or (args.jobs is not None and args.jobs < 1):
+            parser.error("The bindings scope takes positive --jobs and no --python-test")
+        if sys.platform not in ("win32", "linux"):
+            parser.error("The bindings scope requires Windows or Linux")
+        commands = [[str(arg) for arg in command]
+                    for command in binding_commands(args.jobs or 2, args.offline)]
+        if args.plan:
+            print(json.dumps(commands, indent=2))
+            return 0
+        for command in commands:
+            # Flush each command before launch so failures show the exact stage.
+            print(json.dumps(command), flush=True)
+            result = subprocess.run(command, cwd=ROOT, check=False)
+            if result.returncode:
+                return result.returncode
+        print("PASS installed binding contracts on " + sys.platform)
+        return 0
+    if args.jobs is not None or args.offline:
+        parser.error("--jobs and --offline apply to the bindings scope")
     if args.scope == "profiling-bootstrap":
         if args.python_test != ["test_analysis_bootstrap.py"]:
             parser.error("Select exactly --python-test test_analysis_bootstrap.py")

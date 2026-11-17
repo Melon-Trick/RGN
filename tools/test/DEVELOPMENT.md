@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : qualification des paquets de bindings -->
+
+`python -B tools/test/development.py --scope bindings --jobs 2` enchaîne
+contrats publics JNI du paquet, compatibilité et exports, autorité/reprise
+du noyau, puis génération et exécution Rust à partir du paquet C installé.
+`--plan` liste les commandes sans écrire, `--offline` réutilise le cache
+Gradle. Fournir JDK 25, CMake, Ninja, Clang, Rust et bindgen adaptés à la
+plateforme. Sous MinGW, garder le compilateur et son runtime dans le PATH,
+ainsi que le libclang utilisé par bindgen. Les deux arbres natifs Gradle et
+le banc C/Rust de la plateforme sont réutilisés sous `build/`.
+
 <!-- Scope T172 P46 : arrêt de session confirmé pour la reprise en C -->
 
 Générer et réinstaller le paquet C. Rejouer en Rust `stopped_departure`
