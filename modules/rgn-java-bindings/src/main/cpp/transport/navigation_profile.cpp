@@ -1028,23 +1028,6 @@ RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationProfile* profile
     return rgnReady;
 }
 
-RgnStatus rgnNavigationProfileInspectRepairChoice(const RgnNavigationProfile* profile,
-                                                  RgnNavigationRepairProvenance* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output)
-        return rgnInvalid;
-    *output = {};
-    if (const auto status = access(profile); status != rgnReady)
-        return status;
-    const auto& provenance = profile->value.repairProvenance;
-    if (!provenance)
-        return rgnUnsupported;
-    *output = {{provenance->revision.identity, provenance->revision.revision},
-               static_cast<uint32_t>(provenance->origin),
-               0};
-    return rgnReady;
-}
 RgnStatus rgnNavigationProfileModelCount(const RgnNavigationProfile* profile, uint64_t* output) {
     if (CallGuard::busy())
         return rgnReentrant;

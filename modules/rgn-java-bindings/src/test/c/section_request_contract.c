@@ -56,15 +56,16 @@ static RgnNavigationSections sections(void) {
                                    .following = &following,
                                    .steeringAvoidance = &avoiding};
 }
-static void accepted(RgnNavigationProfile* root,
-                     const RgnNavigationSections* input,
-                     RgnNavigationProfile** child) {
+static RgnNavigationSectionReport accepted(RgnNavigationProfile* root,
+                                           const RgnNavigationSections* input,
+                                           RgnNavigationProfile** child) {
     RgnNavigationSectionReport report;
     REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
                 root, &navigation, input, NULL, &limits, NULL, NULL, child, &report)
             == rgnReady);
     REQUIRE(*child && report.movement.navigation.status == rgnReady);
     REQUIRE(report.followingPeakBytes <= limits.followingBytes);
+    return report;
 }
 static void
 refused(RgnNavigationProfile* root, const RgnNavigationSections* input, RgnStatus expected) {
@@ -126,20 +127,10 @@ static void orientedSections(void) {
                                               .axes = &axes};
     const RgnNavigationSections input = {.following = &selection};
     RgnNavigationProfile* child = NULL;
-    accepted(root, &input, &child);
-    RgnNavigationSectionInfo info, parent;
-    REQUIRE(rgnNavigationProfileInspectSections(child, 0, &info) == rgnReady);
-    REQUIRE(rgnNavigationProfileInspectSections(root, 0, &parent) == rgnReady);
-    REQUIRE(info.following.axesPresent == 15 && !info.following.weightCount
-            && equalKey(info.following.radial, "rgn.arrive")
-            && equalKey(info.following.tangential, "rgn.strafe")
-            && equalKey(info.following.facing, "rgn.look-ahead")
-            && info.following.tangentNormal.y == 1 && info.following.reversalAxis.x == 1);
-    REQUIRE(info.steering.maximumSpeed == parent.steering.maximumSpeed
-            && !(info.origins.request & rgnProfileRequestSteering));
+    const RgnNavigationSectionReport report = accepted(root, &input, &child);
+    REQUIRE((report.configuration.request & rgnProfileRequestFollowing)
+            && !(report.configuration.request & rgnProfileRequestSteering));
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
-    REQUIRE(rgnNavigationProfileInspectSections(child, 0, &info) == rgnReady
-            && equalKey(info.following.facing, "rgn.look-ahead"));
     REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
 }
 
@@ -156,10 +147,6 @@ static void naturalSmoothing(void) {
     RgnNavigationProfile* root = NULL;
     REQUIRE(profileRootOptions(rgnProfileRequestSmoothing, 1, NULL, 0, &options, NULL, &root)
             == rgnReady);
-    RgnNavigationSectionInfo info;
-    REQUIRE(rgnNavigationProfileInspectSections(root, 0, &info) == rgnReady
-            && info.smoothing.hasNatural && info.smoothing.naturalMaximumDisplacement == .75
-            && info.smoothing.maximumAccelerationError == .00001);
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
     values.hasNatural = 0;
     REQUIRE(profileRootOptions(0, 0, NULL, 0, &options, NULL, &root) == rgnInvalid && !root);
@@ -351,44 +338,25 @@ static void composed(int category) {
                    == sizeof(searchKey) + sizeof(repairKey) + sizeof(first) + sizeof(second) - 4
             && report.captureResidentBytes && report.compositionResidentBytes
             && report.movementResidentBytes && report.followingResidentBytes);
-    if (category == 0 || category == 3) {
+    if (category == 3) {
         memset(searchKey, 'x', sizeof(searchKey) - 1);
         memset(repairKey, 'x', sizeof(repairKey) - 1);
         memset(first, 'x', sizeof(first) - 1);
         memset(second, 'x', sizeof(second) - 1);
-        parameters.maximumSpan = 999;
-        RgnNavigationSectionInfo info;
-        REQUIRE(rgnNavigationProfileInspectSections(root, 0, &info) == rgnReady
-                && equalKey(info.strategy, "rgn.dijkstra") && info.checks.positionError == .001
-                && info.execution.maximumStep == .0625 && info.following.weights[1] == .5
-                && info.smoothing.maximumSpan == 8 && info.smoothing.hasNatural
-                && info.smoothing.maximumAccelerationError == .00001
-                && info.steeringAvoidance.frame.identity == 191
-                && (info.origins.profile & rgnProfileRequestChecks)
-                && (info.origins.profile & rgnProfileRequestStrategy)
-                && (info.origins.profile & rgnProfileRequestSmoothing)
-                && (info.origins.profile & rgnProfileRequestSteering)
-                && (info.origins.profile & rgnProfileRequestSteeringAvoidance)
-                && info.steering.maximumSpeed == 3
-                && !(info.origins.request & rgnProfileRequestChecks));
-        REQUIRE(rgnNavigationProfileInspectSections(root, 1, &info) == rgnReady
-                && equalKey(info.strategy, "rgn.dstarlite"));
-        if (category == 3) {
-            RgnNavigationRequest request = {.revision = {204, 1}, .repairRevision = {205, 1}};
-            RgnNavigationResolutionLimits resources = {10000, 128, 2, 64, 2, 32};
-            RgnNavigationRequestReport requestReport;
-            RgnNavigationProfile* child = NULL;
-            REQUIRE(rgnNavigationProfileResolveRequest(
-                        root, &request, &resources, &child, &requestReport)
-                        == rgnReady
-                    && child);
-            REQUIRE(requestReport.configuration.common.identity == 190
-                    && requestReport.configuration.profile.identity == 200
-                    && requestReport.configuration.profile.revision == 1
-                    && requestReport.configuration.effective.identity == 204);
-            REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
-            root = child;
-        }
+        RgnNavigationRequest request = {.revision = {204, 1}, .repairRevision = {205, 1}};
+        RgnNavigationResolutionLimits resources = {10000, 128, 2, 64, 2, 32};
+        RgnNavigationRequestReport requestReport;
+        RgnNavigationProfile* child = NULL;
+        REQUIRE(
+            rgnNavigationProfileResolveRequest(root, &request, &resources, &child, &requestReport)
+                == rgnReady
+            && child);
+        REQUIRE(requestReport.configuration.common.identity == 190
+                && requestReport.configuration.profile.identity == 200
+                && requestReport.configuration.profile.revision == 1
+                && requestReport.configuration.effective.identity == 204);
+        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+        root = child;
     } else if (category == 1) {
         REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
         root = NULL;
@@ -585,11 +553,7 @@ static void composed(int category) {
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
 }
 static void recoverySections(int category) {
-    char key[] = "rgn.seek";
-    double weightsValue[] = {1, .5, 0};
     RgnNavigationFollowing selected = following;
-    selected.strategy = (RgnSteeringKey){key, sizeof(key) - 1};
-    selected.weights = weightsValue;
     selected.maximumRecoveryPhases = 4;
     RgnNavigationExecution settings = execution;
     settings.hasRecovery = 1;
@@ -617,36 +581,12 @@ static void recoverySections(int category) {
             && root);
     const uint64_t work = report.work, peak = report.compositionPeakBytes;
     REQUIRE(report.followingWeights == 3 && peak && report.followingResidentBytes);
-    if (category == 0 || category == 3) {
-        if (category == 3) {
-            key[0] = 'X';
-            weightsValue[0] = 99;
-            settings.recovery.afterDeviation = rgnRecoveryStop;
-        }
-        for (uint32_t repair = 0; repair < 2; ++repair) {
-            RgnNavigationSectionInfo info;
-            REQUIRE(rgnNavigationProfileInspectSections(root, repair, &info) == rgnReady);
-            REQUIRE(info.execution.hasRecovery && info.execution.recovery.hasRejoin
-                    && info.execution.recovery.maximumPositionError == .2
-                    && info.execution.recovery.maximumVelocityError == .3
-                    && info.execution.recovery.afterDeviation == rgnRecoveryReplan
-                    && info.execution.recovery.afterStaleInput == rgnRecoveryWaitForObservation
-                    && info.execution.recovery.rejoinDuringPhase == 1
-                    && (info.origins.profile & rgnProfileRequestExecution)
-                    && (info.origins.profile & rgnProfileRequestFollowing)
-                    && info.following.maximumRecoveryPhases == 4
-                    && equalKey(info.following.strategy, "rgn.seek")
-                    && info.following.weights[0] == 1);
-        }
-    } else if (category == 1) {
+    if (category == 1) {
         navigation.repairRevision = (RgnRevision){204, 1};
         RgnNavigationSections replacement = {.execution = &execution};
         RgnNavigationProfile* child = NULL;
-        accepted(root, &replacement, &child);
-        RgnNavigationSectionInfo info;
-        REQUIRE(rgnNavigationProfileInspectSections(child, 0, &info) == rgnReady
-                && !info.execution.hasRecovery
-                && (info.origins.request & rgnProfileRequestExecution));
+        const RgnNavigationSectionReport replaced = accepted(root, &replacement, &child);
+        REQUIRE(replaced.configuration.request & rgnProfileRequestExecution);
         REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
         replacement.following = &selected;
         refused(root, &replacement, rgnRefused);
@@ -768,31 +708,12 @@ static void commonSections(int category) {
                 == rgnReady
             && root);
     const uint64_t used = report.work, followingBytes = report.followingPeakBytes;
-    if (category == 3) {
-        commonWeights[0] = 99;
-        selectedExecution.recovery.afterDeviation = rgnRecoveryStop;
-    }
-    if (category == 0 || category == 3) {
-        for (uint32_t repair = 0; repair < 2; ++repair) {
-            RgnNavigationSectionInfo info;
-            REQUIRE(rgnNavigationProfileInspectSections(root, repair, &info) == rgnReady);
-            REQUIRE(info.execution.hasRecovery
-                    && info.execution.recovery.afterDeviation == rgnRecoveryReplan
-                    && info.execution.recovery.afterStaleInput == rgnRecoveryWaitForObservation
-                    && !(info.origins.profile & rgnProfileRequestExecution)
-                    && !(info.origins.request & rgnProfileRequestExecution)
-                    && info.following.weights[0] == 1 && info.following.maximumRecoveryPhases == 4
-                    && !(info.origins.profile & rgnProfileRequestFollowing));
-        }
-    } else if (category == 1) {
+    if (category == 1) {
         navigation.repairRevision = (RgnRevision){204, 1};
         RgnNavigationSections replace = {.execution = &execution};
         RgnNavigationProfile* child = NULL;
-        accepted(root, &replace, &child);
-        RgnNavigationSectionInfo info;
-        REQUIRE(rgnNavigationProfileInspectSections(child, 0, &info) == rgnReady
-                && !info.execution.hasRecovery
-                && (info.origins.request & rgnProfileRequestExecution));
+        const RgnNavigationSectionReport replaced = accepted(root, &replace, &child);
+        REQUIRE(replaced.configuration.request & rgnProfileRequestExecution);
         REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
         navigation.repairRevision = (RgnRevision){0};
     } else if (category == 4) {
@@ -862,8 +783,10 @@ int main(int argc, char** argv) {
                 orientedSections();
             }
             composed(category);
-            recoverySections(category);
-            commonSections(category);
+            if (category == 1 || category == 2 || category == 4)
+                recoverySections(category);
+            if (category != 3)
+                commonSections(category);
             puts("PASS section request contract");
             return 0;
         }

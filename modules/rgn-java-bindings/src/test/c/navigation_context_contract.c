@@ -182,13 +182,7 @@ static RgnNavigationProfile* profileSetup(int flying, int unknownRepair, int ori
                 &assembly, NULL, NULL, &keys, selectedRepairLayer, 1 << 20, 128, &result, &report)
                 == rgnReady
             && result);
-        RgnNavigationRepairProvenance choice;
-        REQUIRE(rgnNavigationProfileInspectRepairChoice(result, &choice) == rgnReady
-                && choice.origin == (uint32_t)selectedRepairLayer
-                && choice.revision.identity
-                       == (selectedRepairLayer == 0   ? 202
-                           : selectedRepairLayer == 1 ? 203
-                                                      : 301));
+
     } else if (selectedFactory && !unknownRepair && !oriented) {
         const RgnNamedProfileMove entry = {.entry = move};
         const RgnNavigationSections empty = {0};
@@ -226,12 +220,6 @@ static RgnNavigationProfile* profileSetup(int flying, int unknownRepair, int ori
                     &assembly, NULL, NULL, &keys, &result, &report)
                     == rgnReady
                 && result);
-        RgnNavigationSectionInfo info;
-        REQUIRE(rgnNavigationProfileInspectSections(result, 0, &info) == rgnReady
-                && info.strategy.bytes == selectedSearch.bytes
-                && !memcmp(info.strategy.data, selectedSearch.data, selectedSearch.bytes));
-        REQUIRE((info.origins.profile & rgnProfileRequestStrategy)
-                == (selectedRole ? rgnProfileRequestStrategy : 0));
     } else if (unknownRepair || (selectedRepair && !oriented)) {
         const RgnNamedProfileMove entry = {.entry = move};
         const RgnNavigationRepairSelection selected = {
@@ -948,12 +936,10 @@ static void registeredCases(const char* category) {
                         parent, &request, &empty, NULL, &caps, &key, NULL, &child, &report)
                         == rgnReady
                     && child);
-            RgnNavigationSectionInfo info;
-            REQUIRE(rgnNavigationProfileInspectSections(child, 0, &info) == rgnReady
-                    && info.strategy.bytes == 12 && !memcmp(info.strategy.data, "rgn.dijkstra", 12)
-                    && (info.origins.request & rgnProfileRequestStrategy));
-            REQUIRE(rgnNavigationProfileInspectSections(child, 1, &info) == rgnReady
-                    && info.strategy.bytes == 11 && !memcmp(info.strategy.data, "rgn.lpastar", 11));
+            REQUIRE((report.configuration.request & rgnProfileRequestStrategy)
+                    && (report.repair.present & rgnProfileRequestIncremental)
+                    && report.movement.navigation.configuration.effective.identity == 300
+                    && report.movement.navigation.repair.effective.identity == 301);
             REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
             child = NULL;
             caps.movement.navigation.maximumStrategyKeyBytes = 1;

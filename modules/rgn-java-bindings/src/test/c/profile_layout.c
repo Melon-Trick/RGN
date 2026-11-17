@@ -4,7 +4,7 @@
 #include <stdio.h>
 
 int main(void) {
-    printf("%u %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+    printf("%u %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
            (unsigned)rgnAbiCurrent,
            sizeof(RgnNavigationProfileOptions),
            _Alignof(RgnNavigationProfileOptions),
@@ -16,10 +16,8 @@ int main(void) {
            _Alignof(RgnNavigationProfileSections),
            offsetof(RgnNavigationProfileSections, maximumKeyBytes),
            offsetof(RgnNavigationProfileSections, maximumFollowingCandidates),
-           offsetof(RgnNavigationProfileSections, maximumFollowingBytes),
-           sizeof(RgnNavigationSectionInfo),
-           _Alignof(RgnNavigationSectionInfo),
-           offsetof(RgnNavigationSectionInfo, steeringRecipe));
+           offsetof(RgnNavigationProfileSections, maximumFollowingBytes));
+
 #define COMPOSITION_LAYOUT(type, field)                                                            \
     printf("%s %zu %zu %zu\n", #type, sizeof(type), _Alignof(type), offsetof(type, field))
     printf("RgnMovementModelReport %zu %zu %zu %zu %zu %zu %zu %zu\n",

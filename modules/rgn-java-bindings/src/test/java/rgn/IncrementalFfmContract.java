@@ -44,7 +44,6 @@ import rgn.internal.ffm.RgnIncrementalAdvanceAlgorithm;
 import rgn.internal.ffm.RgnIncrementalMutateAlgorithm;
 import rgn.internal.ffm.RgnNavigationRegistries;
 import rgn.internal.ffm.RgnNavigationRepairLayers;
-import rgn.internal.ffm.RgnNavigationRepairProvenance;
 import rgn.internal.ffm.RgnNavigationContextReport;
 import rgn.internal.ffm.RgnNavigationCompositionReport;
 import rgn.internal.transport.FfmLibrary;
@@ -467,11 +466,6 @@ public final class IncrementalFfmContract {
             require(RgnNative.rgnNavigationProfileAssembleWithRepairLayers(MemorySegment.NULL, MemorySegment.NULL,
                 MemorySegment.NULL, MemorySegment.NULL, layers, address, assembly) == RgnNative.rgnInvalid(),
                 "new assembly descriptor, not a physical qualification");
-            var choice = RgnNavigationRepairProvenance.allocate(arena);
-            choice.fill((byte)0x5a);
-            require(RgnNative.rgnNavigationProfileInspectRepairChoice(MemorySegment.NULL, choice) == RgnNative.rgnInvalid()
-                && RgnRevision.identity(RgnNavigationRepairProvenance.revision(choice)) == 0,
-                "new provenance cleared on invalid input");
         }
     }
     private static void resources() {

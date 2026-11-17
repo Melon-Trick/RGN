@@ -288,19 +288,35 @@ public final class RepairLayerContract {
         }
     }
     private static void ownership() throws InterruptedException {
+        ownedChoice(false);
+        ownedChoice(true);
+    }
+    private static void ownedChoice(boolean requested) throws InterruptedException {
+        String longKey = "host."
+                         + "p".repeat(95);
+        var origin = requested ? Origin.REQUEST : Origin.PROFILE;
+        var revision = requested ? REQUEST : PROFILE;
         NavigationProfile child;
-        try (var setup = builder("host.common", null);
+        try (var setup = builder("host.common", requested ? null : longKey);
              var root = setup.resolve(new Revision(201, 1))) {
-            child =
-                root.forRequest(query(true), key("host.request"), SectionRequestContract.LIMITS);
+            child = root.forRequest(query(true), requested ? key(longKey) : EMPTY,
+                                    SectionRequestContract.LIMITS);
         }
         var saved = child.repairChoice().orElseThrow();
+        var snapshot = child.sectionRequestReport().orElseThrow().repair().orElseThrow();
         try (child) {
-            choice(child, Origin.REQUEST, REQUEST);
+            choice(child, origin, revision);
+            selected(child, longKey, 128);
             refused(Status.INVALID,
                     () -> child.forRequest(query(true), EMPTY, SectionRequestContract.LIMITS));
             var thrown = new AtomicReference<Throwable>();
+            var inspection = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {
+                try {
+                    child.repairChoice();
+                } catch (Throwable error) {
+                    inspection.set(error);
+                }
                 try {
                     child.forRequest(query(true), EMPTY, SectionRequestContract.LIMITS);
                 } catch (Throwable error) {
@@ -310,10 +326,14 @@ public final class RepairLayerContract {
             thread.start();
             thread.join();
             require(thrown.get() instanceof PlanningException error &&
-                        error.report().status() == Status.WRONG_THREAD,
-                    "native owner confinement");
+                        error.report().status() == Status.WRONG_THREAD &&
+                        inspection.get() instanceof PlanningException wrongInspector &&
+                        wrongInspector.report().status() == Status.WRONG_THREAD,
+                    "native owner confinement covers resolution and provenance");
         }
-        require(saved.revision().equals(REQUEST), "owned immutable provenance survives retirement");
+        require(saved.origin() == origin && saved.revision().equals(revision) &&
+                    snapshot.strategy().equals(longKey),
+                "copied repair provenance and key survive both owners");
     }
     private static void publication() {
         var capabilities = new IncrementalAlgorithm.Capabilities(true, true);

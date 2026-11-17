@@ -1177,8 +1177,11 @@ public final class NavigationContextContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "values" -> values();
         case "ownership" -> ownership();
         case "journeys" -> journeys();
@@ -1192,6 +1195,6 @@ public final class NavigationContextContract {
         case "programSource" -> programSource();
         default -> throw new AssertionError("Unknown context category");
         }
-        System.out.println("PASS fluent native context " + args[1]);
+        System.out.println("PASS fluent native context " + category);
     }
 }

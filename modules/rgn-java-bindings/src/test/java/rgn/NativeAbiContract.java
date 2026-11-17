@@ -75,7 +75,6 @@ import rgn.internal.ffm.RgnNavigationProfileComposition;
 import rgn.internal.ffm.RgnNavigationCompositionReport;
 import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnNavigationProfileSections;
-import rgn.internal.ffm.RgnNavigationSectionInfo;
 import rgn.internal.ffm.RgnNavigationSections;
 import rgn.internal.transport.FfmLibrary;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -193,10 +192,7 @@ public final class NativeAbiContract {
                            RgnNavigationProfileSections.layout().byteAlignment(),
                            RgnNavigationProfileSections.maximumKeyBytes$offset(),
                            RgnNavigationProfileSections.maximumFollowingCandidates$offset(),
-                           RgnNavigationProfileSections.maximumFollowingBytes$offset(),
-                           RgnNavigationSectionInfo.sizeof(),
-                           RgnNavigationSectionInfo.layout().byteAlignment(),
-                           RgnNavigationSectionInfo.steeringRecipe$offset()};
+                           RgnNavigationProfileSections.maximumFollowingBytes$offset()};
         long[][] composition = {
             {RgnMovementModelReport.sizeof(), RgnMovementModelReport.layout().byteAlignment(),
              RgnMovementModelReport.model$offset(), RgnMovementModelReport.work$offset(),

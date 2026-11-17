@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 60
+    rgnAbiCurrent = 61
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -1482,72 +1482,6 @@ typedef struct RgnNavigationSectionReport {
     RgnFollowingConfigurationReport following, repairFollowing;
     uint64_t followingResidentBytes, followingPeakBytes;
 } RgnNavigationSectionReport;
-/* Inspection values are not inputs. Scalar fields are copied. Keys/weights
-   borrow the immutable profile until its destruction on the owner thread.
-   Java must copy those views before releasing the profile. No self-referential
-   output pointers and no report arena is retained by the profile. */
-enum {
-    rgnNavigationSteeringFlee = 1,
-    rgnNavigationSteeringPrediction = 2,
-    rgnNavigationSteeringTargetAcceleration = 4,
-    rgnNavigationSteeringRange = 8,
-    rgnNavigationSteeringTangential = 16,
-    rgnNavigationSteeringFacing = 32,
-    rgnNavigationSteeringPlane = 64,
-    rgnNavigationSteeringRendezvous = 128,
-    rgnNavigationSteeringSpring = 256,
-    rgnNavigationSteeringSpringDistance = 512,
-    rgnNavigationFollowingAxes = 1,
-    rgnNavigationFollowingTangentNormal = 2,
-    rgnNavigationFollowingFacingNormal = 4,
-    rgnNavigationFollowingReversalAxis = 8
-};
-typedef struct RgnNavigationSteeringInfo {
-    uint32_t present, reserved;
-    double maximumSpeed, maximumAcceleration, arrivalRadius, slowingRadius;
-    uint64_t maximumTerms, scratchBytes;
-    double fleeDistance, maximumPredictionTime, maximumTargetAcceleration;
-    RgnSteeringRangeSettings range;
-    double tangentialSpeed;
-    RgnSteeringFacingSettings facing;
-    double planeResponseTime, rendezvousResponseTime;
-    double springStiffness, springDamping, springMaximumInterval, springPreferredDistance;
-} RgnNavigationSteeringInfo;
-/* Immutable callback-local settings. Indexed keys borrow the active pass;
- * no allocation or implicit grant. Each successful access consumes one credit.
- * Conversion-only maximumConfigurationBytes has no native value here. */
-
-typedef struct RgnNavigationFollowingInfo {
-    RgnSteeringKey strategy;
-    const double* weights;
-    uint64_t weightCount;
-    double lookAheadDistance, maximumPhaseCost;
-    uint64_t maximumLookAheadPhases, maximumModels, maximumFixedJunctions;
-    uint64_t maximumCandidates, maximumKeyBytes, scratchBytes, policyBytes, maximumRecoveryPhases;
-    uint32_t axesPresent, facingTarget, hasAvoidance, reserved;
-    RgnSteeringKey radial, tangential, facing;
-    RgnVec3 tangentNormal, facingNormal, reversalAxis;
-    RgnNavigationAvoidance avoidance;
-} RgnNavigationFollowingInfo;
-typedef struct RgnNavigationSectionInfo {
-    RgnNavigationSectionOrigins origins;
-    RgnSteeringKey strategy; /* Actual family's immutable key. */
-    RgnNavigationChecks checks;
-    RgnNavigationSequence sequence;
-    RgnNavigationExecution execution;
-    uint64_t incrementalScratchBytes, incrementalChangedStates;
-    RgnNavigationSteeringInfo steering;
-    RgnNavigationSmoothingInfo smoothing;
-    RgnNavigationFollowingInfo following;
-    RgnNavigationAvoidance steeringAvoidance;
-    RgnSteeringRecipeInfo steeringRecipe;
-} RgnNavigationSectionInfo;
-/* O(1) borrowed view, no allocation/callback. Optional fields use origins.present.
-   On non-reentrant failure output is cleared. repair is 0 or 1; absent repair
-   returns rgnAbsent. */
-RGN_JAVA_API RgnStatus rgnNavigationProfileInspectSections(const RgnNavigationProfile* profile,
-                                                           uint32_t repair,
-                                                           RgnNavigationSectionInfo* output);
 typedef struct RgnMixedSessionPorts {
     RgnRevision source;
     uint64_t departureFrom, departureTarget, arrivalFrom, arrivalTarget;
@@ -2409,10 +2343,6 @@ typedef struct RgnNavigationRepairOverride {
     RgnSearchKey strategy;
     uint64_t maximumScratchBytes, maximumChangedStates;
 } RgnNavigationRepairOverride;
-typedef struct RgnNavigationRepairProvenance {
-    RgnRevision revision;
-    uint32_t origin, reserved;
-} RgnNavigationRepairProvenance;
 RGN_JAVA_API RgnStatus
 rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly*,
                                              const RgnProfileMovementExtensions*,
@@ -2441,10 +2371,6 @@ rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile*,
                                                   const RgnNavigationRepairOverride*,
                                                   RgnNavigationProfile**,
                                                   RgnNavigationSectionReport*);
-/* O(1) borrowed profile inspection. Unsupported/cleared if lineage is absent. */
-RGN_JAVA_API RgnStatus rgnNavigationProfileInspectRepairChoice(const RgnNavigationProfile*,
-                                                               RgnNavigationRepairProvenance*);
-
 /* Immutable movement availability. Native PMR quotas bound NEW version payload;
  * conversionBytes bounds temporary descriptors. Shared inherited/host storage,
  * the fixed C handle and allocator metadata are separate, never a heap/RSS cap.

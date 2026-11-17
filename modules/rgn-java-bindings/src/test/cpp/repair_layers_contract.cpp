@@ -105,17 +105,6 @@ RgnStatus request(const Profile& parent,
                                                              &output.value,
                                                              &report);
 }
-void inspect(const Profile& value, std::string_view key, uint32_t origin, uint64_t revision) {
-    RgnNavigationSectionInfo info{};
-    require(rgnNavigationProfileInspectSections(value.value, 1, &info) == rgnReady
-                && std::string_view(info.strategy.data, info.strategy.bytes) == key,
-            "actual native repair key");
-    RgnNavigationRepairProvenance choice{};
-    require(rgnNavigationProfileInspectRepairChoice(value.value, &choice) == rgnReady
-                && choice.origin == origin && choice.revision.identity == revision
-                && !choice.reserved,
-            "external native repair provenance");
-}
 void composition() {
     for (unsigned role = 0; role < 2; ++role) {
         Fixture f;
@@ -124,21 +113,21 @@ void composition() {
         Profile parent;
         RgnNavigationCompositionReport built{};
         require(f.build(parent, built) == rgnReady && parent.value, "root assembled");
-        inspect(parent, role ? "test.profile" : "test.common", role, role ? 203 : 202);
         Profile inherited;
         RgnNavigationSectionReport report{};
         require(request(parent, inherited, report, nullptr) == rgnReady, "request inherits repair");
-        inspect(inherited, role ? "test.profile" : "test.common", role, role ? 203 : 202);
+        require((report.repair.present & rgnProfileRequestIncremental)
+                    && report.movement.navigation.hasRepair
+                    && report.movement.navigation.repair.effective.identity == 301,
+                "resolution inherits the repair section in its own revision");
         Profile chosen;
         const RgnNavigationRepairOverride choice{{"test.request", 12}, 0, 0};
         const RgnSearchKey search{"rgn.dijkstra", 12};
         require(request(parent, chosen, report, &choice, &search) == rgnReady,
                 "static and repair overrides coexist without conflating their keys");
-        inspect(chosen, "test.request", rgnOriginRequest, 301);
-        RgnNavigationSectionInfo info{};
-        require(rgnNavigationProfileInspectSections(chosen.value, 0, &info) == rgnReady
-                    && std::string_view(info.strategy.data, info.strategy.bytes) == "rgn.dijkstra",
-                "static selection remains independent");
+        require((report.configuration.request & rgnProfileRequestStrategy)
+                    && (report.repair.request & rgnProfileRequestIncremental),
+                "the request records static and repair provenance in their own sections");
     }
     Fixture f;
     f.assembly.composition = nullptr;
@@ -146,7 +135,11 @@ void composition() {
     RgnNavigationCompositionReport report{};
     require(f.build(legacy, report) == rgnReady,
             "new declarations also use the legacy native builder");
-    inspect(legacy, "test.profile", rgnOriginProfile, 203);
+    Profile child;
+    RgnNavigationSectionReport resolved{};
+    require(request(legacy, child, resolved, nullptr) == rgnReady
+                && (resolved.repair.present & rgnProfileRequestIncremental),
+            "the legacy builder keeps an inheritable repair configuration");
 }
 void contracts() {
     Fixture f;
@@ -189,7 +182,10 @@ void contracts() {
     allowed.layers.profile = nullptr;
     require(allowed.build(denied, built) == rgnReady,
             "new common can coexist with historical profile");
-    inspect(denied, "rgn.lpastar", rgnOriginProfile, 205);
+    Profile child;
+    require(request(denied, child, report, nullptr) == rgnReady
+                && (report.repair.present & rgnProfileRequestIncremental),
+            "combined repair declarations resolve a request");
 }
 void resources() {
     Fixture f;
@@ -253,21 +249,24 @@ void ownership() {
         common.assign(100, 'x');
         selected.assign(100, 'x');
     }
-    inspect(retained, std::string(100, 'p'), rgnOriginProfile, 203);
+    bool confined = false;
     std::thread other([&] {
-        RgnNavigationRepairProvenance out{{99, 99}, 99, 99};
-        require(rgnNavigationProfileInspectRepairChoice(retained.value, &out) == rgnWrongThread
-                    && !out.revision.identity && !out.origin,
-                "inspection confined and output cleared");
+        Profile rejected;
+        RgnNavigationSectionReport out{};
+        out.repair.present = rgnProfileRequestIncremental;
+        confined = request(retained, rejected, out, nullptr) == rgnWrongThread && !rejected.value
+                   && !out.movement.navigation.work && !out.repair.present;
     });
     other.join();
+    require(confined, "resolution is confined and clears the output");
     Profile child;
     RgnNavigationSectionReport report{};
-    require(request(retained, child, report, nullptr) == rgnReady, "inherited child");
+    require(request(retained, child, report, nullptr) == rgnReady
+                && (report.repair.present & rgnProfileRequestIncremental),
+            "long named repair is retained and inherited");
     require(rgnNavigationProfileDestroy(retained.value) == rgnReady,
             "parent can retire after pure resolution");
     retained.value = nullptr;
-    inspect(child, std::string(100, 'p'), rgnOriginProfile, 203);
 }
 void publication() {
     Fixture f;
@@ -280,10 +279,6 @@ void publication() {
     empty.layers = {nullptr, nullptr, 0};
     Profile plain;
     require(empty.build(plain, built) == rgnReady, "empty repair descriptor inherits absence");
-    RgnNavigationRepairProvenance info{{99, 99}, 99, 99};
-    require(rgnNavigationProfileInspectRepairChoice(plain.value, &info) == rgnUnsupported
-                && !info.revision.identity && !info.origin && !info.reserved,
-            "absence is explicit, never a guessed origin");
     const RgnNavigationRepairOverride unread{
         {reinterpret_cast<const char*>(uintptr_t{1}), 1}, 0, 0};
     RgnNavigationSectionReport report{};

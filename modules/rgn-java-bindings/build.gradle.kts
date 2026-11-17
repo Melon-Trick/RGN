@@ -316,8 +316,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnNavigationProfilePolicies",
             "RgnNavigationProfileSections",
             "RgnFollowingConfigurationReport", "RgnNavigationSectionOrigins",
-            "RgnNavigationSteeringInfo", "RgnNavigationSmoothingInfo",
-            "RgnNavigationFollowingInfo", "RgnNavigationSectionInfo",
             "RgnMovementRequestPolicy", "RgnMovementObjective", "RgnMovementGeneration", "RgnMovementOverride",
             "RgnMovementRequest", "RgnMovementResolutionLimits", "RgnMovementConfigurationReport", "RgnMovementRequestReport",
             "RgnNavigationCaptureLimits", "RgnNavigationCompositionLimits",
@@ -452,7 +450,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnIncrementalDelegateAdvance", "rgnIncrementalDelegateMutate", "rgnIncrementalDelegateCopy",
             "rgnIncrementalDelegateRelease", "rgnNavigationContextGroundWithRegistries",
             "rgnNavigationContextVolumeWithRegistries", "rgnNavigationContextCompositionWithRegistries",
-            "rgnNavigationProfileAssembleWithRepairLayers", "rgnNavigationProfileInspectRepairChoice"))
+            "rgnNavigationProfileAssembleWithRepairLayers"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnSearchPresence",
             "RgnSearchBound",
@@ -471,8 +469,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnIncrementalAlgorithmUpdate",
             "RgnIncrementalAlgorithmDefinition",
             "RgnNavigationRegistries",
-            "RgnNavigationRepairLayers",
-            "RgnNavigationRepairProvenance"))
+            "RgnNavigationRepairLayers"))
             arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("RgnGraphPresence",
             "RgnGraphArcs",
@@ -1219,8 +1216,9 @@ val packagedGeometryContracts = mapOf(
 }
 
 val profileRecoveryContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
-    bindingTest("testProfileRecovery${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.NavigationContextContract", category = "chain-$category")
+    val name = "testProfileRecovery${category.replaceFirstChar { it.uppercase() }}"
+    bindingTest("${name}Package", "rgn.NavigationContextContract", packaged = true, category = "chain-$category")
+    bindingTest("${name}Java", "rgn.NavigationContextContract", category = "chain-$category")
 }
 
 val stopRestartContracts = listOf("proof", "ownership", "journeys", "resources", "epochs").map { category ->
@@ -1228,7 +1226,9 @@ val stopRestartContracts = listOf("proof", "ownership", "journeys", "resources",
 }
 
 val profileCommonContracts = listOf("values", "permissions", "ownership", "resources", "physics").map { category ->
-    bindingTest("testProfileCommon${category.replaceFirstChar { it.uppercase() }}Java", "rgn.ProfileCommonContract", category = category)
+    val name = "testProfileCommon${category.replaceFirstChar { it.uppercase() }}"
+    bindingTest("${name}Package", "rgn.ProfileCommonContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.ProfileCommonContract", category = category)
 }
 
 val orientedContextContracts = listOf("values", "ownership", "resources", "journeys", "epochs", "program-facing").map { category ->
