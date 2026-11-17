@@ -383,59 +383,6 @@ RgnStatus repair(RgnPlan* plan,
     }
 }
 
-template <class Output, class Encode>
-RgnStatus copyPath(RgnPlan* plan,
-                   Output* steps,
-                   uint64_t capacity,
-                   uint64_t temporaryBytes,
-                   RgnSessionPath* output,
-                   Encode encode) {
-    const auto status = access(plan);
-    if (status != rgnReady)
-        return status;
-    if (!output || !plan->incremental || (capacity && !steps))
-        return rgnInvalid;
-    *output = {};
-    const auto& owner = *plan->incremental;
-    const auto report = owner.session->report();
-    if (report.phase != NavigationSessionPhase::ready)
-        return rgnAbsent;
-    const auto count = report.search.search.pathSize;
-    *output = {wireRevision(report.source),
-               wireRevision(report.search.graph),
-               wireRevision(report.search.search.revision),
-               count};
-    if (count > capacity || count > temporaryBytes / sizeof(SearchPathStep)
-        || count > std::vector<SearchPathStep>().max_size())
-        return rgnMemoryLimit;
-    const CallGuard call;
-    try {
-        // O(N) temporary native payload and time to marshal N path steps.
-        // The caller's byte cap excludes its own output, and the native copy
-        // charges the active planning grant before the C array is touched.
-        std::vector<SearchPathStep> path(count);
-        switch (owner.session->copyPath(path)) {
-            case SearchCopyStatus::copied:
-                for (std::size_t index = 0; index < path.size(); ++index)
-                    steps[index] = encode(path[index]);
-                return rgnReady;
-            case SearchCopyStatus::notReady:
-                return rgnAbsent;
-            case SearchCopyStatus::bufferTooSmall:
-                return rgnMemoryLimit;
-            case SearchCopyStatus::workLimit:
-                return rgnWorkLimit;
-            case SearchCopyStatus::stale:
-                return rgnStale;
-        }
-        return rgnNativeFailure;
-    } catch (const std::bad_alloc&) {
-        return rgnAllocationFailure;
-    } catch (...) {
-        return rgnNativeFailure;
-    }
-}
-
 RgnStatus reanchor(RgnPlan* plan,
                    const RgnSessionDeparture* departure,
                    const RgnSessionStoppedDeparture* stopped,
@@ -503,25 +450,60 @@ RgnStatus rgnSessionRepairFrom(RgnPlan* plan,
         plan, change, changed, changedCount, SearchState{initial}, validate, user, output);
 }
 
-RgnStatus rgnSessionCopyPath(RgnPlan* plan,
-                             uint64_t* states,
-                             uint64_t capacity,
-                             uint64_t temporaryBytes,
-                             RgnSessionPath* output) {
-    return copyPath(plan, states, capacity, temporaryBytes, output, [](const SearchPathStep& step) {
-        return step.state.value;
-    });
-}
-
 RgnStatus rgnSessionCopyPathSteps(RgnPlan* plan,
                                   RgnSessionPathStep* steps,
                                   uint64_t capacity,
                                   uint64_t temporaryBytes,
                                   RgnSessionPath* output) {
-    return copyPath(plan, steps, capacity, temporaryBytes, output, [](const SearchPathStep& step) {
-        return RgnSessionPathStep{
-            step.state.value, step.action ? step.action->value : 0, step.action ? 1U : 0U, 0};
-    });
+    const auto status = access(plan);
+    if (status != rgnReady)
+        return status;
+    if (!output || !plan->incremental || (capacity && !steps))
+        return rgnInvalid;
+    *output = {};
+    const auto& owner = *plan->incremental;
+    const auto report = owner.session->report();
+    if (report.phase != NavigationSessionPhase::ready)
+        return rgnAbsent;
+    const auto count = report.search.search.pathSize;
+    *output = {wireRevision(report.source),
+               wireRevision(report.search.graph),
+               wireRevision(report.search.search.revision),
+               count};
+    if (count > capacity || count > temporaryBytes / sizeof(SearchPathStep)
+        || count > std::vector<SearchPathStep>().max_size())
+        return rgnMemoryLimit;
+    const CallGuard call;
+    try {
+        // O(N) temporary native payload and time to marshal N path steps.
+        // The caller's byte cap excludes its own output, and the native copy
+        // charges the active planning grant before the C array is touched.
+        std::vector<SearchPathStep> path(count);
+        switch (owner.session->copyPath(path)) {
+            case SearchCopyStatus::copied:
+                for (std::size_t index = 0; index < path.size(); ++index) {
+                    const auto& step = path[index];
+                    steps[index] = {step.state.value,
+                                    step.action ? step.action->value : 0,
+                                    step.action ? 1U : 0U,
+                                    0};
+                }
+                return rgnReady;
+            case SearchCopyStatus::notReady:
+                return rgnAbsent;
+            case SearchCopyStatus::bufferTooSmall:
+                return rgnMemoryLimit;
+            case SearchCopyStatus::workLimit:
+                return rgnWorkLimit;
+            case SearchCopyStatus::stale:
+                return rgnStale;
+        }
+        return rgnNativeFailure;
+    } catch (const std::bad_alloc&) {
+        return rgnAllocationFailure;
+    } catch (...) {
+        return rgnNativeFailure;
+    }
 }
 
 RgnStatus

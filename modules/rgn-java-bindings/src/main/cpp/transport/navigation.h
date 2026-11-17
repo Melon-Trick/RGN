@@ -707,16 +707,10 @@ RGN_JAVA_API RgnStatus rgnSessionRepairFrom(RgnPlan* plan,
                                             RgnValidatePhase validate,
                                             void* user,
                                             RgnRepairReport* report);
-// Copies the complete canonical path IDs under the current planning grant.
-// A short output or temporary-byte limit leaves the array untouched and
-// reports its required count and revisions. No new work grant is created.
-RGN_JAVA_API RgnStatus rgnSessionCopyPath(RgnPlan* plan,
-                                          uint64_t* states,
-                                          uint64_t capacity,
-                                          uint64_t temporaryBytes,
-                                          RgnSessionPath* report);
-// Same complete-copy and quota contract. The action enters this state and
-// is absent at the root. The path revisions qualify both IDs and actions.
+// Copy the complete canonical path under the current planning grant. A short
+// output or temporary-byte limit leaves the array untouched and reports its
+// required count and revisions. There is no new work grant. The action enters
+// this state and is absent at the root. Revisions qualify both IDs and actions.
 RGN_JAVA_API RgnStatus rgnSessionCopyPathSteps(RgnPlan* plan,
                                                RgnSessionPathStep* steps,
                                                uint64_t capacity,

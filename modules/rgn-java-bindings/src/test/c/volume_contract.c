@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct Host {
     int solid, unknown, omitRegion, overspend;
@@ -456,16 +457,24 @@ static void mobileVolume(RgnPlan* plan,
                          const Driver* host,
                          const RgnSessionReport* settled) {
     RgnSessionPath path;
-    uint64_t states[] = {UINT64_MAX, UINT64_MAX, UINT64_MAX};
-    require(rgnSessionCopyPath(plan, states, 1, 1 << 20, &path) == rgnMemoryLimit
-                && path.states == 2 && states[0] == UINT64_MAX,
+    RgnSessionPathStep steps[3];
+    unsigned char sentinel[sizeof(steps)];
+    memset(sentinel, 0xa5, sizeof(sentinel));
+    memcpy(steps, sentinel, sizeof(steps));
+    require(rgnSessionCopyPathSteps(plan, steps, 1, 1 << 20, &path) == rgnMemoryLimit
+                && path.states == 2 && memcmp(steps, sentinel, sizeof(steps)) == 0
+                && equalRevision(path.graph, settled->graph),
             "short buffer reports whole path without writing");
-    require(rgnSessionCopyPath(plan, states, 3, 0, &path) == rgnMemoryLimit
-                && states[0] == UINT64_MAX,
+    require(rgnSessionCopyPathSteps(plan, steps, 3, 0, &path) == rgnMemoryLimit && path.states == 2
+                && memcmp(steps, sentinel, sizeof(steps)) == 0
+                && equalRevision(path.source, settled->source)
+                && equalRevision(path.request, settled->request),
             "temporary-byte refusal leaves path output untouched");
     const int fixed = strategy == rgnLpaStar;
-    require(rgnSessionCopyPath(plan, states, 3, 1 << 20, &path) == rgnReady && path.states == 2
-                && states[0] == (fixed ? 0U : 2U) && states[1] == 1 && states[2] == UINT64_MAX
+    require(rgnSessionCopyPathSteps(plan, steps, 3, 1 << 20, &path) == rgnReady && path.states == 2
+                && steps[0].state == (fixed ? 0U : 2U) && steps[1].state == 1
+                && steps[0].hasAction == 0 && steps[1].hasAction == 1
+                && memcmp(&steps[2], sentinel + 2 * sizeof(steps[0]), sizeof(steps[0])) == 0
                 && equalRevision(path.source, settled->source)
                 && equalRevision(path.graph, settled->graph)
                 && equalRevision(path.request, settled->request),
@@ -501,8 +510,8 @@ static void mobileVolume(RgnPlan* plan,
             "same-graph mobile departure adopts explicit grant");
     RgnSessionReport report;
     settleSession(plan, rgnReady, &report);
-    require(rgnSessionCopyPath(plan, states, 3, 1 << 20, &path) == rgnReady && path.states > 0
-                && states[0] == 0 && states[path.states - 1] == 1,
+    require(rgnSessionCopyPathSteps(plan, steps, 3, 1 << 20, &path) == rgnReady && path.states > 0
+                && steps[0].state == 0 && steps[path.states - 1].state == 1,
             "new path originates at selected canonical ID");
     RgnPhase first, last;
     require(rgnPlanPhase(plan, 0, &first) == rgnReady && equalState(first.initial, fixture.initial)

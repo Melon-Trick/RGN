@@ -492,16 +492,17 @@ static int stopAfterRepair(RgnPlan* plan,
 }
 
 static int mobileGround(RgnPlan* plan, const RgnObservation* arrived, RgnRevision grant) {
-    uint64_t states[2];
+    RgnSessionPathStep steps[2];
     RgnSessionPath path;
-    if (rgnSessionCopyPath(plan, states, 2, 1 << 20, &path) != rgnReady || path.states != 2)
+    if (rgnSessionCopyPathSteps(plan, steps, 2, 1 << 20, &path) != rgnReady || path.states != 2
+        || steps[0].hasAction || steps[1].hasAction != 1 || steps[0].reserved || steps[1].reserved)
         return 0;
     const RgnSessionDeparture departure = {
         .source = path.source,
         .graph = path.graph,
         .fromRequest = path.request,
         .request = {path.request.identity, path.request.revision + 1},
-        .initial = states[1],
+        .initial = steps[1].state,
         .work = fixture.work};
     RgnRepairReport update;
     RgnSessionReport report;
