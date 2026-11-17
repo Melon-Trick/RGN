@@ -29,9 +29,13 @@ import rgn.navigation.regional.RegionalRoute.RepairSettings;
 import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalWorld;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.search.SearchQuery.SearchException;
+import rgn.navigation.search.SearchRegistry;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static rgn.RegionalRouteContract.FIRST_ACTION;
+import static rgn.RegionalRouteContract.PHYSICAL_SEARCH;
+import static rgn.RegionalRouteContract.REFINEMENT_PROFILE;
 import static rgn.RegionalRouteContract.REGIONS;
 import static rgn.RegionalRouteContract.REST;
 import static rgn.RegionalRouteContract.WORLD;
@@ -97,6 +101,12 @@ final class RegionalRepairContract {
 
     private static RegionalRoute open(RegionalWorld world, long maximumExclusions,
                                       NavigationProfile profile, Revision configuration) {
+        return open(world, maximumExclusions, profile, configuration, Optional.empty());
+    }
+
+    private static RegionalRoute open(RegionalWorld world, long maximumExclusions,
+                                      NavigationProfile profile, Revision configuration,
+                                      Optional<SearchRegistry> search) {
         var common = RegionalRouteContract.input(SearchStrategy.DIJKSTRA, true, 2);
         var limits = common.limits();
         var input =
@@ -112,9 +122,11 @@ final class RegionalRepairContract {
                 p.maximumLoadBytes(), p.searchStates(), p.queueEntries(), p.searchBytes(),
                 p.pathBytes(), p.checkBytes(), p.sequencePhases(), p.sequenceScratchBytes(),
                 p.sequenceBytes(), p.samplingBytes()));
-        RegionalRefinementInput physical = profile == null ? explicit
-            : new RegionalRefinement.Profiled(base.world(), base.window(), base.gravity(), profile,
-                                              explicit.windowLimits());
+        RegionalRefinementInput physical =
+            profile == null
+                ? explicit
+                : new RegionalRefinement.Profiled(base.world(), base.window(), base.gravity(),
+                                                  profile, explicit.windowLimits(), search);
         var route = RegionalRoute.openRepair(input, new Topology(),
             new RepairSettings(
                 new Revision(70, 1), configuration, physical, maximumExclusions, 4096),
@@ -124,6 +136,44 @@ final class RegionalRepairContract {
             throw new AssertionError("open the repair guide");
         }
         return route;
+    }
+
+    private static void capturedSearch(RegionalWorld world) {
+        var factory = new DelegatingSearchFixture();
+        factory.key = "rgn.dijkstra";
+        try (var registry = RegionalRouteContract.physicalRegistry(factory);
+             var profile =
+                 RegionalRouteContract.refinementProfile(2048, PHYSICAL_SEARCH, Domain.VOLUME)) {
+            try (var unexpected = open(world, 1, profile, REFINEMENT_PROFILE)) {
+                throw new AssertionError("Repair captured an unavailable physical strategy");
+            } catch (PlanningException refusal) {
+                require(refusal.report().status() == Status.UNSUPPORTED &&
+                            refusal.report().work() == 0,
+                        "unknown strategy refuses before the global repair search begins");
+            }
+            try (var route = open(world, 1, profile, REFINEMENT_PROFILE, Optional.of(registry))) {
+                require(factory.created == 0,
+                        "building the repair guide does not delegate physical search");
+                try {
+                    registry.close();
+                    throw new AssertionError("Released a registry retained by a repair guide");
+                } catch (SearchException refusal) {
+                    require(refusal.status() == Status.AUTHORITY_UNRESOLVED,
+                            "repair retains the same registry owner as local contexts");
+                }
+                for (var revision : List.of(FIRST_WINDOW, NEXT_WINDOW)) {
+                    try (var result = route.refineRepairGeometry(
+                             0, revision,
+                             (region, bytes, work) -> nativeRegion(region, DetailKind.VOLUME))) {
+                        require(prepare(result.plan()).status() == Status.READY,
+                                "each repair window uses the captured physical registry");
+                    }
+                }
+                require(factory.created == 2 && factory.closed == 2,
+                        "separate queries retire once under the same registry");
+            }
+            registry.close();
+        }
     }
 
     private static void expectRefusal(
@@ -253,6 +303,7 @@ final class RegionalRepairContract {
         try (var world = RegionalWorld.open(WORLD, REST, validator)) {
             run(world, DetailKind.GROUND);
             run(world, DetailKind.VOLUME);
+            capturedSearch(world);
             refusals(world);
         }
     }

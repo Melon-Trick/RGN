@@ -14,6 +14,7 @@ import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.movement.MovementValues;
 import rgn.internal.jni.navigation.profile.NativeProfile;
+import rgn.internal.jni.navigation.search.BoundSearchRegistry;
 import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.navigation.search.SearchSpace;
 import rgn.internal.jni.support.NativeOwner;
@@ -286,17 +287,23 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
             }
         };
     }
+    static NativeRegistries refinementSearch(RegionalRefinementInput input) {
+        return input instanceof RegionalRefinement.Profiled resolved
+            ? resolved.searchRegistry().map(BoundSearchRegistry::nativeValue).orElse(null)
+            : null;
+    }
     public RouteBuild refinePhysical(NativeRegionalRouteQuery query, long index,
                                      RegionalRefinementInput input, RegionalRefinement.Provider declared,
                                      RegionalGeometry.Provider geometry, Departure departure) {
         Objects.requireNonNull(query);
         var profile = refinementProfile(input);
+        var search = refinementSearch(input);
         if (index < 0 || (declared == null) == (geometry == null))
             throw new IllegalArgumentException("Invalid regional step or provider");
         long handle = enter();
         try {
-            return refinePhysicalValue(handle, query, index, input, profile, declared, geometry,
-                                       departure == null ? null : restart(departure));
+            return refinePhysicalValue(handle, query, index, input, profile, search, declared,
+                                       geometry, departure == null ? null : restart(departure));
         } finally {
             leave();
         }
@@ -358,8 +365,9 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     private static native RouteBuild refineRepairValue(long handle, NativeRegionalRouteQuery query,
         long index, Revision window, RegionalRefinement.Provider declared,
         RegionalGeometry.Provider geometry);
-    private static native RouteBuild refinePhysicalValue(long handle, NativeRegionalRouteQuery query,
-        long index, RegionalRefinementInput input, NativeProfile profile, RegionalRefinement.Provider declared,
+    private static native RouteBuild refinePhysicalValue(
+        long handle, NativeRegionalRouteQuery query, long index, RegionalRefinementInput input,
+        NativeProfile profile, NativeRegistries search, RegionalRefinement.Provider declared,
         RegionalGeometry.Provider geometry, Restart restart);
     private static native boolean destroyValue(long handle);
 }

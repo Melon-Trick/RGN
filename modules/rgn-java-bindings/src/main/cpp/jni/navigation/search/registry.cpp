@@ -5,6 +5,17 @@
 
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
+std::shared_ptr<const rgn::SearchRegistry> navigation::captureStaticRegistry(JNIEnv& env,
+                                                                             jobject input) {
+    // O(1) reference capture. No entry directory or callback is copied. The
+    // integrated registry retains only the fixed builtins for this process.
+    if (input)
+        return readPeer<RegistryPeer>(
+                   env, input, "rgn/internal/jni/navigation/search/NativeRegistries")
+            .search;
+    static const auto integrated = std::make_shared<const rgn::SearchRegistry>();
+    return integrated;
+}
 std::size_t navigation::completeRegistrySelection(RegistrySelection& value) {
     std::size_t controls{};
     // Two fixed shared references: O(1) selection, no copied entry directory.

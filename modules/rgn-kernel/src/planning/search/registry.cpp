@@ -14,6 +14,12 @@ bool SearchRegistry::add(std::string key, SearchFactory factory) {
         return false;
     return factories_.emplace(std::move(key), std::move(factory)).second;
 }
+bool SearchRegistry::contains(std::string_view key) const noexcept {
+    // For N registered keys of maximum length L (including the input), lookup
+    // is expected O(L), worst-case O(N * L), with O(1) temporary memory and no
+    // key copy or allocation. This excludes invoking a factory or using its query.
+    return factories_.contains(key);
+}
 SearchCreation SearchRegistry::create(std::string_view key,
                                       SearchSpace& source,
                                       SearchState start,
@@ -21,7 +27,7 @@ SearchCreation SearchRegistry::create(std::string_view key,
                                       SearchLimits limits,
                                       std::pmr::memory_resource& upstream) const noexcept {
     try {
-        const auto found = factories_.find(std::string(key));
+        const auto found = factories_.find(key);
         if (found == factories_.end())
             return {SearchCreationStatus::unknownStrategy, {}};
         auto query = found->second(source, start, work, limits, upstream);

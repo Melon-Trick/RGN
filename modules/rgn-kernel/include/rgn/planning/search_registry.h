@@ -36,6 +36,7 @@ class SearchRegistry {
 public:
     SearchRegistry();
     [[nodiscard]] bool add(std::string key, SearchFactory factory);
+    [[nodiscard]] bool contains(std::string_view key) const noexcept;
     [[nodiscard]] SearchCreation create(std::string_view key,
                                         SearchSpace& source,
                                         SearchState start,
@@ -44,6 +45,12 @@ public:
                                         std::pmr::memory_resource& upstream) const noexcept;
 
 private:
-    std::unordered_map<std::string, SearchFactory> factories_;
+    struct KeyHash {
+        using is_transparent = void;
+        std::size_t operator()(std::string_view key) const noexcept {
+            return std::hash<std::string_view>{}(key);
+        }
+    };
+    std::unordered_map<std::string, SearchFactory, KeyHash, std::equal_to<>> factories_;
 };
 } // namespace rgn

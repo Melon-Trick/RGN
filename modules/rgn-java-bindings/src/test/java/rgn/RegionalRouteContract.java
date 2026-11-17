@@ -24,6 +24,7 @@ import rgn.movement.State;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
+import rgn.navigation.configuration.NavigationRequest.Search;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
@@ -50,12 +51,14 @@ import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalWorld;
 import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.search.SearchQuery;
+import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.volume.VolumeHost;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 
 public final class RegionalRouteContract {
+    static final String PHYSICAL_SEARCH = "host.regional";
     static final int REGIONS = 12;
     static final long FIRST_ACTION = 90;
     private static final Revision TOPOLOGY = new Revision(3, 1);
@@ -257,6 +260,10 @@ public final class RegionalRouteContract {
     }
 
     static NavigationProfile refinementProfile(long states, Domain... domains) {
+        return refinementProfile(states, null, domains);
+    }
+
+    static NavigationProfile refinementProfile(long states, String key, Domain... domains) {
         try (var builder = NavigationProfile.profile(
                  NavigationContextContract.chainSettings(100000, 65536, 0, 65536))) {
             builder.routing(SearchStrategy.DIJKSTRA)
@@ -265,7 +272,55 @@ public final class RegionalRouteContract {
                     65536, 65536, 4096));
             if (domains.length != 0)
                 builder.commonRoutingDomains(domains);
+            if (key != null)
+                builder.routing().search(key, new Search(states, 2048, 1 << 21));
             return builder.resolveForSource();
+        }
+    }
+
+    static SearchRegistry physicalRegistry(DelegatingSearchFixture factory) {
+        var result = SearchRegistry.create(new SearchRegistry.Limits(1, 256, 4096, 8192, 65536, 1),
+                                           new SearchRegistry.DelegationLimits(1, 1, 128));
+        var registry = result.registry().orElseThrow();
+        if (registry.add(PHYSICAL_SEARCH, factory).status() == Status.READY)
+            return registry;
+        registry.close();
+        throw new AssertionError("Failed to register the physical search delegate");
+    }
+
+    private static void regionalSearch(Path library) throws Exception {
+        var factory = new DelegatingSearchFixture();
+        factory.key = "rgn.dijkstra";
+        try (var registry = physicalRegistry(factory);
+             var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2),
+                                            new Host(false, false, 0L));
+             var world = RegionalWorld.open(
+                 WORLD, REST,
+                 (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1));
+             var profile = refinementProfile(2048, PHYSICAL_SEARCH, Domain.VOLUME)) {
+            var guide = finish(route);
+            require(guide.status() == Status.READY && factory.created == 0,
+                    "the global guide uses its own builtin strategy");
+            var input = new RegionalRefinement.Profiled(
+                WORLD, WINDOW, REST, profile, geometryInput(WINDOW, 1 << 21).windowLimits());
+            try (var unexpected = route.refineGeometry(0, input, (revision, bytes, work) -> {
+                throw new AssertionError("An unknown physical strategy must not load a region");
+            }, world)) {
+                throw new AssertionError("Accepted a key absent from the builtin registry");
+            } catch (NavigationPlan.PlanningException refusal) {
+                require(refusal.report().status() == Status.UNSUPPORTED &&
+                            refusal.report().work() == 0 && route.report().equals(guide),
+                        "unavailable strategy refuses before resolving the guide");
+            }
+            try (var window = route.refineGeometry(
+                     0, input.withSearchRegistry(registry),
+                     (revision, bytes, work) -> nativeRegion(revision, DetailKind.VOLUME), world)) {
+                require(prepare(window.plan()).status() == Status.READY && factory.created == 1 &&
+                            factory.copied > 0,
+                        "the physical query uses the selected delegate and copies its path");
+            }
+            require(factory.closed == 1 && registry.inspect().liveJavaQueries() == 0,
+                    "closing the window retires the delegate");
         }
     }
 
@@ -928,6 +983,7 @@ public final class RegionalRouteContract {
         foreignWorld(library);
         physicalSettings(library);
         profiledRefinement(library);
+        regionalSearch(library);
         regionalDomains(library);
         journey(library, SearchStrategy.A_STAR);
         journey(library, SearchStrategy.DIJKSTRA);

@@ -13,6 +13,7 @@ struct RepairState {
                 std::shared_ptr<movement::World> world,
                 std::shared_ptr<rgn::WorkBudget> grant,
                 rgn::NavigationConfiguration configuration,
+                std::shared_ptr<const rgn::SearchRegistry> search,
                 rgn::MovementBody body,
                 rgn::SourceRevision revision,
                 std::size_t maximumExclusions,
@@ -20,14 +21,14 @@ struct RepairState {
                 std::size_t maximumLookupBytes,
                 std::size_t maximumTransferBytes)
         : topology(std::move(topology)), world(std::move(world)), grant(std::move(grant)),
-          configuration(std::move(configuration)), exclusions(maximumExclusions),
-          view(*this->topology,
-               this->world->value(),
-               body,
-               this->configuration,
-               revision,
-               exclusions,
-               *this->grant),
+          configuration(std::move(configuration)), search(std::move(search)),
+          exclusions(maximumExclusions), view(*this->topology,
+                                              this->world->value(),
+                                              body,
+                                              this->configuration,
+                                              revision,
+                                              exclusions,
+                                              *this->grant),
           limits(limits), maximumLookupBytes(maximumLookupBytes),
           maximumTransferBytes(maximumTransferBytes) {}
 
@@ -36,6 +37,7 @@ struct RepairState {
     const std::shared_ptr<movement::World> world;
     const std::shared_ptr<rgn::WorkBudget> grant;
     const rgn::NavigationConfiguration configuration;
+    const std::shared_ptr<const rgn::SearchRegistry> search;
     std::vector<rgn::RegionalRouteEdge> exclusions;
     rgn::RegionalRouteRepair view;
     const RegionalCaps limits;

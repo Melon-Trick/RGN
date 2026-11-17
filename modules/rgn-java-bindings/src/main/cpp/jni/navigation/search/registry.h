@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/incremental_search.h>
+#include <jni.h>
 
 namespace rgn_java::jni::navigation {
 namespace factory {
@@ -18,4 +19,5 @@ struct RegistrySelection {
     std::shared_ptr<const rgn::IncrementalSearchRegistry> repair;
 };
 std::size_t completeRegistrySelection(RegistrySelection&);
+std::shared_ptr<const rgn::SearchRegistry> captureStaticRegistry(JNIEnv&, jobject);
 }

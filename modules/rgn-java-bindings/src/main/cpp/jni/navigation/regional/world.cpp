@@ -9,6 +9,7 @@
 #include <variant>
 #include "../context/source.h"
 #include "../profile/profile.h"
+#include "../search/registry.h"
 #include "../detail/memory.h"
 #include "../../geometry/values.h"
 #include "../../geometry/rotation_values.h"
@@ -315,11 +316,8 @@ rgn::NavigationBuilder profileBuilder(JNIEnv& env, jobject profileInput, jobject
         readPeer<profile::ProfilePeer>(
             env, profileInput, "rgn/internal/jni/navigation/profile/NativeProfile")
             .value.configuration;
-    const auto& registry = readPeer<navigation::RegistryPeer>(
-                               env, search, "rgn/internal/jni/navigation/search/NativeRegistries")
-                               .search;
     rgn::NavigationBuilder builder;
-    builder.configuration(configuration).search(registry);
+    builder.configuration(configuration).search(navigation::captureStaticRegistry(env, search));
     return builder;
 }
 jobject routeResult(JNIEnv& env, const RouteResult& result, jobject plan = nullptr) {
@@ -635,16 +633,18 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openGeometryRouteV
 }
 
 JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValue(JNIEnv* env,
-                                                                                  jclass,
-                                                                                  jlong handle,
-                                                                                  jobject query,
-                                                                                  jlong index,
-                                                                                  jobject input,
-                                                                                  jobject profile,
-                                                                                  jobject declared,
-                                                                                  jobject geometry,
-                                                                                  jobject restart) {
+Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValue(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jobject query,
+    jlong index,
+    jobject input,
+    jobject profile,
+    jobject selectedSearch,
+    jobject declared,
+    jobject geometry,
+    jobject restart) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         const auto physical = regional::readRefinement(*env, input);
@@ -662,9 +662,11 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
             || (!geometry
                 && !rgn::allowsRegionalDomain(resolved.configuration->values().routingDomains, {})))
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
-        const rgn::SearchRegistry search;
+        auto search = navigation::captureStaticRegistry(*env, selectedSearch);
+        if (!search->contains(resolved.configuration->values().strategy))
+            return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         rgn::NavigationBuilder builder;
-        builder.configuration(*resolved.configuration).search(search);
+        builder.configuration(*resolved.configuration).search(std::move(search));
         return openQueryRoute(
             env,
             handle,
@@ -728,11 +730,10 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
         plan->regionalDestination = navigation::RegionalDestination{
             route.search.topologyRevision().identity, path.back().state};
         root->memory.begin();
-        const rgn::SearchRegistry searchRegistry;
         rgn::NavigationBuilder builder;
         builder.body(route.body, movement::shareWorld(repair->world))
             .configuration(repair->configuration)
-            .search(searchRegistry);
+            .search(repair->search);
         regional::Provider provider(
             *env,
             geometry ? geometry : declared,

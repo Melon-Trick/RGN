@@ -12,6 +12,7 @@ import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -52,15 +53,26 @@ public record RegionalRefinement(
         }
     }
 
-    /** The terminal captures the resolved profile. Regional providers supply their own models. */
+    /** The terminal captures the resolved profile and the selected physical search registry.
+     * The global guide uses its own strategy and regional providers supply their own models. */
     public record Profiled(Revision world, Revision window, Vec3 gravity, NavigationProfile profile,
-                           WindowLimits windowLimits) implements RegionalRefinementInput {
+                           WindowLimits windowLimits, Optional<SearchRegistry> searchRegistry)
+        implements RegionalRefinementInput {
+        public Profiled(Revision world, Revision window, Vec3 gravity, NavigationProfile profile,
+                        WindowLimits windowLimits) {
+            this(world, window, gravity, profile, windowLimits, Optional.empty());
+        }
         public Profiled {
             Objects.requireNonNull(world);
             Objects.requireNonNull(window);
             Objects.requireNonNull(gravity);
             Objects.requireNonNull(profile);
             Objects.requireNonNull(windowLimits);
+            Objects.requireNonNull(searchRegistry);
+        }
+        public Profiled withSearchRegistry(SearchRegistry registry) {
+            return new Profiled(world, window, gravity, profile, windowLimits,
+                                Optional.of(registry));
         }
     }
 

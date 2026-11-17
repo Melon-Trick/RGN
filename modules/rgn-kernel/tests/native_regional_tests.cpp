@@ -586,8 +586,9 @@ struct PhysicalWorld final : MovementWorld {
 };
 
 NavigationConfiguration
-fixtureConfiguration(NavigationRoutingDomains domains = NavigationRoutingDomains::groundAndVolume) {
-    NavigationSettings settings{std::string(searchAlgorithms::aStar),
+fixtureConfiguration(NavigationRoutingDomains domains = NavigationRoutingDomains::groundAndVolume,
+                     std::string_view strategy = searchAlgorithms::aStar) {
+    NavigationSettings settings{std::string(strategy),
                                 {2048, 8192, windowBytes},
                                 {4096, 1e-7, 1e-7},
                                 {64, windowBytes, windowBytes},
@@ -2306,6 +2307,23 @@ void routeRefusals() {
                 "preserve the refusal status and publish no partial request");
     }
     require(atlas.loads == 0, "summary refusals never acquire native geometry");
+
+    PhysicalWorld world(atlas.domain, true);
+    const auto config =
+        fixtureConfiguration(NavigationRoutingDomains::groundAndVolume, "host.absent-regional");
+    const SearchRegistry registry;
+    RegionalMovementStatistics statistics;
+    const auto before = work.used();
+    auto rejected =
+        NavigationBuilder()
+            .body(world.actor, world)
+            .configuration(config)
+            .search(registry)
+            .buildRegional(atlas, atlas.request(0), windowBytes, work, memory, statistics);
+    require(!rejected.plan && rejected.problem.issue == NavigationIssue::strategy
+                && rejected.problem.strategy == SearchCreationStatus::unknownStrategy
+                && atlas.loads == 0 && work.used() == before && memory.live == resident,
+            "unknown physical strategy refuses before acquiring a region");
 }
 
 void repairRefusals() {

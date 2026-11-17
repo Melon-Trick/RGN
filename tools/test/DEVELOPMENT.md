@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : sélection du registre de recherche régional -->
+
+Vérifier le choix du registre statique pour les fenêtres directes et réparables,
+la séparation avec la recherche du trajet global, et le refus d'une clé absente
+avant la résolution du trajet ou le chargement de géométrie. Exercer la fermeture
+du registre pendant une capture, la libération de cette capture avec la requête,
+et le parcours Ground/Volume avec le registre intégré. Rejouer les contrats
+régionaux ciblés du noyau, la compatibilité et l'inventaire d'exports JNI.
+
 <!-- Scope T172 P46 : génération des rapports de session C -->
 
 Exécuter `python -B tools/bindings/test_session_generation.py --generated <arbre C>/generated`

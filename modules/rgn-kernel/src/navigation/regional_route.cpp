@@ -256,6 +256,9 @@ NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provi
         return {{NavigationIssue::invalidSettings}, {}};
     if (!supportsRegionalConfiguration(*configuration_))
         return {{NavigationIssue::unsupported}, {}};
+    if (!search_->contains(configuration_->values().strategy))
+        return {{NavigationIssue::strategy, Status::ready, SearchCreationStatus::unknownStrategy},
+                {}};
     const auto worldRevision = world_->revision();
     StoppedDeparture accepted{};
     if (departure) {
@@ -324,6 +327,9 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
         return failure({NavigationIssue::invalidSettings});
     if (!supportsRegionalConfiguration(*configuration_))
         return failure({NavigationIssue::unsupported});
+    if (!search_->contains(configuration_->values().strategy))
+        return failure(
+            {NavigationIssue::strategy, Status::ready, SearchCreationStatus::unknownStrategy});
     std::optional<StoppedDeparture> acceptedDeparture;
     if (departure) {
         if (index != 0 || path.empty() || path.front().state != departure->anchor

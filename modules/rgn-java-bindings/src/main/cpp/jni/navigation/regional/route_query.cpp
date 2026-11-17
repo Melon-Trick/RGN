@@ -3,6 +3,7 @@
 #include "../values.h"
 #include "../plan/plan.h"
 #include "../profile/profile.h"
+#include "../search/registry.h"
 #include "../../movement/values.h"
 #include "../../support/owner_scope.h"
 #include "raw_values.h"
@@ -78,7 +79,8 @@ Status configureRepair(JNIEnv& env,
                        jobject input,
                        jobject publicInput,
                        jobject platform,
-                       jobject selectedProfile) {
+                       jobject selectedProfile,
+                       jobject selectedSearch) {
     Record setup(env, publicInput ? publicInput : input);
     const auto query = movement::readRevision(env, setup.object("query", "Lrgn/support/Revision;"));
     std::optional<Refinement> physical;
@@ -134,11 +136,15 @@ Status configureRepair(JNIEnv& env,
     }
     if (!rgn::supportsRegionalConfiguration(*configuration))
         return Status::unsupported;
+    auto search = navigation::captureStaticRegistry(env, selectedSearch);
+    if (!search->contains(configuration->values().strategy))
+        return Status::unsupported;
     owner.repair = std::make_shared<RepairState>(
         owner.topology,
         std::move(world),
         owner.grant,
         std::move(*configuration),
+        std::move(search),
         owner.body,
         query,
         exclusions,
@@ -223,7 +229,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
                                                                              jobject repair,
                                                                              jobject publicRepair,
                                                                              jobject world,
-                                                                             jobject profile) {
+                                                                             jobject profile,
+                                                                             jobject localSearch) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         const auto build = [&](jobject result, std::uint64_t work, jobject query = nullptr) {
@@ -270,7 +277,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
             repairable);
         if (repairable) {
             const auto configured = regional::configureRepair(
-                *env, *owner, revision, repair, publicRepair, world, profile);
+                *env, *owner, revision, repair, publicRepair, world, profile, localSearch);
             if (configured != rgn::SearchSourceStatus::ready)
                 return build(regional::lookupStatus(*env, {{configured, {}}, {}}), 0);
         }

@@ -10,7 +10,7 @@ CheckOptions:
   readability-identifier-naming.EnumCase: CamelCase
   readability-identifier-naming.TypeAliasCase: CamelCase
   readability-identifier-naming.TypedefCase: CamelCase
-  readability-identifier-naming.TypeAliasIgnoredRegexp: '^(value_type|size_type|difference_type|iterator|const_iterator|reference|const_reference|pointer|const_pointer)$'
+  readability-identifier-naming.TypeAliasIgnoredRegexp: '^(value_type|size_type|difference_type|iterator|const_iterator|reference|const_reference|pointer|const_pointer|is_transparent)$'
   readability-identifier-naming.FunctionCase: camelBack
   readability-identifier-naming.FunctionIgnoredRegexp: '^(do_allocate|do_deallocate|do_is_equal)$'
   readability-identifier-naming.MethodCase: camelBack

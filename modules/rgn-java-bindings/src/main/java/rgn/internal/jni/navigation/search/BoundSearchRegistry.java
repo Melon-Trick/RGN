@@ -10,6 +10,11 @@ import rgn.navigation.search.SearchSpace;
 /** Static-family interface over one actual native registry. */
 public final class BoundSearchRegistry extends BoundRegistry implements SearchRegistry {
     private BoundSearchRegistry(NativeRegistries peer) { super(peer); }
+    public static NativeRegistries nativeValue(SearchRegistry registry) {
+        if (!(registry instanceof BoundSearchRegistry bound))
+            throw new IllegalArgumentException("An RGN JNI search registry is required");
+        return bound.nativeValue();
+    }
     public static Build create(Limits limits) {
         // No child delegation capability is granted by the overload without limits.
         return create(limits, new DelegationLimits(0, 0, 0));
