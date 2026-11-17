@@ -763,12 +763,19 @@ Le [contrat public et natif](docs/architecture.md#regional-host-source-domain-de
 décrit désormais les mêmes conditions. Les deux cibles avancées entrent
 dans le périmètre commun de qualification.
 
-Prochaine action : auditer la frontière d'acquisition des sources hôtes
-pour vérifier l'ordre des causes quand le rappel épuise son crédit ou son
-scratch et renvoie aussi une région invalide. Le pont adapte le retour Java
-avant de lire `QueryScope::failure`. Comparer les précédents contrats de
-refus et de préservation de cause, avec absence de résidence et de charge
-de la région suivante. Corriger un écart seulement s'il est reproduit.
+Le [raccord JNI114](docs/build.md#regional-acquisition-failure-order-jni114)
+corrige le refus travail masqué par l'adaptation d'un retour nul et
+qualifie le scratch, la première exception hôte et la libération de la
+fenêtre sous Windows. Les [décisions](docs/architecture.md#regional-acquisition-failure-order-design)
+placent la consultation du scope avant l'adaptation.
+
+Prochaine action : vérifier la même frontière dans les acquisitions
+Ground et les fournisseurs Volume. Le premier décode le sampler avant
+de projeter `QueryScope::failure`, le second peut décoder la région
+avant son bilan de ressources. Rejouer les ressources et causes sur
+les bancs installés de ces deux familles. Partager le mécanisme si les
+contrats concordent et s'il réduit la duplication, sans changer la
+cause d'une véritable exception hôte.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

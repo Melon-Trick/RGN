@@ -28991,3 +28991,24 @@ trajets de 4 et 12 fenêtres du corpus. Les mesures sont propres à ces
 fixtures. Les deux cibles `Resources` et `Consumers` sont sélectionnées
 par le périmètre commun Windows/Linux. L'exécution Linux reste à faire.
 [Admission et propriété](architecture.md#regional-host-source-domain-design).
+
+<a id="regional-acquisition-failure-order-jni114"></a>
+
+### Refus de ressources des rappels régionaux
+
+T172/P46, U08/U25, JNI114. Le témoin installé reproduisait
+`CALLBACK_FAILURE` au lieu de `WORK_LIMIT` quand un rappel épuisait
+son travail et retournait `null`. Le rappel rend désormais sa valeur
+brute avant tout contrôle de descripteur. Le quota natif est alors
+projeté dans le résultat. Un échec scratch intercepté ou propagé garde
+`MEMORY_LIMIT`. Une exception arbitraire hôte conserve son identité.
+[Ordre et coûts](architecture.md#regional-acquisition-failure-order-design).
+
+Quatre cibles `JniRegionalPlan` et la compatibilité JNI passent sous
+Windows JDK25 avec `-Xcheck:jni`. Les cas de refus vérifient la fin de
+l'emprunt, l'absence de deuxième acquisition ou de résidence, et la
+réussite d'une nouvelle ouverture explicite. Les 399 exports JNI
+correspondent aux déclarations. Format C++/Java, Foundation 5/5 et
+nommage de `world.cpp` passent, avec 77 fichiers couverts et 625 hors
+portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).

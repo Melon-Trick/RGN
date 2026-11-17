@@ -178,7 +178,9 @@ public record RegionalRefinement(
         /** {@code READY} supplies a source with the requested revision. Keep the catalogue open until
          * refinement returns and hosted models alive until dependent plans retire.
          * The borrowed acquisition scratch shares the physical work and load quotas.
-         * The transfer cap bounds the fixed native descriptor and acquisition scratch. */
+         * The transfer cap bounds the fixed native descriptor and acquisition scratch.
+         * A latched resource refusal is reported before validation of a returned descriptor.
+         * Exceptions thrown by the host are preserved as callback failures. */
         SourceLoad load(Revision region, QueryContext context);
     }
 

@@ -137,7 +137,11 @@ public:
         load_ = dispatch_.method(
             env,
             "load",
-            "(Lrgn/internal/jni/navigation/regional/NativeRegionCallbacks$Source;Lrgn/support/Revision;J)Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Load;");
+            "(Lrgn/internal/jni/navigation/regional/NativeRegionCallbacks$Source;Lrgn/support/Revision;J)Lrgn/navigation/regional/RegionalRefinement$SourceLoad;");
+        prepareLoad_ = dispatch_.method(
+            env,
+            "prepareLoad",
+            "(Lrgn/navigation/regional/RegionalRefinement$SourceLoad;)Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Load;");
     }
     rgn::RegionalMovementLoad load(rgn::SourceRevision revision,
                                    rgn::WorkBudget& work,
@@ -206,83 +210,92 @@ private:
         rgn::QuotaResource scratch(transfer_.bytes - descriptorBytes, memory);
         rgn::WorkContext context{work, scratch};
         QueryScope scope(context);
-        return dispatch_.call(
-            rgn::RegionalMovementLoad{Status::callbackFailure, {}},
-            [&](JNIEnv& env, jclass type, jobject callback) {
-                try {
-                    auto output = env.CallStaticObjectMethod(
-                        type, load_, callback, movement::revision(env, revision), scope.token());
-                    pending(env);
-                    // Decode and retain the source only after the callback's
-                    // work and scratch requests have been admitted.
-                    switch (scope.failure()) {
-                        case ResourceFailure::workLimit:
-                            return rgn::RegionalMovementLoad{Status::workLimit, {}};
-                        case ResourceFailure::memoryLimit:
-                            return rgn::RegionalMovementLoad{Status::memoryLimit, {}};
-                        case ResourceFailure::allocationFailure:
-                            return rgn::RegionalMovementLoad{Status::allocationFailure, {}};
-                        case ResourceFailure::none:
-                            break;
-                    }
-                    Record value(env, output);
-                    const auto status = readAvailability(
-                        env,
-                        value.object("status", "Lrgn/navigation/search/SearchSpace$Availability;"));
-                    const auto region =
-                        optionalValue(env, value.object("region", "Ljava/util/Optional;"));
-                    if (status != Status::ready || !region)
-                        return rgn::RegionalMovementLoad{
-                            status == Status::ready || region ? Status::invalid : status, {}};
-                    Record loaded(env, region);
-                    const auto domain = optionalDomain(env, loaded);
-                    if (transfer_.domain && domain && domain != transfer_.domain)
-                        return rgn::RegionalMovementLoad{Status::invalid, {}};
-                    const auto bounds =
-                        geometry::bounds(env, loaded.object("bounds", "Lrgn/geometry/Bounds;"));
-                    const auto rotation = geometry::readRotation(
-                        env, loaded.object("rotation", "Lrgn/geometry/Rotation;"));
-                    if (!bounds || !rotation)
-                        return rgn::RegionalMovementLoad{Status::invalid, {}};
-                    const auto models =
-                        readPeer<movement::catalogue::Peer>(
-                            env,
-                            loaded.object("models",
-                                          "Lrgn/internal/jni/movement/catalogue/NativeCatalogue;"),
-                            "rgn/internal/jni/movement/catalogue/NativeCatalogue")
-                            .value;
-                    auto source = captureMovementSource(
-                        env,
-                        loaded.object("source", "Lrgn/navigation/source/MovementSource;"),
-                        models,
-                        size(loaded.wide("maximumScratchBytes")),
-                        size(loaded.wide("maximumCallbackBytes")),
-                        memory,
-                        configuration);
+        const rgn::RegionalMovementLoad failed{Status::callbackFailure, {}};
+        auto result = dispatch_.call(failed, [&](JNIEnv& env, jclass type, jobject callback) {
+            try {
+                const auto loadedValue = env.CallStaticObjectMethod(
+                    type, load_, callback, movement::revision(env, revision), scope.token());
+                pending(env);
+                if (scope.failure() != ResourceFailure::none)
+                    return failed;
+                // O(1) descriptor conversion and JNI local storage, after
+                // the owner's resource verdict. Provider, VM and allocator
+                // costs are separate. Capture still uses the load resource.
+                const auto output =
+                    checked(env, env.CallStaticObjectMethod(type, prepareLoad_, loadedValue));
+                Record value(env, output);
+                const auto status = readAvailability(
+                    env,
+                    value.object("status", "Lrgn/navigation/search/SearchSpace$Availability;"));
+                const auto region =
+                    optionalValue(env, value.object("region", "Ljava/util/Optional;"));
+                if (status != Status::ready || !region)
                     return rgn::RegionalMovementLoad{
-                        Status::ready,
-                        rgn::LoadedMovementRegion{
-                            std::move(source),
-                            *bounds,
-                            geometry::vector(env,
-                                             loaded.object("translation", "Lrgn/geometry/Vec3;")),
-                            *rotation,
-                            optionalNumber(env, loaded, "maximumRoundTripError"),
-                            optionalNumber(env, loaded, "maximumVelocityRoundTripError"),
-                            domain ? domain : transfer_.domain}};
-                } catch (const rgn::QuotaResource::LimitExceeded&) {
-                    return rgn::RegionalMovementLoad{Status::memoryLimit, {}};
-                } catch (const std::bad_alloc&) {
-                    return rgn::RegionalMovementLoad{Status::allocationFailure, {}};
-                }
-            });
+                        status == Status::ready || region ? Status::invalid : status, {}};
+                Record loaded(env, region);
+                const auto domain = optionalDomain(env, loaded);
+                if (transfer_.domain && domain && domain != transfer_.domain)
+                    return rgn::RegionalMovementLoad{Status::invalid, {}};
+                const auto bounds =
+                    geometry::bounds(env, loaded.object("bounds", "Lrgn/geometry/Bounds;"));
+                const auto rotation = geometry::readRotation(
+                    env, loaded.object("rotation", "Lrgn/geometry/Rotation;"));
+                if (!bounds || !rotation)
+                    return rgn::RegionalMovementLoad{Status::invalid, {}};
+                const auto models =
+                    readPeer<movement::catalogue::Peer>(
+                        env,
+                        loaded.object("models",
+                                      "Lrgn/internal/jni/movement/catalogue/NativeCatalogue;"),
+                        "rgn/internal/jni/movement/catalogue/NativeCatalogue")
+                        .value;
+                auto source = captureMovementSource(
+                    env,
+                    loaded.object("source", "Lrgn/navigation/source/MovementSource;"),
+                    models,
+                    size(loaded.wide("maximumScratchBytes")),
+                    size(loaded.wide("maximumCallbackBytes")),
+                    memory,
+                    configuration);
+                return rgn::RegionalMovementLoad{
+                    Status::ready,
+                    rgn::LoadedMovementRegion{
+                        std::move(source),
+                        *bounds,
+                        geometry::vector(env, loaded.object("translation", "Lrgn/geometry/Vec3;")),
+                        *rotation,
+                        optionalNumber(env, loaded, "maximumRoundTripError"),
+                        optionalNumber(env, loaded, "maximumVelocityRoundTripError"),
+                        domain ? domain : transfer_.domain}};
+            } catch (const rgn::QuotaResource::LimitExceeded&) {
+                return rgn::RegionalMovementLoad{Status::memoryLimit, {}};
+            } catch (const std::bad_alloc&) {
+                return rgn::RegionalMovementLoad{Status::allocationFailure, {}};
+            }
+        });
+        // Dispatch preserves genuine host exceptions and absorbs only the
+        // private scratch-refusal signal. Report the native refusal after
+        // unwinding that signal, while this scope still owns its scratch.
+        if (const auto* call = Call::current(); call && !call->failed()) {
+            switch (scope.failure()) {
+                case ResourceFailure::workLimit:
+                    return {Status::workLimit, {}};
+                case ResourceFailure::memoryLimit:
+                    return {Status::memoryLimit, {}};
+                case ResourceFailure::allocationFailure:
+                    return {Status::allocationFailure, {}};
+                case ResourceFailure::none:
+                    break;
+            }
+        }
+        return result;
     }
 
     CallbackDispatch dispatch_;
     std::size_t bytes_;
     rgn::MovementBody body_;
     Transfer transfer_;
-    jmethodID load_{}, description_{};
+    jmethodID load_{}, prepareLoad_{}, description_{};
 };
 static std::size_t repairPlanControlBytes() noexcept {
     return PlanPeer::controlBytes() + sizeof(RepairAttempt);

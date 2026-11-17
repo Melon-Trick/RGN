@@ -75,25 +75,29 @@ public final class NativeRegionCallbacks extends NativeCallback {
                           provider instanceof RegionalRefinement.ProfiledSourceProvider);
     }
 
-    private static NativeRegionalWorld.Load load(Source provider, Revision requested, long token) {
+    private static RegionalRefinement.SourceLoad load(Source provider, Revision requested,
+                                                      long token) {
         try (var context = NativeQueryContext.open(token)) {
-            var value = Objects.requireNonNull(provider.provider().load(requested, context));
-            return new NativeRegionalWorld.Load(
-                availability(value.status()), value.region().map(region -> {
-                    if (!(region.models() instanceof BoundCatalogue models))
-                        throw new IllegalArgumentException(
-                            "Regional catalogue is not owned by the RGN native backend");
-                    var rotation = region.rotation();
-                    return new NativeRegionalWorld.Region(
-                        region.source(), models.borrowForCapture(), region.bounds(),
-                        region.translation(),
-                        rotation.map(PlacementRotation::rotation).orElse(IDENTITY),
-                        rotation.map(PlacementRotation::maximumPositionError),
-                        rotation.map(PlacementRotation::maximumVelocityError),
-                        region.maximumScratchBytes(), region.callbacks().maximumCallbackBytes(),
-                        region.domain());
-                }));
+            return provider.provider().load(requested, context);
         }
+    }
+    private static NativeRegionalWorld.Load prepareLoad(RegionalRefinement.SourceLoad value) {
+        Objects.requireNonNull(value);
+        return new NativeRegionalWorld.Load(
+            availability(value.status()), value.region().map(region -> {
+                if (!(region.models() instanceof BoundCatalogue models))
+                    throw new IllegalArgumentException(
+                        "Regional catalogue is not owned by the RGN native backend");
+                var rotation = region.rotation();
+                return new NativeRegionalWorld.Region(
+                    region.source(), models.borrowForCapture(), region.bounds(),
+                    region.translation(),
+                    rotation.map(PlacementRotation::rotation).orElse(IDENTITY),
+                    rotation.map(PlacementRotation::maximumPositionError),
+                    rotation.map(PlacementRotation::maximumVelocityError),
+                    region.maximumScratchBytes(), region.callbacks().maximumCallbackBytes(),
+                    region.domain());
+            }));
     }
     private static RegionalRouteAnchor publicAnchor(PublicRegionalTopology topology, long state,
                                                     long token) {

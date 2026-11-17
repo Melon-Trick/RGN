@@ -15374,6 +15374,27 @@ Ces coûts excluent les appels et allocations du fournisseur.
 [Oracle JNI, références et signatures](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
 
+<a id="regional-acquisition-failure-order-design"></a>
+
+### Priorité du refus de ressource lors d'une acquisition régionale
+
+Le rappel rend d'abord le résultat hôte brut et ferme sa vue Java de
+scratch. Le pont lit le refus du `QueryScope` natif avant d'adapter
+le résultat. `CallbackDispatch` et `Call` préservent les véritables
+exceptions hôtes. Quand `Call` absorbe le signal interne de scratch,
+le pont lit le même scope après le dispatch pour publier son statut.
+Aucun des chemins de refus n'acquiert une seconde région.
+
+L'appel Java supplémentaire pour adapter un résultat admis est O(1),
+avec O(1) références locales supplémentaires. Les coûts du rappel et
+de la JVM sont distincts. Décoder avant le contrôle du scope permettrait
+à une erreur d'adaptation de masquer le quota. Intercepter toutes les
+exceptions Java effacerait les causes réelles. Transférer les codecs
+vers C++ dupliquerait les conversions déjà utilisées par l'adaptation.
+[Oracle JNI, exceptions pendantes](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exception-handling),
+[WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
+[C++ Core Guidelines, erreurs d'opération](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-exception).
+
 <a id="coordination-schedule-search-registry-design"></a>
 
 ## Sélection d'un registre de recherche pour le calendrier Java

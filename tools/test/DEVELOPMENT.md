@@ -1,3 +1,10 @@
+<!-- Scope T172 P46 : causes de refus lors de l'acquisition régionale -->
+
+Cibler `testJniRegionalPlan{Contracts,Ownership,Resources,Consumers}Package`
+et `testJniCompatibilityJava`. Exercer le retour invalide après refus de
+travail ou scratch, le refus scratch non intercepté, la cause réelle hôte,
+le retrait des prêts et de la résidence, puis les acquisitions valides.
+
 <!-- Scope T172 P46 : domaine et durée de vie des sources régionales installées -->
 
 Cibler `testJniRegionalPlan{Contracts,Ownership,Resources,Consumers}Package`.

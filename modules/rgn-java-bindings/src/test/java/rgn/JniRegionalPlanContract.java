@@ -1624,8 +1624,59 @@ public final class JniRegionalPlanContract {
             .join();
         require(failure.get() == null, "virtual thread regional owner " + failure.get());
     }
+    private static void acquisitionFaults() {
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = sourceGuide(1)) {
+            var input = physicalWindow(fixture, profile, new Revision(300, 1), 4096);
+            var loads = new AtomicInteger();
+            var overdraw = refusedWindow(Status.WORK_LIMIT,
+                                         () -> route.refineSource(0, input, (region, context) -> {
+                                             loads.incrementAndGet();
+                                             fixture.borrowed = context;
+                                             require(!context.consume(context.remainingWork() + 1),
+                                                     "acquisition work denied");
+                                             return null;
+                                         }, fixture.world));
+            require(overdraw.getCause() == null, "invalid return cannot replace the work refusal");
+            expect(IllegalStateException.class, fixture.borrowed::remainingWork);
+
+            var shortScratch = refusedWindow(
+                Status.MEMORY_LIMIT, () -> route.refineSource(0, input, (region, context) -> {
+                    loads.incrementAndGet();
+                    expect(IllegalStateException.class, () -> context.allocate(4096, 8));
+                    return null;
+                }, fixture.world));
+            require(shortScratch.getCause() == null,
+                    "invalid return cannot replace the scratch refusal");
+
+            var uncaughtScratch = refusedWindow(
+                Status.MEMORY_LIMIT, () -> route.refineSource(0, input, (region, context) -> {
+                    loads.incrementAndGet();
+                    context.allocate(4096, 8);
+                    throw new AssertionError("scratch request unexpectedly fit");
+                }, fixture.world));
+            require(uncaughtScratch.getCause() == null, "private scratch signal stays internal");
+
+            var marker = new IllegalArgumentException("host error after scratch refusal");
+            var host = refusedWindow(
+                Status.CALLBACK_FAILURE, () -> route.refineSource(0, input, (region, context) -> {
+                    loads.incrementAndGet();
+                    expect(IllegalStateException.class, () -> context.allocate(4096, 8));
+                    throw marker;
+                }, fixture.world));
+            require(host.getCause() == marker, "an actual host exception keeps its identity");
+            require(loads.get() == 4 && fixture.world.residentBytes() == 0,
+                    "each refusal exits before another acquisition or retained window");
+            try (var result = fixture.sourceWindow(route, profile, 0)) {
+                ready(BoundPlan.nativeValue(result.plan()));
+            }
+            require(fixture.loads == 2 && fixture.world.residentBytes() == 0,
+                    "a subsequent explicit opening can acquire and release the two regions");
+        }
+    }
     private static void resources() {
         guideResources();
+        acquisitionFaults();
         expect(IllegalArgumentException.class,
                () -> RegionalWorld.open(new JniSessionContract.World(), -1));
         long control = NativeRegionalWorld.controlBytes();
