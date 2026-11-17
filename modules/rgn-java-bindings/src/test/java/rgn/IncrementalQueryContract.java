@@ -209,13 +209,22 @@ public final class IncrementalQueryContract {
         try (var first = open(graph, input("rgn.dstarlite")).query().orElseThrow();
              var second = open(graph, input("rgn.dstar")).query().orElseThrow()) {
             run(first);
-            run(second);
+            var before = run(second);
             try (var batch = changes(1, 2, 0, 1).changes().orElseThrow()) {
                 require(first.update(next, batch, request(0, 2), 100000).disposition() ==
-                                IncrementalQuery.Disposition.ACCEPTED &&
-                            second.update(next, batch, request(0, 2), 100000).disposition() ==
                                 IncrementalQuery.Disposition.ACCEPTED,
-                        "one immutable batch shared by isolated native sessions");
+                        "first session adopts the immutable batch");
+                var refused = second.update(next, batch, request(0, 2), 0);
+                require(refused.status() == Status.WORK_LIMIT &&
+                            refused.disposition() == IncrementalQuery.Disposition.REFUSED &&
+                            refused.current().graph().equals(before.graph()) &&
+                            refused.current().episode() == before.episode() &&
+                            refused.current().grantWork() == before.grantWork() &&
+                            second.copyPath().path().get(1).state() == 1,
+                        "one session's refused repair preserves its own path and grant");
+                require(second.update(next, batch, request(0, 2), 100000).disposition() ==
+                            IncrementalQuery.Disposition.ACCEPTED,
+                        "second session can explicitly adopt the same batch afterward");
             }
             require(run(first).search().cost() == 4 && run(second).search().cost() == 4,
                     "shared batch may retire before search completion");
@@ -442,6 +451,15 @@ public final class IncrementalQueryContract {
         require(failed.callbackFailure().orElseThrow() == broken.error, "cause survives close");
     }
     private static void publication() {
+        var graph = new Graph(1, false);
+        try (var query = open(graph, input("rgn.dstarlite")).query().orElseThrow()) {
+            require(run(query).search().phase() == SearchQuery.Phase.FOUND,
+                    "a complete route exists before the source changes");
+            graph.version = 2;
+            var stale = query.copyPath();
+            require(stale.report().search().status() == Status.STALE && stale.path().isEmpty(),
+                    "stale source cannot publish the previous route");
+        }
         for (boolean pathLimit : new boolean[] {true, false}) {
             try (var query =
                      open(new Graph(1, false), input("rgn.dstarlite", 100000, 16384, 4096,
