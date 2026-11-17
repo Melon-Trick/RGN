@@ -10067,6 +10067,37 @@ Windows et Linux. Les cinq catégories passent sous ASan/UBSan Linux.
 Le corpus est couvert par le formatter et l'audit de nommage ciblé.
 Voir la [portée des tests](../tools/test/DEVELOPMENT.md).
 
+<a id="planar-coordinated-crossing"></a>
+
+### Croisement coordonné de deux corps en 2D — T176 P04
+
+Deux corps rectangulaires à orientation fixe suivent des segments
+orthogonaux dans le même plan XZ. Les deux trajets sont valides dans
+la géométrie statique. Leurs phases simultanées échouent à la preuve
+continue avec `unsupported` et le motif `coverage`, avant toute prise
+d'autorité. L'attente déclarée rend les deux phases suivantes admissibles.
+À chaque pas, les observations conservent le plan, les empreintes
+disjointes et l'horloge commune. Les reçus libèrent les autorités aux
+points attendus. Un crédit de preuve nul refuse avant le premier effet.
+
+Le témoin utilise les observations et empreintes de l'hôte planaire et
+la même admission que Ground et Volume. Un oracle indépendant calcule
+les positions du cubique de repos à repos et compare les empreintes aux
+instants observés. Le noyau couvre l'intervalle entre ces instants.
+L'ordre d'attente est fourni par le banc. Le [goulet](#coordination-slot-search)
+exerce la sélection automatique des créneaux sur des routes déclarées.
+Le croisement 2D fixe l'orientation et la forme des corps.
+[LaValle, coordination de chemins](https://lavalle.pl/planning/node325.html) ·
+[Stern et al., conflits et attente](https://arxiv.org/abs/1906.08291) ·
+[Van den Berg et al., évitement local](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf).
+
+Les trois cas de croisement et les deux régressions de navigation 2D
+passent sous Windows via CTest et sous Linux avec la commande de
+compilation CMake existante et le noyau de l'arbre configuré. Le contrôle
+de nommage Clang 22 parse l'unité modifiée sans diagnostic. Il couvre
+41 fichiers et en laisse 662 hors du périmètre ciblé.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="mixed-frame-movement"></a>
 
 ## Raccord physique de repères cardinaux — T18f/D81

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
+#include <rgn/navigation/coordination.h>
 #include <rgn/navigation/navigation.h>
 #include "support/tracking_resource.h"
 #include <algorithm>
@@ -54,10 +55,11 @@ bool overlapsSegment(Vec3 from, Vec3 to, Rectangle rect) noexcept {
 struct PlanarHost final : GroundStateSampler, MovementWorld {
     Vec3 origin, halfExtent;
     SourceRevision version;
+    MovementBody controlledBody;
     unsigned collisionRefusals{}, normalRefusals{};
 
-    PlanarHost(Vec3 origin, Vec3 halfExtent, SourceRevision version)
-        : origin(origin), halfExtent(halfExtent), version(version) {}
+    PlanarHost(Vec3 origin, Vec3 halfExtent, SourceRevision version, MovementBody controlled = body)
+        : origin(origin), halfExtent(halfExtent), version(version), controlledBody(controlled) {}
 
     SourceRevision revision() const noexcept override {
         return version;
@@ -79,6 +81,18 @@ struct PlanarHost final : GroundStateSampler, MovementWorld {
     }
     MovementState at(Vec3 local) const noexcept {
         return {origin + local, {}, free(local) ? std::optional{planeSupport} : std::nullopt, 0};
+    }
+    MovementState sampleSlide(const MovementRequest& request, double elapsed) const {
+        // Independent integration of the declared rest-to-rest control.
+        const auto fraction = elapsed / request.duration;
+        const auto displacement = request.terminal.position - request.initial.position;
+        const auto position =
+            request.initial.position + displacement * (fraction * fraction * (3 - 2 * fraction));
+        const auto velocity = displacement * (6 * fraction * (1 - fraction) / request.duration);
+        auto state = at(position - origin);
+        require(state.support && velocity.y == 0, "observed body stays in the free plane");
+        state.velocity = velocity;
+        return state;
     }
     bool accepts(const MovementState& state) const noexcept {
         return state.support == planeSupport && state.hostState == 0 && state.velocity == Vec3{}
@@ -109,7 +123,7 @@ struct PlanarHost final : GroundStateSampler, MovementWorld {
         if (!context.work.consume(1))
             return answer(MovementStatus::workLimit);
         const auto& request = candidate.request();
-        if (request.body.value != body.value || !accepts(request.initial)
+        if (request.body.value != controlledBody.value || !accepts(request.initial)
             || !accepts(request.terminal))
             return answer(MovementStatus::refused, MovementRefusal::support);
         const auto swept = path.bounds(0, path.duration());
@@ -215,7 +229,7 @@ struct Fixture {
         const std::array choices{MovementChoice{slide, 5, durations}};
         SearchRegistry registry;
         return NavigationBuilder()
-            .body(body, host)
+            .body(host.controlledBody, host)
             .configuration(*config.configuration)
             .search(registry)
             .movements(choices)
@@ -267,21 +281,13 @@ double observe(Fixture& fixture, PlanarHost& host, Passage expected, std::string
             require(command.kind() == MovementCommandKind::advance
                         && observed.owner == command.execution(),
                     "same owner during movement");
-            // Independent integration of the declared rest-to-rest control.
-            const auto fraction = command.end() / request.duration;
-            const auto delta = request.terminal.position - request.initial.position;
-            const auto position =
-                request.initial.position + delta * (fraction * fraction * (3 - 2 * fraction));
-            const auto velocity = delta * (6 * fraction * (1 - fraction) / request.duration);
-            const auto local = position - host.origin;
-            require(host.free(local) && velocity.y == 0, "observed body stays in the free plane");
+            observed.state = host.sampleSlide(request, command.end());
+            const auto local = observed.state.position - host.origin;
             if (local.x >= obstacle.left && local.x <= obstacle.right) {
                 const auto passage = local.z < obstacle.bottom ? Passage::lower : Passage::upper;
                 require(!actual || actual == passage, "one side of the obstacle per crossing");
                 actual = passage;
             }
-            observed.state = host.at(local);
-            observed.state.velocity = velocity;
             observed.time += command.end() - command.begin();
             if (command.final())
                 observed.owner.reset();
@@ -336,6 +342,142 @@ void resources(Fixture& fixture, PlanarHost& host) {
                 && !built.plan->prepared(),
             "exhausted physical search never publishes noPath");
 }
+
+void planarCrossing(Fixture& fixture, PlanarHost& first, std::string_view scenario) {
+    constexpr std::array starts{Vec3{2, 0, 1}, Vec3{.625, 0, 3}};
+    constexpr std::array ends{Vec3{2, 0, 5}, Vec3{3.375, 0, 3}};
+    constexpr double duration = 1;
+    constexpr CoordinationLimits limits{2, 2, 1 << 16, 12};
+    PlanarHost second(first.origin, first.halfExtent, first.revision(), MovementBody{89});
+    const std::array hosts{&first, &second};
+    std::array observations{
+        MovementObservation{first.controlledBody, first.revision(), 1, 0, first.at(starts[0]), {}},
+        MovementObservation{
+            second.controlledBody, second.revision(), 1, 0, second.at(starts[1]), {}}};
+    WorkBudget setup(credits);
+    SourceRevision authority{90, 0};
+    const auto phase = [&](const std::array<Vec3, 2>& destinations, MovementStatus expected) {
+        std::array<std::optional<MovementExecution>, 2> owners;
+        std::array<std::optional<MovementCommand>, 2> commands;
+        ++authority.revision;
+        for (std::size_t i = 0; i < hosts.size(); ++i) {
+            auto& host = *hosts[i];
+            const auto& observation = observations[i];
+            const auto candidate = prepareMovement(
+                *fixture.slide,
+                {observation.state, host.at(destinations[i]), observation.body, duration},
+                host,
+                checks,
+                setup,
+                fixture.memory);
+            require(candidate.candidate.has_value(), "each planar phase fits its footprint");
+            owners[i].emplace(
+                fixture.slide,
+                *candidate.candidate,
+                host,
+                MovementExecutionSettings{tolerance, tolerance, tolerance, step, 4096},
+                SourceRevision{authority.identity + i, authority.revision},
+                setup,
+                fixture.memory);
+            commands[i] = owners[i]->propose(observation, step).command;
+            require(commands[i] && commands[i]->kind() == MovementCommandKind::begin,
+                    "each body stages its own begin command");
+        }
+        const auto neighbor = [&](std::size_t index) {
+            const auto& observation = observations[index];
+            const auto position = observation.state.position;
+            const auto extent = hosts[index]->halfExtent;
+            return NeighborObservation{observation,
+                                       *Aabb::fromCorners(position - extent, position + extent),
+                                       NeighborKnowledge::linearVelocity,
+                                       {}};
+        };
+        const std::array neighbors{neighbor(0), neighbor(1)};
+        const auto snapshot = NeighborPopulationBuilder().observations(neighbors).build(
+            {{92, authority.revision},
+             {93, 1},
+             observations[0].time,
+             observations[0].time,
+             Aabb::fromCorners(first.origin - Vec3{32, 32, 32}, first.origin + Vec3{32, 32, 32})},
+            {2, 2, 1 << 16},
+            setup,
+            fixture.memory);
+        require(bool(snapshot.source), "shared complete observation of the two footprints");
+        // The actor limit encloses both rectangular footprints, including
+        // the outward rounding in the certificate's radius calculation.
+        const auto population = AvoidancePopulation::prepare(
+            snapshot.source, {duration, 8, .75, .04, {0, 1, 0}, 1e-10, 1e-5, 1e-9}, setup);
+        require(bool(population.population), "current planar population");
+        const std::array members{CoordinatedStart{0, *commands[0], tolerance, {}},
+                                 CoordinatedStart{1, *commands[1], tolerance, {}}};
+        WorkBudget proof(expected == MovementStatus::workLimit ? 0 : credits);
+        WorkContext context{proof, fixture.memory};
+        const auto report =
+            verifyCoordinatedStarts(*population.population, members, limits, context);
+        require(report.status == expected && !observations[0].owner && !observations[1].owner
+                    && (expected != MovementStatus::unsupported
+                        || report.refusal == MovementRefusal::coverage),
+                "proof rejects collision or exhausted work before either authority is applied");
+        if (expected != MovementStatus::ready)
+            return;
+
+        // Apply both checked begins and acknowledge both observations at each
+        // clock tick. The host integrates the same declared cubic in its plane.
+        const auto ticks = static_cast<unsigned>(duration / step);
+        for (unsigned tick = 0; tick <= ticks; ++tick) {
+            for (std::size_t i = 0; i < hosts.size(); ++i) {
+                auto& observed = observations[i];
+                const auto& command = *commands[i];
+                const auto& request = command.candidate().request();
+                require(command.before().version == observed.version
+                            && request.body.value == observed.body.value,
+                        "receipt follows the correct current body and authority");
+                if (tick == 0) {
+                    observed.owner = command.execution();
+                } else {
+                    require(command.kind() == MovementCommandKind::advance
+                                && observed.owner == command.execution(),
+                            "advance under the same authority");
+                    observed.state = hosts[i]->sampleSlide(request, command.end());
+                    observed.time += command.end() - command.begin();
+                    if (command.final())
+                        observed.owner.reset();
+                }
+                ++observed.version;
+                owners[i]->acknowledge({command.execution(),
+                                        command.sequence(),
+                                        ExecutionReceiptStatus::applied,
+                                        {},
+                                        observed});
+            }
+            require(observations[0].time == observations[1].time,
+                    "shared phase clock includes the waiting body");
+            const auto delta = observations[0].state.position - observations[1].state.position;
+            const auto combinedExtent = first.halfExtent + second.halfExtent;
+            require(std::abs(delta.x) > combinedExtent.x || std::abs(delta.z) > combinedExtent.z,
+                    "the two observed footprints stay disjoint");
+            if (tick != ticks)
+                for (std::size_t i = 0; i < hosts.size(); ++i) {
+                    commands[i] = owners[i]->propose(observations[i], step).command;
+                    require(commands[i].has_value(), "next planar command follows both receipts");
+                }
+        }
+        for (std::size_t i = 0; i < hosts.size(); ++i)
+            require(owners[i]->report().phase == ExecutionPhase::completed && !observations[i].owner
+                        && observations[i].state == hosts[i]->at(destinations[i]),
+                    "each phase finishes at the observed endpoint with its authority released");
+    };
+
+    if (scenario == "crossing-conflict")
+        phase(ends, MovementStatus::unsupported);
+    else if (scenario == "crossing-resources")
+        phase({ends[0], starts[1]}, MovementStatus::workLimit);
+    else {
+        phase({ends[0], starts[1]}, MovementStatus::ready);
+        phase(ends, MovementStatus::ready);
+        require(observations[0].time == 2 * duration, "both bodies reach their original goals");
+    }
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -361,6 +503,9 @@ int main(int argc, char** argv) {
             normalConstraint(fixture, host);
         } else if (category == "resources") {
             resources(fixture, host);
+        } else if (category == "crossing-ordered" || category == "crossing-conflict"
+                   || category == "crossing-resources") {
+            planarCrossing(fixture, host, category);
         } else {
             return 2;
         }
