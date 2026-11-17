@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 61
+    rgnAbiCurrent = 62
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -1465,23 +1465,6 @@ RGN_JAVA_API RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationPro
 typedef struct RgnNavigationProfilePolicies {
     uint32_t commonDomains, profileDomains, reserved;
 } RgnNavigationProfilePolicies;
-typedef struct RgnNavigationSectionLimits {
-    RgnMovementResolutionLimits movement;
-    uint64_t followingBytes; /* Combined new following-table payload peak. */
-} RgnNavigationSectionLimits;
-typedef struct RgnFollowingConfigurationReport {
-    uint64_t candidates, residentBytes, peakBytes, quotaControlBytes;
-    uint32_t sharedTable, reserved;
-} RgnFollowingConfigurationReport;
-typedef struct RgnNavigationSectionOrigins {
-    uint32_t present, request, profile, reserved;
-} RgnNavigationSectionOrigins;
-typedef struct RgnNavigationSectionReport {
-    RgnMovementRequestReport movement;
-    RgnNavigationSectionOrigins configuration, repair;
-    RgnFollowingConfigurationReport following, repairFollowing;
-    uint64_t followingResidentBytes, followingPeakBytes;
-} RgnNavigationSectionReport;
 typedef struct RgnMixedSessionPorts {
     RgnRevision source;
     uint64_t departureFrom, departureTarget, arrivalFrom, arrivalTarget;
@@ -2339,10 +2322,6 @@ typedef struct RgnNavigationRepairLayers {
     const RgnNavigationRepairSelection *common, *profile;
     uint64_t maximumKeyBytes;
 } RgnNavigationRepairLayers;
-typedef struct RgnNavigationRepairOverride {
-    RgnSearchKey strategy;
-    uint64_t maximumScratchBytes, maximumChangedStates;
-} RgnNavigationRepairOverride;
 RGN_JAVA_API RgnStatus
 rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly*,
                                              const RgnProfileMovementExtensions*,
@@ -2351,26 +2330,6 @@ rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly*
                                              const RgnNavigationRepairLayers*,
                                              RgnNavigationProfile**,
                                              RgnNavigationCompositionReport*);
-/* Navigation revisions/search/path use the unchanged request. Other sections
-   use explicit root permissions, including static vs repair family separation.
-   movements may be null (inherit). One work budget covers all conversion and
-   both snapshots. Unchanged tables share, changed following/movement tables
-   use separate combined peak quotas. Navigation values/keys, fixed controls,
-   allocator/VM/host storage and smoothing conversion are separate costs.
-   Failure publishes no handle; reentrant calls leave all outputs untouched. */
-/* Static and repair choices are independent. Repair needs the external
- * Incremental section grant; STRATEGY alone never authorizes it. A duplicate
- * legacy incremental section is invalid. navigation supplies repairRevision. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile*,
-                                                  const RgnNavigationRequest*,
-                                                  const RgnNavigationSections*,
-                                                  const RgnMovementRequest*,
-                                                  const RgnNavigationSectionLimits*,
-                                                  const RgnSearchKey* strategy,
-                                                  const RgnNavigationRepairOverride*,
-                                                  RgnNavigationProfile**,
-                                                  RgnNavigationSectionReport*);
 /* Immutable movement availability. Native PMR quotas bound NEW version payload;
  * conversionBytes bounds temporary descriptors. Shared inherited/host storage,
  * the fixed C handle and allocator metadata are separate, never a heap/RSS cap.

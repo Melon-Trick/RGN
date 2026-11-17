@@ -53,7 +53,7 @@ static const RgnNavigationContextLimits contextLimits = {16, 16, 16, 1 << 20, CR
 static int sharedCatalogue;
 static RgnTestSearchFactory* selectedFactory;
 static RgnTestIncrementalFactory* selectedRepair;
-static int selectedRepairLayer = -1;
+
 static RgnStatus captureComposition(const RgnNavigationSourceComposition* input,
                                     const RgnNavigationContextLimits* limits,
                                     RgnNavigationContext** output,
@@ -314,28 +314,16 @@ static RgnStatus assembleProfileWithRouting(int alternate,
     }
     if (selectedRepair) {
         const RgnNavigationRepairSelection repair = {{"test.repair", 11}, {202, 1}, 1 << 24, 1024};
-        const RgnNavigationProfileOptions options = {
-            .allowedRequestSections = selectedRepairLayer >= 0 ? rgnProfileRequestIncremental : 0};
-        const RgnNavigationProfileComposition composition = {
-            .common = {190, 1},
-            .effective = {200, alternate ? 4 : 3},
-            .capture = {8192, 8, 8, 8, 16, 65536},
-            .setup = {4096, 8, 65536},
-            .maximumStrategyKeyBytes = 128,
-            .repair = selectedRepairLayer >= 0 ? NULL : &repair};
+        const RgnNavigationProfileOptions options = {0};
+        const RgnNavigationProfileComposition composition = {.common = {190, 1},
+                                                             .effective = {200, alternate ? 4 : 3},
+                                                             .capture = {8192, 8, 8, 8, 16, 65536},
+                                                             .setup = {4096, 8, 65536},
+                                                             .maximumStrategyKeyBytes = 128,
+                                                             .repair = &repair};
         RgnNavigationProfileAssembly selected = assembly;
         selected.options = &options;
         selected.composition = &composition;
-        if (selectedRepairLayer >= 0)
-            return rgnTestRepairLayersAssemble(&selected,
-                                               extensions,
-                                               NULL,
-                                               NULL,
-                                               selectedRepairLayer,
-                                               1 << 24,
-                                               1024,
-                                               result,
-                                               report);
         return rgnNavigationProfileAssembleWithMovementModels(
             &selected, extensions, result, report);
     }
@@ -1010,19 +998,6 @@ static void repair(void) {
 }
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
-    if (!strcmp(argv[1], "repair-layers")) {
-        selectedRepair = rgnTestIncrementalCreate(rgnLpaStar);
-        REQUIRE(selectedRepair != NULL);
-        for (selectedRepairLayer = 0; selectedRepairLayer < 3; ++selectedRepairLayer) {
-            journeys();
-            repair();
-        }
-        const RgnTestIncrementalCounts counts = rgnTestIncrementalCounts(selectedRepair);
-        REQUIRE(counts.common && counts.profile && counts.request && counts.mutated >= 3
-                && counts.created == counts.destroyed);
-        REQUIRE(rgnTestIncrementalDestroy(selectedRepair) == rgnReady);
-        return 0;
-    }
     if (!strncmp(argv[1], "incremental-", 12)) {
         const uint32_t strategies[] = {rgnLpaStar, rgnDStarLite, rgnDStar};
         for (unsigned backend = 0; backend < 3; ++backend) {

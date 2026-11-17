@@ -13,7 +13,6 @@ struct RgnNavigationProfile {
 namespace rgn_java {
 // Format conversion only; permission inclusion lives in the native profile.
 rgn::NavigationOverridePolicy profileRequestPolicy(uint32_t sections) noexcept;
-RgnNavigationSectionOrigins navigationSectionOrigins(const rgn::NavigationConfiguration&) noexcept;
 uint32_t requestedSections(const RgnNavigationSections&, const RgnSearchKey* = nullptr) noexcept;
 RgnStatus readNavigationSections(const RgnNavigationSections&,
                                  const RgnNavigationResolutionLimits&,

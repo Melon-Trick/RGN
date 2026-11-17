@@ -10,6 +10,7 @@ import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationRequest.Origin;
+import rgn.navigation.configuration.NavigationRequest.Search;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.context.AgentPlanRequest;
@@ -341,7 +342,10 @@ public final class RepairLayerContract {
             var common = new IncrementalContextContract.Factory("rgn.lpastar");
             var profile = new IncrementalContextContract.Factory("rgn.dstarlite");
             var requestFactory = new IncrementalContextContract.Factory("rgn.dstar");
-            try (var registry = IncrementalContextContract.registry(16, 65536)) {
+            var staticFactory = new DelegatingSearchFixture();
+            var searchLimits = new Search(4096, 8192, 1 << 24);
+            try (var registry = IncrementalContextContract.registry(16, 65536);
+                 var search = IncrementalContextContract.staticRegistry(staticFactory)) {
                 require(registry.add("host.common", capabilities, common).status() == Status.READY,
                         "register common");
                 require(registry.add("host.profile", capabilities, profile).status() ==
@@ -350,13 +354,14 @@ public final class RepairLayerContract {
                 require(registry.add("host.request", capabilities, requestFactory).status() ==
                             Status.READY,
                         "register request");
-                try (var fixture = new IncrementalContextContract.Fixture(mode, null, registry)) {
+                try (var fixture = new IncrementalContextContract.Fixture(mode, search, registry)) {
                     for (int layer = 0; layer < 3; ++layer) {
                         final int chosen = layer;
                         NavigationProfile root;
                         if (mode == IncrementalContextContract.Mode.MIXED) {
                             root = SourceCompositionContract.profile(
                                 42, Optional.empty(), null, setup -> {
+                                    setup.routing().search("host.static", searchLimits).end();
                                     setup.commonRepair(
                                         new RepairSelection("host.common", 1 << 24, 1024, COMMON));
                                     if (chosen > 0)
@@ -370,6 +375,7 @@ public final class RepairLayerContract {
                                      mode == IncrementalContextContract.Mode.VOLUME,
                                      NavigationContextContract.chainSettings(WORK, 65536, 3,
                                                                              65536))) {
+                                setup.routing().search("host.static", searchLimits).end();
                                 setup.commonRepair(
                                     new RepairSelection("host.common", 1 << 20, 128, COMMON));
                                 if (layer > 0)
@@ -381,6 +387,7 @@ public final class RepairLayerContract {
                             }
                         var factory = layer == 0 ? common : layer == 1 ? profile : requestFactory;
                         int before = factory.created;
+                        int staticBefore = staticFactory.created;
                         var requestSections = NavigationSections.builder()
                                                   .repair(new NavigationSections.Repair(
                                                       "host.request", 1 << 24, 1024))
@@ -399,13 +406,17 @@ public final class RepairLayerContract {
                                                 : REQUEST);
                             request.usingProfile(selected)
                                 .in(fixture.world(fixture.current()))
-                                .planning(fixture.world(fixture.current()))
                                 .from(fixture.initial())
                                 .goal(fixture.terminal());
+                            var planRevision = new Revision(22, 1);
+                            try (var plan = request.open(planRevision, WORK)) {
+                                NavigationContextContract.ready(plan);
+                                fixture.drive(plan.admit(new Revision(45, 1)));
+                            }
+                            request.planning(fixture.world(fixture.current()));
                             try (var session = request.openSession(
-                                     new AgentPlanRequest.SessionRevisions(new Revision(23, 1),
-                                                                           new Revision(24, 1),
-                                                                           new Revision(22, 1)),
+                                     new AgentPlanRequest.SessionRevisions(
+                                         new Revision(23, 1), new Revision(24, 1), planRevision),
                                      WORK)) {
                                 NavigationContextContract.ready(session);
                                 require(session.admit(new Revision(45, 1), WORK).committed(),
@@ -417,6 +428,9 @@ public final class RepairLayerContract {
                         }
                         require(factory.created > before && factory.retired == factory.created,
                                 "selected factory owns and retires real solves");
+                        require(staticFactory.created > staticBefore &&
+                                    staticFactory.created == staticFactory.closed,
+                                "the same profile drives and retires its separate static search");
                         if (layer == 0)
                             require(profile.created == 0 && requestFactory.created == 0,
                                     "unselected factories unused");

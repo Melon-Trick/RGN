@@ -161,16 +161,6 @@ RgnNavigationConfigurationInfo configurationInfo(const NavigationConfiguration& 
             config.followingStatistics().sharedTable};
 }
 
-RgnFollowingConfigurationReport followingInfo(const NavigationConfiguration& config) noexcept {
-    const auto stats = config.followingStatistics();
-    return {stats.candidates,
-            stats.residentBytes,
-            stats.peakBytes,
-            stats.quotaControlBytes,
-            stats.sharedTable,
-            0};
-}
-
 RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                                 const RgnNavigationRequest* request,
                                 const RgnNavigationResolutionLimits* limits,
@@ -178,12 +168,7 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                                 RgnNavigationRequestReport* report,
                                 const RgnMovementRequest* movements,
                                 const RgnMovementResolutionLimits* movementLimits,
-                                RgnMovementRequestReport* movementReport,
-                                const RgnNavigationSections* sections = nullptr,
-                                const RgnNavigationSectionLimits* sectionLimits = nullptr,
-                                RgnNavigationSectionReport* sectionReport = nullptr,
-                                const RgnSearchKey* strategy = nullptr,
-                                const RgnNavigationRepairOverride* repairChoice = nullptr) {
+                                RgnMovementRequestReport* movementReport) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !report)
@@ -200,18 +185,6 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
     if (!request || !limits || request->reserved
         || (request->sections & ~(rgnProfileRequestSearch | rgnProfileRequestPath)))
         return finish(rgnInvalid);
-    if (sections) {
-        // The root's repair derivation needs native strategy/incremental grants.
-        // Only explicit EXTERNAL bits authorize user-supplied sections.
-        const auto present = requestedSections(*sections, strategy)
-                             | (repairChoice ? rgnProfileRequestIncremental : 0);
-        if (!parent->value.permitsRequest(profileRequestPolicy(present)))
-            return finish(rgnRefused);
-        if (repairChoice && sections->incremental)
-            return finish(rgnInvalid);
-        if ((sections->incremental || repairChoice) && !parent->value.repair)
-            return finish(rgnUnsupported);
-    }
     const auto repairRevision = request->repairRevision.identity || request->repairRevision.revision
                                     ? std::optional{revision(request->repairRevision)}
                                     : std::nullopt;
@@ -241,41 +214,16 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                 SearchLimits{request->searchStates, request->queueEntries, request->searchBytes};
         if (request->sections & rgnProfileRequestPath)
             changes.maximumPathBytes = request->pathBytes;
-        if (sections) {
-            const auto read = readNavigationSections(
-                *sections, *limits, parent->orientationFrame, changes, work, strategy);
-            if (read != rgnReady)
-                return finishWork(read);
-        }
         NavigationResolutionLimits resources{limits->maximumStrategyKeyBytes,
                                              {limits->movementEntries,
                                               limits->movementKeyBytes,
                                               limits->movementDurations,
                                               movementLimits ? movementLimits->movementBytes : 0},
                                              limits->followingCandidates,
-                                             sectionLimits ? sectionLimits->followingBytes : 0};
-        std::optional<NavigationRepairRequest> repairRequest;
-        if (repairRevision) {
-            repairRequest = NavigationRepairRequest{*repairRevision, {}};
-            if (repairChoice) {
-                std::string_view key;
-                if (const auto code =
-                        profileKey({repairChoice->strategy.data, repairChoice->strategy.bytes},
-                                   limits->maximumStrategyKeyBytes,
-                                   key);
-                    code != rgnReady)
-                    return finishWork(code);
-                if (!work.consume(1) || !work.consume(key.size()))
-                    return finishWork(rgnWorkLimit);
-                repairRequest->settings = NavigationRepairOverride{
-                    key, {repairChoice->maximumScratchBytes, repairChoice->maximumChangedStates}};
-            } else if (sections && sections->incremental) {
-                const auto& value = *sections->incremental;
-                repairRequest->settings =
-                    NavigationRepairOverride{incrementalStrategyKey(value.strategy),
-                                             {value.scratchBytes, value.changedStates}};
-            }
-        }
+                                             0};
+        const auto repairRequest = repairRevision
+                                       ? std::optional{NavigationRepairRequest{*repairRevision, {}}}
+                                       : std::nullopt;
         auto resolved = parent->value.request({changes,
                                                revision(request->revision),
                                                repairRequest,
@@ -307,16 +255,6 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
             movementReport->repair = second;
             movementReport->tablesResidentBytes = resolved.memory.movementResidentBytes;
             movementReport->tablesPeakBytes = resolved.memory.movementPeakBytes;
-        }
-        if (sectionReport) {
-            sectionReport->configuration = navigationSectionOrigins(output->value.configuration);
-            sectionReport->following = followingInfo(output->value.configuration);
-            if (output->value.repair) {
-                sectionReport->repair = navigationSectionOrigins(*output->value.repair);
-                sectionReport->repairFollowing = followingInfo(*output->value.repair);
-            }
-            sectionReport->followingResidentBytes = resolved.memory.followingResidentBytes;
-            sectionReport->followingPeakBytes = resolved.memory.followingPeakBytes;
         }
         *profile = output.release();
     } catch (const std::bad_alloc&) {
@@ -360,41 +298,6 @@ RgnStatus rgnNavigationProfileResolveMovementRequest(const RgnNavigationProfile*
                                  movements,
                                  limits,
                                  report);
-}
-
-RgnStatus
-rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile* parent,
-                                                  const RgnNavigationRequest* navigation,
-                                                  const RgnNavigationSections* sections,
-                                                  const RgnMovementRequest* movements,
-                                                  const RgnNavigationSectionLimits* limits,
-                                                  const RgnSearchKey* strategy,
-                                                  const RgnNavigationRepairOverride* repairChoice,
-                                                  RgnNavigationProfile** profile,
-                                                  RgnNavigationSectionReport* report) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!profile || !report)
-        return rgnInvalid;
-    *profile = nullptr;
-    *report = {};
-    if (!sections || !limits) {
-        report->movement.navigation.status = rgnInvalid;
-        return rgnInvalid;
-    }
-    return resolveProfileRequest(parent,
-                                 navigation,
-                                 &limits->movement.navigation,
-                                 profile,
-                                 &report->movement.navigation,
-                                 movements,
-                                 &limits->movement,
-                                 &report->movement,
-                                 sections,
-                                 limits,
-                                 report,
-                                 strategy,
-                                 repairChoice);
 }
 
 RgnStatus rgnNavigationProfileInspectMovements(const RgnNavigationProfile* profile,

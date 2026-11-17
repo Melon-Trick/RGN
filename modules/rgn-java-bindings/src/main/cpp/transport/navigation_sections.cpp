@@ -115,34 +115,6 @@ SteeringSettings steering(const RgnNavigationSteering& input) {
 }
 } // namespace
 
-RgnNavigationSectionOrigins
-rgn_java::navigationSectionOrigins(const NavigationConfiguration& config) noexcept {
-    const auto& origin = config.origins();
-    RgnNavigationSectionOrigins result{};
-    const auto add = [&](uint32_t section, std::optional<ConfigurationOrigin> value) {
-        if (!value)
-            return;
-        result.present |= section;
-        if (*value == ConfigurationOrigin::request)
-            result.request |= section;
-        if (*value == ConfigurationOrigin::profile)
-            result.profile |= section;
-    };
-    add(rgnProfileRequestStrategy, origin.strategy);
-    add(rgnProfileRequestSearch, origin.search);
-    add(rgnProfileRequestChecks, origin.checks);
-    add(rgnProfileRequestSequence, origin.sequence);
-    add(rgnProfileRequestExecution, origin.execution);
-    add(rgnProfileRequestPath, origin.path);
-    add(rgnProfileRequestIncremental, origin.incremental);
-    add(rgnProfileRequestSteering, origin.steering);
-    add(rgnProfileRequestSmoothing, origin.smoothing);
-    add(rgnProfileRequestFollowing, origin.following);
-    add(rgnProfileRequestSteeringAvoidance, origin.steeringAvoidance);
-    add(rgnProfileRequestSteeringRecipe, origin.steeringChoice);
-    return result;
-}
-
 NavigationOverridePolicy rgn_java::profileRequestPolicy(uint32_t sections) noexcept {
     return {.strategy = (sections & rgnProfileRequestStrategy) != 0,
             .search = (sections & rgnProfileRequestSearch) != 0,

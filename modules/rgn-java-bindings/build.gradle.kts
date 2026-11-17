@@ -315,7 +315,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnNavigationFollowingAxes", "RgnNavigationFollowing", "RgnNavigationSections",
             "RgnNavigationProfilePolicies",
             "RgnNavigationProfileSections",
-            "RgnFollowingConfigurationReport", "RgnNavigationSectionOrigins",
             "RgnMovementRequestPolicy", "RgnMovementObjective", "RgnMovementGeneration", "RgnMovementOverride",
             "RgnMovementRequest", "RgnMovementResolutionLimits", "RgnMovementConfigurationReport", "RgnMovementRequestReport",
             "RgnNavigationCaptureLimits", "RgnNavigationCompositionLimits",

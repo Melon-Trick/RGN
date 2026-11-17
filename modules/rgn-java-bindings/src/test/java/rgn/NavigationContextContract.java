@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.ArrayList;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
@@ -643,7 +644,8 @@ public final class NavigationContextContract {
                                        new Steering.FacingSettings(2, 4, 8)),
             frame, null);
         try (var builder = ProfileCompositionContract.builder(chainSettings())) {
-            builder.orientedFollowing(common)
+            builder.requestPolicy(NavigationSections.Policy.allow(Section.FOLLOWING))
+                .orientedFollowing(common)
                 .routing()
                 .repair(new RepairSettings(new Revision(202, 1), IncrementalStrategy.LPA_STAR,
                                            1 << 20, 128))
@@ -670,6 +672,17 @@ public final class NavigationContextContract {
                                 following.strategy().isEmpty() && following.weights().isEmpty() &&
                                 following.maximumRecoveryPhases() == 0,
                             "native owned axis keys and normals survive both snapshots");
+                }
+                var following = report.configuration().orElseThrow().following().orElseThrow();
+                try (var selected =
+                         root.forRequest(inspectionRequest(),
+                                         NavigationSections.builder().following(following).build(),
+                                         SectionRequestContract.LIMITS)) {
+                    var resolved =
+                        selected.sectionRequestReport().orElseThrow().configuration().orElseThrow();
+                    require(resolved.origins().request().equals(Set.of(Section.FOLLOWING)) &&
+                                resolved.following().orElseThrow().equals(following),
+                            "request captures oriented following under its own permission");
                 }
                 var host = new Host();
                 try (var context = context(false, host, LIMITS);

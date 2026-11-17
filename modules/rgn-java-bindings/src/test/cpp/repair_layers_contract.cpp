@@ -79,31 +79,11 @@ struct Fixture {
             &assembly, nullptr, nullptr, nullptr, &layers, &output.value, &report);
     }
 };
-RgnNavigationSectionLimits requestLimits(uint64_t work = credits) {
-    RgnNavigationSectionLimits cap{};
-    cap.movement.navigation = {work, 128, 8, 128, 16, 0};
-    cap.movement.inputBytes = 8192;
-    cap.movement.movementBytes = 65536;
-    return cap;
-}
-RgnStatus request(const Profile& parent,
-                  Profile& output,
-                  RgnNavigationSectionReport& report,
-                  const RgnNavigationRepairOverride* choice,
-                  const RgnSearchKey* strategy = nullptr,
-                  const RgnNavigationSections* supplied = nullptr,
-                  RgnNavigationSectionLimits cap = requestLimits(),
-                  RgnNavigationRequest version = {{300, 1}, {301, 1}}) {
-    const RgnNavigationSections empty{};
-    return rgnNavigationProfileResolveSectionsWithStrategies(parent.value,
-                                                             &version,
-                                                             supplied ? supplied : &empty,
-                                                             nullptr,
-                                                             &cap,
-                                                             strategy,
-                                                             choice,
-                                                             &output.value,
-                                                             &report);
+RgnStatus inherit(const Profile& parent, Profile& output, RgnNavigationRequestReport& report) {
+    const RgnNavigationRequest request{{300, 1}, {301, 1}};
+    const RgnNavigationResolutionLimits limits{credits, 128, 8, 128, 16, 0};
+    return rgnNavigationProfileResolveRequest(
+        parent.value, &request, &limits, &output.value, &report);
 }
 void composition() {
     for (unsigned role = 0; role < 2; ++role) {
@@ -114,20 +94,11 @@ void composition() {
         RgnNavigationCompositionReport built{};
         require(f.build(parent, built) == rgnReady && parent.value, "root assembled");
         Profile inherited;
-        RgnNavigationSectionReport report{};
-        require(request(parent, inherited, report, nullptr) == rgnReady, "request inherits repair");
-        require((report.repair.present & rgnProfileRequestIncremental)
-                    && report.movement.navigation.hasRepair
-                    && report.movement.navigation.repair.effective.identity == 301,
-                "resolution inherits the repair section in its own revision");
-        Profile chosen;
-        const RgnNavigationRepairOverride choice{{"test.request", 12}, 0, 0};
-        const RgnSearchKey search{"rgn.dijkstra", 12};
-        require(request(parent, chosen, report, &choice, &search) == rgnReady,
-                "static and repair overrides coexist without conflating their keys");
-        require((report.configuration.request & rgnProfileRequestStrategy)
-                    && (report.repair.request & rgnProfileRequestIncremental),
-                "the request records static and repair provenance in their own sections");
+        RgnNavigationRequestReport report{};
+        require(inherit(parent, inherited, report) == rgnReady && inherited.value
+                    && report.hasRepair && report.configuration.effective.identity == 300
+                    && report.repair.effective.identity == 301,
+                "the C resolver inherits the assembled repair in its own revision");
     }
     Fixture f;
     f.assembly.composition = nullptr;
@@ -136,9 +107,8 @@ void composition() {
     require(f.build(legacy, report) == rgnReady,
             "new declarations also use the legacy native builder");
     Profile child;
-    RgnNavigationSectionReport resolved{};
-    require(request(legacy, child, resolved, nullptr) == rgnReady
-                && (resolved.repair.present & rgnProfileRequestIncremental),
+    RgnNavigationRequestReport resolved{};
+    require(inherit(legacy, child, resolved) == rgnReady && child.value && resolved.hasRepair,
             "the legacy builder keeps an inheritable repair configuration");
 }
 void contracts() {
@@ -148,33 +118,8 @@ void contracts() {
     f.options.allowedRequestSections = rgnProfileRequestStrategy;
     require(f.build(parent, built) == rgnReady,
             "internal derivation never needs an external grant");
-    const RgnNavigationRepairOverride unread{
-        {reinterpret_cast<const char*>(uintptr_t{1}), 1}, 0, 0};
-    Profile denied;
-    RgnNavigationSectionReport report{};
-    require(request(parent, denied, report, &unread) == rgnRefused && !denied.value
-                && !report.movement.navigation.work,
-            "Incremental permission is checked before touching a repair key");
     Fixture allowed;
-    allowed.options.allowedRequestSections = rgnProfileRequestIncremental;
-    Profile root;
-    require(allowed.build(root, built) == rgnReady, "incremental grant root");
-    const RgnNavigationRepairOverride choice{{"test.request", 12}, 0, 0};
-    require(request(root, denied, report, &choice) == rgnReady,
-            "incremental block grant authorizes repair");
-    require(rgnNavigationProfileDestroy(denied.value) == rgnReady, "request released");
-    denied.value = nullptr;
-    const RgnNavigationIncremental old{rgnLpaStar, 0, 0, 0};
-    const RgnNavigationSections duplicate{.incremental = &old};
-    require(request(root, denied, report, &unread, nullptr, &duplicate) == rgnInvalid
-                && !denied.value && !report.movement.navigation.work,
-            "duplicate repair rejected before key decode");
-    require(
-        request(
-            root, denied, report, &unread, nullptr, nullptr, requestLimits(), {{300, 1}, {203, 1}})
-                == rgnInvalid
-            && !denied.value,
-        "old repair revision rejected before key decode");
+    Profile denied;
     const RgnNavigationRepairSettings oldProfile{{205, 1}, rgnLpaStar, 0, 65536, 128};
     allowed.options.repair = &oldProfile;
     require(allowed.build(denied, built) == rgnInvalid && !denied.value && !built.work,
@@ -183,8 +128,8 @@ void contracts() {
     require(allowed.build(denied, built) == rgnReady,
             "new common can coexist with historical profile");
     Profile child;
-    require(request(denied, child, report, nullptr) == rgnReady
-                && (report.repair.present & rgnProfileRequestIncremental),
+    RgnNavigationRequestReport report{};
+    require(inherit(denied, child, report) == rgnReady && child.value && report.hasRepair,
             "combined repair declarations resolve a request");
 }
 void resources() {
@@ -212,29 +157,6 @@ void resources() {
                            : !failed.value && (status == rgnMemoryLimit || status == rgnWorkLimit),
                 "original exact resource passes, smaller original resource refuses");
     }
-    Profile failed;
-    RgnNavigationSectionReport report{};
-    const RgnNavigationRepairOverride choice{{"test.request", 12}, 0, 0};
-    auto cap = requestLimits();
-    cap.movement.navigation.maximumStrategyKeyBytes = 11;
-    require(request(parent, failed, report, &choice, nullptr, nullptr, cap) == rgnMemoryLimit
-                && !failed.value,
-            "request key cap is not inferred from received bytes");
-    cap = requestLimits();
-    require(request(parent, failed, report, &choice, nullptr, nullptr, cap) == rgnReady,
-            "request work baseline");
-    const auto work = report.movement.navigation.work;
-    require(rgnNavigationProfileDestroy(failed.value) == rgnReady, "baseline request released");
-    failed.value = nullptr;
-    cap.movement.navigation.work = work;
-    require(request(parent, failed, report, &choice, nullptr, nullptr, cap) == rgnReady,
-            "exact original request grant");
-    require(rgnNavigationProfileDestroy(failed.value) == rgnReady, "exact request released");
-    failed.value = nullptr;
-    --cap.movement.navigation.work;
-    require(request(parent, failed, report, &choice, nullptr, nullptr, cap) == rgnWorkLimit
-                && !failed.value,
-            "one less request credit fails without publication");
 }
 void ownership() {
     Profile retained;
@@ -252,17 +174,16 @@ void ownership() {
     bool confined = false;
     std::thread other([&] {
         Profile rejected;
-        RgnNavigationSectionReport out{};
-        out.repair.present = rgnProfileRequestIncremental;
-        confined = request(retained, rejected, out, nullptr) == rgnWrongThread && !rejected.value
-                   && !out.movement.navigation.work && !out.repair.present;
+        RgnNavigationRequestReport out{};
+        out.hasRepair = 1;
+        confined = inherit(retained, rejected, out) == rgnWrongThread && !rejected.value
+                   && !out.work && !out.hasRepair;
     });
     other.join();
     require(confined, "resolution is confined and clears the output");
     Profile child;
-    RgnNavigationSectionReport report{};
-    require(request(retained, child, report, nullptr) == rgnReady
-                && (report.repair.present & rgnProfileRequestIncremental),
+    RgnNavigationRequestReport report{};
+    require(inherit(retained, child, report) == rgnReady && child.value && report.hasRepair,
             "long named repair is retained and inherited");
     require(rgnNavigationProfileDestroy(retained.value) == rgnReady,
             "parent can retire after pure resolution");
@@ -279,14 +200,6 @@ void publication() {
     empty.layers = {nullptr, nullptr, 0};
     Profile plain;
     require(empty.build(plain, built) == rgnReady, "empty repair descriptor inherits absence");
-    const RgnNavigationRepairOverride unread{
-        {reinterpret_cast<const char*>(uintptr_t{1}), 1}, 0, 0};
-    RgnNavigationSectionReport report{};
-    require(
-        request(plain, failed, report, &unread, nullptr, nullptr, requestLimits(), {{300, 1}, {}})
-                == rgnUnsupported
-            && !failed.value && !report.movement.navigation.work,
-        "a request cannot create a repair policy on a static-only root");
 }
 }
 int main(int argc, char** argv) {

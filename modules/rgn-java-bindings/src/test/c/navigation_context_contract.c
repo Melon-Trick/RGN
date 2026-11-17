@@ -21,9 +21,7 @@ static void check(int valid, int line) {
 #define REQUIRE(value) check((value), __LINE__)
 static RgnTestSearchFactory* selectedFactory;
 static RgnTestIncrementalFactory* selectedRepair;
-static int selectedRepairLayer = -1;
 static unsigned selectedRole;
-static uint32_t keyPermission = rgnProfileRequestStrategy;
 static const RgnSearchKey selectedSearch = {"test.native", 11};
 typedef struct Host {
     uint64_t samples, classifications, validations;
@@ -155,42 +153,14 @@ static RgnNavigationProfile* profileSetup(int flying, int unknownRepair, int ori
     const RgnNavigationRepairSettings repair = {{202, 1}, rgnLpaStar, 0, 1 << 20, 128};
     RgnNavigationProfile* result = NULL;
     uint64_t work = 0;
-    if (selectedRepairLayer >= 0 && !unknownRepair && !oriented) {
-        const RgnNamedProfileMove entry = {.entry = move};
-        const RgnNavigationSections empty = {0};
-        const RgnNavigationProfileSections common = {&empty, 128, 0, 0};
-        const RgnNavigationProfileOptions options = {
-            .allowedRequestSections = rgnProfileRequestIncremental | rgnProfileRequestStrategy};
-        const RgnNavigationProfileComposition composition = {.common = {190, 1},
-                                                             .effective = {200, 2},
-                                                             .capture = {8192, 8, 8, 8, 8, 65536},
-                                                             .setup = {128, 8, 65536},
-                                                             .maximumStrategyKeyBytes = 128};
-        const RgnNavigationProfileAssembly assembly = {.input = &input,
-                                                       .catalogue = &entry,
-                                                       .catalogueCount = 1,
-                                                       .selection = &move.key,
-                                                       .selectionCount = 1,
-                                                       .options = &options,
-                                                       .common = selectedFactory ? &common : NULL,
-                                                       .composition = &composition};
-        const RgnNavigationProfileSearchKeys keys = {selectedFactory ? &selectedSearch : NULL,
-                                                     NULL};
-        RgnNavigationCompositionReport report;
-        REQUIRE(
-            rgnTestRepairLayersAssemble(
-                &assembly, NULL, NULL, &keys, selectedRepairLayer, 1 << 20, 128, &result, &report)
-                == rgnReady
-            && result);
-
-    } else if (selectedFactory && !unknownRepair && !oriented) {
+    if (selectedFactory && !unknownRepair && !oriented) {
         const RgnNamedProfileMove entry = {.entry = move};
         const RgnNavigationSections empty = {0};
         const RgnNavigationProfileSections layer = {&empty, 128, 0, 0};
-        const RgnNavigationProfileOptions options = {.repair = selectedRepair ? NULL : &repair,
-                                                     .configuration =
-                                                         selectedRole == 1 ? &layer : NULL,
-                                                     .allowedRequestSections = keyPermission};
+        const RgnNavigationProfileOptions options = {
+            .repair = selectedRepair ? NULL : &repair,
+            .configuration = selectedRole == 1 ? &layer : NULL,
+            .allowedRequestSections = rgnProfileRequestStrategy};
         const RgnNavigationSearchSelection search = {{selectedSearch.data, selectedSearch.bytes},
                                                      input.searchStates,
                                                      input.queueEntries,
@@ -921,80 +891,6 @@ static void registeredCases(const char* category) {
                     NULL, NULL, NULL, &invalidContext, &invalidReport)
                     == rgnInvalid
                 && !invalidContext && invalidReport.status == rgnInvalid && !invalidReport.work);
-        for (selectedRole = 0; selectedRole < 3; ++selectedRole) {
-            RgnNavigationProfile* parent = profile(0, 0);
-            const RgnNavigationRequest request = {.revision = {300, 1}, .repairRevision = {301, 1}};
-            const RgnNavigationSections empty = {0};
-            RgnNavigationSectionLimits caps = {
-                .movement = {.navigation = {CREDITS, 128, 8, 128, 8, 0},
-                             .inputBytes = 8192,
-                             .movementBytes = 65536}};
-            RgnSearchKey key = {"rgn.dijkstra", 12};
-            RgnNavigationProfile* child = NULL;
-            RgnNavigationSectionReport report;
-            REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
-                        parent, &request, &empty, NULL, &caps, &key, NULL, &child, &report)
-                        == rgnReady
-                    && child);
-            REQUIRE((report.configuration.request & rgnProfileRequestStrategy)
-                    && (report.repair.present & rgnProfileRequestIncremental)
-                    && report.movement.navigation.configuration.effective.identity == 300
-                    && report.movement.navigation.repair.effective.identity == 301);
-            REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
-            child = NULL;
-            caps.movement.navigation.maximumStrategyKeyBytes = 1;
-            REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
-                        parent, &request, &empty, NULL, &caps, &key, NULL, &child, &report)
-                        == rgnMemoryLimit
-                    && !child);
-            caps.movement.navigation.maximumStrategyKeyBytes = 128;
-            const uint32_t legacy = rgnAStar;
-            RgnNavigationSections duplicate = {.strategy = &legacy};
-            REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
-                        parent, &request, &duplicate, NULL, &caps, &key, NULL, &child, &report)
-                        == rgnInvalid
-                    && !child);
-            const RgnSearchKey absent = {"test.missing", 12};
-            REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
-                        parent, &request, &empty, NULL, &caps, &absent, NULL, &child, &report)
-                        == rgnReady
-                    && child);
-            Host host = {0};
-            RgnNavigationContext* context = NULL;
-            RgnNavigationContextReport captured;
-            REQUIRE(create(0, &host, &limits, &context, &captured) == rgnReady);
-            RgnAgentRequest* demand = agent(context, &host, 0, 0);
-            REQUIRE(rgnAgentRequestUsingProfile(demand, child) == rgnReady);
-            REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
-            child = NULL;
-            const RgnTestSearchCounts before = rgnTestSearchCounts(selectedFactory);
-            RgnPlan* plan = NULL;
-            RgnPlanReport refused;
-            REQUIRE(rgnAgentRequestOpen(demand, &requestRevision, CREDITS, &plan, &refused)
-                        == rgnUnsupported
-                    && !plan);
-            REQUIRE(rgnTestSearchCounts(selectedFactory).created == before.created);
-            REQUIRE(rgnAgentRequestDestroy(demand) == rgnReady
-                    && rgnNavigationContextDestroy(context) == rgnReady);
-            REQUIRE(rgnNavigationProfileDestroy(parent) == rgnReady);
-        }
-        keyPermission = 0;
-        selectedRole = 0;
-        RgnNavigationProfile* parent = profile(0, 0);
-        RgnNavigationProfile* child = NULL;
-        const RgnNavigationRequest request = {.revision = {300, 1}, .repairRevision = {301, 1}};
-        const RgnNavigationSections empty = {0};
-        const RgnNavigationSectionLimits caps = {
-            .movement = {.navigation = {CREDITS, 128, 8, 128, 8, 0},
-                         .inputBytes = 8192,
-                         .movementBytes = 65536}};
-        RgnNavigationSectionReport report;
-        REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
-                    parent, &request, &empty, NULL, &caps, &selectedSearch, NULL, &child, &report)
-                    == rgnRefused
-                && !child && !report.movement.navigation.work);
-        REQUIRE(rgnNavigationProfileDestroy(parent) == rgnReady);
-        keyPermission = rgnProfileRequestStrategy;
     } else
         REQUIRE(0);
     REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnReady);
@@ -1138,22 +1034,6 @@ static void incrementalCases(const char* category) {
 }
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
-    if (!strcmp(argv[1], "repair-layers")) {
-        selectedFactory = rgnTestSearchCreate();
-        selectedRepair = rgnTestIncrementalCreate(rgnLpaStar);
-        REQUIRE(selectedFactory && selectedRepair);
-        for (selectedRepairLayer = 0; selectedRepairLayer < 3; ++selectedRepairLayer) {
-            journeys();
-            epochs();
-            incrementalPublication();
-        }
-        const RgnTestIncrementalCounts counts = rgnTestIncrementalCounts(selectedRepair);
-        REQUIRE(counts.common >= 2 && counts.profile >= 2 && counts.request >= 2
-                && counts.created == counts.destroyed);
-        REQUIRE(rgnTestIncrementalDestroy(selectedRepair) == rgnReady);
-        REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnReady);
-        return 0;
-    }
     if (!strncmp(argv[1], "incremental-", 12)) {
         incrementalCases(argv[1] + 12);
         return 0;

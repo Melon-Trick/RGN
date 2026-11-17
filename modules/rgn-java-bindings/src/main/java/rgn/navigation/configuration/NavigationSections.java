@@ -192,7 +192,7 @@ public record
     /** Wire input, native conversion/movement tables, following tables and report payload
      * have separate caps. Report bytes count UTF-8 keys, doubles and inspected program descriptors across both snapshots.
      * Descriptor widths belong to the active binding, not Java object sizes. JNI inspection work counts
-     * native choice/key/node reads plus value assembly; C/FFM counts ABI records. Both are separate from resolution.
+     * native choice/key/node reads plus value assembly, separately from resolution.
      * Fixed controls, Java object/VM storage, inherited tables and host memory are separate. */
     public record
         Limits(MovementRequest.Limits movement, long followingBytes, long maximumSmoothingPasses,
