@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : arrêt de session confirmé pour la reprise en C -->
+
+Générer et réinstaller le paquet C. Rejouer en Rust `stopped_departure`
+avec LPA* et D* Lite, sur le graphe et via un raccord. Vérifier l'absence
+avant confirmation ou après remplacement de l'autorité, la copie du reçu
+appliqué, le budget inchangé et le départ depuis l'observation copiée.
+Rejouer l'arrivée d'une exécution autonome, le layout Rust, l'inventaire
+C, les départs arrêtés natifs et les contrats Java d'arrêt et de reprise.
+
 <!-- Scope T172 P46 : lecture C de l'autorité engagée -->
 
 Régénérer le paquet C installé et les consommateurs Rust `execution` et

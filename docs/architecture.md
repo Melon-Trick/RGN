@@ -14825,3 +14825,26 @@ frontière, hors rappel et scratch, sans propriétaire à libérer.
 [Wasmtime, conventions C de propriété](https://docs.wasmtime.dev/c-api/wasm_8h.html),
 [Rustonomicon, FFI et types opaques](https://doc.rust-lang.org/nomicon/ffi.html),
 [Detour, résultats bornés dans les buffers appelants](https://github.com/recastnavigation/recastnavigation/blob/main/Detour/Include/DetourNavMeshQuery.h).
+
+<a id="binding-session-stop-design"></a>
+
+## Lire l'arrêt confirmé d'une session C
+
+T172/P46, U25. Un reçu d'interruption appliqué rend à l'hôte l'autorité sur
+le corps. `NavigationExecutionOwner::stopped` restitue les faits conservés
+par le noyau, avec l'observation et la révision de l'exécution arrêtée.
+La session C projette ces deux accesseurs via le lecteur Clang partagé
+des vues du paquet C. La copie est de taille fixe et l'appel ne
+conserve aucun modèle. Avant confirmation, après remplacement de
+l'autorité ou après une arrivée ordinaire, le terminal ne fournit pas
+d'arrêt. La demande de reprise reste soumise aux règles natives de
+fraîcheur, de graphe, de monde et de raccord.
+
+Reconstruire le départ depuis la dernière commande supposerait que l'hôte
+l'a appliquée à la pose attendue. Réutiliser l'état d'arrivée confondrait
+l'achèvement normal et l'arrêt intermédiaire. Un handle de preuve à la
+manière du DSL Java permettrait de composer un autre plan. Ici, le
+consommateur fait repartir la session qui détient déjà la preuve.
+[ROS 2, états de demande et résultat d'annulation](https://design.ros2.org/articles/actions.html),
+[Detour, corridor mis à jour depuis la position observée](https://github.com/recastnavigation/recastnavigation/blob/main/DetourCrowd/Source/DetourPathCorridor.cpp),
+[Wasmtime, durées de vie et conventions des sorties C](https://docs.wasmtime.dev/c-api/wasm_8h.html).

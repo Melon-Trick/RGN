@@ -5433,7 +5433,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | [Registre Java et paramètres de passe](#java-smoothing-registry) qualifiés avec ordre/doublons, callbacks multiples et plans/sessions ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
-| Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [phase engagée en C et Rust](#c-live-execution-engagement), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites. La lecture C des bornes exige un reçu encore courant. |
+| Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage Java](#owned-stop-restart-binding), [arrêt confirmé de session C](#c-session-confirmed-stop), [phase engagée en C et Rust](#c-live-execution-engagement), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites. La lecture C des bornes exige un reçu encore courant. |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
 
@@ -27721,4 +27721,29 @@ Clang-format 22.1.8 vérifie 705 fichiers. Les deux unités de
 compilation modifiées et leurs dépendances couvrent 52 fichiers au
 contrôle de nommage sans diagnostic, avec 653 hors portée. Linux
 reste à qualifier.
+[Périmètre de test](../tools/test/DEVELOPMENT.md).
+
+<a id="c-session-confirmed-stop"></a>
+
+## Repartir d'un arrêt confirmé depuis le paquet C
+
+T172/P46, U25. `rgnSessionStopped` expose l'observation et la révision
+d'exécution détenues par la session après réception d'un arrêt appliqué.
+Les deux champs, le codec et l'export suivent les déclarations C++.
+Le paquet C a 92 exports. L'empreinte de `session.h` est
+`0xe0733c9904fcd7f7`. L'empreinte d'exécution autonome reste
+`0xe999adb9adc9ff3e`.
+[Décision et sources](architecture.md#binding-session-stop-design).
+
+Sous Windows, le banc Rust lit la pose et la version confirmées puis
+réancre la même session et atteint le but. Il exerce LPA* et D* Lite,
+sur le graphe et via un raccord. La requête laisse la sortie intacte
+avant confirmation, après réadmission et après l'arrivée normale.
+Le reçu, l'état d'autorité et le crédit d'exécution sont distincts
+de la lecture. Le scénario conserve les refus de pose périmée,
+de raccord absent ou inconnu et d'allocation insuffisante de crédits.
+Huit cas Rust, quatre cas C++ de reprise, trois contrats Java et
+l'inventaire C passent. Clang-format vérifie 705 fichiers. Le contrôle
+de nommage couvre `session.cpp` et ses dépendances, 51 fichiers sans
+diagnostic et 654 hors portée. Linux reste à qualifier.
 [Périmètre de test](../tools/test/DEVELOPMENT.md).

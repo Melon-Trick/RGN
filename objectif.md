@@ -603,13 +603,21 @@ les conditions du propriétaire C++ et facture les bornes à la lecture.
 Le banc Rust couvre la péremption et le rappel de modèle. Un consommateur
 de coordination garde l'admission distincte de cette lecture.
 
-Prochaine action : poursuivre la [matrice de parité publique](docs/build.md#binding-contract-coverage)
-sur la reprise après arrêt confirmé. Le paquet C expose l'arrêt d'une
-exécution autonome et le réancrage d'une session. Comparer les données
-accessibles au consommateur de session pour choisir un nouveau départ aux
-preuves détenues par `NavigationExecutionOwner::stopped`, puis qualifier
-le raccord nécessaire. Les binaires Linux et les autres lignes de parité
-restent à qualifier.
+La [lecture de l'arrêt de session](docs/build.md#c-session-confirmed-stop)
+rend la pose confirmée et l'exécution qui l'a produite. Rust vérifie
+le nouveau départ sur le graphe ou via un raccord. La preuve de reprise
+reste détenue et vérifiée par la session.
+
+Prochaine action : préparer la qualification Linux de P46 sur les
+produits installés, puis poursuivre la [matrice de parité publique](docs/build.md#binding-contract-coverage).
+Le workflow existant lance seulement le contrôle racine du noyau et
+des entrées conservées. Définir une entrée Linux ciblée pour les
+contrats de sessions, la compatibilité et les exports JNI, ainsi que
+le consommateur Rust du paquet C. Garder le résultat Linux ouvert
+jusqu'à l'exécution effective d'un runner. Le
+[job GitHub Actions récent](https://github.com/Melon-Trick/RGN/actions/runs/44053384010)
+échoue avant lancement avec une annotation de facturation. Le daemon
+Docker Linux local n'est pas disponible.
 Les seuls anciens adaptateurs ne bloquent plus le passage par le
 produit JNI. Les critères de fin P46 s'appliquent encore.
 

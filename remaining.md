@@ -402,6 +402,8 @@ est vérifiée depuis Java et Rust contre leurs paquets sous Windows.
 Le [paquet C expose la phase engagée](docs/build.md#c-live-execution-engagement)
 depuis les deux propriétaires d'exécution et le banc Rust vérifie le reçu
 et les crédits de sondage.
+Le [départ de session après arrêt confirmé](docs/build.md#c-session-confirmed-stop)
+lit les faits du noyau et rejoint le but dans le banc Rust sous Windows.
 La qualification Linux et l'audit exhaustif des façades publiques restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
