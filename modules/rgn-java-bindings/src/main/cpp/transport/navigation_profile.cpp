@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
-#include "steering_recipe.h"
 #include <algorithm>
 #include <rgn/navigation/profile.h>
 #include <rgn/support/quota_resource.h>
@@ -216,8 +215,6 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
     }
     if (additions && additions->steering) {
         auto steering = builder.steering(*additions->steering);
-        if (const auto* recipe = steering_wire::fixedRecipe(additions->steeringChoice))
-            steering.recipe(*recipe);
         if (additions->steeringAvoidance)
             steering.avoidance(*additions->steeringAvoidance);
     }
@@ -397,8 +394,6 @@ RgnStatus resolve(const RgnNavigationProfileAssembly& assembly,
             values.following = std::move(converted.following);
         if (converted.steeringAvoidance)
             values.steeringAvoidance = converted.steeringAvoidance;
-        if (converted.steeringChoice)
-            values.steeringChoice = std::move(converted.steeringChoice);
         if (sections.incremental) {
             const auto& incremental = *sections.incremental;
             const auto key = incrementalStrategyKey(incremental.strategy);
@@ -443,21 +438,20 @@ RgnStatus resolve(const RgnNavigationProfileAssembly& assembly,
     }
     NavigationOverrides additions;
     if (additionalSections) {
-        // Three fixed roles: O(1) conversion/stack, no copied recipe key payload.
+        // Three fixed roles: O(1) conversion and stack storage.
         // The shared reader charges present descriptors; the native subchain
         // charges its mutations separately under the same enclosing grant.
         // Standard controls, refcount and upstream retirement are separate.
         if (!composition)
             return rgnInvalid;
-        constexpr uint32_t supported = rgnProfileRequestSteering | rgnProfileRequestSteeringRecipe
+        constexpr uint32_t supported = rgnProfileRequestSteering
                                        | rgnProfileRequestSteeringAvoidance
                                        | rgnProfileRequestFollowing | rgnProfileRequestExecution;
         const auto& sections = *additionalSections;
         const auto present = requestedSections(sections);
         if (present & ~supported)
             return rgnUnsupported;
-        if ((present & (rgnProfileRequestSteeringRecipe | rgnProfileRequestSteeringAvoidance))
-            && !sections.steering)
+        if ((present & rgnProfileRequestSteeringAvoidance) && !sections.steering)
             return rgnInvalid;
         RgnNavigationResolutionLimits sectionLimits{};
         sectionLimits.maximumStrategyKeyBytes = composition->maximumStrategyKeyBytes;

@@ -11,7 +11,7 @@ int main(void) {
            offsetof(RgnNavigationProfileOptions, configuration),
            sizeof(RgnNavigationSections),
            _Alignof(RgnNavigationSections),
-           offsetof(RgnNavigationSections, steeringRecipe),
+           offsetof(RgnNavigationSections, steeringAvoidance),
            sizeof(RgnNavigationProfileSections),
            _Alignof(RgnNavigationProfileSections),
            offsetof(RgnNavigationProfileSections, maximumKeyBytes),

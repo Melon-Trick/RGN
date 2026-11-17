@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 67
+    rgnAbiCurrent = 68
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -156,72 +156,6 @@ RGN_JAVA_API RgnStatus rgnBoundsEvaluate(uint32_t operation,
                                          RgnBoundsResult*);
 RGN_JAVA_API RgnStatus
 rgnGroundFrameApply(RgnVec3 origin, uint32_t up, RgnVec3 point, uint32_t inverse, RgnVectorResult*);
-enum {
-    rgnSteeringLinearTarget = 0,
-    rgnSteeringInstantaneousTarget = 1
-};
-enum {
-    rgnSteeringNoIssue = 0,
-    rgnSteeringInvalidInput = 1,
-    rgnSteeringInvalidSettings = 2,
-    rgnSteeringUnknownStrategy = 3,
-    rgnSteeringTermLimit = 4,
-    rgnSteeringMissingTargetMotion = 5,
-    rgnSteeringStaleTarget = 6,
-    rgnSteeringIncompatibleFrame = 7,
-    rgnSteeringIncompatibleInterval = 8,
-    rgnSteeringUndefinedDirection = 9,
-    rgnSteeringMissingPlane = 10,
-    rgnSteeringMissingFacingObservation = 11,
-    rgnSteeringStaleFacing = 12,
-    rgnSteeringIncompatibleAxis = 13,
-    rgnSteeringMissingDisplacement = 14,
-    rgnSteeringStaleDisplacement = 15,
-    rgnSteeringPredictionHorizonExceeded = 16,
-    rgnSteeringOtherIssue = 17,
-    rgnSteeringNoInterception = 18,
-    rgnSteeringTrailSampleLimit = 19,
-    rgnSteeringDiscontinuousTrail = 20,
-    rgnSteeringInsufficientTrail = 21,
-    rgnSteeringMissingRegionCandidate = 22,
-    rgnSteeringMissingFieldSample = 23
-};
-enum {
-    rgnSteeringDriveDirection = 0,
-    rgnSteeringDriveVelocity = 1,
-    rgnSteeringDriveDirectedAcceleration = 2,
-    rgnSteeringDriveAcceleration = 3,
-    rgnSteeringDriveBrake = 4,
-    rgnSteeringDriveCoast = 5
-};
-/* Immutable axis recipe; no observation or authority retained.
- * All handle operations are confined to its creating thread. No use after destroy.
- * maximumBytes bounds native payload allocations; fixed owner/control bytes are
- * reported separately. */
-typedef struct RgnSteeringRecipe RgnSteeringRecipe;
-typedef struct RgnSteeringRecipeInput {
-    const RgnSteeringKey *radial, *tangential, *linear, *normal, *facing, *drive;
-    uint32_t normalVelocity, reserved;
-    uint64_t maximumKeyBytes, maximumBytes, work;
-} RgnSteeringRecipeInput;
-typedef struct RgnSteeringRecipeReport {
-    uint64_t work, keyBytes, residentBytes, peakBytes, quotaControlBytes, handleBytes;
-    RgnSteeringIssue issue;
-    uint32_t reserved;
-} RgnSteeringRecipeReport;
-
-enum {
-    rgnSteeringSupportAny = 0,
-    rgnSteeringSupportPresent = 1,
-    rgnSteeringSupportAbsent = 2
-};
-enum {
-    rgnSteeringGuardPredicate,
-    rgnSteeringGuardAll,
-    rgnSteeringGuardAny,
-    rgnSteeringGuardNot
-};
-
 typedef struct RgnGroundProfileSource {
     double edgeSpacing, projectionDistance;
     uint64_t sourceStates, sourceBytes;
@@ -389,7 +323,6 @@ RGN_JAVA_API uint32_t rgnAbiVersion(void);
  * clear the output. Neutral and algorithm failures preserve zero axes and frame. */
 RGN_JAVA_API RgnStatus rgnSelectPlanarControlsDetailed(const RgnPlanarControlInput*,
                                                        RgnPlanarControlSelection*);
-RGN_JAVA_API RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe*);
 RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnTriangle* triangles,
                                      uint64_t triangleCount,
@@ -667,8 +600,7 @@ enum {
     rgnProfileRequestSmoothing = 256,
     rgnProfileRequestFollowing = 512,
     rgnProfileRequestSteeringAvoidance = 1024,
-    rgnProfileRequestSteeringRecipe = 2048,
-    rgnProfileRequestAll = 4095
+    rgnProfileRequestAll = 2047
 };
 typedef struct RgnNavigationProfileOptions {
     const RgnNavigationOptions* navigation;
@@ -820,7 +752,6 @@ typedef struct RgnNavigationSections {
     const RgnSmoothingSettings* smoothing;
     const RgnNavigationFollowing* following;
     const RgnNavigationAvoidance* steeringAvoidance;
-    const RgnSteeringRecipe* steeringRecipe; /* Borrowed until resolution; absence inherits. */
 } RgnNavigationSections;
 /* Typed values for a common or profile role in the same atomic assembly.
    Uses input.work/inputBytes. These caps bound this role's conversion and its
@@ -1099,123 +1030,6 @@ RGN_JAVA_API RgnStatus rgnAgentRequestDestroy(RgnAgentRequest*);
 /* Owned, thread-confined native registry. Limits and work cover custom
  * registrations; integrated modes and standard allocator overhead are separate.
  * Callback/user storage outlives the registry and every retained consumer. */
-typedef struct RgnSteeringRegistry RgnSteeringRegistry;
-enum {
-    rgnSteeringAxisLinear,
-    rgnSteeringAxisRadial,
-    rgnSteeringAxisTangential,
-    rgnSteeringAxisAngular,
-    rgnSteeringAxisNormal,
-    rgnSteeringAxisDrive
-};
-typedef struct RgnSteeringRegistryInput {
-    uint64_t maximumStrategies, maximumKeyBytes, work;
-} RgnSteeringRegistryInput;
-typedef struct RgnSteeringRegistryReport {
-    uint64_t strategies, keyBytes, work, handleBytes;
-} RgnSteeringRegistryReport;
-typedef struct RgnSteeringAlgorithmPlane {
-    RgnVec3 origin, normal;
-    double signedDistance;
-    RgnSteeringEpoch epoch;
-} RgnSteeringAlgorithmPlane;
-typedef struct RgnSteeringAlgorithmDrive {
-    uint32_t kind, reserved;
-    // The drive tag selects one union member. Coast reads no payload.
-    RgnSteeringDriveValue value;
-} RgnSteeringAlgorithmDrive;
-/* Exact, normalized callback input. Every pointer borrows this invocation. */
-typedef struct RgnSteeringAlgorithmInput {
-    RgnState observed;
-    RgnSteeringTarget target;
-    const RgnSteeringEpoch* epoch;
-    double interval;
-    const RgnVec3 *planeNormal, *reversalAxis;
-    const RgnSteeringFacingObservation* facing;
-    const RgnSteeringDisplacement* displacementPrediction;
-    const RgnSteeringFacingObservation* attitudeTarget;
-    const RgnSteeringAlgorithmPlane* plane;
-    const RgnSteeringAlgorithmDrive* drive;
-    const RgnSteeringAngularVelocity* angularVelocityTarget;
-    const RgnVec3* linearPlaneNormal;
-    const RgnSteeringRadiusProgram* radiusProgram;
-    const RgnSteeringEllipse* ellipse;
-    const RgnSteeringFrame* orbitFrame;
-    const RgnSteeringLead* lead;
-} RgnSteeringAlgorithmInput;
-typedef struct RgnSteeringAlgorithmSettings {
-    double maximumSpeed, maximumAcceleration, arrivalRadius, slowingRadius;
-    uint64_t maximumTerms, maximumScratchBytes;
-    const double* fleeDistance;
-    const RgnSteeringPredictionSettings* prediction;
-    const RgnSteeringRangeSettings* range;
-    const double* tangentialSpeed;
-    const RgnSteeringFacingSettings* facing;
-    const double *planeResponseTime, *rendezvousResponseTime;
-    const RgnSteeringSpringSettings* spring;
-} RgnSteeringAlgorithmSettings;
-typedef struct RgnSteeringAlgorithmResult {
-    RgnVec3 velocity;
-    uint32_t hasVelocity, passiveTranslation;
-    RgnSteeringIssue issue;
-    uint32_t reserved;
-} RgnSteeringAlgorithmResult;
-/* Validation uses the same signature and returns no velocity/passive output.
- * Exceptions must be contained by an FFM stub before returning through C. */
-typedef RgnStatus (*RgnSteeringAlgorithm)(void* user,
-                                          const RgnSteeringAlgorithmInput*,
-                                          const RgnSteeringAlgorithmSettings*,
-                                          uint64_t context,
-                                          RgnSteeringAlgorithmResult*);
-typedef struct RgnSteeringAlgorithmDefinition {
-    void* user;
-    RgnSteeringAlgorithm calculate, validate;
-    uint32_t axis, reserved;
-} RgnSteeringAlgorithmDefinition;
-RGN_JAVA_API RgnStatus rgnSteeringRegistryCreate(const RgnSteeringRegistryInput*,
-                                                 RgnSteeringRegistry**,
-                                                 RgnSteeringRegistryReport*);
-RGN_JAVA_API RgnStatus rgnSteeringRegistryAdd(RgnSteeringRegistry*,
-                                              RgnSteeringKey,
-                                              const RgnSteeringAlgorithmDefinition*,
-                                              RgnSteeringRegistryReport*);
-RGN_JAVA_API RgnStatus rgnSteeringRegistryInspect(const RgnSteeringRegistry*,
-                                                  RgnSteeringRegistryReport*);
-RGN_JAVA_API RgnStatus rgnSteeringRegistryDestroy(RgnSteeringRegistry*);
-/* Context tokens expire when the callback returns. Failed consume/allocation
- * is latched even if ignored. Scratch pointers must not escape the callback. */
-RGN_JAVA_API RgnStatus rgnSteeringAlgorithmRemaining(uint64_t context, uint64_t*);
-RGN_JAVA_API RgnStatus rgnSteeringAlgorithmConsume(uint64_t context, uint64_t credits);
-RGN_JAVA_API RgnStatus rgnSteeringAlgorithmAllocate(uint64_t context,
-                                                    uint64_t bytes,
-                                                    uint64_t alignment,
-                                                    void**);
-RGN_JAVA_API RgnStatus rgnSteeringRegistryEvaluate(const RgnSteeringRegistry*,
-                                                   const RgnSteeringInput*,
-                                                   const RgnSteeringTerm*,
-                                                   uint64_t terms,
-                                                   const RgnSteeringSpringSettings*,
-                                                   RgnSteeringReport*);
-RGN_JAVA_API RgnStatus rgnSteeringRegistryCompose(const RgnSteeringRegistry*,
-                                                  const RgnSteeringInput*,
-                                                  const RgnSteeringExtendedComposition*,
-                                                  const RgnSteeringSpringSettings*,
-                                                  RgnSteeringExtendedReport*);
-/* A null registry selects the integrated strategies. */
-RGN_JAVA_API RgnStatus rgnSteeringRecipeCreateWithRegistry(const RgnSteeringRecipeInput*,
-                                                           const RgnSteeringRegistry*,
-                                                           RgnSteeringRecipe**,
-                                                           RgnSteeringRecipeReport*);
-/* A null registry selects the integrated strategies. Only canonical absent
- * keys {NULL,0} inherit. Explicit keys must match the recipe, and its
- * observation blocks must be supplied. Decoding, binding and evaluation
- * spend from the same work grant. */
-RGN_JAVA_API RgnStatus rgnSteeringRegistryComposeRecipe(const RgnSteeringRegistry*,
-                                                        const RgnSteeringRecipe*,
-                                                        const RgnSteeringInput*,
-                                                        const RgnSteeringExtendedComposition*,
-                                                        const RgnSteeringSpringSettings*,
-                                                        RgnSteeringExtendedReport*);
 /* Static SearchQuery/SearchSpace transport. These are result/source codes,
  * not an extensible algorithm catalogue. Existing ABI records are unchanged. */
 typedef struct RgnSearchQuery RgnSearchQuery;

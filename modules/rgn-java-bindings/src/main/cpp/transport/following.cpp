@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "plan.h"
-#include "steering_wire.h"
+#include "navigation_profile.h"
 
 namespace {
 using namespace rgn;
@@ -75,13 +74,13 @@ RgnStatus rgn_java::configureProfileOptions(NavigationSettings& values,
         if (!work.consume(input.strategy.bytes))
             return rgnWorkLimit;
     }
-    RgnSteeringInput steering{};
+    RgnNavigationSteering steering{};
     steering.maximumSpeed = input.maximumSpeed;
     steering.maximumAcceleration = input.maximumAcceleration;
     steering.arrivalRadius = input.arrivalRadius;
     steering.slowingRadius = input.slowingRadius;
     steering.maximumTerms = input.maximumSteeringTerms;
-    steering.maximumScratchBytes = input.maximumSteeringScratchBytes;
+    steering.scratchBytes = input.maximumSteeringScratchBytes;
     steering.fleeDistance = input.fleeDistance;
     if (orientation) {
         const auto& axes = *orientation;
@@ -101,7 +100,7 @@ RgnStatus rgn_java::configureProfileOptions(NavigationSettings& values,
         steering.facing = &axes.angular;
     }
     if (readSteering)
-        values.steering = steering_wire::settings(steering);
+        values.steering = steeringSettings(steering);
     if (readFollowing) {
         values.following = NavigationFollowingSettings{
             {input.strategy.bytes ? std::string(input.strategy.data, input.strategy.bytes)
@@ -128,9 +127,9 @@ RgnStatus rgn_java::configureProfileOptions(NavigationSettings& values,
                 view(axes.radial),
                 view(axes.tangential),
                 view(axes.facing),
-                steering_wire::optionalVector(axes.tangentNormal),
-                steering_wire::optionalVector(axes.facingNormal),
-                steering_wire::optionalVector(axes.reversalAxis),
+                optionalProfileVector(axes.tangentNormal),
+                optionalProfileVector(axes.facingNormal),
+                optionalProfileVector(axes.reversalAxis),
                 axes.facingTarget == rgnFollowingFaceIndependent ? PathFacingTarget::independent
                                                                  : PathFacingTarget::translation};
         }

@@ -12,6 +12,8 @@ struct RgnNavigationProfile {
 
 namespace rgn_java {
 // Format conversion only; permission inclusion lives in the native profile.
+std::optional<rgn::Vec3> optionalProfileVector(const RgnVec3*) noexcept;
+rgn::SteeringSettings steeringSettings(const RgnNavigationSteering&) noexcept;
 rgn::NavigationOverridePolicy profileRequestPolicy(uint32_t sections) noexcept;
 uint32_t requestedSections(const RgnNavigationSections&, const RgnSearchKey* = nullptr) noexcept;
 RgnStatus readNavigationSections(const RgnNavigationSections&,

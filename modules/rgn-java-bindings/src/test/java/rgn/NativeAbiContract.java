@@ -145,7 +145,7 @@ public final class NativeAbiContract {
                            RgnNavigationProfileOptions.configuration$offset(),
                            RgnNavigationSections.sizeof(),
                            RgnNavigationSections.layout().byteAlignment(),
-                           RgnNavigationSections.steeringRecipe$offset(),
+                           RgnNavigationSections.steeringAvoidance$offset(),
                            RgnNavigationProfileSections.sizeof(),
                            RgnNavigationProfileSections.layout().byteAlignment(),
                            RgnNavigationProfileSections.maximumKeyBytes$offset(),

@@ -1,7 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
-#include "steering_recipe.h"
-#include "steering_wire.h"
 #include <algorithm>
 #include <bit>
 
@@ -80,9 +78,9 @@ RgnStatus following(const RgnNavigationFollowing& input,
         output.oriented = PathSteeringAxes{radial,
                                            tangential,
                                            facing,
-                                           steering_wire::optionalVector(axes.tangentNormal),
-                                           steering_wire::optionalVector(axes.facingNormal),
-                                           steering_wire::optionalVector(axes.reversalAxis),
+                                           optionalProfileVector(axes.tangentNormal),
+                                           optionalProfileVector(axes.facingNormal),
+                                           optionalProfileVector(axes.reversalAxis),
                                            axes.facingTarget == rgnFollowingFaceIndependent
                                                ? PathFacingTarget::independent
                                                : PathFacingTarget::translation};
@@ -95,25 +93,50 @@ RgnStatus following(const RgnNavigationFollowing& input,
     }
     return rgnReady;
 }
-SteeringSettings steering(const RgnNavigationSteering& input) {
-    RgnSteeringInput values{};
-    values.maximumSpeed = input.maximumSpeed;
-    values.maximumAcceleration = input.maximumAcceleration;
-    values.arrivalRadius = input.arrivalRadius;
-    values.slowingRadius = input.slowingRadius;
-    values.maximumTerms = input.maximumTerms;
-    values.maximumScratchBytes = input.scratchBytes;
-    values.fleeDistance = input.fleeDistance;
-    values.prediction = input.prediction;
-    values.range = input.range;
-    values.tangentialSpeed = input.tangentialSpeed;
-    values.facing = input.facing;
-    RgnSteeringExtendedComposition extra{};
-    extra.planeResponseTime = input.planeResponseTime;
-    extra.rendezvousResponseTime = input.rendezvousResponseTime;
-    return steering_wire::settings(values, &extra, input.spring);
-}
 } // namespace
+
+std::optional<Vec3> rgn_java::optionalProfileVector(const RgnVec3* input) noexcept {
+    return input ? std::optional{vector(*input)} : std::nullopt;
+}
+
+SteeringSettings rgn_java::steeringSettings(const RgnNavigationSteering& input) noexcept {
+    const auto scalar = [](const double* value) -> std::optional<double> {
+        return value ? std::optional{*value} : std::nullopt;
+    };
+    SteeringSettings result{input.maximumSpeed,
+                            input.maximumAcceleration,
+                            input.arrivalRadius,
+                            input.slowingRadius,
+                            input.maximumTerms,
+                            input.scratchBytes,
+                            {},
+                            {},
+                            {}};
+    if (input.fleeDistance)
+        result.flee = FleeSettings{*input.fleeDistance};
+    if (const auto* value = input.prediction)
+        result.prediction =
+            SteeringPredictionSettings{value->maximumTime, scalar(value->maximumAcceleration)};
+    if (const auto* value = input.range)
+        result.range = SteeringRangeSettings{value->minimumDistance,
+                                             value->preferredDistance,
+                                             value->maximumDistance,
+                                             value->responseTime};
+    if (input.tangentialSpeed)
+        result.tangential = SteeringTangentialSettings{*input.tangentialSpeed};
+    if (const auto* value = input.facing)
+        result.facing = SteeringFacingSettings{
+            value->responseTime, value->maximumSpeed, value->maximumAcceleration};
+    if (input.planeResponseTime)
+        result.plane = SteeringPlaneSettings{*input.planeResponseTime};
+    result.rendezvousResponseTime = scalar(input.rendezvousResponseTime);
+    if (const auto* value = input.spring)
+        result.spring = SteeringSpringSettings{value->stiffness,
+                                               value->damping,
+                                               value->maximumInterval,
+                                               scalar(value->preferredDistance)};
+    return result;
+}
 
 NavigationOverridePolicy rgn_java::profileRequestPolicy(uint32_t sections) noexcept {
     return {.strategy = (sections & rgnProfileRequestStrategy) != 0,
@@ -126,8 +149,7 @@ NavigationOverridePolicy rgn_java::profileRequestPolicy(uint32_t sections) noexc
             .steering = (sections & rgnProfileRequestSteering) != 0,
             .smoothing = (sections & rgnProfileRequestSmoothing) != 0,
             .following = (sections & rgnProfileRequestFollowing) != 0,
-            .steeringAvoidance = (sections & rgnProfileRequestSteeringAvoidance) != 0,
-            .steeringChoice = (sections & rgnProfileRequestSteeringRecipe) != 0};
+            .steeringAvoidance = (sections & rgnProfileRequestSteeringAvoidance) != 0};
 }
 
 uint32_t rgn_java::requestedSections(const RgnNavigationSections& input,
@@ -140,8 +162,7 @@ uint32_t rgn_java::requestedSections(const RgnNavigationSections& input,
            | (input.steering ? rgnProfileRequestSteering : 0)
            | (input.smoothing ? rgnProfileRequestSmoothing : 0)
            | (input.following ? rgnProfileRequestFollowing : 0)
-           | (input.steeringAvoidance ? rgnProfileRequestSteeringAvoidance : 0)
-           | (input.steeringRecipe ? rgnProfileRequestSteeringRecipe : 0);
+           | (input.steeringAvoidance ? rgnProfileRequestSteeringAvoidance : 0);
 }
 
 RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
@@ -150,7 +171,7 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
                                            NavigationOverrides& output,
                                            WorkBudget& work,
                                            const RgnSearchKey* strategy) {
-    // Ten optional descriptors: O(1) fixed conversion, plus the charged
+    // Nine optional descriptors: O(1) fixed conversion, plus the charged
     // following key/smoothing chain costs. Inputs borrow scalars and spans only
     // until resolution; the kernel owns published settings and immutable tables.
     if (strategy && (input.strategy || input.incremental))
@@ -222,12 +243,7 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
             || incrementalStrategyKey(input.incremental->strategy).empty()))
         return rgnInvalid;
     if (input.steering)
-        output.steering = steering(*input.steering);
-    if (input.steeringRecipe) {
-        const auto status = steering_wire::copyRecipe(input.steeringRecipe, output.steeringChoice);
-        if (status != rgnReady)
-            return status;
-    }
+        output.steering = steeringSettings(*input.steering);
     if (input.smoothing) {
         if (const auto status = configureSmoothing(output.smoothing, *input.smoothing, work);
             status != rgnReady)

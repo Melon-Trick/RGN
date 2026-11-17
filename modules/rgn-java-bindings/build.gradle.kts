@@ -277,12 +277,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm")
         for (name in listOf(
             "rgnAbiVersion", "rgnRotationInspect", "rgnRotationApply",
-            "rgnSelectPlanarControlsDetailed", "rgnSteeringRegistryCreate", "rgnSteeringRegistryAdd",
-            "rgnSteeringRegistryInspect", "rgnSteeringRegistryDestroy", "rgnSteeringAlgorithmRemaining",
-            "rgnSteeringAlgorithmConsume", "rgnSteeringAlgorithmAllocate", "rgnSteeringRegistryEvaluate",
-            "rgnSteeringRegistryCompose", "rgnSteeringRecipeCreateWithRegistry",
-            "rgnSteeringRegistryComposeRecipe", "rgnSteeringRecipeDestroy",
-            "rgnNavigationContextDestroy",
+            "rgnSelectPlanarControlsDetailed", "rgnNavigationContextDestroy",
             "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile",
             "rgnAgentRequestFrom", "rgnAgentRequestGoal", "rgnAgentRequestOpen", "rgnAgentRequestDestroy",
             "rgnNavigationProfileDestroy", "rgnPlanAdvance", "rgnPlanPhase", "rgnPlanDestroy"))
@@ -293,19 +288,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // Compare the complete generated surface when changing this inventory;
         // this reduction does not bound Clang parsing or FFM runtime costs.
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnPlanarControlSelection", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
-            "RgnSteeringRegistryInput", "RgnSteeringRegistryReport", "RgnSteeringAlgorithmDefinition",
-            "RgnSteeringAlgorithmPlane", "RgnSteeringAlgorithmDrive", "RgnSteeringAlgorithmInput",
-            "RgnSteeringAlgorithmSettings", "RgnSteeringAlgorithmResult",
-            "RgnSteeringRecipeInput", "RgnSteeringRecipeReport",
-            "RgnNavigationProfileAssembly",
-            "RgnSteeringKey", "RgnSteeringEpoch", "RgnSteeringTargetMotion", "RgnSteeringTarget",
-            "RgnSteeringTerm", "RgnSteeringPredictionSettings", "RgnSteeringRangeSettings", "RgnSteeringFacingSettings",
-            "RgnSteeringInput", "RgnSteeringFacingObservation", "RgnSteeringDisplacement", "RgnSteeringFacing",
-            "RgnSteeringComposition", "RgnSteeringReport",
-            "RgnSteeringDirection", "RgnSteeringDirectedAcceleration", "RgnSteeringDrive",
-            "RgnSteeringPlaneCorrection", "RgnSteeringNormalVelocity", "RgnSteeringAngularVelocity",
-            "RgnSteeringRadiusProgram", "RgnSteeringEllipse", "RgnSteeringFrame", "RgnSteeringLead",
-            "RgnSteeringExtendedComposition", "RgnSteeringExtendedReport",
+            "RgnNavigationProfileAssembly", "RgnSteeringKey", "RgnSteeringPredictionSettings",
+            "RgnSteeringRangeSettings", "RgnSteeringFacingSettings", "RgnSteeringSpringSettings",
             "RgnFollowingSettings", "RgnNavigationOptions", "RgnOrientedFollowingAxes",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput",
             "RgnNavigationChecks", "RgnNavigationSequence", "RgnNavigationExecution",
@@ -339,15 +323,13 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSmoothingSettings")) {
             arguments.addAll(listOf("--include-struct", name))
         }
-        for (name in listOf("RgnSteeringAlgorithm",
-            "RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase",
+        for (name in listOf("RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase",
             "RgnValidateGroundAnchor"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("RotationCardinal", "RotationQuaternion", "AxisPositiveX", "AxisNegativeX", "AxisPositiveY", "AxisNegativeY", "AxisPositiveZ", "AxisNegativeZ", "PlanarUnavailable", "PlanarReady", "PlanarNeutral", "PlanarInvalidView", "PlanarInvalidInput", "PlanarInvalidSettings", "ProfileRequestStrategy", "ProfileRequestChecks",
-            "SteeringAxisLinear", "SteeringAxisRadial", "SteeringAxisTangential", "SteeringAxisAngular", "SteeringAxisNormal", "SteeringAxisDrive",
             "ProfileRequestSequence", "ProfileRequestExecution", "ProfileRequestIncremental",
             "ProfileRequestSteering", "ProfileRequestSmoothing", "ProfileRequestFollowing",
-            "ProfileRequestSteeringAvoidance", "ProfileRequestSteeringRecipe", "ProfileRequestAll", "NavigationSteeringFlee",
+            "ProfileRequestSteeringAvoidance", "ProfileRequestAll", "NavigationSteeringFlee",
             "NavigationSteeringPrediction", "NavigationSteeringTargetAcceleration",
             "NavigationSteeringRange", "NavigationSteeringTangential", "NavigationSteeringFacing",
             "NavigationSteeringPlane", "NavigationSteeringRendezvous", "NavigationSteeringSpring",
@@ -360,19 +342,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "MovementIssueAllocationFailure", "ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
             "SourceGround", "SourceVolume", "RoutingGround", "RoutingVolume", "RoutingBoth", "AbiCurrent",
             "FollowingFaceTranslation", "FollowingFaceIndependent",
-            "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
-            "SteeringInvalidSettings", "SteeringUnknownStrategy", "SteeringTermLimit", "SteeringMissingTargetMotion",
-            "SteeringStaleTarget", "SteeringIncompatibleFrame", "SteeringIncompatibleInterval",
-            "SteeringUndefinedDirection", "SteeringMissingPlane", "SteeringMissingFacingObservation",
-            "SteeringSupportAny", "SteeringSupportPresent", "SteeringSupportAbsent",
-            "SteeringGuardPredicate", "SteeringGuardAll", "SteeringGuardAny", "SteeringGuardNot",
-            "SteeringStaleFacing", "SteeringIncompatibleAxis", "SteeringMissingDisplacement", "SteeringStaleDisplacement",
-            "SteeringPredictionHorizonExceeded", "SteeringOtherIssue",
-            "SteeringDriveDirection", "SteeringDriveVelocity", "SteeringDriveDirectedAcceleration",
-            "SteeringDriveAcceleration", "SteeringDriveBrake", "SteeringDriveCoast",
-            "SteeringNoInterception", "SteeringTrailSampleLimit", "SteeringDiscontinuousTrail", "SteeringInsufficientTrail",
-            "SteeringMissingRegionCandidate",
-            "SteeringMissingFieldSample",
             "YieldModeApproach", "YieldModeGiveWay", "YieldModeUntilClear",
             "YieldActionApproach", "YieldActionGiveWay", "YieldActionHold", "YieldActionResume",
             "YieldGuidanceNone", "YieldGuidanceArrive", "YieldGuidanceStop",
@@ -653,7 +622,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/DestinationTableContract.java",
     "rgn/SmoothingRegistryContract.java", "rgn/RepairLayerContract.java", "rgn/IncrementalContextContract.java", "rgn/IncrementalRegistryContract.java", "rgn/IncrementalQueryContract.java", "rgn/IncrementalFfmContract.java", "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java", "rgn/SearchDelegationContract.java", "rgn/SearchLayerContract.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
-    "rgn/RotationContract.java", "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryFfmContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
+    "rgn/RotationContract.java", "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/JniRegionalRepairContract.java",
@@ -667,13 +636,12 @@ val ffmContractSources = listOf(
     "BindingRuntimeFfm", "ContextRegistryInterop", "Engagement",
     "IncrementalFfm",
     "NativeAbi", "PlanarControlsFfm", "Rotation", "SearchContext", "SearchDelegation",
-    "SearchFfm",
-    "SteeringRegistryFfm"
+    "SearchFfm"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
 val directCContracts = setOf(
     "rgn.BindingRuntimeFfmContract", "rgn.IncrementalFfmContract",
-    "rgn.SearchFfmContract", "rgn.SteeringRegistryFfmContract"
+    "rgn.SearchFfmContract"
 )
 val cComparisonCategories = mapOf(
     "rgn.PlanarControlsFfmContract" to "wire",
@@ -1123,10 +1091,6 @@ val searchLayerContracts = listOf("composition", "contracts", "resources", "owne
     bindingTest("${name}Java", "rgn.SearchLayerContract", category = category)
 }
 
-val steeringRegistryFfmContracts = listOf("composition", "contracts", "resources", "ownership").map { category ->
-    bindingTest("testSteeringRegistryFfm${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.SteeringRegistryFfmContract", category = category)
-}
 val steeringRegistryContracts = listOf("composition", "metadata", "contracts", "resources", "ownership").map { category ->
     bindingTest("testSteeringRegistry${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SteeringRegistryContract", category = category)
@@ -1293,7 +1257,7 @@ tasks.named("check") {
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)
     dependsOn(smoothingRegistryContracts, repairLayerContracts, searchFfmContracts, incrementalFfmContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
-    dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
+    dependsOn(steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
     dependsOn(sourceCompositionContracts, sourceSelectionContracts, publicNeighborContracts, hostNeighborContracts, coordinationScheduleContracts, coordinationReplayContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testJniRegionalRouteQueryJava,
