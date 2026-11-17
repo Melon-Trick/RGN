@@ -27884,3 +27884,31 @@ Fondation 5/5, clang-format 22.1.8 sur 705 fichiers. Le nommage C++ couvre
 `session.cpp` et ses dépendances, 51 fichiers avec 654 hors portée, et le
 raccord généré est contrôlé séparément. Aucun diagnostic sur ce périmètre.
 Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-search-registry"></a>
+
+## Sélection du registre de recherche des fenêtres régionales
+
+T172/P46, U07/U08/U25, JNI87. `RegionalRefinement.Profiled.withSearchRegistry`
+sélectionne le registre à capturer à l'ouverture. La requête réparable partage
+ce propriétaire entre les recherches physiques de ses fenêtres. Le trajet global garde
+son propre choix. Sans registre explicite, les deux stratégies intégrées sont
+disponibles. Une clé absente est refusée avant la résolution du pas JNI ou
+l'ouverture d'un guide réparable, et avant le chargement côté C++.
+[Décision et sources](architecture.md#regional-search-registry-design).
+
+Sous Windows, le paquet Java exerce un délégué hôte qui résout et copie le
+chemin Volume via le solveur natif. Le guide ne crée aucun délégué. Deux
+fenêtres réparables réutilisent la capture et libèrent chacune leur requête.
+La fermeture du registre est refusée pendant la capture et réussit après la
+fermeture du guide. Sans ce registre, la clé reçoit `UNSUPPORTED` à zéro
+crédit. Les parcours Ground/Volume intégrés continuent de passer.
+
+Cinq tâches Java, cinq cas régionaux C++ et l'inventaire des exports JNI
+passent. Les deux manifestes JNI sont régénérés et leurs sorties gardent le
+même contenu. Foundation 5/5. Clang-format 22.1.8 vérifie 705 fichiers C++.
+Le nommage couvre 48 fichiers côté noyau, 657 hors portée, et 87 côté JNI,
+618 hors portée, sans diagnostic. Le contrôle reconnaît le nom standard
+`is_transparent` pour les alias. Les sept fichiers Java modifiés suivent le
+formatage ciblé et le contrôle d'imports. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).

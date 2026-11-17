@@ -412,6 +412,9 @@ Le [raffinement régional avec profil partagé](docs/build.md#regional-profile-c
 capture la configuration physique et conserve les limites de fenêtre.
 Les [filtres de domaine régionaux](docs/build.md#regional-domain-policy)
 s'appliquent aux fenêtres typées et à leurs transferts.
+Le [registre physique régional](docs/build.md#regional-search-registry)
+est sélectionnable pour les fenêtres directes et réparables. Le raccord des
+identités de catalogue aux transitions et aux ports reste ouvert.
 La qualification Linux et l'audit exhaustif des façades publiques restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité

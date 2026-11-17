@@ -14978,7 +14978,8 @@ valeurs du profil dans `RegionalRefinement.Settings` perdrait les
 sections et leur provenance. Appliquer virtuellement les filtres aux
 arcs fournis supposerait des identités et des capacités que le
 fournisseur ne déclare pas. Le contrat de chargement reste explicite.
-Les entrées régionales utilisent le registre de recherche intégré.
+Le registre de recherche intégré sert de choix par défaut. Une sélection
+explicite suit le [contrat du registre régional](#regional-search-registry-design).
 [Nav2, paramètres et choix du planificateur](https://ros-navigation.github.io/mkdocs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_planner_server/),
 [Detour, filtres appliqués à la recherche](https://recastnav.com/classdtQueryFilter.html),
 [MoveIt, requête et pipeline de planification](https://moveit.picknik.ai/main/doc/examples/motion_planning_pipeline/motion_planning_pipeline_tutorial.html).
@@ -15012,3 +15013,33 @@ communes pour leurs transitions et leurs ports.
 [Detour, permissions de traversée](https://recastnav.com/classdtQueryFilter.html),
 [Nav2 Route Server, graphe et filtres d'arcs](https://ros-navigation.github.io/mkdocs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/),
 [OMPL, validation des états et des mouvements](https://ompl.kavrakilab.org/stateValidation.html).
+
+<a id="regional-search-registry-design"></a>
+
+## Choisir le registre de recherche physique régional
+
+T172/P46, U07/U08/U25. `RegionalRefinement.Profiled` peut sélectionner le même
+propriétaire de recherche statique que les plans locaux. Le profil fournit la
+clé et les limites. Le registre fournit la fabrique de la fenêtre physique.
+Le trajet global continue d'utiliser la stratégie choisie à son ouverture.
+La réparation retient le registre de la fenêtre avec le profil. La fermeture
+du registre Java est refusée tant que cette capture ou une requête hôte le
+retient. L'enregistrement conserve ses quotas et une clé existante ne peut
+pas être remplacée. Les entrées sans sélection partagent le registre intégré.
+
+Le précontrôle du registre précède les chargements côté noyau. JNI l'applique
+aussi avant la résolution d'un pas ou le lancement d'un guide réparable.
+Une clé absente rend `unsupported` en Java, avec le diagnostic de stratégie
+typé en C++. La vérification ne construit aucun solveur, ne copie aucune clé
+et n'appelle aucun fournisseur. La capture native ajoute une référence de
+taille constante. Les quotas de fabrique, de délégation et de recherche de la
+fenêtre continuent de s'appliquer à leurs opérations respectives.
+
+Utiliser le registre physique pour le graphe global mêlerait les contrats de
+topologie et de géométrie. Un second inventaire Java risquerait de diverger du
+registre natif. Une création de solveur spéculative pourrait appeler l'hôte
+ou consommer des ressources de recherche. Le registre régional concerne la
+recherche statique locale. Le catalogue des mouvements demeure un contrat
+distinct. [Nav2, sélection de planificateur](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_planner_server/),
+[ISO C++, recherches hétérogènes](https://eel.is/c++draft/unord.req),
+[Oracle JNI, portée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

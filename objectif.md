@@ -629,12 +629,17 @@ s'appliquent aux sources Ground et Volume typées. Une transition
 entre fenêtres garde la permission de l'autorité admise. Le
 catalogue reste à raccorder aux identités des transitions et ports.
 
+Le [registre physique régional](docs/build.md#regional-search-registry)
+accepte les fabriques Java qualifiées sur les fenêtres directes et réparables.
+Une clé indisponible est refusée avant les chargements et le guide conserve
+sa stratégie globale.
+
 Prochaine action : poursuivre la [matrice de parité publique](docs/build.md#binding-contract-coverage)
-sur le registre physique des fenêtres. Auditer le choix de stratégies
-d'un profil lorsque le registre régional est intégré et l'exposition
-du refus d'une clé indisponible. Examiner la réutilisation de la
-capture des registres déjà utilisée par les plans locaux, en gardant
-la recherche globale et la recherche locale distinctes.
+sur le catalogue de mouvements régional. Identifier les clés stables des
+transitions locales et des ports, les révisions qui les attestent, et les
+points de validation déjà utilisés par les sources locales. Préserver les
+refus des fournisseurs dont les identités ne permettent pas d'appliquer le
+catalogue et les invariants des transferts sous la même autorité.
 Les [six premiers rapports de session C](docs/build.md#generated-c-session-reports)
 appliquent la [règle vérifiée sur RFUI](docs/architecture.md#rfui-multilanguage-workflow).
 Étendre la génération aux familles requises par les consommateurs. Garder
