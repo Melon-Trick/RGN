@@ -11,4 +11,6 @@ rgn_add_rust_probe(session RGN::CBindings "${header}" Session RGN_SESSION_BINDIN
     SCOPES repair path_copy path_copy_work ownership resources catalogue ground mixed mixed_limits mixed_frame
         mobile_departure atomic_departure stopped_departure host_model_ownership
         host_model_session_motion host_model_work host_model_world_refusal host_model_cubic_smoothing
-        host_model_cubic_admission_limits smoothing_respects_mixed_transfer)
+        host_model_cubic_admission_limits smoothing_respects_mixed_transfer
+        host_model_retarget_arrival host_model_retarget_refused host_model_retarget_unknown_receipt
+        following_admission_limits)

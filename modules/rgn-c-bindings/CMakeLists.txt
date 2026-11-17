@@ -55,7 +55,7 @@ add_custom_command(OUTPUT "${exports}"
     DEPENDS "${tools}/probe_exports.py" ${headers} VERBATIM)
 add_library(rgn_c_bindings SHARED
     src/changes.cpp src/search.cpp src/execution.cpp src/movement_world.cpp src/movement_model.cpp src/volume.cpp
-    src/ground.cpp src/ground_sampler.cpp src/session.cpp src/session_composition.cpp
+    src/ground.cpp src/ground_sampler.cpp src/session.cpp src/session_composition.cpp src/session_guide.cpp
     src/profile.cpp ${headers} ${codecs})
 target_compile_features(rgn_c_bindings PRIVATE cxx_std_20)
 target_include_directories(rgn_c_bindings PRIVATE "${generated}" "${CMAKE_CURRENT_SOURCE_DIR}/src"

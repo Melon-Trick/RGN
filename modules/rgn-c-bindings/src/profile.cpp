@@ -83,6 +83,51 @@ rgn::ConfigurationStatus smoothingSettings(const RgnSessionSmoothingSetup& setup
     settings.smoothing = std::move(value);
     return ready;
 }
+
+rgn::ConfigurationStatus followingSettings(const RgnSessionFollowingSetup& setup,
+                                           std::size_t maximumKeyBytes,
+                                           std::size_t& remainingBytes,
+                                           rgn::WorkBudget& work,
+                                           rgn::NavigationSettings& settings) {
+    using enum rgn::ConfigurationStatus;
+    if (!setup.strategy.length || !readable(setup.strategy.bytes, setup.strategy.length)
+        || !readable(setup.weights, setup.weightCount))
+        return invalidSettings;
+    if (setup.strategy.length > maximumKeyBytes || setup.strategy.length > setup.maximumKeyBytes)
+        return keyLimit;
+    if (setup.weightCount > setup.maximumCandidates)
+        return collectionLimit;
+    if (setup.strategy.length >= remainingBytes)
+        return memoryLimit;
+    if (!work.consume(setup.strategy.length))
+        return workLimit;
+    // A K-byte key has O(K) conversion work and logical temporary bytes.
+    // Weights stay borrowed until the native resolver charges/copies them.
+    remainingBytes -= setup.strategy.length + 1;
+    settings.steering = rgn::SteeringSettings{setup.maximumSpeed,
+                                              setup.maximumAcceleration,
+                                              setup.arrivalRadius,
+                                              setup.slowingRadius,
+                                              setup.maximumTerms,
+                                              setup.maximumSteeringScratchBytes,
+                                              {},
+                                              {},
+                                              {}};
+    settings.following = rgn::NavigationFollowingSettings{{std::string(keyView(setup.strategy)),
+                                                           setup.lookAheadDistance,
+                                                           setup.maximumPhaseCost,
+                                                           setup.maximumLookAheadPhases,
+                                                           setup.maximumModels,
+                                                           setup.maximumFixedJunctions,
+                                                           setup.maximumCandidates,
+                                                           setup.maximumKeyBytes,
+                                                           setup.maximumScratchBytes,
+                                                           {},
+                                                           setup.maximumRecoveryPhases},
+                                                          {setup.weights, setup.weightCount},
+                                                          setup.maximumPolicyBytes};
+    return ready;
+}
 } // namespace
 
 std::size_t rgnSessionCatalogueHandleBytes() {
@@ -199,6 +244,17 @@ RgnExecutionStatus rgnSessionProfileCreate(const RgnSessionProfileSetup* setup,
                     return rgnExecutionOk;
                 }
             }
+            if (setup->following) {
+                const auto status = followingSettings(*setup->following,
+                                                      setup->maximumStrategyKeyBytes,
+                                                      remainingBytes,
+                                                      work,
+                                                      settings);
+                if (status != rgn::ConfigurationStatus::ready) {
+                    *output = profileFailure(status);
+                    return rgnExecutionOk;
+                }
+            }
             auto& upstream = *std::pmr::new_delete_resource();
             rgn::QuotaResource adapter(remainingBytes, upstream);
             // O(S) views for S selected keys. The native resolver owns lookup,
@@ -207,8 +263,11 @@ RgnExecutionStatus rgnSessionProfileCreate(const RgnSessionProfileSetup* setup,
             selection.reserve(setup->selectionCount);
             for (const auto selected : std::span(setup->selection, setup->selectionCount))
                 selection.push_back(keyView(selected));
-            const rgn::NavigationResolutionLimits limits{setup->maximumStrategyKeyBytes,
-                                                         wire::decode(setup->selectionLimits)};
+            const rgn::NavigationResolutionLimits limits{
+                setup->maximumStrategyKeyBytes,
+                wire::decode(setup->selectionLimits),
+                setup->following ? setup->following->maximumCandidates : 0,
+                setup->following ? setup->following->maximumConfigurationBytes : 0};
             const rgn::NavigationOverrides overrides{};
             const auto profileRevision = search::decode(setup->profileRevision);
             auto resolved =

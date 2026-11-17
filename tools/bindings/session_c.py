@@ -33,6 +33,7 @@ NODES = {
         "NavigationProblem", "NavigationSessionPhase", "NavigationAdmissionStatus",
         "NavigationSessionRevisions", "NavigationStoppedDeparture", "SearchCreationStatus",
         "NavigationSmoothing",
+        "NavigationFollowingReport",
     )},
     **{name: "rgn/planning/incremental_search.h" for name in (
         "IncrementalCreationStatus", "IncrementalSearchReport",
@@ -44,6 +45,7 @@ NODES = {
     "NavigationIssue": HEADER,
     "NavigationSourceDomain": "rgn/navigation/domain.h",
     "CardinalAxis": "rgn/world/cardinal_rotation.h",
+    "PathFollowingBuildStatistics": "rgn/navigation/path_following.h",
     **{name: COMPOSITION_HEADER for name in (
         "NavigationSourceCompositionLimits", "NavigationSourceCompositionStatistics",
         "NavigationSourcePort", "NavigationSourceTransfer",
@@ -199,6 +201,17 @@ typedef struct RgnSessionSmoothingSetup {
     const RgnSessionSmoothingGradientSettings* gradient;
     const RgnSessionSmoothingNaturalSettings* natural;
 } RgnSessionSmoothingSetup;
+typedef struct RgnSessionFollowingSetup {
+    RgnSessionKey strategy;
+    const double* weights;
+    size_t weightCount, maximumCandidates, maximumKeyBytes;
+    double maximumSpeed, maximumAcceleration, arrivalRadius, slowingRadius;
+    size_t maximumTerms, maximumSteeringScratchBytes;
+    double lookAheadDistance, maximumPhaseCost;
+    size_t maximumLookAheadPhases, maximumModels, maximumFixedJunctions;
+    size_t maximumScratchBytes, maximumRecoveryPhases;
+    size_t maximumPolicyBytes, maximumConfigurationBytes;
+} RgnSessionFollowingSetup;
 typedef struct RgnSessionProfileSetup {
     RgnSessionKey strategy;
     size_t maximumStrategyKeyBytes;
@@ -215,6 +228,7 @@ typedef struct RgnSessionProfileSetup {
     uint64_t work;
     size_t maximumAdapterBytes, maximumHandleBytes;
     const RgnSessionSmoothingSetup* smoothing;
+    const RgnSessionFollowingSetup* following;
 } RgnSessionProfileSetup;
 typedef struct RgnSessionProfileReport {
     RgnSessionConfigurationStatus status;
@@ -319,6 +333,22 @@ typedef struct RgnSessionSmoothingInput {
     uint64_t work;
     bool allowReshape;
 } RgnSessionSmoothingInput;
+typedef struct RgnSessionFollowingInput {
+    RgnSearchRevision input, permissions, policy;
+    uint64_t episode;
+    const size_t* modelPhases;
+    size_t modelCount;
+    const size_t* fixedJunctions;
+    size_t fixedCount, maximumInputBytes, maximumControlBytes;
+    uint64_t work;
+} RgnSessionFollowingInput;
+typedef struct RgnSessionFollowingAdmission {
+    RgnSessionAdmission admission;
+    bool hasFollowing;
+    RgnSessionFollowingReport following;
+    uint64_t work;
+    size_t peakInputBytes, controlBytes;
+} RgnSessionFollowingAdmission;
 
 uint64_t rgnSessionAbiFingerprint(void);
 size_t rgnSessionCatalogueHandleBytes(void);
@@ -405,6 +435,12 @@ RgnExecutionStatus rgnSessionPublishWorld(RgnSessionHandle* owner, RgnExecutionS
 /* Admission grants an authority. It does not apply commands to the host. */
 RgnExecutionStatus rgnSessionAdmit(RgnSessionHandle* owner, RgnSearchRevision execution, uint64_t work,
                                   RgnSessionAdmission* output);
+/* Admit the prepared guide with the configured linear following policy.
+   The exact guide revision and episode authorize its model ordinals.
+   Native commit retains this grant for commands and receipts. */
+RgnExecutionStatus rgnSessionFollow(RgnSessionHandle* owner, RgnSearchRevision execution,
+                                    const RgnSessionFollowingInput* setup,
+                                    RgnSessionFollowingAdmission* output);
 RgnExecutionStatus rgnSessionExecution(RgnSessionHandle* owner, RgnExecutionReport* output);
 /* Copies the last confirmed arrival of the current authority, if any. */
 RgnExecutionStatus rgnSessionArrival(RgnSessionHandle* owner, RgnExecutionMovementObservation* output);

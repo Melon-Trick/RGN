@@ -142,20 +142,32 @@ impl Drop for Catalogue {
 
 struct Profile(*mut RgnSessionProfileHandle);
 
+#[derive(Default)]
+struct MotionConfiguration<'a> {
+    smoothing: Option<&'a RgnSessionSmoothingSetup>,
+    following: Option<&'a RgnSessionFollowingSetup>,
+    recovery: Option<RgnExecutionNavigationRecoverySettings>,
+}
+
 impl Profile {
     fn create(
         catalogue: &Catalogue,
         strategy: &[u8],
         selection: &[RgnSessionKey],
     ) -> (Self, RgnSessionProfileReport) {
-        Self::with_smoothing(catalogue, strategy, selection, None)
+        Self::with_motion(
+            catalogue,
+            strategy,
+            selection,
+            MotionConfiguration::default(),
+        )
     }
 
-    fn with_smoothing(
+    fn with_motion(
         catalogue: &Catalogue,
         strategy: &[u8],
         selection: &[RgnSessionKey],
-        smoothing: Option<&RgnSessionSmoothingSetup>,
+        motion: MotionConfiguration<'_>,
     ) -> (Self, RgnSessionProfileReport) {
         let setup = RgnSessionProfileSetup {
             strategy: key(strategy),
@@ -184,7 +196,10 @@ impl Profile {
                 timeTolerance: 1e-6,
                 maximumStep: 0.125,
                 maximumSamplingBytes: MEMORY,
-                recovery: unsafe { mem::zeroed() },
+                recovery: RgnExecutionOptionalNavigationRecoverySettings {
+                    present: motion.recovery.is_some(),
+                    value: motion.recovery.unwrap_or_else(|| unsafe { mem::zeroed() }),
+                },
             },
             maximumPathBytes: MEMORY,
             incremental: RgnSessionIncrementalResources {
@@ -197,7 +212,8 @@ impl Profile {
             work: WORK,
             maximumAdapterBytes: MEMORY,
             maximumHandleBytes: unsafe { rgnSessionProfileHandleBytes() },
-            smoothing: smoothing.map_or(ptr::null(), std::ptr::from_ref),
+            smoothing: motion.smoothing.map_or(ptr::null(), std::ptr::from_ref),
+            following: motion.following.map_or(ptr::null(), std::ptr::from_ref),
         };
         let mut owner = Self(ptr::null_mut());
         let report = output(|out| unsafe {
@@ -1759,11 +1775,14 @@ impl MixedFixture {
         assert_eq!(created.status, rgnSessionMovementCatalogueStatusReady);
         let ground_keys = [key(MIXED_GROUND)];
         let volume_keys = [key(MAIN)];
-        let (profile, resolved) = Profile::with_smoothing(
+        let (profile, resolved) = Profile::with_motion(
             &catalogue,
             b"rgn.dstarlite",
             &[ground_keys[0], volume_keys[0], key(MIXED_TRANSFER)],
-            smoothing,
+            MotionConfiguration {
+                smoothing,
+                ..MotionConfiguration::default()
+            },
         );
         assert_eq!(resolved.status, rgnSessionConfigurationStatusReady);
         Self {
@@ -2164,12 +2183,15 @@ struct ModelEvents {
     poses: Cell<usize>,
     advances: Cell<usize>,
     references: Cell<usize>,
+    retargets: Cell<usize>,
+    replacement: Cell<Option<RgnExecutionMovementCandidate>>,
     retired: Cell<usize>,
     token: Cell<RgnExecutionScope>,
     reentry: Cell<RgnExecutionStatus>,
     exhaust: bool,
     ignore_pose_failure: bool,
     cubic: Option<CubicReference>,
+    permit_retarget: Option<bool>,
 }
 
 enum CubicReference {
@@ -2420,10 +2442,34 @@ fn model_descriptor(events: &Rc<ModelEvents>) -> RgnExecutionModelHost {
         sample: Some(model_sample),
         bounds: Some(model_bounds),
         advance: Some(model_advance),
-        retarget: None,
+        retarget: events.permit_retarget.map(|_| model_retarget as _),
         cubic: events.cubic.as_ref().map(|_| model_cubic as _),
-        passiveTranslation: events.cubic.is_none(),
+        passiveTranslation: events.cubic.is_none() && events.permit_retarget.is_none(),
     }
+}
+
+unsafe extern "C" fn model_retarget(
+    state: *mut c_void,
+    active: *const RgnExecutionMovementCandidate,
+    elapsed: f64,
+    replacement: *const RgnExecutionMovementCandidate,
+) -> bool {
+    let events = unsafe { &*state.cast::<ModelEvents>() };
+    let active = unsafe { &*active };
+    let replacement = unsafe { &*replacement };
+    events.retargets.set(events.retargets.get() + 1);
+    events.replacement.set(Some(*replacement));
+    events
+        .reentry
+        .set(unsafe { rgnExecutionModelRelease(ptr::null_mut()) });
+    events.permit_retarget == Some(true)
+        && active.program.extension == MODEL_PROGRAM
+        && replacement.program.extension == MODEL_PROGRAM
+        && active.modelRevision.identity == replacement.modelRevision.identity
+        && active.modelRevision.revision == replacement.modelRevision.revision
+        && active.sourceRevision.identity == replacement.sourceRevision.identity
+        && active.sourceRevision.revision == replacement.sourceRevision.revision
+        && replacement.request.duration == active.request.duration - elapsed
 }
 
 unsafe extern "C" fn model_cubic(
@@ -2505,17 +2551,33 @@ fn host_model_session(
     events: &Rc<Events>,
     smoothing: Option<&RgnSessionSmoothingSetup>,
 ) -> Session {
+    open_host_model_session(
+        model_events,
+        events,
+        MotionConfiguration {
+            smoothing,
+            ..MotionConfiguration::default()
+        },
+    )
+}
+
+fn open_host_model_session(
+    model_events: &Rc<ModelEvents>,
+    events: &Rc<Events>,
+    motion: MotionConfiguration<'_>,
+) -> Session {
     let (model, created) = Model::create(model_events, MEMORY);
     assert_eq!(created.status, rgnExecutionMovementStatusReady);
     let mut entry = model.entry();
-    if smoothing.is_some() {
+    let refined = motion.smoothing.is_some();
+    if refined {
         entry.maximumDistance = 2.9;
     }
     let (catalogue, built) = Catalogue::create(&[entry]);
     assert_eq!(built.status, rgnSessionMovementCatalogueStatusReady);
     assert_eq!(built.statistics.externalModels, 1);
     drop(model);
-    let (profile, resolved) = Profile::with_smoothing(&catalogue, KEY, &[key(MAIN)], smoothing);
+    let (profile, resolved) = Profile::with_motion(&catalogue, KEY, &[key(MAIN)], motion);
     assert_eq!(resolved.status, rgnSessionConfigurationStatusReady);
     drop(catalogue);
     let revision = Rc::new(Cell::new(1));
@@ -2531,7 +2593,7 @@ fn host_model_session(
         },
         ..host(&revision, false, events)
     };
-    let (session, opened) = if smoothing.is_some() {
+    let (session, opened) = if refined {
         let volume = Volume::with_classifier(Some(refine_free_space), 96);
         Session::open_on(&volume, setup(&profile), current, planning)
     } else {
@@ -2903,4 +2965,340 @@ fn smoothing_respects_mixed_transfer() {
         before.candidate.request.terminal.position,
         after.candidate.request.terminal.position,
     );
+}
+
+const STEERING_SEEK: &[u8] = b"rgn.seek";
+const GUIDE_WEIGHTS: [f64; 1] = [0.0];
+const FOLLOW_EXECUTION: RgnSearchRevision = RgnSearchRevision {
+    identity: 42,
+    revision: 1,
+};
+
+fn retarget_fixture(permit: bool) -> (Session, Rc<ModelEvents>) {
+    let events = Rc::new(Events::default());
+    let model = Rc::new(ModelEvents {
+        permit_retarget: Some(permit),
+        ..ModelEvents::default()
+    });
+    let following = RgnSessionFollowingSetup {
+        strategy: key(STEERING_SEEK),
+        weights: GUIDE_WEIGHTS.as_ptr(),
+        weightCount: GUIDE_WEIGHTS.len(),
+        maximumCandidates: GUIDE_WEIGHTS.len(),
+        maximumKeyBytes: STEERING_SEEK.len(),
+        maximumSpeed: 16.0,
+        maximumAcceleration: 64.0,
+        arrivalRadius: 0.125,
+        slowingRadius: 1.0,
+        maximumTerms: 4,
+        maximumSteeringScratchBytes: MEMORY,
+        lookAheadDistance: 0.0,
+        maximumPhaseCost: 7.0,
+        maximumLookAheadPhases: 2,
+        maximumModels: 1,
+        maximumFixedJunctions: 0,
+        maximumScratchBytes: MEMORY,
+        maximumRecoveryPhases: 1,
+        maximumPolicyBytes: MEMORY,
+        maximumConfigurationBytes: MEMORY,
+    };
+    let recovery = RgnExecutionNavigationRecoverySettings {
+        rejoin: RgnExecutionOptionalRecoveryDeviationLimits {
+            present: true,
+            value: RgnExecutionRecoveryDeviationLimits {
+                maximumPositionError: 0.125,
+                maximumVelocityError: 0.125,
+            },
+        },
+        afterDeviation: rgnExecutionRecoveryContinuationStop,
+        afterStaleInput: rgnExecutionRecoveryContinuationStop,
+        rejoinDuringPhase: true,
+    };
+    let session = open_host_model_session(
+        &model,
+        &events,
+        MotionConfiguration {
+            following: Some(&following),
+            recovery: Some(recovery),
+            ..MotionConfiguration::default()
+        },
+    );
+    let ready = session.finish();
+    assert_eq!(ready.phase, rgnSessionPhaseReady, "{ready:?}");
+    assert_eq!(ready.sequence.preparedPhases, 1);
+    (session, model)
+}
+
+fn following_input(session: &Session, phases: &[usize]) -> RgnSessionFollowingInput {
+    RgnSessionFollowingInput {
+        input: prepared_revision(session),
+        permissions: search_revision(103, 1),
+        policy: search_revision(104, 1),
+        episode: session.report().search.episode,
+        modelPhases: phases.as_ptr(),
+        modelCount: phases.len(),
+        fixedJunctions: ptr::null(),
+        fixedCount: 0,
+        maximumInputBytes: MEMORY,
+        maximumControlBytes: MEMORY,
+        work: WORK,
+    }
+}
+
+fn follow_session(
+    session: &Session,
+    input: &RgnSessionFollowingInput,
+) -> RgnSessionFollowingAdmission {
+    output(|out| unsafe { rgnSessionFollow(session.0, FOLLOW_EXECUTION, input, out) })
+}
+
+fn follow_ready(
+    session: &Session,
+    input: &RgnSessionFollowingInput,
+) -> RgnSessionFollowingAdmission {
+    let planning_work = session.report().planningWork;
+    let result = follow_session(session, input);
+    assert!(result.admission.committed, "{result:?}");
+    assert!(result.hasFollowing, "{result:?}");
+    assert_eq!(result.following.status, rgnExecutionMovementStatusReady);
+    assert_eq!(result.following.input.revision, input.input.revision);
+    assert_eq!(result.following.policy.identity, input.policy.identity);
+    assert_eq!(
+        result.following.permissions.identity,
+        input.permissions.identity
+    );
+    assert_eq!(session.report().planningWork, planning_work);
+    result
+}
+
+fn observed_deviation(
+    session: &Session,
+) -> (RgnExecutionMovementCommand, RgnExecutionMovementObservation) {
+    let mut observation = RgnExecutionMovementObservation {
+        body: RgnExecutionMovementBody { value: 1 },
+        source: world_revision(1),
+        version: 1,
+        time: 0.0,
+        state: state(1.0),
+        owner: unsafe { mem::zeroed() },
+    };
+    let initial = begin(session, &mut observation);
+    let step = propose(session, &observation);
+    assert!(step.present, "{step:?}");
+    assert!(!step.command.phaseFinal);
+    assert_eq!(
+        apply_advance(session, &mut observation, step.command).event,
+        rgnExecutionEventAdvanced
+    );
+    observation.state.velocity.z += 0.01;
+    observation.version += 1;
+    (initial, observation)
+}
+
+fn settle_interruption(
+    session: &Session,
+    mut observation: RgnExecutionMovementObservation,
+    duration: f64,
+) {
+    let stop = propose(session, &observation);
+    assert!(stop.present, "{stop:?}");
+    assert_eq!(stop.command.kind, rgnExecutionMovementCommandKindInterrupt);
+    assert_eq!(stop.command.candidate.request.duration, duration);
+    observation.owner.present = false;
+    observation.state.velocity = vector(0.0, 0.0, 0.0);
+    observation.version += 1;
+    let released = acknowledge(
+        session,
+        stop.command,
+        rgnExecutionReceiptStatusApplied,
+        observation,
+    );
+    assert_eq!(released.event, rgnExecutionEventInterrupted, "{released:?}");
+    assert_eq!(released.report.authority, rgnExecutionAuthorityNotOwned);
+}
+
+#[test]
+fn host_model_retarget_arrival() {
+    let (session, model) = retarget_fixture(true);
+    let selected = [0];
+    let input = following_input(&session, &selected);
+    follow_ready(&session, &input);
+    let (initial, mut observation) = observed_deviation(&session);
+    let replacement = propose(&session, &observation);
+    assert!(replacement.present, "{replacement:?}");
+    let command = replacement.command;
+    assert_eq!(command.kind, rgnExecutionMovementCommandKindRetarget);
+    assert_eq!(command.execution.identity, initial.execution.identity);
+    assert_eq!(command.execution.revision, initial.execution.revision);
+    assert_eq!(command.before.time, observation.time);
+    near(
+        command.candidate.request.initial.velocity,
+        observation.state.velocity,
+    );
+    near(
+        command.candidate.request.terminal.position,
+        initial.candidate.request.terminal.position,
+    );
+    assert_eq!(
+        observation.time + command.candidate.request.duration,
+        initial.candidate.request.duration
+    );
+    assert_eq!(model.retargets.get(), 1);
+    assert_eq!(model.reentry.get(), rgnExecutionReentrant);
+    assert_eq!(
+        model.replacement.get().unwrap().request.duration,
+        command.candidate.request.duration
+    );
+    observation.version += 1;
+    let applied = acknowledge(
+        &session,
+        command,
+        rgnExecutionReceiptStatusApplied,
+        observation,
+    );
+    assert_eq!(applied.report.authority, rgnExecutionAuthorityOwned);
+    assert_eq!(applied.report.elapsed, observation.time);
+    assert_eq!(applied.report.movementElapsed, 0.0);
+    let first = propose(&session, &observation);
+    assert!(first.present, "{first:?}");
+    assert_eq!(first.command.begin, 0.0);
+    let mut next = first;
+    for _ in 0..(DURATIONS[0] / STEP) as usize {
+        assert!(next.present, "{next:?}");
+        let result = apply_advance(&session, &mut observation, next.command);
+        if result.event == rgnExecutionEventCompleted {
+            break;
+        }
+        assert_eq!(result.event, rgnExecutionEventAdvanced, "{result:?}");
+        next = propose(&session, &observation);
+    }
+    let arrival: RgnExecutionMovementObservation =
+        output(|out| unsafe { rgnSessionArrival(session.0, out) });
+    assert_eq!(arrival.time, initial.candidate.request.duration);
+    assert_eq!(arrival.state.position.x, 7.0);
+    assert!(!arrival.owner.present);
+    drop(session);
+    assert_eq!(model.retired.get(), 1);
+}
+
+#[test]
+fn host_model_retarget_refused() {
+    let (session, model) = retarget_fixture(false);
+    let selected = [0];
+    follow_ready(&session, &following_input(&session, &selected));
+    let (initial, observation) = observed_deviation(&session);
+    let result = propose(&session, &observation);
+    assert!(!result.present);
+    assert_eq!(
+        result.update.report.problem.movement,
+        rgnExecutionMovementStatusUnsupported
+    );
+    assert_eq!(result.update.report.authority, rgnExecutionAuthorityOwned);
+    assert_eq!(model.retargets.get(), 1);
+    settle_interruption(&session, observation, initial.candidate.request.duration);
+}
+
+#[test]
+fn host_model_retarget_unknown_receipt() {
+    let (mut session, model) = retarget_fixture(true);
+    let selected = [0];
+    let input = following_input(&session, &selected);
+    follow_ready(&session, &input);
+    let (_, mut observation) = observed_deviation(&session);
+    let replacement = propose(&session, &observation);
+    assert!(replacement.present, "{replacement:?}");
+    let command = replacement.command;
+    assert_eq!(command.kind, rgnExecutionMovementCommandKindRetarget);
+    let unknown = acknowledge(
+        &session,
+        command,
+        rgnExecutionReceiptStatusUnknown,
+        observation,
+    );
+    assert_eq!(unknown.report.authority, rgnExecutionAuthorityUnknown);
+    assert_eq!(unknown.report.movementElapsed, STEP);
+    assert!(!propose(&session, &observation).present);
+    let pending: RgnExecutionMovementCommand =
+        output(|out| unsafe { rgnSessionPending(session.0, out) });
+    assert_eq!(pending.sequence, command.sequence);
+    assert_eq!(
+        unsafe { rgnSessionClose(&mut session.0) },
+        rgnExecutionUnresolved
+    );
+    let reentry = follow_session(&session, &input);
+    assert_eq!(
+        reentry.admission.status,
+        rgnSessionAdmissionStatusAuthorityUnresolved
+    );
+    assert!(!reentry.admission.committed);
+    assert_eq!(reentry.work, 0);
+    let queued: RgnExecutionUpdate = output(|out| unsafe { rgnSessionInterrupt(session.0, out) });
+    assert_eq!(queued.report.work, unknown.report.work);
+    observation.version += 1;
+    let settled = acknowledge(
+        &session,
+        command,
+        rgnExecutionReceiptStatusApplied,
+        observation,
+    );
+    assert_eq!(settled.report.authority, rgnExecutionAuthorityOwned);
+    assert_eq!(model.retargets.get(), 1);
+    settle_interruption(&session, observation, command.candidate.request.duration);
+}
+
+#[test]
+fn following_admission_limits() {
+    let (probe, _) = retarget_fixture(true);
+    let selected = [0];
+    let measured = follow_ready(&probe, &following_input(&probe, &selected));
+    assert!(measured.controlBytes > 0 && measured.peakInputBytes > 0);
+    drop(probe);
+
+    let (session, model) = retarget_fixture(true);
+    let input = following_input(&session, &selected);
+    for (short, issue) in [
+        (
+            RgnSessionFollowingInput {
+                episode: input.episode + 1,
+                ..input
+            },
+            rgnSessionIssueStale,
+        ),
+        (
+            RgnSessionFollowingInput {
+                maximumControlBytes: measured.controlBytes - 1,
+                ..input
+            },
+            rgnSessionIssueMemoryLimit,
+        ),
+        (
+            RgnSessionFollowingInput {
+                maximumInputBytes: measured.peakInputBytes - 1,
+                ..input
+            },
+            rgnSessionIssueMemoryLimit,
+        ),
+        (
+            RgnSessionFollowingInput { work: 0, ..input },
+            rgnSessionIssueWorkLimit,
+        ),
+    ] {
+        let refused = follow_session(&session, &short);
+        assert!(!refused.admission.committed);
+        assert_eq!(refused.admission.problem.issue, issue, "{refused:?}");
+        assert_eq!(prepared_revision(&session).revision, input.input.revision);
+        let mut report: RgnExecutionReport = unsafe { mem::zeroed() };
+        assert_eq!(
+            unsafe { rgnSessionExecution(session.0, &mut report) },
+            rgnExecutionAbsent
+        );
+        assert_eq!(model.retargets.get(), 0);
+    }
+    let exact = RgnSessionFollowingInput {
+        maximumControlBytes: measured.controlBytes,
+        maximumInputBytes: measured.peakInputBytes,
+        ..input
+    };
+    let accepted = follow_ready(&session, &exact);
+    assert_eq!(accepted.peakInputBytes, measured.peakInputBytes);
 }

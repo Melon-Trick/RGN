@@ -7,30 +7,15 @@
 #include "profile_handle.h"
 #include "session_codec.h"
 #include "session_composition.h"
+#include "session_handle.h"
 #include "volume_handle.h"
-#include <rgn/navigation/detail/smoothing_permissions.h>
 #include <rgn/navigation/execution_release.h>
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <limits>
 #include <optional>
-#include <thread>
 #include <utility>
 #include <vector>
-
-struct RgnSessionHandle {
-    const std::thread::id owner{std::this_thread::get_id()};
-    std::shared_ptr<rgn_c::HostMovementWorld> current;
-    std::unique_ptr<rgn::WorkBudget> planningWork, admissionWork;
-    const std::size_t maximumMemoryBytes;
-    rgn::QuotaResource memory;
-    // The session borrows both grants and memory; tear it down first.
-    std::unique_ptr<rgn::NavigationSession> session;
-
-    RgnSessionHandle(std::uint64_t work, std::size_t memoryBytes)
-        : planningWork(std::make_unique<rgn::WorkBudget>(work)), maximumMemoryBytes(memoryBytes),
-          memory(memoryBytes, *std::pmr::new_delete_resource()) {}
-};
 
 namespace {
 namespace exec = rgn_c::execution;
@@ -49,93 +34,6 @@ bool usable(const RgnExecutionHost& host) noexcept {
 RgnSessionOpening refused(rgn::NavigationIssue issue) noexcept {
     return {wire::encode(rgn::IncrementalCreationStatus::ready),
             wire::encode(rgn::NavigationProblem{issue})};
-}
-
-rgn::NavigationSmoothing smoothingFailure(rgn::NavigationIssue issue,
-                                          rgn::MovementStatus status,
-                                          std::uint64_t work = 0) noexcept {
-    rgn::NavigationSmoothing result;
-    result.problem.issue = issue;
-    result.problem.movement = status;
-    result.report.status = status;
-    result.work = work;
-    return result;
-}
-
-rgn::NavigationSmoothing smooth(RgnSessionHandle& owner, const RgnSessionSmoothingInput& setup) {
-    using Issue = rgn::NavigationIssue;
-    using Status = rgn::MovementStatus;
-    auto& session = *owner.session;
-    const auto& settings = session.configuration().values().smoothing;
-    if (!settings)
-        return smoothingFailure(Issue::unsupported, Status::unsupported);
-    const auto* sequence = session.prepared();
-    if (!sequence || session.report().phase != rgn::NavigationSessionPhase::ready)
-        return smoothingFailure(Issue::invalidInput, Status::invalidInput);
-    const auto input = search::decode(setup.input);
-    const auto output = search::decode(setup.output);
-    const auto permission = search::decode(setup.permissions);
-    if (input != sequence->revision())
-        return smoothingFailure(Issue::stale, Status::stale);
-    if (!permission.identity || !permission.revision || output.identity != input.identity
-        || output.revision <= input.revision)
-        return smoothingFailure(Issue::invalidInput, Status::invalidInput);
-    if (setup.modelCount > settings->maximumModels
-        || setup.fixedCount > settings->maximumFixedJunctions)
-        return smoothingFailure(Issue::memoryLimit, Status::memoryLimit);
-    rgn::WorkBudget work(setup.work);
-    const auto failed = [&](Issue issue, Status status) {
-        return smoothingFailure(issue, status, work.used());
-    };
-    if (!work.consume(setup.modelCount) || !work.consume(setup.fixedCount))
-        return failed(Issue::workLimit, Status::workLimit);
-    try {
-        rgn::QuotaResource adapter(setup.maximumInputBytes, owner.memory);
-        std::pmr::vector<std::shared_ptr<const rgn::MovementModel>> models(&adapter);
-        std::pmr::vector<std::size_t> fixed(&adapter);
-        // M model ordinals and F explicit fences cost O(M+F) staging time
-        // and temporary records. No sequence/model copy. The shared transfer
-        // checks charge the same work separately and can add bounded fences.
-        models.reserve(setup.modelCount);
-        fixed.reserve(setup.fixedCount);
-        const auto phases = sequence->phases();
-        const auto transfers = session.smoothingTransfers();
-        for (const auto index : std::span(setup.modelPhases, setup.modelCount)) {
-            if (index >= phases.size())
-                return failed(Issue::invalidInput, Status::invalidInput);
-            const auto& model = phases[index].model;
-            const auto status =
-                rgn::navigation_detail::transferSmoothingModel(model.get(), transfers, work);
-            if (status == Status::workLimit)
-                return failed(Issue::workLimit, status);
-            if (status != Status::ready)
-                return failed(Issue::movement, status);
-            models.push_back(model);
-        }
-        const auto merged = rgn::navigation_detail::mergeSmoothingJunctions(
-            phases,
-            transfers,
-            setup.fixedCount,
-            [&](std::size_t index) { return setup.fixedJunctions[index]; },
-            settings->maximumFixedJunctions,
-            work,
-            fixed);
-        if (merged == Status::workLimit)
-            return failed(Issue::workLimit, merged);
-        if (merged == Status::memoryLimit)
-            return failed(Issue::memoryLimit, merged);
-        if (merged != Status::ready)
-            return failed(Issue::invalidInput, merged);
-        const rgn::SmoothingRegistry registry;
-        auto result = session.smooth(
-            registry, {permission, models, fixed, input, setup.allowReshape}, output, work);
-        result.work = work.used();
-        return result;
-    } catch (const rgn::QuotaResource::LimitExceeded&) {
-        return failed(Issue::memoryLimit, Status::memoryLimit);
-    } catch (const std::bad_alloc&) {
-        return failed(Issue::allocationFailure, Status::allocationFailure);
-    }
 }
 
 bool valid(const RgnSessionVolumeSetup& setup) noexcept {
@@ -395,49 +293,6 @@ RgnExecutionStatus rgnSessionReport(RgnSessionHandle* owner, RgnSessionReport* o
     return rgnExecutionOk;
 }
 
-RgnExecutionStatus rgnSessionPreparedRevision(RgnSessionHandle* owner, RgnSearchRevision* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!output)
-        return rgnExecutionInvalid;
-    const auto* sequence = owner->session->prepared();
-    if (!sequence || owner->session->report().phase != rgn::NavigationSessionPhase::ready)
-        return rgnExecutionAbsent;
-    *output = search::encode(sequence->revision());
-    return rgnExecutionOk;
-}
-
-RgnExecutionStatus rgnSessionCopyPreparedPhase(RgnSessionHandle* owner,
-                                               RgnSearchRevision expected,
-                                               std::size_t index,
-                                               RgnSessionPreparedPhase* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!output)
-        return rgnExecutionInvalid;
-    const auto* sequence = owner->session->prepared();
-    if (!sequence || owner->session->report().phase != rgn::NavigationSessionPhase::ready
-        || sequence->revision() != search::decode(expected) || index >= sequence->phases().size())
-        return rgnExecutionAbsent;
-    const auto& phase = sequence->phases()[index];
-    *output = {phase.begin, phase.end, exec::encode(phase.candidate)};
-    return rgnExecutionOk;
-}
-
-RgnExecutionStatus rgnSessionSmooth(RgnSessionHandle* owner,
-                                    const RgnSessionSmoothingInput* setup,
-                                    RgnSessionSmoothing* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!setup || !output || !rgn_c::readable(setup->modelPhases, setup->modelCount)
-        || !rgn_c::readable(setup->fixedJunctions, setup->fixedCount))
-        return rgnExecutionInvalid;
-    return rgn_c::call([&] {
-        *output = wire::encode(smooth(*owner, *setup));
-        return rgnExecutionOk;
-    });
-}
-
 RgnExecutionStatus rgnSessionCompositionStatistics(RgnSessionHandle* owner,
                                                    RgnSessionSourceCompositionStatistics* output) {
     if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
@@ -600,8 +455,7 @@ RgnExecutionStatus rgnSessionAdmit(RgnSessionHandle* owner,
     return rgn_c::call([&] {
         auto grant = std::make_unique<rgn::WorkBudget>(work);
         const auto result = owner->session->admit(search::decode(execution), *grant);
-        if (result.committed)
-            owner->admissionWork = std::move(grant);
+        owner->retainAdmission(result.committed, std::move(grant));
         *output = wire::encode(result);
         return rgnExecutionOk;
     });
