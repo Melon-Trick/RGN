@@ -27,26 +27,25 @@ public final class NativeSourceCallbacks extends NativeCallback {
     }
     private static MovementSource.Node state(MovementSource source, long id, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(source.state(id, new Context(context)));
+            return source.state(id, new Context(context));
         }
     }
     private static MovementSource.Lookup describe(MovementSource source, long action, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(source.describe(action, new Context(context)));
+            return source.describe(action, new Context(context));
         }
     }
     private static MovementSource.Presence presence(MovementSource source, long id, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(source.presence(id, new Context(context)));
+            return source.presence(id, new Context(context));
         }
     }
     private static SearchSpace.Availability enumerate(MovementSource source, long id,
                                                       boolean incoming, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            MovementSource.Sink sink =
-                value -> offer(context.token(), Objects.requireNonNull(value));
-            return Objects.requireNonNull(incoming ? source.incoming(id, sink, new Context(context))
-                                                   : source.expand(id, sink, new Context(context)));
+            MovementSource.Sink sink = value -> offer(context.token(), value);
+            return incoming ? source.incoming(id, sink, new Context(context))
+                            : source.expand(id, sink, new Context(context));
         }
     }
     private static native boolean offer(long token, MovementSource.Transition value);

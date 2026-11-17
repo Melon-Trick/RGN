@@ -775,12 +775,19 @@ changer l'ABI ni le nombre d'appels. Les cas de ressources réussissent
 sous Windows et entrent dans la qualification commune.
 [Décisions et coûts](docs/architecture.md#geometry-provider-resource-order-design).
 
-Prochaine action : vérifier `MovementSource` local et profilé, qui partage
-le `Source::run` natif mais valide chaque retour Java avant le bilan du
-scope. Exercer la lecture d'état, la description et l'énumération sur
-les vrais plans, avec cause, quota et absence d'effet après refus.
-Si un écart est reproduit, centraliser l'admission des résultats bornés
-de cette famille et conserver les contrats distincts de ses métadonnées.
+Les [rappels MovementSource](docs/build.md#movement-source-resource-order-jni114)
+centralisent l'admission des résultats dans `Source::run`. Le défaut
+de validation prématurée est reproduit puis corrigé. Les plans, la
+publication réparable et les sources profilées passent sous Windows.
+[Décisions et coûts](docs/architecture.md#movement-source-resource-order-design).
+
+Prochaine action : inventorier les retours d'hôte encore validés avant
+le bilan de ressources sur les chemins de préparation et de steering
+(`NativePreparationCallbacks` et `NativeAlgorithms`). Rattacher chaque
+cas à son propriétaire et vérifier l'effet en ressources, la cause et
+les données publiées sur les bancs existants. Si le problème est commun,
+appliquer une admission par propriétaire avec le scope déjà partagé.
+L'audit des retours non bornés reste distinct de cette correction.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

@@ -264,13 +264,12 @@ public:
     rgn::MovementNodeResult state(rgn::SearchState id, rgn::WorkContext& context) override {
         rgn::MovementNodeResult result{Status::invalid, {}};
         result.status = run(
+            state_,
+            id.value,
             context,
             sizeof(result),
             nullptr,
-            [&](JNIEnv& env, jclass type, jobject callback, SourceScope& scope) {
-                const auto value = env.CallStaticObjectMethod(
-                    type, state_, callback, std::bit_cast<jlong>(id.value), scope.query.token());
-                pending(env);
+            [&](JNIEnv& env, jobject value, SourceScope&) {
                 Record output(env, value);
                 const auto status = readAvailability(
                     env,
@@ -296,16 +295,12 @@ public:
     rgn::MovementLookup describe(rgn::SearchAction action, rgn::WorkContext& context) override {
         rgn::MovementLookup result{Status::invalid, {}};
         result.status = run(
+            describe_,
+            action.value,
             context,
             sizeof(result),
             nullptr,
-            [&](JNIEnv& env, jclass type, jobject callback, SourceScope& scope) {
-                const auto value = env.CallStaticObjectMethod(type,
-                                                              describe_,
-                                                              callback,
-                                                              std::bit_cast<jlong>(action.value),
-                                                              scope.query.token());
-                pending(env);
+            [&](JNIEnv& env, jobject value, SourceScope& scope) {
                 Record output(env, value);
                 const auto status = readAvailability(
                     env,
@@ -338,13 +333,12 @@ public:
     rgn::SearchPresence presence(rgn::SearchState id, rgn::WorkContext& context) override {
         rgn::SearchPresence result{Status::invalid, false};
         result.status = run(
+            presence_,
+            id.value,
             context,
             sizeof(result),
             nullptr,
-            [&](JNIEnv& env, jclass type, jobject callback, SourceScope& scope) {
-                const auto value = env.CallStaticObjectMethod(
-                    type, presence_, callback, std::bit_cast<jlong>(id.value), scope.query.token());
-                pending(env);
+            [&](JNIEnv& env, jobject value, SourceScope&) {
                 Record output(env, value);
                 const auto status = readAvailability(
                     env,
@@ -369,11 +363,14 @@ private:
                 return false;
             });
     }
-    template <class Operation>
-    Status run(rgn::WorkContext& context,
+    template <class Decode, class... Arguments>
+    Status run(jmethodID method,
+               std::uint64_t id,
+               rgn::WorkContext& context,
                std::size_t fixedBytes,
                rgn::MovementTransitionSink* sink,
-               Operation&& operation) {
+               Decode&& decode,
+               Arguments... extraArguments) {
         if (metadataFault_ != Status::ready) {
             restoreCause();
             return metadataFault_;
@@ -397,30 +394,36 @@ private:
         // O(1) retained descriptors/refs; O(E) conversion for E emitted transitions.
         // Scope scratch is reclaimed once, logical visited bytes latch at its cap.
         // Native search/physics and VM/host/catalogue/allocator costs are separate.
-        const auto result = dispatch_.call(Status::callbackFailure,
-                                           [&](JNIEnv& env, jclass type, jobject callback) {
-                                               return operation(env, type, callback, scope);
-                                           });
+        const auto result = dispatch_.call(
+            Status::callbackFailure, [&](JNIEnv& env, jclass type, jobject callback) {
+                const auto value = env.CallStaticObjectMethod(type,
+                                                              method,
+                                                              callback,
+                                                              std::bit_cast<jlong>(id),
+                                                              extraArguments...,
+                                                              scope.query.token());
+                pending(env);
+                // O(1) admission on the existing scope. Decoding a refused
+                // descriptor can manufacture a cause that masks the native quota.
+                const auto admitted = scope.outcome(Status::ready);
+                if (admitted != Status::ready)
+                    return admitted;
+                return decode(env, value, scope);
+            });
         return scope.outcome(result);
     }
     Status enumerate(rgn::SearchState id,
                      rgn::MovementTransitionSink& sink,
                      rgn::WorkContext& context,
                      bool incoming) {
-        return run(context,
-                   sizeof(Status),
-                   &sink,
-                   [&](JNIEnv& env, jclass type, jobject callback, SourceScope& scope) {
-                       const auto value =
-                           env.CallStaticObjectMethod(type,
-                                                      enumerate_,
-                                                      callback,
-                                                      std::bit_cast<jlong>(id.value),
-                                                      static_cast<jboolean>(incoming),
-                                                      scope.query.token());
-                       pending(env);
-                       return readAvailability(env, value);
-                   });
+        return run(
+            enumerate_,
+            id.value,
+            context,
+            sizeof(Status),
+            &sink,
+            [](JNIEnv& env, jobject value, SourceScope&) { return readAvailability(env, value); },
+            static_cast<jboolean>(incoming));
     }
     CallbackDispatch dispatch_;
     rgn::MovementCatalogue catalogue_;

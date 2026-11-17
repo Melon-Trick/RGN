@@ -15415,6 +15415,27 @@ existantes permet de réutiliser `CallbackDispatch` et le scope natif.
 [WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
 [C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
 
+<a id="movement-source-resource-order-design"></a>
+
+### Admission des résultats bornés de MovementSource
+
+`Source::run` possède l'appel synchrone des opérations d'état, de présence,
+de description et d'énumération. Chacune fournit le décodeur de sa valeur.
+Le même chemin vérifie l'exception pendante, puis le quota et le statut
+du scope, avant d'appeler un décodeur. Le sink applique le contrôle natif
+avant de lire une transition. Les métadonnées de révision et d'épuisement
+gardent leur politique distincte. Une vraie exception hôte conserve son
+identité à la frontière du plan.
+
+L'admission ajoute O(1) temps et espace par réponse. Pour E offres, les
+conversions restent en O(E) avec une seule portée de scratch par appel.
+Les coûts hôte, VM et PMR sont distincts. La centralisation dans le
+propriétaire évite quatre contrôles indépendants. Une validation Java
+préalable pourrait créer une exception à partir d'un retour déjà refusé.
+[Oracle JNI, exception pendante](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exception-handling),
+[WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
+[C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
+
 <a id="coordination-schedule-search-registry-design"></a>
 
 ## Sélection d'un registre de recherche pour le calendrier Java

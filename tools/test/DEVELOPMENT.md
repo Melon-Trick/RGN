@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : ordre des refus des rappels MovementSource -->
+
+Cibler `testMovementSource{Resources,Contracts,Publication}Package` et
+`testJniRegionalPlan{Consumers,Resources}Package`. Exercer les refus
+travail par état, énumération et description, le scratch, la cause
+hôte et la nouvelle demande explicite. Rejouer la publication réparable
+et les sources profilées installées.
+Le cas `MovementSourceResources` rejoint le périmètre commun `bindings`.
+
 <!-- Scope T172 P46 : ordre des refus des fournisseurs Ground et Volume -->
 
 Cibler `testJniComposition{Resources,Consumers}Package`,

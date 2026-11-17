@@ -693,6 +693,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Les [fournisseurs Ground et Volume](docs/build.md#geometry-provider-resource-order-jni114)
   vérifient aussi cet ordre, avec leurs cas de ressources dans la
   qualification commune des paquets.
+  Les [rappels MovementSource](docs/build.md#movement-source-resource-order-jni114)
+  partagent l'admission du résultat dans le propriétaire natif, avec
+  une preuve installée pour le travail, le scratch et les causes hôtes.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

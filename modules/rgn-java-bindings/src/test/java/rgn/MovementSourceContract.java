@@ -79,11 +79,12 @@ public final class MovementSourceContract {
         require(result.report().status() == Status.READY, "native directory for physical source");
         return result.catalogue().orElseThrow();
     }
+    private enum RefusalSite { STATE, EXPAND, DESCRIBE }
     static final class Host implements MovementSource {
         long version = 1, calls, revisions, validations;
         long model = 1, actionId = ACTION;
-        boolean empty, invalidState, missingState, missingAction, blocked, drift, workFailure,
-            scratchFailure;
+        boolean empty, invalidState, missingState, missingAction, blocked, drift, scratchFailure;
+        RefusalSite workFailure;
         boolean swallowStaging, stagingRefused, reemit, reentered, sawGoal, sawAction;
         Throwable revisionError, stateError, expandError, describeError;
         Availability completeness = Availability.READY;
@@ -91,6 +92,12 @@ public final class MovementSourceContract {
         Sink savedSink;
         MemorySegment scratch;
         Runnable during, duringValidation;
+        private boolean exceedsWork(RefusalSite site, Context context) {
+            if (workFailure != site)
+                return false;
+            require(!context.consume(context.remainingWork() + 1), "work refused");
+            return true;
+        }
         @Override
         public Revision revision() {
             ++revisions;
@@ -103,15 +110,17 @@ public final class MovementSourceContract {
             ++calls;
             sawGoal |= id == GOAL;
             saved = context;
+            boolean refused = exceedsWork(RefusalSite.STATE, context);
             if (stateError != null)
                 throw (RuntimeException)stateError;
-            if (workFailure)
-                require(!context.consume(context.remainingWork() + 1), "work refused");
+            if (refused)
+                return null;
             if (scratchFailure) {
                 try {
                     context.allocate(1 << 24, 8);
-                } catch (SearchException expected) {
-                    require(expected.status() == Status.MEMORY_LIMIT, "scratch refusal");
+                    throw new AssertionError("scratch unexpectedly fit");
+                } catch (IllegalStateException expected) {
+                    return null;
                 }
             } else
                 scratch = context.allocate(64, 8);
@@ -132,6 +141,10 @@ public final class MovementSourceContract {
             ++calls;
             saved = context;
             savedSink = sink;
+            if (exceedsWork(RefusalSite.EXPAND, context)) {
+                require(!sink.offer(null), "a refused scope does not read the offered transition");
+                return null;
+            }
             if (expandError != null)
                 throw (RuntimeException)expandError;
             if (during != null)
@@ -156,6 +169,8 @@ public final class MovementSourceContract {
             ++calls;
             sawAction |= action == actionId;
             saved = context;
+            if (exceedsWork(RefusalSite.DESCRIBE, context))
+                return null;
             if (describeError != null)
                 throw (RuntimeException)describeError;
             return new Lookup(Availability.READY, action == actionId && !missingAction
@@ -566,14 +581,32 @@ public final class MovementSourceContract {
         require(run(new Host(), staging).status() == Status.READY, "exact callback staging");
         require(run(new Host(), staging - 1).status() == Status.MEMORY_LIMIT,
                 "callback staging one short");
-        host = new Host();
-        host.workFailure = true;
-        require(run(host, 8192).status() == Status.WORK_LIMIT,
-                "ignored work refusal remains latched");
+        for (var site : RefusalSite.values()) {
+            var source = new Host();
+            source.workFailure = site;
+            try (var context = context(source, 8192, LIMITS);
+                 var request = request(context, source, SearchStrategy.A_STAR, null)) {
+                var failure = run(request, WORK);
+                require(failure.status() == Status.WORK_LIMIT && failure.cause() == null,
+                        "refused " + site + " cannot replace the work refusal: " + failure);
+                if (site == RefusalSite.STATE) {
+                    source.stateError = MARKER;
+                    var throwable = run(request, WORK);
+                    require(throwable.status() == Status.CALLBACK_FAILURE &&
+                                throwable.cause() == MARKER,
+                            "actual source exception survives the work refusal");
+                    source.stateError = null;
+                }
+                source.workFailure = null;
+                require(run(request, WORK).status() == Status.READY,
+                        "a separate request can use the same source after " + site);
+            }
+        }
         host = new Host();
         host.scratchFailure = true;
-        require(run(host, 8192).status() == Status.MEMORY_LIMIT,
-                "ignored scratch refusal remains latched");
+        var scratchRefusal = run(host, 8192);
+        require(scratchRefusal.status() == Status.MEMORY_LIMIT && scratchRefusal.cause() == null,
+                "null result cannot replace the scratch refusal: " + scratchRefusal);
         host = new Host();
         host.swallowStaging = true;
         long offerBytes = controls.statusBytes() + controls.transitionBytes();
@@ -794,6 +827,8 @@ public final class MovementSourceContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NavigationContext.load(Path.of(args[0]));
         String category = args[args.length - 1];
         switch (category) {

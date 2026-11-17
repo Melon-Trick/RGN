@@ -29032,3 +29032,23 @@ aux déclarations. Foundation 5/5, formats C++/Java vérifiés, nommage
 des deux unités C++ sans diagnostic (54 couverts, 648 hors portée).
 Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="movement-source-resource-order-jni114"></a>
+
+### Refus de ressources des rappels MovementSource
+
+T172/P46, U07/U25. Le banc installé reproduisait `CALLBACK_FAILURE`,
+avec une `NullPointerException` du pont, après débordement de travail
+dans la lecture d'état. `Source::run` contrôle désormais le résultat
+brut et le scope avant décodage. Le sink refuse l'offre sous crédit
+épuisé avant d'en lire le contenu. [Contrat et complexité](architecture.md#movement-source-resource-order-design).
+
+Cinq cibles installées réussies sous Windows JDK25 avec `-Xcheck:jni`.
+Le banc public vérifie l'état, la description, l'énumération, le scratch
+et la préservation d'une véritable exception après dépassement du
+travail. Une ouverture explicite réussit ensuite sur la même source.
+La publication réparable et les fenêtres régionales profilées passent
+aussi. Le contrôle des 399 exports, Foundation 5/5 et les formats
+passent. Nommage de `source.cpp` sans diagnostic, avec 55 fichiers
+couverts et 647 hors portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
