@@ -1,8 +1,8 @@
 # Travail restant — refonte depuis zéro
 
-État du 17 novembre 2026. **19/22** points qualifiés dans leur périmètre.
+État du 17 novembre 2026. **22/22** points qualifiés dans leur périmètre.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
-La [tâche active](objectif.md) détaille le travail en cours.
+L'[objectif](objectif.md) indique la clôture de cette qualification.
 
 - [x] Retirer l’ancien moteur, les bindings et les automatismes obsolètes ;
   vérifier la préservation du steering utilisateur, des fixtures et du profilage.
@@ -462,14 +462,17 @@ La [tâche active](objectif.md) détaille le travail en cours.
   Les comportements que fournit l'hôte et les capacités qu'il déclare
   déterminent les parcours physiquement réalisables. La coordination entre
   corps a ses critères de séparation, de reçus et de ressources propres.
-- [ ] Préparer et qualifier la composition multi-agent : observations/corps,
+- [x] Préparer et qualifier la composition multi-agent : observations/corps,
   résultats/validité temporelle, limites individuelles et partagées, état isolé,
   évitement et admission des commandes sous une autorité par corps. Cette cible
   réaffirmée guide les tranches actuelles ; les tests de requêtes intercalées
   ne sont pas une qualification de coordination. Pas de moteur par provider.
   Le [rejeu T176](docs/studio.md#multi-agent-qualification-baseline) vérifie
   le goulet, l'attente, les sous-groupes, le voisin autonome et la résidence
-  jusqu'à 32 passages sur Windows et Linux.
+  jusqu'à 32 passages sur Windows et Linux. Le [croisement 2D](docs/kernel.md#planar-coordinated-crossing)
+  exerce l'admission continue et l'arrivée avec attente. Les cinq
+  [catégories JNI installées](docs/build.md#multi-agent-installed-java) complètent
+  la qualification des autorités, des observations et des ressources du corpus.
   Le [premier service de voisinage observé](docs/kernel.md#observed-neighbors)
   partage un snapshot immutable et interroge les enveloppes sous quotas, avec
   refus de couverture/troncature et lectures concurrentes qualifiées. T17a est
@@ -550,9 +553,9 @@ La [tâche active](objectif.md) détaille le travail en cours.
   qualifie quatre et cinq corps Volume sous quotas, avec
   maintien et reçu différé. Le [banc Ground T56](docs/studio.md#studio-larger-ground-recovery)
   qualifie quatre corps, le maintien sous appui, les reçus
-  différés et la reprise après arrêt observé. Les passages
-  régionaux de groupes plus grands et l'échelle de production
-  restent ouverts. La
+  différés et la reprise après arrêt observé. T176 précise l'enveloppe
+  régionale mesurée. L'échelle de production dépend des limites et de
+  la couverture de chaque hôte. La
   [preuve sur une trajectoire hôte D108](docs/kernel.md#external-avoidance-trace)
   prépare l'évitement d'un voisin indépendant. Le
   [transport C et Java T108](docs/build.md#java-external-avoidance)

@@ -28190,6 +28190,25 @@ Ce résultat ferme le point bindings dans le périmètre U25. La qualification
 physique des hôtes, des dimensions, du steering et du multi-agent suit les
 critères séparés de [remaining.md](../remaining.md).
 
+<a id="multi-agent-installed-java"></a>
+
+### Coordination multi-agent depuis le paquet Java — T176 P03
+
+Le paquet JNI autonome est exercé avec JDK 25 et `-Xcheck:jni` sur
+Windows et Linux x64. Les cinq cas vérifient le rejeu par reçus, ses
+quotas, les contrats de démarrage, l'arrêt groupé et les refus de
+l'index de voisinage hôte. La bibliothèque de navigation reste
+commune aux chaînes du DSL et aux entrées de coordination.
+
+Windows passe les cinq tâches Gradle du [périmètre ciblé](../tools/test/DEVELOPMENT.md).
+Sous Linux, l'installation CMake et le JAR Gradle sont réutilisés dans
+le paquet existant, avec la bibliothèque reconstruite et la recherche
+de bibliothèques isolée. Les cinq mêmes catégories passent en appelant
+les terminaux Java directement. La tentative négative de chargement du
+JAR comme bibliothèque produit l'avertissement VM attendu avant le
+chargement de la vraie bibliothèque.
+[Qualification native et Studio](studio.md#multi-agent-qualification-baseline).
+
 <a id="installed-dsl-parity-witnesses"></a>
 
 ### Témoins installés du DSL et des familles avancées

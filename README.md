@@ -2,11 +2,12 @@
 
 Le [DSL C++ et les bindings Java](docs/build.md#binding-dsl-milestone) sont
 qualifiés sur Windows et Linux x64 dans le périmètre U25. Le [backlog](remaining.md)
-compte **21/22** points. Les [contrats des propriétaires](docs/kernel.md#navigation-owner-qualification)
+compte **22/22** points qualifiés dans leur périmètre. Les [contrats des propriétaires](docs/kernel.md#navigation-owner-qualification)
 et les [capacités physiques en 2D, 2,5D et 3D](docs/kernel.md#physical-dimensions-qualification)
 sont qualifiés sur les deux plateformes, ainsi que les
 [rôles des compositions de steering](docs/navigation.md#steering-role-compatibility).
-La [tâche courante](objectif.md) qualifie la coordination multi-agent.
+La [coordination multi-agent](docs/studio.md#multi-agent-qualification-baseline)
+clôt la qualification prévue dans l'[objectif de refonte](objectif.md).
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 partagent leurs propriétaires JNI, jusqu'aux suivis orientés et aux permis
@@ -679,11 +680,9 @@ exerce la même attente entre passages au sol et en vol.
 font traverser un sous-groupe pendant que les autres corps tiennent
 leur pose dans leur tuile courante.
 Les fenêtres et le détail sont rendus après les reçus, sous un plafond commun.
-Les mesures séparent la résidence des crédits de construction, dont la
-croissance sur des scènes plus grandes reste à traiter.
-
-La couverture physique des dimensions, le steering et le multi-agent
-restent au [backlog](remaining.md).
+Les mesures séparent la résidence des crédits de construction. Les
+[bancs T176](docs/studio.md#multi-agent-qualification-baseline) posent
+les limites de population, de couverture et de travail qualifiées.
 La navigation très longue distance garde ses objectifs de résidence, de coût et
 de précision dans ces qualifications.
 

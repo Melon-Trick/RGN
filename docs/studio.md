@@ -4870,7 +4870,7 @@ croisement de deux couloirs la rend inadmissible avant le premier effet.
 La qualification concerne les routes, horizons et modèles hôtes des bancs.
 [Stern et al., conventions MAPF](https://arxiv.org/abs/1906.08291) ·
 [Van den Berg et al., faisabilité locale ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf) ·
-[LaValle, coordination le long de chemins](https://lavalle.pl/planning/node318.html).
+[LaValle, coordination le long de chemins](https://lavalle.pl/planning/node325.html).
 
 Les cinq contrats natifs et les huit scénarios Studio ciblés passent
 sur Windows et Linux x64. Le calendrier sélectionne cinq créneaux dans
@@ -4898,6 +4898,11 @@ résidence stable des fenêtres et du détail pour le même groupe. Les mesures
 du corpus et les [profils CPU](kernel.md#measured-navigation-envelope)
 définissent l'enveloppe qualifiée. L'échelle d'un monde de production et un
 acteur dont la couverture est inconnue restent hors de cette enveloppe.
+Le [croisement physique 2D](kernel.md#planar-coordinated-crossing) complète
+les témoins Ground et Volume avec attente explicite. Les
+[cinq catégories du paquet Java](build.md#multi-agent-installed-java)
+qualifient en plus le rejeu, les refus, les reçus et le voisinage depuis
+le consommateur JNI. T176 est qualifié dans ces limites.
 [Périmètre ciblé](../tools/test/DEVELOPMENT.md).
 
 <a id="studio-regional-population-scale"></a>
