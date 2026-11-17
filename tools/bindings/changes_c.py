@@ -1,8 +1,6 @@
 """Generate the installable SearchChangeSet C projection and private codec."""
 import argparse
-import hashlib
 from pathlib import Path
-import re
 
 import c_values
 import change_contract as contract
@@ -139,8 +137,7 @@ def render(frontend, header=contract.HEADER, export_format=None):
     declarations = entries(frontend, header)
     # Match the wire declarations for this preview. Documentation and private
     # codec formatting do not change the fingerprint.
-    wire = re.sub(r"/\*.*?\*/", "", public + declarations, flags=re.DOTALL)
-    fingerprint = hashlib.sha256(" ".join(wire.split()).encode()).hexdigest()[:16]
+    fingerprint = c_values.fingerprint(public + declarations)
     note = "// Generated from RGN C++ declarations. Preliminary C ABI.\n"
     outputs = {
         "changes.h": note + '#ifndef RGN_CHANGES_H\n#define RGN_CHANGES_H\n'

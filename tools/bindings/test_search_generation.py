@@ -18,21 +18,24 @@ def native_signature_drift(frontend, directory, projection, bindgen):
     needle = 'advance(std::uint64_t maxExpansions)'
     assert baseline.count(needle) == 1
     query.write_text(baseline.replace(needle, 'advance(std::uint64_t sliceExpansions)'), encoding='utf-8')
+    reference = search_c.render(frontend)['search.h']
     projection.operations = query_operations(frontend, query_header)
     assert 'long sliceExpansions' in projection.state()
-    output = search_c.render(frontend, query_header)['search_probe.h']
+    output = search_c.render(frontend, query_header)['search.h']
+    fingerprint = next(line for line in output.splitlines() if line.startswith('#define rgnSearchAbiFingerprintValue '))
+    assert fingerprint not in reference
     assert 'uint64_t sliceExpansions);' in output
     assert 'uint64_t maxExpansions);' not in output
-    assert '(*RgnSearchProbeOnAdvance)(void* state, RgnSearchProbeScope scope, uint64_t sliceExpansions)' in output
+    assert '(*RgnSearchOnAdvance)(void* state, RgnSearchScope scope, uint64_t sliceExpansions)' in output
     for callback in ('Report', 'Cancel', 'CopyPath'):
-        assert f'(*RgnSearchProbeOn{callback})' in output
-    assert 'RgnSearchProbeStep* output, size_t capacity' in output
+        assert f'(*RgnSearchOn{callback})' in output
+    assert 'RgnSearchStep* output, size_t capacity' in output
     if bindgen:
-        c_header = directory / 'search_probe.h'
+        c_header = directory / 'search.h'
         c_header.write_text(output, encoding='utf-8')
         source = frontend.root + '/' + c_header.relative_to(ROOT).as_posix()
         rust = frontend.run([bindgen, source, '--no-rustfmt-bindings', '--allowlist-function',
-                             'rgnSearchProbeAdvance', '--allowlist-type', 'RgnSearchProbeHost',
+                             'rgnSearchAdvance', '--allowlist-type', 'RgnSearchHost',
                              '--', '-x', 'c', '-std=c11'], text=True).stdout
         normalized = ''.join(rust.split())
         assert normalized.count('sliceExpansions:u64') == 2 and 'maxExpansions' not in rust
@@ -40,6 +43,11 @@ def native_signature_drift(frontend, directory, projection, bindgen):
     query.write_text(baseline.replace(needle, 'advance(double sliceExpansions)'), encoding='utf-8')
     refused(lambda: query_operations(frontend, query_header), 'Unclassified query signature')
     refused(lambda: search_c.render(frontend, query_header), 'Unclassified query signature')
+
+    query.write_text(baseline.replace('expand(SearchState, SearchTransitionSink&, WorkContext&)',
+                                      'expand(SearchState, SearchTransitionSink&, const WorkContext&)'),
+                     encoding='utf-8')
+    refused(lambda: search_c.render(frontend, query_header), 'Unclassified callback source')
 
     native_factory = (native_includes / REGISTRY_HEADER).read_text(encoding='utf-8')
     result = 'std::unique_ptr<SearchQuery>('
@@ -55,9 +63,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--wsl', action='store_true')
     parser.add_argument('--clang-java-home', required=True)
+    parser.add_argument('--clang', default='clang++-22')
     parser.add_argument('--bindgen', help='Optional executable in the Clang environment for Rust signature drift')
     args = parser.parse_args()
-    frontend = Frontend('clang++-22', args.clang_java_home, args.wsl)
+    frontend = Frontend(args.clang, args.clang_java_home, args.wsl)
     directory = owned(ROOT / 'build/gradle/products/rgn-java-bindings/generated/search-tests')
     if directory.exists():
         raise RuntimeError('Unfinished search test directory; inspect before retry')

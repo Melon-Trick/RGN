@@ -13,7 +13,8 @@ find_path(kernelHeaders rgn/planning/search_change_page.h
     PATHS ${kernelIncludes} NO_DEFAULT_PATH NO_CACHE REQUIRED)
 set(sourceHeaders "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-kernel/include")
 foreach(relative IN ITEMS rgn/planning/search_change_page.h rgn/planning/search_graph.h
-    rgn/planning/search.h rgn/support/source_revision.h)
+    rgn/planning/search.h rgn/planning/search_registry.h rgn/support/source_revision.h
+    rgn/support/work_budget.h rgn/support/work_context.h)
     set(source "${sourceHeaders}/${relative}")
     set(imported "${kernelHeaders}/${relative}")
     list(APPEND contractInputs "${source}" "${imported}")
@@ -21,8 +22,6 @@ foreach(relative IN ITEMS rgn/planning/search_change_page.h rgn/planning/search_
 endforeach()
 set(tools "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings")
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
-set(header "${generated}/changes.h")
-set(codec "${generated}/changes_codec.h")
 if(WIN32)
     set(exportFormat def)
 elseif(APPLE)
@@ -30,24 +29,35 @@ elseif(APPLE)
 else()
     set(exportFormat elf)
 endif()
-set(exports "${generated}/changes.${exportFormat}")
+set(exports "${generated}/bindings.${exportFormat}")
 
-add_custom_command(OUTPUT "${header}" "${codec}" "${exports}"
-    ${contractChecks}
-    COMMAND "${Python3_EXECUTABLE}" -B "${tools}/changes_c.py"
-        --clang "${RGN_BINDING_CLANG}" --output "${generated}" --export-format "${exportFormat}"
-    DEPENDS "${tools}/changes_c.py" "${tools}/change_contract.py" "${tools}/cpp_values.py"
-        "${tools}/cpp_callables.py" "${tools}/c_values.py" "${tools}/probe_exports.py"
-        "${tools}/common.py" ${contractInputs}
-    VERBATIM)
-add_library(rgn_c_bindings SHARED src/changes.cpp "${header}" "${codec}")
+foreach(family IN ITEMS changes search)
+    set(header "${generated}/${family}.h")
+    set(codec "${generated}/${family}_codec.h")
+    add_custom_command(OUTPUT "${header}" "${codec}"
+        ${contractChecks}
+        COMMAND "${Python3_EXECUTABLE}" -B "${tools}/${family}_c.py"
+            --clang "${RGN_BINDING_CLANG}" --output "${generated}"
+        DEPENDS "${tools}/${family}_c.py" "${tools}/cpp_values.py"
+            "${tools}/cpp_callables.py" "${tools}/c_values.py" "${tools}/common.py"
+            "${tools}/probe_exports.py" "${tools}/change_contract.py"
+            "${tools}/search_contract.py" ${contractInputs}
+        VERBATIM)
+    list(APPEND headers "${header}")
+    list(APPEND codecs "${codec}")
+endforeach()
+add_custom_command(OUTPUT "${exports}"
+    COMMAND "${Python3_EXECUTABLE}" -B "${tools}/probe_exports.py"
+        --format "${exportFormat}" --output "${exports}" ${headers}
+    DEPENDS "${tools}/probe_exports.py" ${headers} VERBATIM)
+add_library(rgn_c_bindings SHARED src/changes.cpp src/search.cpp ${headers} ${codecs})
 target_compile_features(rgn_c_bindings PRIVATE cxx_std_20)
 target_include_directories(rgn_c_bindings PRIVATE "${generated}"
     INTERFACE "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 target_link_libraries(rgn_c_bindings PRIVATE RGN::Kernel)
 set_target_properties(rgn_c_bindings PROPERTIES EXPORT_NAME CBindings LINK_DEPENDS "${exports}")
+target_sources(rgn_c_bindings PRIVATE "${exports}")
 if(WIN32)
-    target_sources(rgn_c_bindings PRIVATE "${exports}")
     set_target_properties(rgn_c_bindings PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS OFF)
 elseif(APPLE)
     target_link_options(rgn_c_bindings PRIVATE "LINKER:-exported_symbols_list,${exports}")
@@ -73,5 +83,5 @@ configure_package_config_file(cmake/RGNCBindingsConfig.cmake.in
 install(TARGETS rgn_c_bindings EXPORT RGNCBindingsTargets)
 install(EXPORT RGNCBindingsTargets NAMESPACE RGN:: DESTINATION "${packageDir}")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNCBindingsConfig.cmake" DESTINATION "${packageDir}")
-install(FILES "${header}" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn")
+install(FILES ${headers} DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn")
 install(FILES ../LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn-c-bindings/licenses" RENAME RGN.txt)
