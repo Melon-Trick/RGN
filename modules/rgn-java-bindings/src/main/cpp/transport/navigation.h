@@ -641,17 +641,6 @@ RGN_JAVA_API RgnStatus rgnGroundPlanWithOptions(const RgnGroundInput* input,
    belong to each open. Input arrays are borrowed through create only. A zero
    acceleration presence flag delegates that bound to the host's validator. */
 RGN_JAVA_API RgnStatus rgnNavigationProfileDestroy(RgnNavigationProfile* profile);
-/* Resolve a second immutable configuration for incremental sessions at profile setup. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* input,
-                                     const RgnNamedNavigationMove* catalogue,
-                                     uint64_t catalogueCount,
-                                     const RgnSteeringKey* selection,
-                                     uint64_t selectionCount,
-                                     const RgnNavigationOptions* options,
-                                     const RgnNavigationRepairSettings* repair,
-                                     RgnNavigationProfile** profile,
-                                     uint64_t* workUsed);
 // Ground supplies the shared world, request, body, work and planning settings.
 // Ground states, sampling and phase validation use world coordinates; Volume
 // anchors and classification use local coordinates. Gravity and axes are shared.
@@ -1266,8 +1255,6 @@ rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembl
                                                uint32_t profileDomains,
                                                RgnNavigationProfile**,
                                                RgnNavigationCompositionReport*);
-RGN_JAVA_API RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationProfile*,
-                                                          uint32_t* domains);
 typedef struct RgnNavigationProfilePolicies {
     uint32_t commonDomains, profileDomains, reserved;
 } RgnNavigationProfilePolicies;

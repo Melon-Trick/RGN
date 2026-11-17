@@ -152,9 +152,8 @@ static RgnNavigationProfile* profileSetup(int flying, int unknownRepair, int ori
         .hasMaximumControlAcceleration = 1};
     const RgnNavigationRepairSettings repair = {{202, 1}, rgnLpaStar, 0, 1 << 20, 128};
     RgnNavigationProfile* result = NULL;
-    uint64_t work = 0;
+    const RgnNamedProfileMove entry = {.entry = move};
     if (selectedFactory && !unknownRepair && !oriented) {
-        const RgnNamedProfileMove entry = {.entry = move};
         const RgnNavigationSections empty = {0};
         const RgnNavigationProfileSections layer = {&empty, 128, 0, 0};
         const RgnNavigationProfileOptions options = {
@@ -191,7 +190,6 @@ static RgnNavigationProfile* profileSetup(int flying, int unknownRepair, int ori
                     == rgnReady
                 && result);
     } else if (unknownRepair || (selectedRepair && !oriented)) {
-        const RgnNamedProfileMove entry = {.entry = move};
         const RgnNavigationRepairSelection selected = {
             {unknownRepair ? "host.missing" : "test.repair", unknownRepair ? 12 : 11},
             {202, 1},
@@ -224,7 +222,6 @@ static RgnNavigationProfile* profileSetup(int flying, int unknownRepair, int ori
     } else if (oriented) {
         static const char face[] = "rgn.face-target";
         static const RgnVec3 up = {0, 1, 0};
-        const RgnNamedProfileMove entry = {.entry = move};
         const RgnOrientedFollowingAxes facing = {.facing = {face, sizeof(face) - 1},
                                                  .facingNormal = &up,
                                                  .angular = {2, 3, 12},
@@ -258,10 +255,16 @@ static RgnNavigationProfile* profileSetup(int flying, int unknownRepair, int ori
         RgnNavigationCompositionReport report;
         REQUIRE(rgnNavigationProfileAssemble(&assembly, &result, &report) == rgnReady && result);
     } else {
-        REQUIRE(rgnNavigationProfileCreateWithRepair(
-                    &input, &move, 1, &move.key, 1, NULL, &repair, &result, &work)
-                    == rgnReady
-                && result && work);
+        const RgnNavigationProfileOptions options = {.repair = &repair};
+        const RgnNavigationProfileAssembly assembly = {.input = &input,
+                                                       .catalogue = &entry,
+                                                       .catalogueCount = 1,
+                                                       .selection = &move.key,
+                                                       .selectionCount = 1,
+                                                       .options = &options};
+        RgnNavigationCompositionReport report;
+        REQUIRE(rgnNavigationProfileAssemble(&assembly, &result, &report) == rgnReady && result
+                && report.work && report.work <= input.work);
     }
     return result;
 }

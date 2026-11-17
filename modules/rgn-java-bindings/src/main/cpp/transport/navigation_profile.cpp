@@ -92,13 +92,6 @@ std::optional<MovementDescription> declaration(const RgnNamedProfileMove& entry)
     return model;
 }
 
-const auto& namedMove(const auto& entry) noexcept {
-    return entry;
-}
-
-const RgnNamedNavigationMove& namedMove(const RgnNamedProfileMove& entry) noexcept {
-    return entry.entry;
-}
 struct ProfilePolicies {
     std::optional<NavigationRoutingDomains> common, profile;
     const RgnSearchKey* commonSearch{};
@@ -261,27 +254,25 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
     return rgnReady;
 }
 
-template <class Entry>
-RgnStatus resolve(const RgnNavigationProfileInput& input,
-                  std::span<const Entry> catalogue,
-                  std::span<const RgnSteeringKey> selection,
-                  const RgnNavigationOptions* options,
-                  const RgnNavigationRepairSettings* repair,
-                  const RgnProfileOrientation* orientation,
+RgnStatus resolve(const RgnNavigationProfileAssembly& assembly,
                   std::optional<NavigationProfile>& result,
                   WorkBudget& work,
                   QuotaResource& scratch,
-                  uint32_t allowedRequestSections,
-                  MovementRequestPolicy movementPolicy,
-                  const RgnNavigationProfileSections* configuration,
-                  const RgnNavigationProfileComposition* composition,
-                  RgnNavigationCompositionReport* compositionReport,
-                  const RgnNavigationProfileAssembly* assembly,
+                  RgnNavigationCompositionReport& report,
                   std::span<const RgnProfileGravityTransfer> transfers,
                   std::span<const RgnProfileHostMovement> models,
                   ProfilePolicies policies) {
-    const auto* additionalSections = assembly ? assembly->additions : nullptr;
-    const auto* common = assembly ? assembly->common : nullptr;
+    const auto& input = *assembly.input;
+    const std::span catalogue{assembly.catalogue, assembly.catalogueCount};
+    const std::span selection{assembly.selection, assembly.selectionCount};
+    const auto& profileOptions = *assembly.options;
+    const auto* options = profileOptions.navigation;
+    const auto* repair = profileOptions.repair;
+    const auto* orientation = profileOptions.orientation;
+    const auto* configuration = profileOptions.configuration;
+    const auto* composition = assembly.composition;
+    const auto* additionalSections = assembly.additions;
+    const auto* common = assembly.common;
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty()
         && !(common && common->values
@@ -303,7 +294,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     std::pmr::vector<MovementCatalogueInput> entries(&scratch);
     entries.reserve(catalogue.size());
     for (const auto& entry : catalogue) {
-        const auto& fields = namedMove(entry);
+        const auto& fields = entry.entry;
         std::string_view key;
         if (const auto status = profileKey(fields.key, input.movementKeyBytes, key);
             status != rgnReady)
@@ -357,8 +348,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     auto available = MovementCatalogueBuilder().entries(entries).build(
         revision(input.catalogue), limits, work, memory);
     if (!available.catalogue) {
-        if (compositionReport)
-            compositionReport->movementIssue = movementIssue(available.status);
+        report.movementIssue = movementIssue(available.status);
         return catalogueStatus(available.status);
     }
 
@@ -503,38 +493,35 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         maximumKeyBytes = composition->maximumStrategyKeyBytes;
     limits.maximumBytes = input.selectionBytes;
     const auto profileRevision = revision(input.profile);
-    auto followingCandidates = configuration ? configuration->maximumFollowingCandidates
-                                             : (following ? following->maximumCandidates : 0);
-    auto followingBytes = configuration ? configuration->maximumFollowingBytes
-                                        : (following ? following->maximumConfigurationBytes : 0);
-    if (assembly) {
-        followingCandidates = assembly->maximumFollowingCandidates;
-        followingBytes = assembly->maximumFollowingBytes;
-        // Fixed layer precedence selects only the publication cap; the native
-        // resolver still validates ALL supplied layers under the global grant.
-        // O(1) time/stack, no maxima inferred and no work/memory grant growth.
-        if (additions.following)
-            followingBytes =
-                std::min(followingBytes, uint64_t{additions.following->maximumPolicyBytes});
-        else if (configuration && configuration->values->following)
-            followingBytes = std::min(followingBytes, configuration->maximumFollowingBytes);
-        else if (common && common->values->following)
-            followingBytes = std::min(followingBytes, common->maximumFollowingBytes);
-        else if (following)
-            followingBytes = std::min(followingBytes, following->maximumConfigurationBytes);
-    }
+    auto followingBytes = assembly.maximumFollowingBytes;
+    // Fixed layer precedence selects only the publication cap; the native
+    // resolver still validates ALL supplied layers under the global grant.
+    // O(1) time/stack, no maxima inferred and no work/memory grant growth.
+    if (additions.following)
+        followingBytes =
+            std::min(followingBytes, uint64_t{additions.following->maximumPolicyBytes});
+    else if (configuration && configuration->values->following)
+        followingBytes = std::min(followingBytes, configuration->maximumFollowingBytes);
+    else if (common && common->values->following)
+        followingBytes = std::min(followingBytes, common->maximumFollowingBytes);
+    else if (following)
+        followingBytes = std::min(followingBytes, following->maximumConfigurationBytes);
     const NavigationResolutionLimits resolution{
-        maximumKeyBytes, limits, followingCandidates, followingBytes};
+        maximumKeyBytes, limits, assembly.maximumFollowingCandidates, followingBytes};
     const bool hasRepair = repair || (composition && composition->repair);
-    auto internalPolicy = profileRequestPolicy(allowedRequestSections);
+    auto internalPolicy = profileRequestPolicy(profileOptions.allowedRequestSections);
     internalPolicy.strategy = hasRepair || internalPolicy.strategy;
     internalPolicy.incremental = hasRepair;
     auto builder =
         NavigationConfigurationBuilder()
             .common(values, composition ? revision(composition->common) : profileRevision)
             .requestPolicy(internalPolicy);
+    const auto* policy = assembly.policy;
     builder.movements(*available.catalogue, keys, profileRevision)
-        .movementRequestPolicy(movementPolicy);
+        .movementRequestPolicy(policy ? MovementRequestPolicy{policy->selection != 0,
+                                                              policy->objective != 0,
+                                                              policy->generation != 0}
+                                      : MovementRequestPolicy{});
     if (!composition && policies.profile)
         profileValues.routingDomains = policies.profile;
     if (configuration || profileValues.routingDomains)
@@ -549,7 +536,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                               work,
                               scratch,
                               memory,
-                              *compositionReport,
+                              report,
                               additionalSections ? &additions : nullptr,
                               policies.profile);
     auto resolved = builder.resolve(profileRevision, resolution, work, memory);
@@ -570,87 +557,6 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     result = std::move(built.profile);
     return rgnReady;
 }
-template <class Entry, class Handle, class Factory>
-RgnStatus createProfile(const RgnNavigationProfileInput* input,
-                        const Entry* catalogue,
-                        uint64_t catalogueCount,
-                        const RgnSteeringKey* selection,
-                        uint64_t selectionCount,
-                        const RgnNavigationOptions* options,
-                        Handle** profile,
-                        uint64_t* workUsed,
-                        Factory publish,
-                        const RgnNavigationRepairSettings* repair = nullptr,
-                        const RgnProfileOrientation* orientation = nullptr,
-                        uint32_t allowedRequestSections = 0,
-                        MovementRequestPolicy movementPolicy = {},
-                        const RgnNavigationProfileSections* profileSections = nullptr,
-                        const RgnNavigationProfileComposition* composition = nullptr,
-                        RgnNavigationCompositionReport* compositionReport = nullptr,
-                        const RgnNavigationProfileAssembly* assembly = nullptr,
-                        std::span<const RgnProfileGravityTransfer> transfers = {},
-                        std::span<const RgnProfileHostMovement> models = {},
-                        ProfilePolicies policies = {}) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!profile || !workUsed)
-        return rgnInvalid;
-    *profile = nullptr;
-    *workUsed = 0;
-    if (!input || input->reserved || !input->profile.identity || !input->profile.revision
-        || !input->catalogue.identity || !input->catalogue.revision || !catalogue || !catalogueCount
-        || !selection || !selectionCount)
-        return rgnInvalid;
-    if (catalogueCount > input->movementEntries || selectionCount > input->movementEntries
-        || catalogueCount > PTRDIFF_MAX / sizeof(Entry)
-        || selectionCount > PTRDIFF_MAX / sizeof(RgnSteeringKey))
-        return rgnMemoryLimit;
-    if (transfers.size_bytes() > input->inputBytes
-        || models.size_bytes() > input->inputBytes - transfers.size_bytes())
-        return rgnMemoryLimit;
-    const CallGuard call;
-    auto& memory = *std::pmr::new_delete_resource();
-    QuotaResource scratch(input->inputBytes - transfers.size_bytes() - models.size_bytes(), memory);
-    WorkBudget work(input->work);
-    RgnStatus status;
-    try {
-        std::optional<NavigationProfile> configuration;
-        status = resolve(*input,
-                         std::span<const Entry>{catalogue, catalogueCount},
-                         {selection, selectionCount},
-                         options,
-                         repair,
-                         orientation,
-                         configuration,
-                         work,
-                         scratch,
-                         allowedRequestSections,
-                         movementPolicy,
-                         profileSections,
-                         composition,
-                         compositionReport,
-                         assembly,
-                         transfers,
-                         models,
-                         policies);
-        if (status == rgnReady) {
-            configuration->externalRequestPolicy = profileRequestPolicy(allowedRequestSections);
-            *profile = publish(std::move(*configuration));
-        }
-    } catch (const std::bad_alloc&) {
-        status = scratch.exhausted() ? rgnMemoryLimit : rgnAllocationFailure;
-    } catch (...) {
-        status = rgnNativeFailure;
-    }
-    *workUsed = work.used();
-    // Nested capture/setup quotas see upstream exhaustion as allocation failure.
-    // The enclosing conversion quota owns that limit and classifies it here.
-    if (status != rgnReady && scratch.exhausted())
-        status = rgnMemoryLimit;
-    if (compositionReport)
-        compositionReport->conversionPeakBytes = scratch.peak();
-    return status;
-}
 bool validProfileOptions(const RgnNavigationProfileOptions* options,
                          const RgnMovementRequestPolicy* policy) noexcept {
     return options && !options->reserved
@@ -667,28 +573,6 @@ RgnStatus rgn_java::access(const RgnNavigationProfile* profile) noexcept {
     if (!profile)
         return rgnInvalid;
     return profile->owner == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
-}
-
-RgnStatus rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* input,
-                                               const RgnNamedNavigationMove* catalogue,
-                                               uint64_t catalogueCount,
-                                               const RgnSteeringKey* selection,
-                                               uint64_t selectionCount,
-                                               const RgnNavigationOptions* options,
-                                               const RgnNavigationRepairSettings* repair,
-                                               RgnNavigationProfile** profile,
-                                               uint64_t* workUsed) {
-    return createProfile(
-        input,
-        catalogue,
-        catalogueCount,
-        selection,
-        selectionCount,
-        options,
-        profile,
-        workUsed,
-        [](NavigationProfile value) { return new RgnNavigationProfile{.value = std::move(value)}; },
-        repair);
 }
 
 RgnStatus rgnNavigationProfileDestroy(RgnNavigationProfile* profile) {
@@ -735,18 +619,15 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
                                            RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
-    if (!report) {
-        if (profile)
-            *profile = nullptr;
+    if (profile)
+        *profile = nullptr;
+    if (!report)
         return rgnInvalid;
-    }
     *report = {};
     const RgnNavigationProfilePolicies defaults{};
     const auto& selected = inputPolicies ? *inputPolicies : defaults;
     if (!assembly || selected.commonDomains > rgnRoutingBoth
         || selected.profileDomains > rgnRoutingBoth || selected.reserved) {
-        if (profile)
-            *profile = nullptr;
         return report->status = rgnInvalid;
     }
     const RgnProfileMovementExtensions empty{};
@@ -754,14 +635,10 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
     if ((rows.transferCount && !rows.transfers) || (rows.modelCount && !rows.models)
         || rows.transferCount > assembly->catalogueCount
         || rows.modelCount > assembly->catalogueCount - rows.transferCount) {
-        if (profile)
-            *profile = nullptr;
         return report->status = rgnInvalid;
     }
     if (rows.transferCount > PTRDIFF_MAX / sizeof(RgnProfileGravityTransfer)
         || rows.modelCount > PTRDIFF_MAX / sizeof(RgnProfileHostMovement)) {
-        if (profile)
-            *profile = nullptr;
         return report->status = rgnMemoryLimit;
     }
     const auto* options = assembly->options;
@@ -775,7 +652,23 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
                     || (options->configuration && options->configuration->values))))
         && !(options->repair && composition && composition->repair)
         && (composition || (!assembly->common && !assembly->additions));
-    uint64_t work{};
+    const auto* input = assembly->input;
+    if (!profile || !valid || !input || input->reserved || !input->profile.identity
+        || !input->profile.revision || !input->catalogue.identity || !input->catalogue.revision
+        || !assembly->catalogue || !assembly->catalogueCount || !assembly->selection
+        || !assembly->selectionCount)
+        return report->status = rgnInvalid;
+    if (assembly->catalogueCount > input->movementEntries
+        || assembly->selectionCount > input->movementEntries
+        || assembly->catalogueCount > PTRDIFF_MAX / sizeof(RgnNamedProfileMove)
+        || assembly->selectionCount > PTRDIFF_MAX / sizeof(RgnSteeringKey))
+        return report->status = rgnMemoryLimit;
+    const std::span transfers{rows.transfers, rows.transferCount};
+    const std::span models{rows.models, rows.modelCount};
+    if (transfers.size_bytes() > input->inputBytes
+        || models.size_bytes() > input->inputBytes - transfers.size_bytes())
+        return report->status = rgnMemoryLimit;
+
     const ProfilePolicies policies{
         selected.commonDomains
             ? std::optional{static_cast<NavigationRoutingDomains>(selected.commonDomains)}
@@ -785,45 +678,33 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
             : std::nullopt,
         searchKeys ? searchKeys->common : nullptr,
         searchKeys ? searchKeys->profile : nullptr};
-    const auto status = createProfile(
-        valid ? assembly->input : nullptr,
-        assembly->catalogue,
-        assembly->catalogueCount,
-        assembly->selection,
-        assembly->selectionCount,
-        valid ? options->navigation : nullptr,
-        profile,
-        &work,
-        [options](NavigationProfile value) {
-            return new RgnNavigationProfile{
-                .value = std::move(value),
+    const CallGuard call;
+    auto& memory = *std::pmr::new_delete_resource();
+    QuotaResource scratch(input->inputBytes - transfers.size_bytes() - models.size_bytes(), memory);
+    WorkBudget work(input->work);
+    RgnStatus status;
+    try {
+        std::optional<NavigationProfile> configuration;
+        status =
+            resolve(*assembly, configuration, work, scratch, *report, transfers, models, policies);
+        if (status == rgnReady) {
+            configuration->externalRequestPolicy =
+                profileRequestPolicy(options->allowedRequestSections);
+            *profile = new RgnNavigationProfile{
+                .value = std::move(*configuration),
                 .orientationFrame = options->orientation ? revision(options->orientation->frame)
                                                          : SourceRevision{}};
-        },
-        valid ? options->repair : nullptr,
-        valid ? options->orientation : nullptr,
-        valid ? options->allowedRequestSections : 0,
-        valid && policy ? MovementRequestPolicy{policy->selection != 0,
-                                                policy->objective != 0,
-                                                policy->generation != 0}
-                        : MovementRequestPolicy{},
-        valid ? options->configuration : nullptr,
-        valid ? composition : nullptr,
-        report,
-        valid ? assembly : nullptr,
-        {rows.transfers, rows.transferCount},
-        {rows.models, rows.modelCount},
-        policies);
-    report->work = work;
+        }
+    } catch (const std::bad_alloc&) {
+        status = rgnAllocationFailure;
+    } catch (...) {
+        status = rgnNativeFailure;
+    }
+    report->work = work.used();
+    // Nested capture/setup quotas see upstream exhaustion as allocation failure.
+    // The enclosing conversion quota owns that limit and classifies it here.
+    if (status != rgnReady && scratch.exhausted())
+        status = rgnMemoryLimit;
+    report->conversionPeakBytes = scratch.peak();
     return report->status = status;
-}
-
-RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationProfile* profile,
-                                             uint32_t* domains) {
-    if (const auto status = access(profile); status != rgnReady)
-        return status;
-    if (!domains)
-        return rgnInvalid;
-    *domains = static_cast<uint32_t>(profile->value.configuration.values().routingDomains);
-    return rgnReady;
 }

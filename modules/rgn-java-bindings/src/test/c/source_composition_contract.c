@@ -825,18 +825,18 @@ static void domains(void) {
         REQUIRE(
             assembleProfileWithRouting(0, NULL, 0, selection, 8192, CREDITS, &profile, &resolved)
             == rgnReady);
-        uint32_t effective = 0;
-        REQUIRE(rgnNavigationProfileRoutingDomains(profile, &effective) == rgnReady
-                && effective == selection);
         RgnAgentRequest* request = agent(context, &host, 42, 0, rgnSourceGround);
         REQUIRE(rgnAgentRequestUsingProfile(request, profile) == rgnReady);
         REQUIRE(rgnNavigationProfileDestroy(profile) == rgnReady);
         RgnPlan* plan;
         RgnPlanReport report;
         const unsigned acquisitions = host.acquisitions;
+        const unsigned samples = host.samples;
+        const unsigned classifications = host.classifications;
         if (selection == rgnRoutingVolume) {
             REQUIRE(open(request, 0, CREDITS, &plan, &report) == rgnUnsupported && !plan
-                    && host.acquisitions == acquisitions);
+                    && host.acquisitions == acquisitions && host.samples == samples
+                    && host.classifications == classifications);
             const RgnState start = {.position = {3, 1, 2}};
             const RgnState end = {.position = {13, 1, 2}};
             REQUIRE(rgnAgentRequestFromDomain(request, rgnSourceVolume, &start) == rgnReady);
@@ -851,6 +851,10 @@ static void domains(void) {
         REQUIRE(rgnPlanSourceComposition(plan, &stats) == rgnReady && stats.ports == 3
                 && stats.transfers == 0);
         REQUIRE(host.acquisitions == acquisitions + (selection == rgnRoutingGround ? 1 : 0));
+        if (selection == rgnRoutingVolume)
+            REQUIRE(host.samples == samples);
+        else
+            REQUIRE(host.classifications == classifications);
         REQUIRE(rgnPlanDestroy(plan) == rgnReady);
         REQUIRE(rgnAgentRequestDestroy(request) == rgnReady);
     }
