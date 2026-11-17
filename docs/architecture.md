@@ -15514,3 +15514,29 @@ continuer à encapsuler un `MovementValidator` aux métadonnées constantes.
 [Oracle JNI, références et fil courant](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Projet C++, durée de vie](https://eel.is/c++draft/basic.life),
 [C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
+
+<a id="regional-repair-public-controls"></a>
+
+## Limites publiques de réparation régionale
+
+T172/P46, U14/U25. La configuration publique du guide réparable est
+l'unique entrée du bridge. Elle offre des plafonds distincts pour la
+charge native du plan, les contrôles fixes du plan et du fournisseur,
+ainsi que le descripteur natif du rappel. Les limites de chargement,
+de transfert et du monde restent applicables. `repairControls()`
+publie les tailles de la cible depuis les mêmes types que l'admission.
+La forme de construction existante conserve ses plafonds historiques.
+
+Fusionner tous ces octets en un plafond empêcherait de reproduire les
+refus par domaine. Garder l'entrée du banc ajouterait un second décodage
+et permettrait d'installer un pré-débit distinct. Le guide admet une
+seule limite de travail et la dépense avec son plan. La fabrique
+`RepairSettings.forProfile` lit la révision de navigation de la capture
+native existante, disponible aussi sans catalogue de mouvements. Le
+constructeur à révision explicite conserve son contrôle de provenance.
+Le coût fixe de lecture des contrôles et de la révision est O(1),
+indépendant de la taille du catalogue et des régions, hors allocations
+VM et calculs de recherche.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
+[Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).

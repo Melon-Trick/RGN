@@ -9,11 +9,10 @@ class World;
 
 namespace rgn_java::jni::navigation::regional {
 struct RegionalCaps {
-    std::uint64_t work, consumedWork;
+    std::uint64_t work;
     std::size_t planBytes, handleBytes, providerBytes, loadBytes, callbackBytes;
-    bool admitsControls(std::size_t extraBytes = 0) const noexcept;
+    bool admitsRepairControls() const noexcept;
 };
-RegionalCaps readCaps(JNIEnv&, jobject limits);
 
 struct Refinement {
     rgn::SourceRevision world, window;

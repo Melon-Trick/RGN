@@ -25,6 +25,7 @@ import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
 import rgn.navigation.regional.RegionalRefinementInput;
+import rgn.navigation.regional.RegionalRoute.RepairControls;
 import rgn.navigation.regional.RegionalWorld;
 import rgn.movement.MovementDescription;
 import rgn.movement.Observation;
@@ -47,14 +48,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     public record RouteBuild(Status lookupStatus, long lookupWork, boolean finalStep,
                              long detailResidentBytes, long detailPeakBytes,
                              Optional<NativePlan.Build> preparation) {}
-    public record Limits(NativePlan.Limits plan, long maximumLoadBytes, long maximumProviderBytes,
-                         long maximumCallbackBytes) {
-        public Limits {
-            Objects.requireNonNull(plan);
-            if (maximumLoadBytes < 0 || maximumProviderBytes < 0 || maximumCallbackBytes < 0)
-                throw new IllegalArgumentException("Negative regional limit");
-        }
-    }
     /** Sources own their models through the captured catalogue. Bounds use the common frame. */
     record Region(MovementSource source, NativeCatalogue models, Bounds bounds, Vec3 translation,
                   Rotation rotation, Optional<Double> maximumRoundTripError,
@@ -122,7 +115,13 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     }
 
     public static long controlBytes() { return controlBytesValue(); }
-    public static long providerBytes() { return providerBytesValue(); }
+    public static RepairControls repairControls() { return repairControlsValue(); }
+    public static Revision configurationRevision(RegionalRefinement.Profiled physical) {
+        return NativeProfile.nativeValue(physical.profile())
+            .navigationConfiguration(false)
+            .orElseThrow()
+            .effective();
+    }
     public static Build create(MovementWorld world, long maximumHandleBytes,
                                long maximumRegionalBytes) {
         return create(world, maximumHandleBytes, maximumRegionalBytes, false);
@@ -258,7 +257,7 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
             throw failure(Status.AUTHORITY_UNRESOLVED);
     }
     private static native long controlBytesValue();
-    private static native long providerBytesValue();
+    private static native RepairControls repairControlsValue();
     private static native Build createValue(MovementWorld world, long maximumHandleBytes,
                                             long maximumRegionalBytes, boolean exclusiveClose);
     private static native long residentBytesValue(long handle);

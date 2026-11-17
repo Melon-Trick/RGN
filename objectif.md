@@ -678,14 +678,14 @@ conserve les plafonds et le débit natifs. La
 partage le plafond et l'identité de monde entre les révisions observées.
 Le [registre du guide abstrait](docs/build.md#regional-guide-registry-jni99)
 conserve sa sélection lors des reprises et reste indépendant de la
-recherche physique. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : transférer
-les dernières garanties de `JniRegionalRepairContract` à la fabrique
-publique et retirer l'ouverture brute réservée à ce banc. Vérifier
-notamment les plafonds de contrôle du fournisseur, la preuve de
-l'exclusion exacte, la conservation du crédit cumulé et la fermeture
-du monde et du guide. Identifier les garanties sans équivalent public
-avant de supprimer le décodage JNI historique.
+recherche physique. Le [retrait de l'ouverture brute du guide réparable](docs/build.md#regional-repair-raw-retirement-jni100)
+conserve les plafonds, les preuves d'exclusion et les règles de
+fermeture sur la fabrique publique. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : exposer
+la charge résidente du monde régional déjà mesurée dans son propriétaire.
+Vérifier l'agrégat à travers des fenêtres concurrentes, le refus de
+fermeture et la restitution par le plan. L'API affiche actuellement
+la charge de la fenêtre ; la mesure du monde reste dans le propriétaire JNI.
 Vérifier les écarts régionaux restants avant de clore cette portée.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques

@@ -688,9 +688,8 @@ public final class JniRegionalPlanContract {
                                     new RegionalRoute.Limits(WORK, 32, 64, BYTES, 2, 128, BYTES));
         try (var fixture = new Fixture();
              var selected = sourceProfile("host", new Revision(4, 1), 1, 1)) {
-            var settings = new RegionalRoute.RepairSettings(
-                new Revision(1924, 1), selected.movementConfiguration().effective(),
-                physicalWindow(fixture, selected, window, BYTES), 2, BYTES);
+            var settings = RegionalRoute.RepairSettings.forProfile(
+                new Revision(1924, 1), physicalWindow(fixture, selected, window, BYTES), 2, BYTES);
             try (var route = RegionalRoute.openRepair(input, new SourceGuideHost(1, 0, 0, 2),
                                                       settings, fixture.world)) {
                 require(route.advance(32).status() == Status.READY, "selected repair has a guide");
@@ -1111,15 +1110,11 @@ public final class JniRegionalPlanContract {
         var input = new RegionalRoute.Input(
             topology, 0, host.goal(), BODY, SearchStrategy.A_STAR, true,
             new RegionalRoute.Limits(physical.windowLimits().work(), 32, 64, BYTES, 2, 128, BYTES));
-        var effective = physical.profile().movementConfiguration().effective();
-        if (effective.identity() == 0)
-            effective = new Revision(12, 1);
-        var route =
-            repair ? RegionalRoute.openRepair(input, host,
-                                              new RegionalRoute.RepairSettings(
-                                                  physical.window(), effective, physical, 2, BYTES),
-                                              fixture.world)
-                   : RegionalRoute.open(input, host);
+        var route = repair ? RegionalRoute.openRepair(input, host,
+                                                      RegionalRoute.RepairSettings.forProfile(
+                                                          physical.window(), physical, 2, BYTES),
+                                                      fixture.world)
+                           : RegionalRoute.open(input, host);
         try {
             require(route.advance(32).status() == Status.READY, "source restart guide is ready");
             return route;

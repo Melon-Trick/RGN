@@ -60,7 +60,6 @@ Refinement readRefinement(JNIEnv& env, jobject value) {
             movement::readRevision(env, input.object("window", "Lrgn/support/Revision;")),
             geometry::vector(env, input.object("gravity", "Lrgn/geometry/Vec3;")),
             {size(limits.wide("work")),
-             0,
              noAdditionalCap,
              noAdditionalCap,
              noAdditionalCap,

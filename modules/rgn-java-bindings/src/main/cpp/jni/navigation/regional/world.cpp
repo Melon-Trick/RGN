@@ -266,21 +266,11 @@ private:
     Transfer transfer_;
     jmethodID load_{}, description_{};
 };
-bool RegionalCaps::admitsControls(std::size_t extraBytes) const noexcept {
-    return handleBytes >= PlanPeer::controlBytes() + extraBytes
-           && providerBytes >= sizeof(Provider);
+static std::size_t repairPlanControlBytes() noexcept {
+    return PlanPeer::controlBytes() + sizeof(RepairAttempt);
 }
-RegionalCaps readCaps(JNIEnv& env, jobject limits) {
-    Record bounded(env, limits);
-    Record plan(env,
-                bounded.object("plan", "Lrgn/internal/jni/navigation/plan/NativePlan$Limits;"));
-    return {size(plan.wide("work")),
-            size(plan.wide("consumedWork")),
-            size(plan.wide("maximumBytes")),
-            size(plan.wide("maximumHandleBytes")),
-            size(bounded.wide("maximumProviderBytes")),
-            size(bounded.wide("maximumLoadBytes")),
-            size(bounded.wide("maximumCallbackBytes"))};
+bool RegionalCaps::admitsRepairControls() const noexcept {
+    return handleBytes >= repairPlanControlBytes() && providerBytes >= sizeof(Provider);
 }
 }
 using namespace rgn_java::jni;
@@ -290,9 +280,17 @@ JNIEXPORT jlong JNICALL
 Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_controlBytesValue(JNIEnv*, jclass) {
     return regional::controlBytes();
 }
-JNIEXPORT jlong JNICALL
-Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_providerBytesValue(JNIEnv*, jclass) {
-    return sizeof(regional::Provider);
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_repairControlsValue(JNIEnv* env,
+                                                                                  jclass) {
+    return invokeValue<jobject>(*env, [&] {
+        return construct(*env,
+                         "rgn/navigation/regional/RegionalRoute$RepairControls",
+                         "(JJJ)V",
+                         static_cast<jlong>(regional::repairPlanControlBytes()),
+                         static_cast<jlong>(sizeof(regional::Provider)),
+                         static_cast<jlong>(sizeof(rgn::LoadedMovementRegion)));
+    });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_createValue(
     JNIEnv* env,
@@ -333,7 +331,6 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_residentBytesValue
 }
 namespace {
 using regional::RegionalCaps;
-using regional::readCaps;
 struct RouteOrigin {
     rgn::RegionalRouteTopology& topology;
     rgn::SourceRevision revision;
@@ -528,8 +525,6 @@ jobject refineRouteStep(JNIEnv* env,
     OwnerScope borrowed(*env, query);
     if (route.repair)
         return routeResult(*env, {status(*env, "INVALID"), 0});
-    if (!caps.admitsControls())
-        return routeResult(*env, {status(*env, "MEMORY_LIMIT"), 0});
     StoppedOpening stopped{&configuration};
     if (const auto* issue = stopped.read(*env, restart, index, route.body))
         return routeResult(*env, {status(*env, issue), 0});

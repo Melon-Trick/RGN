@@ -153,6 +153,17 @@ final class RegionalRepairContract {
         var input = RegionalRouteContract.registered(guideInput(), key, key.length(), WORK);
         var settings = settings(1, null, new Revision(71, 1), Optional.empty());
         try (var registry = RegionalRouteContract.searchRegistry(key, factory)) {
+            var invalid =
+                new RepairSettings(input.topology(), settings.configuration(), settings.physical(),
+                                   settings.maximumExclusions(), settings.maximumExclusionBytes());
+            try (var unexpected =
+                     RegionalRoute.openRepair(input, new Topology(), invalid, world, registry)) {
+                throw new AssertionError("Accepted a repair with the topology's identity");
+            } catch (PlanningException failure) {
+                require(failure.report().status() == Status.INVALID &&
+                            failure.report().work() == 2L * key.length() && factory.created == 0,
+                        "setup refusal preserves the key debit without opening a search");
+            }
             try (var route =
                      RegionalRoute.openRepair(input, new Topology(), settings, world, registry)) {
                 var guide = finish(route);

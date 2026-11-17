@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : retrait de l'ouverture brute du guide réparable -->
+
+Cibler `testJniRegionalPlanConsumersPackage`, `testRegionalRoutePackage`,
+`testJniRegionalRouteQueryJava` et `testJniCompatibilityJava`. Rejouer la
+preuve d'exclusion exacte, la reprise et l'arrivée sur le même grant,
+les refus contrôle/rapport et le monde retenu depuis la fabrique
+publique. Exercer les seuils exacts de plan, fournisseur et rappel,
+la limite de charge du plan et la génération des en-têtes JNI.
+
 <!-- Scope T172 P46 : registre public de recherche du guide régional -->
 
 Cibler `testRegionalRoutePackage`, `testJniRegionalRouteQueryJava`,

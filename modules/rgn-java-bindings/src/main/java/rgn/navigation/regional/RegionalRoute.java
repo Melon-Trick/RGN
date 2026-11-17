@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.internal.jni.navigation.regional.BoundRegionalRoute;
+import rgn.internal.jni.navigation.regional.NativeRegionalWorld;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementValidator;
@@ -91,14 +92,54 @@ public interface RegionalRoute extends AutoCloseable {
     public record PathCopy(Status status, Report route, List<PathStep> path) {}
     public record Step(Anchor initial, Anchor terminal, Revision window, Optional<PortInfo> port) {}
     public record Resolution(Status status, Report route, Optional<Step> step) {}
-    public record RepairSettings(Revision query, Revision configuration,
-        RegionalRefinementInput physical, long maximumExclusions, long maximumExclusionBytes) {
+    public record
+        RepairSettings(Revision query, Revision configuration, RegionalRefinementInput physical,
+                       long maximumExclusions, long maximumExclusionBytes, RepairLimits limits) {
+        public RepairSettings(Revision query, Revision configuration,
+                              RegionalRefinementInput physical, long maximumExclusions,
+                              long maximumExclusionBytes) {
+            this(query, configuration, physical, maximumExclusions, maximumExclusionBytes,
+                 RepairLimits.noAdditionalLimits());
+        }
         public RepairSettings {
+            Objects.requireNonNull(limits);
             if (maximumExclusions < 0 || maximumExclusionBytes < 0) {
                 throw new IllegalArgumentException("Regional exclusion limits must be nonnegative");
             }
         }
+        /** Capture the effective navigation revision from the supplied profile.
+         * Works with or without a movement catalogue. */
+        public static RepairSettings forProfile(Revision query,
+                                                RegionalRefinement.Profiled physical,
+                                                long maximumExclusions, long maximumExclusionBytes,
+                                                RepairLimits limits) {
+            return new RepairSettings(query, NativeRegionalWorld.configurationRevision(physical),
+                                      physical, maximumExclusions, maximumExclusionBytes, limits);
+        }
+        public static RepairSettings forProfile(Revision query,
+                                                RegionalRefinement.Profiled physical,
+                                                long maximumExclusions,
+                                                long maximumExclusionBytes) {
+            return forProfile(query, physical, maximumExclusions, maximumExclusionBytes,
+                              RepairLimits.noAdditionalLimits());
+        }
     }
+    /** Additional bounds for each repair attempt. The physical window and world
+     * retain their own load and aggregate caps. Fixed controls and the callback
+     * descriptor are separate from plan payload, host and JVM allocations. */
+    public record RepairLimits(long maximumPlanBytes, long maximumPlanControlBytes,
+                               long maximumProviderControlBytes, long maximumCallbackBytes) {
+        public RepairLimits {
+            if (maximumPlanBytes < 0 || maximumPlanControlBytes < 0 ||
+                maximumProviderControlBytes < 0 || maximumCallbackBytes < 0)
+                throw new IllegalArgumentException("Negative regional repair limit");
+        }
+        private static RepairLimits noAdditionalLimits() {
+            return new RepairLimits(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE);
+        }
+    }
+    public record RepairControls(long planControlBytes, long providerControlBytes,
+                                 long callbackDescriptorBytes) {}
     public record RepairUpdate(Status status, Report guide) {}
 
     public interface Host {
@@ -130,6 +171,9 @@ public interface RegionalRoute extends AutoCloseable {
         Input input, Host host, RepairSettings settings, RegionalWorld world) {
         return BoundRegionalRoute.openRepair(input, host, settings, world);
     }
+
+    /** Fixed native costs for one repair attempt with the RGN library loaded. */
+    public static RepairControls repairControls() { return NativeRegionalWorld.repairControls(); }
 
     /** Select the abstract guide's strategy independently of physical refinement. */
     public static RegionalRoute openRepair(RegisteredInput input, Host host,

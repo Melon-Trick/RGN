@@ -25,19 +25,6 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
     public record Build(Status status, long work, Optional<NativeRegionalRouteQuery> query) {}
     public record Page(Status status, long pathSize, List<PathStep> steps, long work) {}
     public record Resolution(Status status, Optional<Step> step, long work) {}
-    public record RepairSettings(Revision query, NativeProfile profile, NativeRegionalWorld world,
-        NativeRegionalWorld.Limits physical, long maximumLookupBytes, long maximumTransferBytes,
-        long maximumExclusions, long maximumExclusionBytes) {
-        public RepairSettings {
-            Objects.requireNonNull(query);
-            Objects.requireNonNull(profile);
-            Objects.requireNonNull(world);
-            Objects.requireNonNull(physical);
-            if (maximumLookupBytes < 0 || maximumTransferBytes < 0 || maximumExclusions < 0
-                || maximumExclusionBytes < 0)
-                throw new IllegalArgumentException("Negative regional repair limit");
-        }
-    }
     public record RepairUpdate(Status status, Report guide) {}
 
     private final PublicRegionalTopology topology;
@@ -48,16 +35,11 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
     public static Build open(Input input, Host host) {
         Objects.requireNonNull(input.strategy());
         return openValue(input, new PublicRegionalTopology(input, host), null, null, null, null,
-                         null, null);
+                         null);
     }
     static Build open(RegisteredInput input, Host host, NativeRegistries search) {
         return openValue(input, new PublicRegionalTopology(input, host), null, null, null, null,
-                         null, search);
-    }
-    public static Build openRepair(Input input, Host host, RepairSettings settings) {
-        Objects.requireNonNull(input.strategy());
-        return openValue(input, new PublicRegionalTopology(input, host),
-                         Objects.requireNonNull(settings), null, null, null, null, null);
+                         search);
     }
     public static Build openRepair(Input input, Host host,
                                    RegionalRoute.RepairSettings settings,
@@ -70,8 +52,8 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
         var profile = NativeRegionalWorld.refinementProfile(settings.physical());
         var search = NativeRegionalWorld.refinementSearch(settings.physical());
         Objects.requireNonNull(world).checkOpen();
-        return openValue(input, new PublicRegionalTopology(input, host), null, settings, world,
-                         profile, search, guideSearch);
+        return openValue(input, new PublicRegionalTopology(input, host), settings, world, profile,
+                         search, guideSearch);
     }
     public RepairUpdate restartRepair(long start) {
         long handle = enter();
@@ -145,8 +127,7 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
             throw new IllegalStateException("A regional refinement still holds the repair view");
     }
     private static native Build openValue(Request input, PublicRegionalTopology topology,
-                                          RepairSettings repair,
-                                          RegionalRoute.RepairSettings publicRepair,
+                                          RegionalRoute.RepairSettings repair,
                                           NativeRegionalWorld world, NativeProfile profile,
                                           NativeRegistries localSearch,
                                           NativeRegistries guideSearch);

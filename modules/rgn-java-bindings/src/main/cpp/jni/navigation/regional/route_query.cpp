@@ -2,7 +2,6 @@
 #include "route_query.h"
 #include "../values.h"
 #include "../plan/plan.h"
-#include "../profile/profile.h"
 #include "../search/registry.h"
 #include "../../movement/values.h"
 #include "../../support/owner_scope.h"
@@ -85,82 +84,60 @@ Status configureRepair(JNIEnv& env,
                        RouteQuery& owner,
                        rgn::SourceRevision topology,
                        jobject input,
-                       jobject publicInput,
                        jobject platform,
                        jobject selectedProfile,
                        jobject selectedSearch) {
-    Record setup(env, publicInput ? publicInput : input);
+    Record setup(env, input);
     const auto query = movement::readRevision(env, setup.object("query", "Lrgn/support/Revision;"));
-    std::optional<Refinement> physical;
     const auto physicalInput =
-        publicInput ? setup.object("physical", "Lrgn/navigation/regional/RegionalRefinementInput;")
-                    : nullptr;
-    if (physicalInput)
-        physical.emplace(readRefinement(env, physicalInput));
-    const auto limits =
-        physical
-            ? physical->caps
-            : readCaps(env,
-                       setup.object(
-                           "physical",
-                           "Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Limits;"));
+        setup.object("physical", "Lrgn/navigation/regional/RegionalRefinementInput;");
+    const auto physical = readRefinement(env, physicalInput);
+    auto limits = physical.caps;
+    Record resources(
+        env, setup.object("limits", "Lrgn/navigation/regional/RegionalRoute$RepairLimits;"));
+    limits.planBytes = navigation::size(resources.wide("maximumPlanBytes"));
+    limits.handleBytes = navigation::size(resources.wide("maximumPlanControlBytes"));
+    limits.providerBytes = navigation::size(resources.wide("maximumProviderControlBytes"));
+    limits.callbackBytes = navigation::size(resources.wide("maximumCallbackBytes"));
     if (!query.identity || !query.revision || query.identity == topology.identity
-        || limits.work != owner.work.limit() || limits.consumedWork)
+        || limits.work != owner.work.limit())
         return Status::invalid;
     const auto exclusions = navigation::size(setup.wide("maximumExclusions"));
     const auto bytes = navigation::size(setup.wide("maximumExclusionBytes"));
     if (exclusions > bytes / sizeof(rgn::RegionalRouteEdge)
         || exclusions > std::vector<rgn::RegionalRouteEdge>{}.max_size()
-        || !limits.admitsControls(sizeof(RepairAttempt)))
+        || !limits.admitsRepairControls())
         return Status::memoryLimit;
-    if (!platform)
-        platform =
-            setup.object("world", "Lrgn/internal/jni/navigation/regional/NativeRegionalWorld;");
     auto world = readWorld(env, platform);
     OwnerScope borrowed(env, platform);
-    std::optional<rgn::NavigationConfiguration> configuration;
-    if (physical) {
-        const auto checked = checkWorld(*world, *physical);
-        if (checked != Status::ready)
-            return checked;
-        const auto revision =
-            movement::readRevision(env, setup.object("configuration", "Lrgn/support/Revision;"));
-        auto resolved = resolveConfiguration(env, physicalInput, selectedProfile, revision);
-        if (!resolved.configuration)
-            return resolved.status == rgn::ConfigurationStatus::allocationFailure
-                       ? Status::allocationFailure
-                       : Status::invalid;
-        if (resolved.configuration->provenance().effective != revision)
-            return Status::invalid;
-        configuration = std::move(resolved.configuration);
-    } else {
-        world->reset();
-        configuration =
-            readPeer<profile::ProfilePeer>(
-                env,
-                setup.object("profile", "Lrgn/internal/jni/navigation/profile/NativeProfile;"),
-                "rgn/internal/jni/navigation/profile/NativeProfile")
-                .value.configuration;
-    }
-    if (!rgn::validRoutingDomains(configuration->values().routingDomains))
+    const auto checked = checkWorld(*world, physical);
+    if (checked != Status::ready)
+        return checked;
+    const auto revision =
+        movement::readRevision(env, setup.object("configuration", "Lrgn/support/Revision;"));
+    auto resolved = resolveConfiguration(env, physicalInput, selectedProfile, revision);
+    if (!resolved.configuration)
+        return resolved.status == rgn::ConfigurationStatus::allocationFailure
+                   ? Status::allocationFailure
+                   : Status::invalid;
+    if (resolved.configuration->provenance().effective != revision)
+        return Status::invalid;
+    if (!rgn::validRoutingDomains(resolved.configuration->values().routingDomains))
         return Status::unsupported;
     auto search = navigation::captureStaticRegistry(env, selectedSearch);
-    if (!search->contains(configuration->values().strategy))
+    if (!search->contains(resolved.configuration->values().strategy))
         return Status::unsupported;
-    owner.repair = std::make_shared<RepairState>(
-        owner.topology,
-        std::move(world),
-        owner.grant,
-        std::move(*configuration),
-        std::move(search),
-        owner.body,
-        query,
-        exclusions,
-        limits,
-        physical ? physical->maximumLookupBytes
-                 : navigation::size(setup.wide("maximumLookupBytes")),
-        physical ? physical->maximumTransferBytes
-                 : navigation::size(setup.wide("maximumTransferBytes")));
+    owner.repair = std::make_shared<RepairState>(owner.topology,
+                                                 std::move(world),
+                                                 owner.grant,
+                                                 std::move(*resolved.configuration),
+                                                 std::move(search),
+                                                 owner.body,
+                                                 query,
+                                                 exclusions,
+                                                 limits,
+                                                 physical.maximumLookupBytes,
+                                                 physical.maximumTransferBytes);
     return owner.repair->view.revision() == query ? Status::ready : Status::stale;
 }
 jobject anchor(JNIEnv& env, const rgn::RegionalMovementAnchor& value) {
@@ -241,7 +218,6 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
                                                                              jobject input,
                                                                              jobject source,
                                                                              jobject repair,
-                                                                             jobject publicRepair,
                                                                              jobject world,
                                                                              jobject profile,
                                                                              jobject localSearch,
@@ -271,7 +247,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
         const auto edgeBytes = navigation::size(limits.wide("maximumEdgeBytes"));
         if (edges > std::min(edgeBytes, SIZE_MAX - fixedBytes) / sizeof(rgn::SearchTransition))
             return build(status(*env, "MEMORY_LIMIT"), 0);
-        const bool repairable = repair || publicRepair;
+        const bool repairable = repair != nullptr;
         auto owner = std::make_unique<regional::RouteQuery>(
             *env,
             source,
@@ -320,9 +296,10 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
         }
         if (repairable) {
             const auto configured = regional::configureRepair(
-                *env, *owner, revision, repair, publicRepair, world, profile, localSearch);
+                *env, *owner, revision, repair, world, profile, localSearch);
             if (configured != rgn::SearchSourceStatus::ready)
-                return build(regional::lookupStatus(*env, {{configured, {}}, {}}), 0);
+                return build(regional::lookupStatus(*env, {{configured, {}}, {}}),
+                             owner->work.used());
         }
         const auto opened = regional::start(*owner, route.wide("start"));
         const auto used = owner->work.used();

@@ -28421,6 +28421,41 @@ analyse `route_query.cpp` et son en-tête sans diagnostic. L'audit ciblé
 couvre 72 fichiers et laisse 630 fichiers hors portée. Linux reste à
 qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-repair-raw-retirement-jni100"></a>
+
+## Retrait de l'ouverture brute de réparation régionale
+
+T172/P46, U14/U25, JNI100. Le banc de réparation passe par les
+`RepairSettings` publics. Il conserve la preuve d'exclusion de l'arc
+exact, refuse sa réutilisation après révision, charge le détour et
+atteint le but initial sous le même crédit. Il exerce la fermeture du
+guide et du monde pendant les prêts et le refus après épuisement du
+crédit. `RepairSettings.forProfile` récupère la révision de navigation
+du profil, y compris en l'absence de catalogue de mouvements.
+
+Les tailles de contrôle du plan et du fournisseur passent à la borne
+mesurée et refusent un octet en dessous avant rappel. Le test exerce
+aussi le descripteur de rappel trop petit, le plafond nul du plan,
+une limite physique incompatible et le crédit de clé déjà dépensé
+avant un refus de configuration. L'ancien probe JNI du fournisseur
+est remplacé par la lecture `repairControls`. Le décodeur de la demande
+brute est retiré. [Contrat et sources](architecture.md#regional-repair-public-controls).
+
+`testJniRegionalPlanConsumersPackage`, `testRegionalRoutePackage`,
+`testJniRegionalRouteQueryJava` et `testJniCompatibilityJava` passent
+sous Windows. Les trois fichiers C++ modifiés et leur en-tête sont
+analysés sans diagnostic de nommage. L'audit cible 82 fichiers et
+laisse 620 fichiers hors portée. L'inventaire des exports confirme
+le retrait du probe. Linux reste à qualifier. Le [dernier job CI du lot
+précédent](https://github.com/Melon-Trick/RGN/actions/runs/44098851411) a
+échoué avant exécution avec un message de facturation.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
+Le manifeste des contrôles contient désormais les empreintes LF de trois
+sources dont l'ancienne empreinte correspondait exactement à la version
+CRLF. Les 29 entrées sont comparées aux blobs Git. Chaque sortie garde son
+empreinte, et le vérificateur strict passe sur l'arbre local normalisé.
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C
