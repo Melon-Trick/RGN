@@ -290,12 +290,17 @@ réparation. Le banc des sections valide l'ouverture et le pilotage après
 écrasement des clés et fermeture du profil. La qualification Linux reste
 ouverte.
 
-Auditer `rgnNavigationProfileCreateConfigured` et
-`rgnNavigationProfileOpenGround`. Le banc C des sections est leur seul
-appelant. Comparer ses refus de configuration de spline naturelle, ses
-plafonds et son exécution après fermeture aux chemins JNI publics.
-Conserver les tests C de l'assemblage des sections, ainsi que les formats
-Ground partagés avec les entrées qui les utilisent encore.
+Le [lot C67](docs/build.md#configured-profile-ground-c-abi-retirement)
+retire la création configurée et l'ouverture Ground historiques.
+L'assembleur C couvre encore les drapeaux de spline. Le paquet JNI
+valide leurs équivalents typés, les quotas de recherche et l'arrivée
+observée après fermeture. La qualification Linux reste ouverte.
+
+Auditer ensemble les ouvertures C des profils Volume et mixtes, statiques
+et à session. Vérifier la parité JNI des domaines autorisés et des refus
+avant rappel, des plafonds d'ouverture, des ports et des réparations.
+Garder les bancs des ouvertures directes et de la composition de sources
+qui utilisent encore leurs propres entrées C.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

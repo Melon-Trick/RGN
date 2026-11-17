@@ -1,4 +1,14 @@
-<!-- Scope T172 P46 : retrait du résolveur C des demandes de profil -->
+<!-- Scope T172 P46 : retrait de la création configurée et de l'ouverture Ground -->
+
+Exécuter `testProfileCompositionPackage`, `testNaturalCubicPackage` et
+`testSectionRequestPackage`. Vérifier la validation de la spline côté
+profil, le plafond de recherche à zéro et l'arrivée observée après
+fermeture du profil. Recompiler les bancs C des sections, Ground et mixte.
+Comparer les exports et rejouer `testNativeAbiJava` et
+`testBindingRuntimeFfmJava` avec les formats conservés.
+Utiliser le formateur épinglé et contrôler le nommage des unités modifiées.
+
+<!-- Scope historique T172 P46 : retrait du résolveur C des demandes de profil -->
 
 Rejouer `testProfileRequestPackage`, `testProfileCompositionPackage`,
 les cinq catégories `testJniPublicProfileRequest*Java` et celles du banc C

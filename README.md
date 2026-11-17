@@ -175,6 +175,9 @@ permissions, leurs plafonds et les rapports avec réparation.
 Le [lot C66](docs/build.md#profile-request-c-abi-retirement) retire le
 résolveur C général des demandes de profil. Le paquet JNI couvre
 l'héritage, la provenance et le travail cumulé de réparation.
+Le [lot C67](docs/build.md#configured-profile-ground-c-abi-retirement)
+retire la création configurée et l'ouverture Ground historiques. Les
+preuves physiques passent par le paquet JNI et le C conserve l'assemblage.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

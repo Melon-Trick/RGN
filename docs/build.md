@@ -26322,3 +26322,36 @@ Le formateur 22.1.8 vérifie
 fichiers hors de cette portée. Trois artefacts C obsolètes, soit
 1 126 644 octets, ont été supprimés. La qualification Linux reste ouverte.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="configured-profile-ground-c-abi-retirement"></a>
+## Création configurée et ouverture Ground sur JNI
+
+T172/P46, U25. C67 retire `rgnNavigationProfileCreateConfigured` et
+`rgnNavigationProfileOpenGround`. Le banc C des sections assemble ses
+profils via l'entrée commune. Il conserve les essais de drapeaux de spline
+naturelle, y compris les valeurs de présence et les champs réservés propres
+au C. Les chemins C Ground directs, le contexte et l'ouverture mixte
+conservent leurs formats et leurs lecteurs. Le banc C de sections retire
+ses deux catégories de pilotage Ground. Les catégories d'assemblage,
+de permissions et de ressources restent actives.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Le paquet JNI refuse au niveau du profil la spline sans réglage, les
+valeurs NaN et l'erreur d'accélération négative. Il exerce le plafond de
+recherche à zéro sur le profil résolu, à l'ouverture Ground. Le banc de
+composition ferme ensuite un profil valide avant de piloter son plan,
+avec les tolérances distinctes de préparation et d'exécution. Le reçu
+final conserve l'écart mesuré admis par la tolérance d'exécution.
+Conserver l'ouverture C pour ces preuves maintiendrait le même terminal
+derrière deux protocoles de conversion.
+
+Sous Windows, les trois catégories C des sections, les bancs C Ground
+et mixte et l'inventaire JNI passent. Les trois tâches des paquets
+composition, spline et sections et les deux contrôles directs C/FFM
+passent. Le PE C passe de 159 à 157 exports.
+Les 404 exports JNI correspondent à `javac -h`. Le formateur 22.1.8
+vérifie 751 fichiers. L'audit de nommage couvre 51 fichiers via trois
+unités, avec 700 fichiers hors de cette portée. Linux reste à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).
