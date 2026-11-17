@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : départ et changement de graphe, retrait C historique -->
+
+Rejouer le départ canonique Ground sur but atteint, le refus du départ
+physique Volume, la réparation combinée avec graphe périmé, obstacle et
+reçu en attente. Vérifier l'arrivée C de session et la publication des
+mondes. Rejouer les bancs C Ground/Volume restants, l'inventaire des exports
+et les contrôles FFM directs. Formater et auditer le nommage des unités touchées.
+
 <!-- Scope T172 P46 : retrait de l'ancien réancrage sur reçu d'arrêt -->
 
 Rejouer le banc C Volume restant, les contrôles de disposition et de chargement

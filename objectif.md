@@ -449,11 +449,26 @@ la preuve d'autorité. Les trois appels partagent le mécanisme de rétention.
 Le [raccord installé](docs/build.md#installed-session-departure) qualifie
 les trois mutations sous Windows. Le [retrait historique](docs/build.md#legacy-stop-reanchor-retirement)
 transfère les preuves de reprise sur et hors graphe au paquet installé.
-Pour les deux opérations historiques restantes, transférer le départ Ground
-sur but déjà atteint, le refus de démarrage hors état canonique en Volume,
-et la combinaison avec un graphe périmé, un passage bloqué et un reçu en
-attente. Conserver les diagnostics et les refus avant effet. Puis enlever
-uniquement les entrées couvertes et vérifier leur inventaire.
+Le [retrait des deux autres entrées historiques](docs/build.md#legacy-mobile-departure-retirement)
+transfère les cas manquants au même paquet. La suite porte sur les ports
+et statistiques de composition. Comparer les preuves qui restent dans
+`source_composition_contract.c` aux scénarios du JNI public. Transférer
+les assertions de copie et de ressources avant de retirer une entrée de
+transport. Vérifier ensuite les écarts de composition mixte du paquet C.
+`SourceCompositionContract.repairJourney` couvre déjà la copie courte
+et ses sentinelles, la provenance et la réparation à partir des IDs. Comparer
+encore les caps exacts des octets retained/scratch et le coût de préparation
+mesuré par le scénario C avant de retirer la projection des statistiques.
+
+La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
+observations. Le rapport de phase seul ne permettrait pas de prouver la
+version et le temps de l'arrivée à coût nul. Un lot de changements portant
+un ancien graphe reçoit le même refus périmé que le réancrage, sans allocation
+de grant ni validation hôte. Le paquet C conserve son modèle de publication
+distincte du monde courant. La preuve d'arrêt reste dans l'autorité native.
+[D* Lite](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

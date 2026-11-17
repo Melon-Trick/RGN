@@ -3840,7 +3840,7 @@ try (var profile = GroundProfile.profile()
 | Préparer et publier un lissage, y compris une passe hôte | `NavigationPlan::smooth` | `rgnPlanSmoothingRevision`, `rgnPlanSmooth`, `rgnPlanSmoothWithHost` | `Plan.smoothingRevision`, `Plan.smooth` |
 | Admettre une exécution ou un suivi révisé | `NavigationPlan::execution`, `NavigationPlan::follow` | `rgnExecutionAdmit`, `rgnFollowingGuide`, `rgnFollowingAdmit` | `Plan.admit`, `Plan.followingGuide`, `Plan.follow` |
 | Proposer, échantillonner, régler un reçu et demander un arrêt | `MovementExecution` | `rgnExecutionProposeDetailed`, `rgnExecutionSample`, `rgnExecutionAcknowledge`, `rgnExecutionInterrupt` | `GroundExecution.propose`, `samplePending`, `acknowledge`, `requestInterruption` |
-| Publier, réparer et réancrer une session depuis l'arrêt | `NavigationSession` | `rgnSessionPublishWorld`, `rgnSessionRepairFrom`, `rgnSessionReanchorFromStop` | `NavigationSession.publishWorld`, `repair`, `reanchorFromStop`, API directe |
+| Publier, réparer et réancrer une session depuis l'arrêt | `NavigationSession` | `rgnSessionPublishWorld`, `rgnSessionRepairFrom`, `rgnSessionReanchorFromStop` ([mutations migrées vers le paquet C](#legacy-mobile-departure-retirement)) | `NavigationSession.publishWorld`, `repair`, `reanchorFromStop`, API directe |
 | Détruire le handle | `NavigationPlan`, `NavigationSession`, `MovementExecution` | `rgnPlanDestroy` | `Plan.close`, `NavigationSession.close`, refus tant que l'autorité demeure incertaine |
 | Annuler un plan en gardant un handle consultable | `NavigationPlan::cancel` | `rgnPlanCancel` | `Plan.cancel`, rapport et fermeture séparée |
 | Résoudre et réutiliser un profil natif partagé | `MovementCatalogueBuilder`, `NavigationConfigurationBuilder` | `rgnGroundProfileCreate`, `rgnGroundProfileOpen`, `rgnGroundProfileDestroy` ([retirés en C30](#specialized-ground-c-abi-retirement)) | `GroundProfile.Builder.resolve`, `GroundProfileHandle`, `Request.usingProfile` |
@@ -5444,7 +5444,6 @@ preuves suivantes restent à migrer depuis le banc C historique.
 | Entrée C | Consommateur direct restant | Preuve JNI correspondante |
 | --- | --- | --- |
 | `rgnSessionCopyPathSteps` | `ground_contract.c` et `volume_contract.c` vérifient capacités, octets et sentinelles | `JniPublicSessionContract` vérifie les deux formes et les limites du tableau Java |
-| `rgnSessionReanchor` | `ground_contract.c` et `volume_contract.c` exercent les départs canoniques | Le [contrat JNI public](#jni-public-session) et le [paquet C installé](#installed-session-departure) vérifient aussi la reprise après arrêt |
 | `rgnPlanSourceComposition`, `rgnSessionSourcePorts` | `source_composition_contract.c` couvre les statistiques et la copie bornée des IDs | `SourceCompositionContract` vérifie les mêmes observations et les limites via les façades JNI |
 
 `NavigationProfile.profile(...)` utilise `BoundProfileBuilder` et
@@ -27033,3 +27032,41 @@ diagnostic. Les 721 autres sont hors portée.
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
 [Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
 [ISO C++, durée de vie](https://eel.is/c++draft/basic.life).
+
+<a id="legacy-mobile-departure-retirement"></a>
+### Retrait des départs C historiques
+
+L'entrée historique de départ canonique, sa structure et la réparation
+combinée sont retirées après transfert de leurs preuves dans le paquet C.
+Les bancs historiques gardent la copie détaillée, la réparation à départ
+fixe et le règlement des reçus. Le paquet C rapporte la provenance périmée
+avant allocation du grant ou ouverture de la validation hôte. Cette
+vérification compare le graphe du lot au graphe courant en O(1) temps et
+stockage, hors retrait de l'état hôte et coûts des rappels. Le paquet
+conserve la distinction entre réparation du planning et publication live.
+
+Le cas Ground réancre D* Lite sur le but atteint et confirme en une
+observation l'arrivée sans commande et avec le temps et la version de
+l'hôte. La lecture `rgnSessionArrival` réutilise l'observation que l'autorité
+a confirmée. Un résultat absent laisse le tampon intact. Le cas Volume
+refuse un début à l'ancien point, ferme et rouvre un passage tout en
+conservant un reçu en attente, puis autorise le départ à l'état canonique.
+LPA* demande un redémarrage pour changer de départ. Les dix catégories
+Rust et neuf catégories natives ciblées passent sous Windows. Les 75
+exports correspondent aux en-têtes C11 stricts du paquet. L'empreinte
+C préliminaire change à l'ajout de la lecture d'arrivée.
+[D* Lite](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf),
+[LPA*](https://www.cs.cmu.edu/~maxim/files/aij04.pdf),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[Portée](../tools/test/DEVELOPMENT.md).
+
+Les bancs C Ground et Volume passent sous Windows, ainsi que les deux
+contrôles FFM directs. La génération retire l'ancien record de départ et
+conserve celui des pas. Le transport de test passe de 136 à 134 exports.
+La bibliothèque JNI en compte 404. Le formateur vérifie 765 fichiers.
+Le nommage couvre 48 fichiers via l'unité du paquet C et 45 fichiers via
+les trois unités historiques, sans diagnostic. Les autres unités restent
+hors portée. Linux reste à qualifier.
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Portée](../tools/test/DEVELOPMENT.md).
