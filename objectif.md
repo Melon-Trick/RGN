@@ -47,10 +47,10 @@ en plus des validations physiques requises pour chaque mode.
 
 ### Validation et prochaine action
 
-Les 13 catégories natives ciblées passent sous Windows. Elles vérifient
+Les 13 catégories natives ciblées passent sous Windows et Linux. Elles vérifient
 les deux routes, les poids, la durée de vie du score personnalisé dans
 le DSL, l'absence de capacité hôte, le refus au lissage et le coût de
-la réparation LPA*. Les [exemples natifs](docs/navigation.md#corridor-route-objectives)
+la réparation LPA*. Le [contrat natif](docs/navigation.md#corridor-route-objectives)
 décrivent leurs garanties. Il reste à exposer les stratégies et le
 diagnostic dans Studio, à projeter la sélection et le callback hors
 C++, puis à qualifier ces entrées sur le même contrat.

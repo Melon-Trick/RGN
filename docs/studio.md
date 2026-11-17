@@ -5244,16 +5244,17 @@ Le [guide des tests](../tools/test/DEVELOPMENT.md) fixe le périmètre.
 Dans un trajet individuel, **Inspecter les liens** prépare la demande
 courante et visite les offres émises depuis son départ canonique. Studio
 affiche les offres admises, les refus, le coût de l'inspection et le
-premier refus. L'inspection ne possède aucune autorité de mouvement.
+premier refus. L'exécution conserve l'autorité de mouvement.
 La recherche utilise le reliquat du même crédit explicite. La liste
 dépend du profil, de l'échantillonnage et de la révision du monde.
 Une visite à la demande évite de stocker une liste à invalider pour
 chaque corps et révision. La validation du balayage exclut les offres
 qu'une simple distance entre les bords laisserait passer.
 
-La visite native et le diagnostic Studio ont passé leurs catégories
-ciblées sous Windows, dont la comparaison avec les arcs de recherche,
-le balayage refusé, l'arrêt volontaire et les changements de révision.
+La visite native a passé ses tests ciblés sous Windows et Linux, dont
+la comparaison avec les arcs de recherche, le balayage refusé, l'arrêt
+volontaire et les changements de révision. Les trois tests ciblés du
+diagnostic et des contrôles de Studio passent sous Windows.
 
 [Mercuna, liens automatiques](https://mercuna.com/documentation/ground-nav-ue4-user-guide/#nav-links) ·
 [Detour, connexions hors maillage](https://recastnav.com/structdtOffMeshConnection.html) ·

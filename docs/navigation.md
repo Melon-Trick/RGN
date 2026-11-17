@@ -810,6 +810,12 @@ sélectionne la clé ou la recette qui les compose selon la famille. Les
 projections Java de l'objectif de corridor et la sélection dans Studio
 restent à qualifier.
 
+Les 13 tests natifs ciblés passent sous Windows et sous Linux. La
+validation Linux recompile les unités modifiées avec les commandes
+de l'arbre configuré et relie les tests à son archive existante. Elle
+couvre le choix entre deux corridors, le score fourni dans le DSL,
+les refus, le lissage et LPA*.
+
 [OMPL, objectifs composables](https://ompl.kavrakilab.org/optimalPlanning.html) ·
 [Nav2, coûts et marges](https://arxiv.org/abs/2401.13078) ·
 [Detour, requêtes de marge](https://recastnav.com/classdtNavMeshQuery.html).
