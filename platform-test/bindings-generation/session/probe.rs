@@ -576,7 +576,8 @@ fn repair() {
 
 #[test]
 fn path_copy() {
-    let (session, _) = open(&Rc::new(Events::default()));
+    let events = Rc::new(Events::default());
+    let (session, _) = open(&events);
     let ready = session.finish();
     assert_eq!(ready.phase, rgnSessionPhaseReady);
     let mut sentinel = RgnSearchStep {
@@ -596,6 +597,23 @@ fn path_copy() {
     assert!(!path[0].action.present);
     assert_eq!(path.last().unwrap().state.value, ready.terminal.value);
     assert_eq!(path.last().unwrap().cost, ready.search.search.cost);
+
+    let update = session.update(
+        host(&Rc::new(Cell::new(2)), false, &events),
+        &Changes::new(1, 2),
+        2,
+        WORK,
+    );
+    assert!(update.committed);
+    // The new search can settle before the live epoch is published.
+    // Its path still cannot become a prepared or admitted movement.
+    let stale = session.finish();
+    assert_eq!(stale.phase, rgnSessionPhaseFailed);
+    assert_eq!(stale.problem.issue, rgnSessionIssueStale);
+    let status = output(|out| unsafe { rgnSessionCopyPath(session.0, &mut sentinel, 1, out) });
+    assert_eq!(status, rgnSearchCopyNotReady);
+    assert_eq!(sentinel.state.value, u64::MAX);
+    assert!(!session.admit(1).committed);
 }
 
 #[test]
