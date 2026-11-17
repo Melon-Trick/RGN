@@ -10471,6 +10471,31 @@ communes aux deux chemins. Linux reste à qualifier.
 [ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
 [OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+<a id="legacy-geometry-values-retirement-design"></a>
+### Retrait des opérations géométriques autonomes du C historique
+
+T172/P46, U25. Les valeurs publiques Java appellent le noyau par JNI.
+Les vecteurs gardent les résultats IEEE et exposent séparément
+l'égalité des coordonnées. Les bornes et repères renvoient leurs états
+typés. Les rotations cardinales conservent les permutations signées et
+les quaternions utilisent leur rotation native. Le repère planaire
+est extrait de la vue et de la verticale configurée.
+
+Les sept fonctions historiques et les records de leurs résultats
+n'avaient plus que des consommateurs de test. Les garder en parallèle
+imposait une seconde admission de pointeurs, d'opcodes et de champs
+réservés pour les mêmes calculs. Les contrats publics qualifient les
+valeurs représentables, les refus et les consommateurs des résultats.
+Les erreurs propres aux pointeurs et discriminateurs du C retiré
+cessent d'être des cas de transport. `RgnPlacementRotation` et son
+décodeur restent requis par les placements mixtes et leur layout
+reste vérifié. Les vecteurs et bornes partagés restent nécessaires aux
+autres contrats C. Linux reste à qualifier.
+[IEEE 754, arithmétique flottante](https://standards.ieee.org/ieee/754/6210/),
+[ROS REP 103, conventions de repère](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst),
+[Oracle JNI, types et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 

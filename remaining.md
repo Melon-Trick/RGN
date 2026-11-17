@@ -388,7 +388,9 @@ linéaire depuis le paquet C installé. Le [registre et les recettes de
 steering historiques](docs/build.md#legacy-steering-registry-retirement)
 sont retirés après les contrats JNI de registre, de recette physique
 et de profil. Les sections du C historique gardent leurs paramètres
-de steering. Linux reste à qualifier.
+de steering. Les [valeurs géométriques et contrôles planaires](docs/build.md#legacy-geometry-values-retirement)
+ont leurs tests JNI. Les formes C autonomes sont retirées et les
+placements mixtes gardent leur décodeur. Linux reste à qualifier.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

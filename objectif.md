@@ -558,12 +558,16 @@ et la capture par le profil sur JNI. L'ABI C de test 68 retire douze
 exports. Le codec des paramètres de profil reste consommé. Ses
 enregistrements partagés sont distincts des charges propres à JNI.
 
-Prochaine action : auditer les opérations de valeur géométrique du C
-historique et les contrôles planaires. Comparer les preuves natives,
-FFM et JNI sur les vecteurs, bornes, repères et rotations, notamment les
-valeurs invalides et les conversions inverses. Identifier les types
-et conversions encore utilisés pour placer les profils ou les
-géométries avant de retirer les terminaux autonomes. Conserver la
+Le [retrait des valeurs géométriques et contrôles planaires C](docs/build.md#legacy-geometry-values-retirement)
+vérifie les cas représentables sur JNI et conserve le décodeur de
+placement historique. L'ABI de test 69 retire sept exports.
+
+Prochaine action : auditer les requêtes de réparation incrémentale
+autonomes du C historique et leurs lots de changements. Inventorier
+les preuves C/FFM et les comparer aux trois stratégies JNI publiques
+et au paquet C installé. Examiner la péremption, l'atomicité des
+réparations, les quotas et le chemin copié. Suivre les usages des
+registres dans les contextes avant retrait et conserver la
 [frontière RFUI](docs/architecture.md#rfui-binding-review).
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des

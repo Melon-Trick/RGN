@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : valeurs géométriques et contrôles planaires historiques -->
+
+Rejouer les valeurs géométriques JNI dans leurs cinq catégories, les rotations
+cardinales et quaternion, les placements mixtes et les contrôles planaires.
+Vérifier les six repères après grande translation et les axes d'une vue
+inclinée. Après retrait du C autonome, rejouer les placements C et les
+parcours Ground/Volume, l'ABI FFM restante, les exports et le formatage/nommage.
+
 <!-- Scope T172 P46 : registre et recettes de steering historiques -->
 
 Rejouer les cinq catégories du registre public JNI et les cinq catégories

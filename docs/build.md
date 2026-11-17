@@ -27466,3 +27466,28 @@ et couvre 52 fichiers avec leurs dépendances. Les 702 autres sont hors
 portée, sans diagnostic dans le périmètre. Le banc et les objets
 orphelins supprimés libèrent 6 934 190 octets. Linux reste à qualifier.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="legacy-geometry-values-retirement"></a>
+## Retrait des opérations géométriques et contrôles planaires C historiques
+
+T172/P46, U25. Sous Windows, dix cas JNI avec JDK 25 et `-Xcheck:jni`
+couvrent les vecteurs, les bornes, les six repères et leurs inverses,
+les valeurs invalides, les paramètres Ground et les consommateurs de
+géométrie. Ils couvrent aussi les rotations cardinales et quaternion,
+les placements mixtes, les axes avec vue inclinée et les diagnostics
+des contrôles planaires.
+[Décision et sources](architecture.md#legacy-geometry-values-retirement-design).
+
+Les sept tests CTest ciblés couvrent les trajets Ground, Volume et
+mixtes, les dimensions, les repères de composition et les exports JNI.
+Les deux contrats FFM valident la disposition des placements et
+des autres structures retenues, le chargement et le refus d'une ABI
+incompatible. L'ABI C de test passe de 68 à 69, de 103 à 96 exports.
+Les six projections FFM propres aux terminaux disparus sont absentes.
+Le contrat de rotation Java s'exécute dans la suite JNI. Les inventaires
+JNI et C installé comptent 404 et 86 exports.
+
+Clang-format 22.1.8 vérifie 751 fichiers. Le nommage parse trois unités
+et couvre 45 fichiers avec leurs dépendances, 706 hors portée et aucun
+diagnostic. Les artefacts orphelins supprimés libèrent 708 611 octets.
+Linux reste à qualifier. [Portée](../tools/test/DEVELOPMENT.md).
