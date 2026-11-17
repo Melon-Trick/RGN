@@ -1,3 +1,22 @@
+<!-- Scope T172 P46 : Volume dans le paquet C -->
+
+Relier et installer `rgn_c_bindings`, puis générer les déclarations
+Rust depuis `rgn/volume.h` installé. Vérifier les cinq catégories du
+banc Volume (cellules et repère, ressources, défauts et versions hôtes,
+portées, dispositions C). Compiler les headers installés en C11 strict.
+Vérifier sur une copie temporaire qu'un champ ajouté au rapport C++ change
+le header, son empreinte et la déclaration Rust. Rejouer l'inventaire d'exports, les scénarios
+Rust d'exécution et les parcours C++ de session Volume ciblés.
+Formater et contrôler le nommage des unités C++ modifiées.
+
+<!-- Scope T172 P46 : adaptation C du monde de mouvement -->
+
+Relier `rgn_c_bindings` et vérifier `rgn.c-bindings-exports`, puis
+installer dans le préfixe réutilisé. Rejouer ownership, settlement,
+resources, arrival et layout du client Rust d'exécution. Comparer le
+header installé et les exports avant/après. Formater et auditer les
+unités C++ touchées avec l'arbre du paquet.
+
 <!-- Scope T172 P46 : contrôle des exports du paquet C -->
 
 Relier `rgn_c_bindings` dans l'arbre existant et exécuter

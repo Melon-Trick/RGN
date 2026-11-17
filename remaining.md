@@ -336,6 +336,9 @@ Le paquet C préliminaire couvre `SearchChangeSet`, la
 [l'exécution déclarative](docs/build.md#installed-execution-binding) avec un
 consommateur Rust externe sur Windows. Linux, les sessions de planification
 et les séquences restent à traiter pour ce paquet.
+Le [Volume sparse C](docs/build.md#installed-volume-binding) ajoute un
+arbre natif détenu, des classifications hôtes et la lecture locale,
+vérifiés depuis le même paquet installé sous Windows.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

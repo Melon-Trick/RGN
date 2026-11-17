@@ -26702,3 +26702,50 @@ qu'un champ C++ atteint le codec C, Rust et la projection Java.
 Le contrôle est câblé sous Linux. Son exécution Linux et la lecture
 de Mach-O restent à traiter.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="installed-volume-binding"></a>
+## Monde de mouvement et Volume sparse dans le paquet C
+
+T172/P46, U03/U05/U07/U25. Le pont C de mouvement possède l'état des
+rappels avec le `MovementWorld` qu'il adapte. Une exécution détruit son
+autorité, sa mémoire et son budget avant de libérer ce monde. Les
+fonctions de validation, d'échantillonnage et de débit conservent leurs
+scopes, et le retrait de l'état hôte se fait exactement une fois.
+Maintenir un adaptateur par owner répéterait les règles de détention
+et les conversions. Le paquet conserve les signatures d'exécution et
+ses diagnostics.
+[ISO C++, ordre de destruction](https://eel.is/c++draft/class.dtor),
+[Rust FFI, callbacks](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks),
+[SQLite, destruction d'état de callback](https://www.sqlite.org/c3ref/create_function.html).
+
+Le header installé `rgn/volume.h` projette le builder sparse existant.
+Une géométrie hôte classe les AABB fermées en coordonnées locales. Sa
+révision est relue autour de la classification. Un changement de
+révision interrompt le build. Le débit de travail n'accepte que le
+token actif de classification. L'arbre immuable survit au retrait de
+la géométrie empruntée. Son handle contient un pointeur partagé vers le
+Volume C++ et pourra réutiliser la même topologie dans une session.
+Les crédits et limites de cellules et de mémoire transitent jusqu'au
+kernel. Le cap du handle exclut le bloc de contrôle partagé et les
+métadonnées d'allocation. Le pont n'ajoute aucune copie des cellules.
+La lecture locale d'un point conserve les statuts libre, occupé, mixte
+et inconnu du noyau. Une grille de voxels transférée depuis l'hôte
+aurait ajouté un format et un stockage intermédiaire.
+[OctoMap](https://octomap.github.io/),
+[OpenVDB](https://www.openvdb.org/documentation/doxygen/overview.html),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/).
+
+Sous Windows, cinq catégories Rust qualifient les cellules dans un
+repère translaté, les limites exactes, les refus hôtes et la révision,
+la fin des portées et les dispositions C. Six contrôles Rust de
+l'exécution, dont la dérive des valeurs, et six contrôles C++ des
+familles Volume et session passent. Quatre headers installés compilent
+ensemble en C11 strict. Les 42 exports du paquet correspondent aux
+déclarations. Une mutation temporaire d'un champ natif atteint le
+header, l'empreinte, le codec C++ et la déclaration Rust sans
+modification manuelle de ces sorties. Les six fonctions ABI restent
+une politique explicite de la famille. Le formateur 22.1.8 vérifie
+755 fichiers. L'audit de nommage couvre 25 fichiers via trois unités
+et laisse les 730 autres hors portée. Linux et la session de
+planification pilotée par Rust restent à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).

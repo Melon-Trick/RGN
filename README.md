@@ -193,6 +193,8 @@ comparaison C/FFM.
 Le [paquet C hors JVM](docs/build.md#installed-search-binding) expose A* et Dijkstra sur un graphe fourni par un hôte Rust. Il expose aussi
 [l'exécution déclarative](docs/build.md#installed-execution-binding) avec
 reçus, confirmations d'arrivée et d'arrêt.
+Le [Volume sparse](docs/build.md#installed-volume-binding) se construit
+depuis un hôte Rust et expose ses cellules dans le repère local.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

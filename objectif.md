@@ -376,6 +376,39 @@ fermeture avant et après admission. Dénombrer les signatures et conversions
 écrites à la main pour cette tranche. Le type Rust sûr relève du
 consommateur, les invariants restent dans les propriétaires C++.
 
+Le parcours utilise une topologie Volume conservée entre deux versions du
+monde physique. Les providers Ground et Volume disposent déjà de la présence
+et des arcs entrants nécessaires à la réparation. La source déclarée
+statique ne fournit pas les arcs entrants et ses ordinaux ne constituent
+pas une correspondance après reconstruction. Une API de source personnalisée
+obligerait l'hôte à exposer les propositions, leurs identités et les deux
+sens d'adjacence. Pour cette première session, garder la géométrie Volume
+détenue et appliquer le lot de changements aux états dont la validation
+physique évolue. Un changement de topologie relève d'un nouveau contrat
+de correspondance. [Contrat incrémental natif](docs/kernel.md#incremental-family),
+[D* Lite](https://cdn.aaai.org/AAAI/2002/AAAI02-072.pdf),
+[Lifelong Planning A*](https://www.cs.cmu.edu/~maxim/files/aij04.pdf),
+[Stentz, D*](https://publications.ri.cmu.edu/optimal-and-efficient-path-planning-for-partially-known-environments),
+[Recast/Detour, référence de navmesh](https://recastnav.com/classdtNavMesh.html).
+
+Le [paquet C Volume](docs/build.md#installed-volume-binding) construit
+et interroge l'arbre sparse depuis Rust. Il dispose de l'adaptateur
+commun de monde physique et du handle partagé vers la topologie.
+Les cinq catégories Rust, six régressions Rust d'exécution et six
+contrôles natifs ciblés passent sous Windows. Une modification du
+rapport natif se propage jusqu'à la déclaration Rust.
+
+Raccorder la session à ce Volume et au modèle déclaré existant.
+Vérifier la création de la configuration commune et la sélection du
+registre de réparation avec les formes publiques natives. Rendre
+disponible le lot `SearchChangeSet` au pont sans recopier sa liste
+d'états. À la mise à jour, retenir le budget fourni dès que le rapport
+natif indique une adoption, même si l'épisode échoue ensuite. Conserver
+le budget d'admission séparément jusqu'à la libération de l'autorité.
+Exercer depuis Rust le passage du plan initial au plan réparé,
+le refus tant que le monde courant est ancien et l'admission après
+publication explicite.
+
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract](https://github.com/openjdk/jextract).
