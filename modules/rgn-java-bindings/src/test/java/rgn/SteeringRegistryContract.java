@@ -114,6 +114,15 @@ public final class SteeringRegistryContract {
                         "recipe invokes selected native registry");
                 require(recipe.compose(input(), observations).preference().status() != Status.READY,
                         "recipe data do not capture an ambient registry");
+                int calculations = calls[0], validations = calls[1];
+                var conflict = composition(observations.axes(), "host.difference", null, null,
+                                           null, null, null);
+                var conflicting = registry.compose(recipe, input(), conflict);
+                require(conflicting.preference().preference().status() == Status.INVALID &&
+                            conflicting.preference().preference().velocity().isEmpty() &&
+                            conflicting.callbackFailure().isEmpty() && calls[0] == calculations &&
+                            calls[1] == validations,
+                        "a conflicting observation key cannot replace or invoke the recipe");
                 var programLimits = new SteeringProgram.Limits(new SteeringGuard.Limits(2, 8, 4),
                                                                8192, 2, 8192, 8192, 8192, 4096);
                 try (var builder = SteeringProgram.builder(programLimits);
@@ -300,6 +309,7 @@ public final class SteeringRegistryContract {
     private static void contracts(Steering steering) {
         try (var registry = registry()) {
             var calls = new int[2];
+            var validation = new AtomicReference<>(SteeringAlgorithm.Validation.ready());
             var throwError = new IllegalStateException("host failure");
             require(registry.add("host.preference", Axis.LINEAR,
                                  (observed, settings, context)
@@ -309,12 +319,20 @@ public final class SteeringRegistryContract {
                                  },
                                  (observed, settings, context) -> {
                                      ++calls[1];
-                                     return SteeringAlgorithm.Validation.ready();
+                                     return validation.get();
                                  })
                             .status() == Status.READY,
                     "throwing callback");
             ready(registry.evaluate(input(), terms(0)));
             require(calls[0] == 0 && calls[1] == 1, "zero-weight validator only");
+            validation.set(new SteeringAlgorithm.Validation(Status.STALE, Steering.Issue.STALE_TARGET));
+            var stale = registry.evaluate(input(), terms(0));
+            require(stale.preference().preference().status() == Status.STALE &&
+                        stale.preference().preference().issue() == Steering.Issue.STALE_TARGET &&
+                        stale.preference().preference().velocity().isEmpty() && calls[0] == 0 &&
+                        calls[1] == 2,
+                    "zero-weight refusal propagates its exact native diagnosis");
+            validation.set(SteeringAlgorithm.Validation.ready());
             var failure = registry.evaluate(input(), terms(1));
             require(failure.preference().preference().status() == Status.CALLBACK_FAILURE &&
                         failure.callbackFailure().orElseThrow() == throwError &&
@@ -393,6 +411,12 @@ public final class SteeringRegistryContract {
                         "literal setup quota");
                 require(registry.inspect().strategies() == 0,
                         "failed candidate not retained natively");
+                if (status == Status.WORK_LIMIT) {
+                    var retry = registry.add("a", Axis.LINEAR, (observed, settings, context) ->
+                                                  SteeringAlgorithm.Result.velocity(UP));
+                    require(retry.status() == Status.WORK_LIMIT && retry.strategies() == 0,
+                            "the same registration grant remains exhausted");
+                }
             }
         }
         require(SteeringRegistry.create(new SteeringRegistry.Limits(1, 256, 4096, 0, 8192))
