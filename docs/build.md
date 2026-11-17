@@ -27439,3 +27439,30 @@ Clang-format 22.1.8 vérifie 760 fichiers. Le nommage parse les sept
 unités ciblées, couvre 52 fichiers avec leurs dépendances, et laisse
 708 fichiers hors portée. Aucun diagnostic. Linux reste à qualifier.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="legacy-steering-registry-retirement"></a>
+## Retrait du registre et des recettes de steering C historiques
+
+T172/P46, U25. Les cinq catégories de registre public et les cinq
+catégories JNI internes passent sous Windows avec JDK 25 et `-Xcheck:jni`.
+Un poids nul valide et restitue le refus sans calculer une préférence.
+Une clé contradictoire laisse la sortie vide et les callbacks intacts.
+Le crédit de création épuisé ne permet aucune inscription ultérieure.
+La recette autonome, les phases physiques et la composition avec
+capture par le profil passent également.
+[Décision et sources](architecture.md#legacy-steering-registry-retirement-design).
+
+Les 12 CTest ciblés qualifient les sections, les compositions et
+les contextes historiques restants. Les deux contrats FFM passent
+sur les dispositions restantes et le chargement. L'ABI C de test
+passe de 67 à 68, de 115 à 103 exports. La projection FFM du steering
+se limite à cinq structures de clé et de paramètres de profil. Les
+inventaires JNI et C installé comptent 404 et 86 exports. Les 57
+structures de référence ont les mêmes définitions, dont 30 mesures
+techniques propres au support JNI.
+
+Clang-format 22.1.8 vérifie 754 fichiers. Le nommage parse cinq unités
+et couvre 52 fichiers avec leurs dépendances. Les 702 autres sont hors
+portée, sans diagnostic dans le périmètre. Le banc et les objets
+orphelins supprimés libèrent 6 934 190 octets. Linux reste à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).

@@ -552,12 +552,19 @@ sur les deux propriétaires JNI. L'ABI de test 67 retire aussi les deux
 ouvertures avec options devenues orphelines. Le paquet C conserve la
 preuve de suivi linéaire et reciblage.
 
-Prochaine action : cartographier les opérations autonomes du registre
-de steering et des recettes dans le C historique. Comparer leurs bancs
-C et FFM au registre public JNI, en particulier l'appel hôte, les
-refus de composition et les limites de vie du scope. Chercher les
-consommateurs de clés et de codecs dans les profils avant chaque retrait.
-Conserver la [frontière RFUI](docs/architecture.md#rfui-binding-review).
+Le [retrait du registre de steering et des recettes C](docs/build.md#legacy-steering-registry-retirement)
+qualifie les callbacks, les refus de composition, la recette physique
+et la capture par le profil sur JNI. L'ABI C de test 68 retire douze
+exports. Le codec des paramètres de profil reste consommé. Ses
+enregistrements partagés sont distincts des charges propres à JNI.
+
+Prochaine action : auditer les opérations de valeur géométrique du C
+historique et les contrôles planaires. Comparer les preuves natives,
+FFM et JNI sur les vecteurs, bornes, repères et rotations, notamment les
+valeurs invalides et les conversions inverses. Identifier les types
+et conversions encore utilisés pour placer les profils ou les
+géométries avant de retirer les terminaux autonomes. Conserver la
+[frontière RFUI](docs/architecture.md#rfui-binding-review).
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

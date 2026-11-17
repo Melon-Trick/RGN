@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : registre et recettes de steering historiques -->
+
+Rejouer les cinq catégories du registre public JNI et les cinq catégories
+JNI internes, la recette autonome, la recette physique et la composition de
+profil. Vérifier la validation à poids nul, la contradiction de clé avant
+callback, la durée de vie des emprunts et les quotas sans renouvellement.
+Après retrait du C historique, rejouer ses profils et sections encore actifs,
+le layout et le chargement FFM, l'inventaire des exports, le formatage et le
+nommage des sources touchées.
+
 <!-- Scope T172 P46 : guide et admission du suivi historiques -->
 
 Rejouer les cinq catégories JNI du registre de suivi, la parité JNI interne

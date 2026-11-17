@@ -10438,6 +10438,39 @@ record, y compris avec le contrôle de rétrécissement Clang.
 [ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+<a id="legacy-steering-registry-retirement-design"></a>
+### Retrait du registre et des recettes de steering du C historique
+
+T172/P46, U25. Le registre JNI valide le rôle, transmet un crédit borné
+et expose les diagnostics du noyau. Le callback ne peut utiliser son
+contexte et sa mémoire temporaire que sur leur thread et pendant son
+appel. Les recettes décrivent des axes et les observations restent
+des entrées de leur composition. Une clé contradictoire échoue avant
+validation ou calcul hôte. Le profil Java continue de capturer sa
+recette auprès du propriétaire JNI.
+
+Les terminaux C et FFM étaient utilisés par leurs bancs autonomes.
+Le dernier champ de recette C dans `RgnNavigationSections` n'avait
+aucun appelant qui le remplissait. Publier ces terminaux dans le
+paquet C aurait ajouté une ABI pour des preuves déjà exercées en JNI.
+Le retrait emporte donc ce champ et le bit de permission associé.
+Les paramètres fixes réellement consommés par les profils C sont
+lus directement par le même codec des sections et du suivi. Le
+catalogue de clés est encore utilisé par les sections et les
+réparateurs historiques.
+
+Les dispositions utilisées pour mesurer les charges publiques JNI
+sont conservées à l'identique. Les enregistrements propres à ce calcul
+sont rangés derrière `steering_layout_records.h`. Leur laisser une
+place dans le header lu par jextract exposait encore l'union des
+commandes de steering. L'enlever du catalogue de génération seul
+laissait cette union dépendre de structures exclues. La séparation
+des headers rend la frontière explicite tout en gardant les valeurs
+communes aux deux chemins. Linux reste à qualifier.
+[Oracle JNI, conception](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 

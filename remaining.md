@@ -384,7 +384,11 @@ et la capture d'engagement](docs/build.md#legacy-declared-engagement-retirement)
 sont retirées après qualification des refus dimensionnels, des quotas
 et des captures de reçus. Le [guide et l'admission du suivi C historiques](docs/build.md#legacy-following-admission-retirement)
 sont retirés après qualification de leurs équivalents JNI et du suivi
-linéaire depuis le paquet C installé. Linux reste à qualifier.
+linéaire depuis le paquet C installé. Le [registre et les recettes de
+steering historiques](docs/build.md#legacy-steering-registry-retirement)
+sont retirés après les contrats JNI de registre, de recette physique
+et de profil. Les sections du C historique gardent leurs paramètres
+de steering. Linux reste à qualifier.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.
