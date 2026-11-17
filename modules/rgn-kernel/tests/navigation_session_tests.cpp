@@ -1183,6 +1183,7 @@ void mobileNative(std::string_view strategy = searchAlgorithms::dStarLite) {
 struct Chain final : MovementSource {
     SourceRevision version{22, 1};
     std::function<void(WorkContext&)> onState;
+    std::function<void()> onDescribe;
     std::array<MovementState, 3> states{
         {{{0, 2, 0}, {}, {}, 0}, {{2, 2, 0}, {.5, 0, 0}, {}, 0}, {{4, 2, 0}, {}, {}, 0}}};
     std::shared_ptr<const MovementModel> model =
@@ -1209,6 +1210,8 @@ struct Chain final : MovementSource {
     MovementLookup describe(SearchAction id, WorkContext& c) override {
         if (!c.work.consume(1))
             return {SearchSourceStatus::workLimit, {}};
+        if (onDescribe)
+            onDescribe();
         if (id.value >= 2)
             return {SearchSourceStatus::invalid, {}};
         return {SearchSourceStatus::ready,
@@ -1274,6 +1277,71 @@ struct MobileFixture {
         return *made.changes;
     }
 };
+void staleStoppedConnector() {
+    enum class Edit {
+        state,
+        description,
+        validation
+    };
+    for (const auto stage : {Edit::state, Edit::description, Edit::validation}) {
+        MobileFixture f;
+        WorkBudget planning(credits), execution(credits), physics(credits), repair(credits);
+        auto made = f.build(planning);
+        require(bool(made.session), "host-source stop connector session");
+        auto& session = *made.session;
+        ready(session);
+        const auto point = departure(session);
+        Contacts contacts(true);
+        ForceHost host(*f.current, contacts, {1}, f.source->states.front(), forceSettings(true));
+        WorkContext live{physics, f.memory};
+        require(session.admit({42, 1}, execution).committed, "host-source initial authority");
+        prefix(session, host, live, point);
+        session.requestInterruption();
+        const auto stopped = confirmStop(session, host, live, point.id);
+        require(stopped.state != point.state, "stopping with velocity needs a physical connector");
+        const auto* authority = session.currentAuthority();
+        const auto* prepared = session.prepared();
+        const auto before = session.report();
+        const auto executionWork = execution.used();
+        unsigned descriptions = 0, validations = 0;
+        const auto edit = [&] { f.current->version.revision = stopped.source.revision + 1; };
+        f.source->onDescribe = [&] {
+            ++descriptions;
+            if (stage == Edit::description)
+                edit();
+        };
+        if (stage == Edit::state)
+            f.source->onState = [&](WorkContext&) { edit(); };
+        f.current->hook = [&](const MovementCandidate&,
+                              MovementTrajectory&,
+                              WorkContext&) -> std::optional<MovementBodyCheck> {
+            ++validations;
+            if (stage == Edit::validation)
+                edit();
+            return {};
+        };
+        const auto result =
+            session.reanchorFromStop({stopped, point.id, SearchAction{1}}, {41, 2}, repair);
+        require(validations == static_cast<unsigned>(stage == Edit::validation),
+                "a stale stopped observation must never reach live validation");
+        require(descriptions == static_cast<unsigned>(stage != Edit::state)
+                    && f.current->revision() != stopped.source,
+                "stop before the next operation when source resolution changes the live revision");
+        require(!result.accepted() && !result.committed
+                    && result.search.status == IncrementalUpdateStatus::invalidUpdate
+                    && result.search.problem == SearchStatus::stale
+                    && result.problem.issue == NavigationIssue::stale,
+                "a live revision change is a refusal of the departure");
+        const auto after = session.report();
+        require(after.search.episode == before.search.episode
+                    && after.search.search.revision == before.search.search.revision
+                    && after.initial == before.initial && after.phase == before.phase
+                    && session.prepared() == prepared && session.currentAuthority() == authority
+                    && session.stopped() && !session.pending() && execution.used() == executionWork
+                    && result.work == repair.used() && result.work > 0,
+                "the refusal preserves the prior plan and confirmed stop and charges visited work");
+    }
+}
 void mobileIdentities() {
     MobileFixture f;
     for (auto& state : f.source->states)
@@ -2591,9 +2659,10 @@ int main(int argc, char** argv) {
             mobileComposition();
         else if (category == "stop-canonical")
             stoppedCanonical();
-        else if (category == "stop-connector")
+        else if (category == "stop-connector") {
             stoppedConnector();
-        else if (category == "stop-reopened")
+            staleStoppedConnector();
+        } else if (category == "stop-reopened")
             stoppedConnector(true);
         else if (category == "stop-refresh")
             stoppedRefresh();

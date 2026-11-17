@@ -4993,6 +4993,49 @@ T28b est qualifiée pour une vue locale cohérente et une action
 de raccord explicite. Le [relais dévié](#regional-frontier-recovery)
 traite la continuité sous le propriétaire courant.
 
+<a id="stopped-connector-live-revision"></a>
+
+### Révision courante pendant la préparation du départ — T173 P01
+
+`reanchorFromStop` vérifie la révision physique de l'observation après la
+résolution de l'état canonique, après la description du connecteur et après
+sa préparation physique. Une source hôte peut publier le monde courant
+pendant ces opérations, alors que la vue du graphe reste valide. Si seule
+la révision courante change, la session rend `invalidUpdate` avec `stale`.
+Elle conserve l'épisode et l'autorité déjà arrêtée. Le rapport impute le
+travail déjà effectué au budget fourni. La validation physique est évitée
+si la source a déjà rendu l'observation périmée. Une publication pendant
+la validation écarte son résultat avant l'adoption.
+
+Les comparaisons ajoutent O(1) temps et espace, hors recherche de révision
+chez l'hôte. Les contrôles de source, de graphe et de budgets conservent leur
+ordre avant la prise d'effet. Valider jusqu'au bout puis rejeter ferait un
+appel physique sur une observation connue comme périmée. Copier le monde
+courant pour figer sa révision ajouterait de la résidence et changerait le
+contrat de l'hôte. Les comparaisons supposent des révisions honnêtes et des
+appels sur le thread propriétaire. La commande suivante relève toujours de
+l'admission sur observation réelle.
+
+Nav2 peut attendre une vue à jour avant le contrôle sous un délai configuré.
+MuJoCo conditionne la reprise d'un pas à l'identité des entrées déjà calculées.
+L'odométrie PX4 distingue l'heure d'échantillon et les réinitialisations de
+l'estimation. RGN applique ces principes avec ses propres révisions et reçus.
+[Nav2, contrôle et fraîcheur](https://api.nav2.org/nav2-rolling/html/controller__server_8cpp_source.html),
+[MuJoCo, continuation d'un pas](https://mujoco.readthedocs.io/en/stable/programming/simulation.html),
+[PX4, VehicleOdometry](https://docs.px4.io/main/en/msg_docs/VehicleOdometry).
+
+Le témoin `rgn.navigation-session-stop-connector` a reproduit un appel
+inattendu au validateur sous Windows avant la correction. Après correction,
+il vérifie trois points de publication, avec zéro validation si l'état ou la
+description a périmé le départ et un résultat écarté si le monde change pendant
+la validation. Les témoins de réouverture, d'arrêt canonique au même départ,
+d'autorité mobile et de redémarrage après publication passent aussi.
+Les cinq CTests passent sous Windows et Linux x64 (WSL) à partir des arbres
+existants. Clang-tidy analyse les deux unités et couvre 61 fichiers sans
+diagnostic, avec 641 fichiers hors portée. Clang-format 22.1.8 vérifie
+702 fichiers. Le contrôle structurel passe 5/5.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="regional-frontier-recovery"></a>
 
 ## Raccord depuis une frontière régionale déviée — T28c

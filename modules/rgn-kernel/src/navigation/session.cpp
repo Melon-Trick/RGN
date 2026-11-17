@@ -265,6 +265,10 @@ public:
             return NavigationSessionUpdate{
                 result, committed, cancelled_ ? report_.problem : problem, used};
         };
+        const auto staleDeparture = [&] {
+            return settled({Status::invalidUpdate, SearchStatus::stale, 0},
+                           {NavigationIssue::stale});
+        };
         try {
             if (departure) {
                 const auto& observation = departure->observation;
@@ -272,8 +276,7 @@ public:
                         *stopped, observation, departure->connector.has_value())
                     || current_->revision() != observation.source
                     || snapshot->revision() != observation.source)
-                    return settled({Status::invalidUpdate, SearchStatus::stale, 0},
-                                   {NavigationIssue::stale});
+                    return staleDeparture();
                 require(work.consume(1), NavigationIssue::workLimit);
             }
             const auto revision = changes ? changes->to() : revisions_.graph;
@@ -336,8 +339,14 @@ public:
             }
             std::optional<StoppedDeparture> nextDeparture;
             if (departure) {
-                nextDeparture.emplace(StoppedDeparture{departure->observation, {}});
-                if (state != departure->observation.state) {
+                const auto& observation = departure->observation;
+                // Source callbacks can advance the live world independently of
+                // the graph. Each boundary compares one revision in O(1) time
+                // and space, excluding the host's revision lookup.
+                if (current_->revision() != observation.source)
+                    return staleDeparture();
+                nextDeparture.emplace(StoppedDeparture{observation, {}});
+                if (state != observation.state) {
                     if (!departure->connector)
                         return settled({Status::requiresRestart, SearchStatus::unsupported, 0},
                                        {NavigationIssue::unsupported,
@@ -349,6 +358,8 @@ public:
                     const auto found = next->describe(*departure->connector, context);
                     staged();
                     sourceStatus(found.status);
+                    if (current_->revision() != observation.source)
+                        return staleDeparture();
                     require(found.transition && owned(found.transition->model)
                                 && (found.transition->from == initial
                                     || found.transition->target == initial),
@@ -359,7 +370,7 @@ public:
                     require(canonical == state && link.request.body.value == request_.body.value,
                             NavigationIssue::invalidInput);
                     const MovementRequest connection{
-                        departure->observation.state, state, request_.body, link.request.duration};
+                        observation.state, state, request_.body, link.request.duration};
                     const auto prepared = prepareMovement(*link.model,
                                                           connection,
                                                           *current_,
@@ -367,8 +378,8 @@ public:
                                                           work,
                                                           scratch);
                     staged();
-                    require(current_->revision() == departure->observation.source,
-                            NavigationIssue::stale);
+                    if (current_->revision() != observation.source)
+                        return staleDeparture();
                     if (prepared.status != MovementStatus::ready)
                         throw Failure{
                             navigation_detail::movementProblem(prepared.status, prepared.refusal)};

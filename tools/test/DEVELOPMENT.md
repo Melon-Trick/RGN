@@ -1,4 +1,19 @@
+<!-- Scope T173 P02 : frontière des extensions de mouvement -->
+
+Dans les arbres noyau Windows et Linux existants, cibler
+`rgn.movement-extensions`, `rgn.movement-physical`, `rgn.movement-validity`,
+`rgn.movement-resources` et `rgn.movement-world-pose`. Utiliser
+`rgn.movement-contracts` et vérifier le modèle hôte, la révision du monde,
+les ressources cumulées et les validations du corps.
+
 <!-- Scope T173 P01 : reprise physique et autorité de session -->
+
+Pour le connecteur après arrêt, exécuter `rgn.navigation-session-stop-connector`,
+`rgn.navigation-session-stop-reopened`, `rgn.navigation-session-stop-refresh`,
+`rgn.navigation-session-mobile-authority` et `rgn.navigation-restart-epochs`.
+Le témoin hôte de `stop-connector` publie une révision pendant la résolution
+de l'état, la description du connecteur ou sa validation. Vérifier les rappels
+évités, l'épisode conservé, la preuve d'arrêt et le travail effectivement visité.
 
 Dans les arbres noyau Windows et Linux, cibler uniquement les CTests
 `rgn.navigation-agent-execution`, `rgn.navigation-session-mobile-authority`,
