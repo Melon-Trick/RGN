@@ -2,7 +2,6 @@
 #include "model.h"
 #include "wire.h"
 #include "../declared_input.h"
-#include "../host_movement.h"
 #include <rgn/support/quota_resource.h>
 #include <rgn/movement/sampled_movement.h>
 
@@ -29,18 +28,9 @@ RgnStatus rgnMovementModelInspect(const RgnMovementModel* model, RgnMovementMode
     return rgnReady;
 }
 
-RgnStatus rgnMovementModelBorrowCallbacks(const RgnMovementModel* model) {
-    if (const auto status = access(model); status != rgnReady)
-        return status;
-    const CallGuard call;
-    return borrowHostMovementCallbacks(*model->model);
-}
-
 RgnStatus rgnMovementModelDestroy(RgnMovementModel* model) {
     if (const auto status = access(model); status != rgnReady)
         return status;
-    if (model->ownsCallbacks && model->model.use_count() != 1)
-        return rgnAuthorityUnresolved;
     const CallGuard call;
     delete model;
     return rgnReady;

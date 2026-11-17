@@ -1,24 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "wire.h"
-#include "../plan.h"
 
 using namespace rgn;
 namespace rgn_java::movement_wire {
-RgnHostMovementCandidate candidate(const MovementCandidate& value) noexcept {
-    const auto source = value.sourceRevision();
-    return {wire(value),
-            {source.identity, source.revision},
-            value.request().body.value,
-            value.program().priority,
-            0};
-}
-RgnHostMovementSample sample(const MovementSample& value) noexcept {
-    const MovementState state{value.position,
-                              value.velocity,
-                              value.contact ? value.contact->support : std::nullopt,
-                              value.hostState};
-    return {wire(state), wire(value.acceleration), value.contact ? 1U : 0U, 0};
-}
 uint32_t detail(MovementStatus status) noexcept {
     switch (status) {
         case MovementStatus::ready:

@@ -203,7 +203,7 @@ static void setup(Setup* s, Host* host) {
                                                 {16, 16, 16, 1024, 1 << 23, 1 << 23}};
 }
 static RgnStatus assembleProfileWithRouting(int alternate,
-                                            const RgnProfileMovementExtensions* extensions,
+                                            const RgnProfileGravityTable* gravity,
                                             uint32_t commonDomains,
                                             uint32_t profileDomains,
                                             uint64_t bytes,
@@ -279,7 +279,7 @@ static RgnStatus assembleProfileWithRouting(int alternate,
         selected.options = &options;
         selected.composition = &composition;
         return rgnNavigationProfileAssembleWithSearchKeys(
-            &selected, extensions, NULL, NULL, result, report);
+            &selected, gravity, NULL, NULL, result, report);
     }
     const RgnNavigationProfilePolicies policies = {commonDomains, profileDomains, 0};
     if (selectedFactory) {
@@ -296,18 +296,10 @@ static RgnStatus assembleProfileWithRouting(int alternate,
         selected.common = &common;
         selected.composition = &composition;
         return rgnNavigationProfileAssembleWithSearchKeys(
-            &selected, extensions, &policies, &keys, result, report);
+            &selected, gravity, &policies, &keys, result, report);
     }
     return rgnNavigationProfileAssembleWithSearchKeys(
-        &assembly, extensions, &policies, NULL, result, report);
-}
-static RgnStatus assembleProfileWithExtensions(int alternate,
-                                               const RgnProfileMovementExtensions* extensions,
-                                               uint64_t bytes,
-                                               uint64_t work,
-                                               RgnNavigationProfile** result,
-                                               RgnNavigationCompositionReport* report) {
-    return assembleProfileWithRouting(alternate, extensions, 0, 0, bytes, work, result, report);
+        &assembly, gravity, &policies, NULL, result, report);
 }
 static RgnStatus assembleProfile(int alternate,
                                  const RgnProfileGravityTransfer* transfers,
@@ -316,8 +308,8 @@ static RgnStatus assembleProfile(int alternate,
                                  uint64_t work,
                                  RgnNavigationProfile** result,
                                  RgnNavigationCompositionReport* report) {
-    const RgnProfileMovementExtensions extensions = {transfers, NULL, count, 0};
-    return assembleProfileWithExtensions(alternate, &extensions, bytes, work, result, report);
+    const RgnProfileGravityTable gravity = {transfers, count};
+    return assembleProfileWithRouting(alternate, &gravity, 0, 0, bytes, work, result, report);
 }
 static RgnNavigationProfile* profile(int alternate) {
     RgnNavigationProfile* result = NULL;
@@ -352,95 +344,6 @@ static void gravityTable(void) {
     transfer.catalogueIndex = 3;
     REQUIRE(assembleProfile(0, &transfer, 1, 8192, CREDITS, &profile, &report) == rgnInvalid
             && !profile);
-}
-static RgnStatus rejectedPrediction(void* user,
-                                    const RgnHostMovementRequest* request,
-                                    const RgnVec3* gravity,
-                                    uint64_t context,
-                                    RgnHostMovementPrediction* output) {
-    (void)user;
-    (void)request;
-    (void)gravity;
-
-    (void)output;
-    (void)context;
-    return rgnUnsupported;
-}
-static RgnStatus rejectedSample(void* user,
-                                const RgnHostMovementCandidate* candidate,
-                                double elapsed,
-                                uint64_t context,
-                                RgnHostMovementSample* output) {
-    (void)user;
-    (void)candidate;
-    (void)elapsed;
-
-    (void)output;
-    (void)context;
-    return rgnUnsupported;
-}
-static RgnStatus rejectedBounds(void* user,
-                                const RgnHostMovementCandidate* candidate,
-                                double begin,
-                                double end,
-                                uint64_t context,
-                                RgnBounds* output) {
-    (void)user;
-    (void)candidate;
-    (void)begin;
-    (void)end;
-
-    (void)output;
-    (void)context;
-    return rgnUnsupported;
-}
-static void hostTable(void) {
-    const RgnHostMovementDefinition definition = {.model = {4, 2},
-                                                  .predict = rejectedPrediction,
-                                                  .evaluate = rejectedSample,
-                                                  .enclose = rejectedBounds};
-    RgnMovementModel* model = NULL;
-    uint64_t required = 0;
-    REQUIRE(rgnHostMovementModelCreate(&definition, 0, &model, &required) == rgnMemoryLimit
-            && !model && required > 0);
-    uint64_t bytes = 0;
-    REQUIRE(rgnHostMovementModelCreate(&definition, required - 1, &model, &bytes) == rgnMemoryLimit
-            && !model && bytes == required);
-    REQUIRE(rgnHostMovementModelCreate(&definition, required, &model, &bytes) == rgnReady && model
-            && bytes == required);
-    const RgnProfileHostMovement hosted = {2, model, 0, 2};
-    RgnProfileMovementExtensions extensions = {.models = &hosted, .modelCount = 1};
-    RgnNavigationProfile* resolved = NULL;
-    RgnNavigationCompositionReport report;
-    REQUIRE(assembleProfileWithExtensions(0, &extensions, 8192, CREDITS, &resolved, &report)
-                == rgnReady
-            && resolved);
-    const uint64_t exact = report.work;
-    REQUIRE(rgnMovementModelDestroy(model) == rgnAuthorityUnresolved);
-    REQUIRE(rgnNavigationProfileDestroy(resolved) == rgnReady);
-    REQUIRE(assembleProfileWithExtensions(0, &extensions, 8192, exact, &resolved, &report)
-                == rgnReady
-            && resolved);
-    REQUIRE(rgnNavigationProfileDestroy(resolved) == rgnReady);
-    REQUIRE(assembleProfileWithExtensions(0, &extensions, 8192, exact - 1, &resolved, &report)
-                == rgnWorkLimit
-            && !resolved);
-    REQUIRE(assembleProfileWithExtensions(
-                0, &extensions, sizeof(hosted) - 1, CREDITS, &resolved, &report)
-                == rgnMemoryLimit
-            && !resolved && !report.work);
-    const RgnProfileHostMovement repeated[] = {hosted, hosted};
-    extensions.models = repeated;
-    extensions.modelCount = 2;
-    REQUIRE(assembleProfileWithExtensions(0, &extensions, 8192, CREDITS, &resolved, &report)
-                == rgnInvalid
-            && !resolved);
-    const RgnProfileGravityTransfer conflicting = {2, {0, 16}, {-16, 0}, {0, 16}, {0, 16}};
-    extensions = (RgnProfileMovementExtensions){&conflicting, &hosted, 1, 1};
-    REQUIRE(assembleProfileWithExtensions(0, &extensions, 8192, CREDITS, &resolved, &report)
-                == rgnInvalid
-            && !resolved);
-    REQUIRE(rgnMovementModelDestroy(model) == rgnReady);
 }
 static RgnAgentRequest*
 agent(RgnNavigationContext* context, Host* host, uint64_t body, int repair, int domain) {
@@ -869,8 +772,6 @@ int main(int argc, char** argv) {
         frames();
     else if (!strcmp(argv[1], "domains"))
         domains();
-    else if (!strcmp(argv[1], "host-table"))
-        hostTable();
     else if (!strcmp(argv[1], "gravity-table"))
         gravityTable();
     else

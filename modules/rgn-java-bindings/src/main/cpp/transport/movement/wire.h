@@ -6,6 +6,4 @@
 namespace rgn_java::movement_wire {
 uint32_t detail(rgn::MovementStatus) noexcept;
 uint32_t refusal(rgn::MovementRefusal) noexcept;
-RgnHostMovementCandidate candidate(const rgn::MovementCandidate&) noexcept;
-RgnHostMovementSample sample(const rgn::MovementSample&) noexcept;
 }

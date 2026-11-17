@@ -282,7 +282,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringAlgorithmConsume", "rgnSteeringAlgorithmAllocate", "rgnSteeringRegistryEvaluate",
             "rgnSteeringRegistryCompose", "rgnSteeringRecipeCreateWithRegistry",
             "rgnSteeringRegistryComposeRecipe", "rgnSteeringRecipeDestroy",
-            "rgnHostMovementModelCreate", "rgnMovementModelDestroy", "rgnNavigationContextDestroy",
+            "rgnNavigationContextDestroy",
             "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile",
             "rgnAgentRequestFrom", "rgnAgentRequestGoal", "rgnAgentRequestOpen", "rgnAgentRequestDestroy",
             "rgnNavigationProfileDestroy", "rgnPlanAdvance", "rgnPlanPhase", "rgnPlanDestroy"))
@@ -319,8 +319,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnNavigationSearchSelection", "RgnNavigationRepairSelection",
             "RgnNavigationContextLimits", "RgnGroundGeometryInput", "RgnNavigationContextReport", "RgnAgentWorldInput",
             "RgnVelocityInterval", "RgnProfileGravityTransfer",
-            "RgnHostMovementDefinition", "RgnHostMovementRequest", "RgnHostMovementCandidate", "RgnHostMovementPrediction",
-            "RgnHostMovementSample", "RgnHostMovementCubicReference", "RgnProfileHostMovement", "RgnProfileMovementExtensions", "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
+            "RgnProfileGravityTable", "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
             "RgnGroundMeshSource", "RgnVolumeGeometryInput", "RgnVolumeGeometrySource",
             "RgnNavigationSourcePort", "RgnNavigationSourceTransfer", "RgnNavigationSourceCompositionLimits",
             "RgnNavigationSourceComposition",
@@ -342,10 +341,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSmoothingSettings")) {
             arguments.addAll(listOf("--include-struct", name))
         }
-        for (name in listOf("RgnHostMovementPredict",
-            "RgnHostMovementEvaluate", "RgnHostMovementEnclose", "RgnHostMovementAdvance",
-            "RgnSteeringAlgorithm",
-            "RgnHostMovementCubic", "RgnHostMovementRetarget", "RgnBorrowHostMovementCallbacks",
+        for (name in listOf("RgnSteeringAlgorithm",
             "RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase",
             "RgnValidateGroundAnchor"))
             arguments.addAll(listOf("--include-typedef", name))

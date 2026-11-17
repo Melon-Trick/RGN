@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 63
+    rgnAbiCurrent = 64
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -280,18 +280,14 @@ typedef struct RgnSampledMove {
 } RgnSampledMove;
 
 typedef struct RgnMovementModel RgnMovementModel;
-/* One model owner for declarations, host callbacks and sampled traces. The
-   handle excludes previously shared model/program storage and allocator metadata.
-   Initial host owners close after their dependents to preserve callbacks; other
-   captures release independently. Owner-thread, non-reentrant. */
+/* Owner-thread, non-reentrant sampled model handle. Its cap excludes
+   previously shared model/program storage and allocator metadata. */
 typedef struct RgnMovementModelReport {
     RgnRevision model;
     uint64_t work, conversionPeakBytes, handleBytes;
     uint32_t detail, reserved;
 } RgnMovementModelReport;
 RGN_JAVA_API RgnStatus rgnMovementModelInspect(const RgnMovementModel*, RgnMovementModelReport*);
-/* Same synchronous loan as an engagement: ABSENT only for autonomous models. */
-RGN_JAVA_API RgnStatus rgnMovementModelBorrowCallbacks(const RgnMovementModel*);
 /* Standalone trace: firstStep must be zero and stepCount match the full input.
    move.maximumBytes bounds native trace/model storage. Other caps bound scratch
    conversion and the fixed owner separately; work is cumulative, never reset. */
@@ -306,30 +302,6 @@ RGN_JAVA_API RgnStatus rgnSampledMovementModelCreate(const RgnSampledMove*,
                                                      RgnMovementModel**,
                                                      RgnMovementModelReport*);
 
-typedef struct RgnHostMovementRequest {
-    RgnState initial, terminal;
-    uint64_t body;
-    double duration;
-} RgnHostMovementRequest;
-typedef struct RgnHostMovementPrediction {
-    RgnVec3 initialVelocityChange, terminalVelocityChange;
-    double cost;
-    uint64_t extension;
-    int32_t priority;
-    uint32_t contact;
-} RgnHostMovementPrediction;
-typedef struct RgnHostMovementCandidate {
-    RgnPhase phase;
-    RgnRevision source;
-    uint64_t body;
-    int32_t priority;
-    uint32_t reserved;
-} RgnHostMovementCandidate;
-typedef struct RgnHostMovementSample {
-    RgnState state;
-    RgnVec3 acceleration;
-    uint32_t hasContact, reserved;
-} RgnHostMovementSample;
 enum {
     rgnTrajectoryUnavailable = 0,
     rgnTrajectoryReady,
@@ -360,62 +332,6 @@ enum {
     rgnMovementRefusalCoverage,
     rgnMovementRefusalEndpoint
 };
-/* Callback records and the work/scratch token expire on return. Consume actual
-   work through rgnSearchConsume; allocate bounded callback-local scratch through
-   rgnSearchScratchAllocate. One dispatch is charged separately. No reported-work
-   output or second budget exists. Bounds enclose the whole inclusive interval. */
-typedef RgnStatus (*RgnHostMovementPredict)(void*,
-                                            const RgnHostMovementRequest*,
-                                            const RgnVec3*,
-                                            uint64_t context,
-                                            RgnHostMovementPrediction*);
-typedef RgnStatus (*RgnHostMovementEvaluate)(void*,
-                                             const RgnHostMovementCandidate*,
-                                             double elapsed,
-                                             uint64_t context,
-                                             RgnHostMovementSample*);
-typedef RgnStatus (*RgnHostMovementEnclose)(
-    void*, const RgnHostMovementCandidate*, double begin, double end, uint64_t context, RgnBounds*);
-/* Optional constant-time predicate. Return 1 to accept an advance interval. */
-typedef uint32_t (*RgnHostMovementAdvance)(void*, double begin, double end);
-typedef struct RgnHostMovementCubicReference {
-    RgnVec3 controls[4];
-} RgnHostMovementCubicReference;
-/* Optional pure, constant-time queries. Return exactly 1 to attest a capability.
-   Controls are finite Bézier offsets from the candidate's initial position
-   along the request axes, from zero to the terminal displacement. The model
-   uses the same curve in sampling and interval bounds. Retarget permits only
-   a compatible suffix under the existing authority. Pointers are call-local. */
-typedef uint32_t (*RgnHostMovementCubic)(void*,
-                                         const RgnHostMovementCandidate*,
-                                         RgnHostMovementCubicReference*);
-typedef uint32_t (*RgnHostMovementRetarget)(void*,
-                                            const RgnHostMovementCandidate* active,
-                                            double elapsed,
-                                            const RgnHostMovementCandidate* replacement);
-/* Optional synchronous binding-root loan. No physics or ownership mutation.
-   The caller owns the retained root; this callback does not extend authority. */
-typedef RgnStatus (*RgnBorrowHostMovementCallbacks)(void* user);
-typedef struct RgnHostMovementDefinition {
-    RgnRevision model;
-    RgnHostMovementPredict predict;
-    RgnHostMovementEvaluate evaluate;
-    RgnHostMovementEnclose enclose;
-    RgnHostMovementAdvance advance;
-    void* user;
-    uint32_t passiveTranslation, reserved;
-    RgnHostMovementCubic cubic;
-    RgnHostMovementRetarget retarget;
-    RgnBorrowHostMovementCallbacks borrowCallbacks;
-    /* Optional world-dependent sample; null delegates to evaluate exactly once. */
-    RgnHostMovementEvaluate evaluateInWorld;
-} RgnHostMovementDefinition;
-/* Copies the definition. Functions and user data remain valid through successful
-   destruction. Owner-thread calls only. The byte count excludes allocator metadata. */
-RGN_JAVA_API RgnStatus rgnHostMovementModelCreate(const RgnHostMovementDefinition*,
-                                                  uint64_t maximumBytes,
-                                                  RgnMovementModel**,
-                                                  uint64_t* retainedBytes);
 RGN_JAVA_API RgnStatus rgnMovementModelDestroy(RgnMovementModel*);
 
 typedef struct RgnPlanReport {
@@ -793,10 +709,6 @@ RGN_JAVA_API RgnStatus rgnExecutionEngagementCapture(RgnPlan*,
                                                      RgnMovementEngagement**,
                                                      RgnEngagementInfo*);
 RGN_JAVA_API RgnStatus rgnEngagementInspect(const RgnMovementEngagement*, RgnEngagementInfo*);
-/* ABSENT: native model has no external callbacks. A host model without a loan
-   hook returns UNSUPPORTED. READY means the hook ran; no root is stored here. */
-RGN_JAVA_API RgnStatus rgnEngagementBorrowCallbacks(const RgnMovementEngagement*);
-
 /* Bounds exist only on READY; work/peak and exact native detail remain on refusal.
    Grants belong to this query and never renew the execution grant. */
 RGN_JAVA_API RgnStatus rgnEngagementBounds(RgnMovementEngagement*,
@@ -1124,21 +1036,12 @@ typedef struct RgnProfileGravityTransfer {
     RgnVelocityInterval departureVelocity, arrivalVelocity, initialChange, terminalChange;
 } RgnProfileGravityTransfer;
 
-/* Ordered by catalogueIndex. A hosted row of the base catalogue supplies its key.
-   Its revision and generation come from the handle and this record. A hosted row
-   cannot also carry a gravity transfer. Both tables are borrowed for assembly. */
-typedef struct RgnProfileHostMovement {
-    uint64_t catalogueIndex;
-    const RgnMovementModel* model;
-    double generationDistance, duration;
-} RgnProfileHostMovement;
-typedef struct RgnProfileMovementExtensions {
+typedef struct RgnProfileGravityTable {
     /* Transfers are ordered by catalogueIndex. Velocities and changes are signed
        opposite gravity. The table consumes inputBytes and one setup credit per entry. */
     const RgnProfileGravityTransfer* transfers;
-    const RgnProfileHostMovement* models;
-    uint64_t transferCount, modelCount;
-} RgnProfileMovementExtensions;
+    uint64_t transferCount;
+} RgnProfileGravityTable;
 enum {
     rgnRoutingGround = 1,
     rgnRoutingVolume = 2,
@@ -1705,12 +1608,12 @@ typedef struct RgnNavigationProfileSearchKeys {
     const RgnSearchKey* profile;
 } RgnNavigationProfileSearchKeys;
 
-/* Extensions, domain policies and search keys are optional. Keys and legacy
+/* Gravity transfers, domain policies and search keys are optional. Keys and legacy
  * enum strategy are exclusive within each section. Requests still need the
  * external STRATEGY grant. */
 RGN_JAVA_API RgnStatus
 rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* assembly,
-                                           const RgnProfileMovementExtensions* extensions,
+                                           const RgnProfileGravityTable* gravity,
                                            const RgnNavigationProfilePolicies* inputPolicies,
                                            const RgnNavigationProfileSearchKeys* searchKeys,
                                            RgnNavigationProfile** profile,

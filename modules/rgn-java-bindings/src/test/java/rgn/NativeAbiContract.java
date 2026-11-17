@@ -8,16 +8,9 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.FutureTask;
-import rgn.internal.ffm.RgnHostMovementRequest;
 import rgn.internal.ffm.RgnValidatePhase;
 import rgn.internal.ffm.RgnMovementModelReport;
-import rgn.internal.ffm.RgnHostMovementPrediction;
-import rgn.internal.ffm.RgnHostMovementCandidate;
-import rgn.internal.ffm.RgnHostMovementCubicReference;
-import rgn.internal.ffm.RgnHostMovementSample;
-import rgn.internal.ffm.RgnHostMovementDefinition;
-import rgn.internal.ffm.RgnProfileHostMovement;
-import rgn.internal.ffm.RgnProfileMovementExtensions;
+import rgn.internal.ffm.RgnProfileGravityTable;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
@@ -139,14 +132,7 @@ public final class NativeAbiContract {
                           "RgnProfileGravityTransfer",
                           "RgnPhase",
                           "RgnExecutionCommand",
-                          "RgnHostMovementRequest",
-                          "RgnHostMovementPrediction",
-                          "RgnHostMovementCandidate",
-                          "RgnHostMovementSample",
-                          "RgnHostMovementCubicReference",
-                          "RgnHostMovementDefinition",
-                          "RgnProfileHostMovement",
-                          "RgnProfileMovementExtensions",
+                          "RgnProfileGravityTable",
                           "RgnPlanarControlSelection",
                           "RgnRotationInput",
                           "RgnPlacementRotation",
@@ -264,32 +250,8 @@ public final class NativeAbiContract {
             {RgnPhase.sizeof(), RgnPhase.layout().byteAlignment(), RgnPhase.extension$offset()},
             {RgnExecutionCommand.sizeof(), RgnExecutionCommand.layout().byteAlignment(),
              RgnExecutionCommand.execution$offset()},
-            {RgnHostMovementRequest.sizeof(), RgnHostMovementRequest.layout().byteAlignment(),
-             RgnHostMovementRequest.duration$offset()},
-            {RgnHostMovementPrediction.sizeof(), RgnHostMovementPrediction.layout().byteAlignment(),
-             RgnHostMovementPrediction.extension$offset()},
-            {RgnHostMovementCandidate.sizeof(), RgnHostMovementCandidate.layout().byteAlignment(),
-             RgnHostMovementCandidate.priority$offset()},
-            {RgnHostMovementSample.sizeof(), RgnHostMovementSample.layout().byteAlignment(),
-             RgnHostMovementSample.hasContact$offset()},
-            {RgnHostMovementCubicReference.sizeof(),
-             RgnHostMovementCubicReference.layout().byteAlignment(),
-             RgnHostMovementCubicReference.controls$offset()},
-            {RgnHostMovementDefinition.sizeof(), RgnHostMovementDefinition.layout().byteAlignment(),
-             RgnHostMovementDefinition.model$offset(), RgnHostMovementDefinition.predict$offset(),
-             RgnHostMovementDefinition.evaluate$offset(),
-             RgnHostMovementDefinition.enclose$offset(), RgnHostMovementDefinition.advance$offset(),
-             RgnHostMovementDefinition.user$offset(),
-             RgnHostMovementDefinition.passiveTranslation$offset(),
-             RgnHostMovementDefinition.reserved$offset(), RgnHostMovementDefinition.cubic$offset(),
-             RgnHostMovementDefinition.retarget$offset(),
-             RgnHostMovementDefinition.borrowCallbacks$offset(),
-             RgnHostMovementDefinition.evaluateInWorld$offset()},
-            {RgnProfileHostMovement.sizeof(), RgnProfileHostMovement.layout().byteAlignment(),
-             RgnProfileHostMovement.duration$offset()},
-            {RgnProfileMovementExtensions.sizeof(),
-             RgnProfileMovementExtensions.layout().byteAlignment(),
-             RgnProfileMovementExtensions.modelCount$offset()},
+            {RgnProfileGravityTable.sizeof(), RgnProfileGravityTable.layout().byteAlignment(),
+             RgnProfileGravityTable.transferCount$offset()},
             {RgnPlanarControlSelection.sizeof(), RgnPlanarControlSelection.layout().byteAlignment(),
              RgnPlanarControlSelection.selection$offset(), RgnPlanarControlSelection.axes$offset(),
              RgnPlanarControlSelection.forward$offset(), RgnPlanarControlSelection.right$offset()},

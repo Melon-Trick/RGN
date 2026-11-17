@@ -296,7 +296,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/search_delegation.cpp
         src/main/cpp/transport/execution.cpp
         src/main/cpp/transport/navigation_profile.cpp
-        src/main/cpp/transport/host_movement.cpp
         src/main/cpp/transport/navigation_context.cpp
         src/main/cpp/transport/navigation_stop.cpp
         src/main/cpp/transport/movement/wire.cpp
@@ -431,7 +430,7 @@ if(BUILD_TESTING)
     target_include_directories(rgn_java_source_composition_contract PRIVATE src/test/cpp)
     target_compile_features(rgn_java_source_composition_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_source_composition_contract PRIVATE RGN::Kernel rgn_java_c_contract)
-    foreach(category journeys ownership resources frames domains gravity-table host-table)
+    foreach(category journeys ownership resources frames domains gravity-table)
         add_test(NAME "rgn.java-composition-${category}" COMMAND rgn_java_source_composition_contract "${category}")
         set_tests_properties("rgn.java-composition-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

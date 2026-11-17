@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
-#include "movement/model.h"
 #include "steering_recipe.h"
 #include <algorithm>
 #include <rgn/navigation/profile.h>
@@ -260,7 +259,6 @@ RgnStatus resolve(const RgnNavigationProfileAssembly& assembly,
                   QuotaResource& scratch,
                   RgnNavigationCompositionReport& report,
                   std::span<const RgnProfileGravityTransfer> transfers,
-                  std::span<const RgnProfileHostMovement> models,
                   ProfilePolicies policies) {
     const auto& input = *assembly.input;
     const std::span catalogue{assembly.catalogue, assembly.catalogueCount};
@@ -284,12 +282,11 @@ RgnStatus resolve(const RgnNavigationProfileAssembly& assembly,
         && (repair->reserved || repairStrategy.empty() || !repair->revision.identity
             || !repair->revision.revision || revision(repair->revision) == revision(input.profile)))
         return rgnInvalid;
-    // C catalogue entries, S selected keys, T transfers, M hosted rows:
-    // O(C + S + T + M) conversion work and O(C + S) scratch. Walk both
-    // ordered tables once. Share hosted models and borrow keys and durations
-    // until the catalogue owns its generation data.
+    // C catalogue entries, S selected keys, T transfers:
+    // O(C + S + T) conversion work and O(C + S) scratch. Walk the ordered
+    // transfer table once. Keys and durations are borrowed until capture.
     if (!work.consume(catalogue.size()) || !work.consume(selection.size())
-        || !work.consume(transfers.size()) || !work.consume(models.size()))
+        || !work.consume(transfers.size()))
         return rgnWorkLimit;
     std::pmr::vector<MovementCatalogueInput> entries(&scratch);
     entries.reserve(catalogue.size());
@@ -299,20 +296,6 @@ RgnStatus resolve(const RgnNavigationProfileAssembly& assembly,
         if (const auto status = profileKey(fields.key, input.movementKeyBytes, key);
             status != rgnReady)
             return status;
-        if (!models.empty() && models.front().catalogueIndex == entries.size()) {
-            const auto& hosted = models.front();
-            if (!hosted.model
-                || (!transfers.empty() && transfers.front().catalogueIndex == entries.size()))
-                return rgnInvalid;
-            if (hosted.model->owner != std::this_thread::get_id())
-                return rgnWrongThread;
-            entries.push_back({key,
-                               hosted.model->model->revision(),
-                               hosted.model->model,
-                               {hosted.generationDistance, {&hosted.duration, 1}}});
-            models = models.subspan(1);
-            continue;
-        }
         auto model = declaration(entry);
         if (!model)
             return rgnInvalid;
@@ -332,7 +315,7 @@ RgnStatus resolve(const RgnNavigationProfileAssembly& assembly,
                            *model,
                            {fields.movement.generationDistance, {&fields.movement.duration, 1}}});
     }
-    if (!transfers.empty() || !models.empty())
+    if (!transfers.empty())
         return rgnInvalid;
     std::pmr::vector<std::string_view> keys(&scratch);
     keys.resize(selection.size());
@@ -585,7 +568,7 @@ RgnStatus rgnNavigationProfileDestroy(RgnNavigationProfile* profile) {
 
 RgnStatus
 rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* assembly,
-                                           const RgnProfileMovementExtensions* extensions,
+                                           const RgnProfileGravityTable* gravity,
                                            const RgnNavigationProfilePolicies* inputPolicies,
                                            const RgnNavigationProfileSearchKeys* searchKeys,
                                            RgnNavigationProfile** profile,
@@ -603,15 +586,12 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
         || selected.profileDomains > rgnRoutingBoth || selected.reserved) {
         return report->status = rgnInvalid;
     }
-    const RgnProfileMovementExtensions empty{};
-    const auto& rows = extensions ? *extensions : empty;
-    if ((rows.transferCount && !rows.transfers) || (rows.modelCount && !rows.models)
-        || rows.transferCount > assembly->catalogueCount
-        || rows.modelCount > assembly->catalogueCount - rows.transferCount) {
+    const RgnProfileGravityTable empty{};
+    const auto& rows = gravity ? *gravity : empty;
+    if ((rows.transferCount && !rows.transfers) || rows.transferCount > assembly->catalogueCount) {
         return report->status = rgnInvalid;
     }
-    if (rows.transferCount > PTRDIFF_MAX / sizeof(RgnProfileGravityTransfer)
-        || rows.modelCount > PTRDIFF_MAX / sizeof(RgnProfileHostMovement)) {
+    if (rows.transferCount > PTRDIFF_MAX / sizeof(RgnProfileGravityTransfer)) {
         return report->status = rgnMemoryLimit;
     }
     const auto* options = assembly->options;
@@ -637,9 +617,7 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
         || assembly->selectionCount > PTRDIFF_MAX / sizeof(RgnSteeringKey))
         return report->status = rgnMemoryLimit;
     const std::span transfers{rows.transfers, rows.transferCount};
-    const std::span models{rows.models, rows.modelCount};
-    if (transfers.size_bytes() > input->inputBytes
-        || models.size_bytes() > input->inputBytes - transfers.size_bytes())
+    if (transfers.size_bytes() > input->inputBytes)
         return report->status = rgnMemoryLimit;
 
     const ProfilePolicies policies{
@@ -653,13 +631,12 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
         searchKeys ? searchKeys->profile : nullptr};
     const CallGuard call;
     auto& memory = *std::pmr::new_delete_resource();
-    QuotaResource scratch(input->inputBytes - transfers.size_bytes() - models.size_bytes(), memory);
+    QuotaResource scratch(input->inputBytes - transfers.size_bytes(), memory);
     WorkBudget work(input->work);
     RgnStatus status;
     try {
         std::optional<NavigationProfile> configuration;
-        status =
-            resolve(*assembly, configuration, work, scratch, *report, transfers, models, policies);
+        status = resolve(*assembly, configuration, work, scratch, *report, transfers, policies);
         if (status == rgnReady) {
             configuration->externalRequestPolicy =
                 profileRequestPolicy(options->allowedRequestSections);

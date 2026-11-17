@@ -52,48 +52,6 @@ struct Trace {
             &move, &step, 1, {7, 1}, 42, work, scratch, handle, &model.value, &model.report);
     }
 };
-RgnStatus predict(
-    void*, const RgnHostMovementRequest*, const RgnVec3*, uint64_t, RgnHostMovementPrediction*) {
-    return rgnUnsupported;
-}
-RgnStatus sample(void*, const RgnHostMovementCandidate*, double, uint64_t, RgnHostMovementSample*) {
-    return rgnUnsupported;
-}
-RgnStatus enclose(void*, const RgnHostMovementCandidate*, double, double, uint64_t, RgnBounds*) {
-    return rgnUnsupported;
-}
-struct Loan {
-    RgnMovementModel* model{};
-    unsigned calls{};
-    RgnStatus response{rgnReady};
-    bool throwing{};
-};
-RgnStatus loan(void* user) {
-    auto& value = *static_cast<Loan*>(user);
-    RgnMovementModelReport report{};
-    require(rgnMovementModelInspect(value.model, &report) == rgnReentrant);
-    require(rgnMovementModelDestroy(value.model) == rgnReentrant);
-    require(rgnMovementModelBorrowCallbacks(value.model) == rgnReentrant);
-    ++value.calls;
-    if (value.throwing)
-        throw std::runtime_error("model loan");
-    return value.response;
-}
-void hosted(Model& model, Loan* root = nullptr) {
-    RgnHostMovementDefinition definition{};
-    definition.model = {3, 1};
-    definition.predict = predict;
-    definition.evaluate = sample;
-    definition.enclose = enclose;
-    definition.user = root;
-    if (root)
-        definition.borrowCallbacks = loan;
-    uint64_t retained{};
-    require(rgnHostMovementModelCreate(&definition, bytes, &model.value, &retained) == rgnReady);
-    require(rgnMovementModelInspect(model.value, &model.report) == rgnReady);
-    if (root)
-        root->model = model.value;
-}
 void values() {
     Model sampled;
     require(Trace{}.create(sampled) == rgnReady && sampled.report.detail == rgnTrajectoryReady
@@ -103,18 +61,12 @@ void values() {
             && copied.model.identity == 3 && copied.model.revision == 1
             && copied.handleBytes == sampled.report.handleBytes
             && copied.work == sampled.report.work);
-    require(rgnMovementModelBorrowCallbacks(sampled.value) == rgnAbsent);
-    Loan root;
-    Model host;
-    hosted(host, &root);
-    require(rgnMovementModelBorrowCallbacks(host.value) == rgnReady && root.calls == 1);
 }
 void contracts() {
     RgnMovementModelReport report{};
     report.work = 99;
     require(rgnMovementModelInspect(nullptr, &report) == rgnInvalid && !report.work);
     require(rgnMovementModelDestroy(nullptr) == rgnInvalid);
-    require(rgnMovementModelBorrowCallbacks(nullptr) == rgnInvalid);
     Model missing;
     Trace trace;
     trace.move.firstStep = 1;
@@ -123,19 +75,6 @@ void contracts() {
     trace.move.contact = 999;
     require(trace.create(missing) == rgnInvalid && !missing.value
             && missing.report.detail == rgnTrajectoryInvalidInput);
-    Model host;
-    hosted(host);
-    require(rgnMovementModelBorrowCallbacks(host.value) == rgnUnsupported);
-    Loan root;
-    Model hooked;
-    hosted(hooked, &root);
-    for (RgnStatus response : {rgnReady, rgnUnsupported, rgnWorkLimit, rgnAbsent}) {
-        root.response = response;
-        require(rgnMovementModelBorrowCallbacks(hooked.value)
-                == (response == rgnAbsent ? rgnCallbackFailure : response));
-    }
-    root.throwing = true;
-    require(rgnMovementModelBorrowCallbacks(hooked.value) == rgnCallbackFailure && root.calls == 5);
 }
 void resources() {
     Model sampled;
@@ -156,27 +95,20 @@ void resources() {
             && refused.report.detail == rgnTrajectoryMemoryLimit);
 }
 void ownership() {
-    Loan root;
-    Model host;
-    hosted(host, &root);
-    RgnStatus other{}, destroy{}, borrow{};
-    std::thread thread([&] {
-        RgnMovementModelReport report{};
-        report.work = 9;
-        other = rgnMovementModelInspect(host.value, &report);
-        require(!report.work);
-        destroy = rgnMovementModelDestroy(host.value);
-        borrow = rgnMovementModelBorrowCallbacks(host.value);
+    Model sampled;
+    require(Trace{}.create(sampled) == rgnReady);
+    RgnStatus inspect{}, destroy{};
+    RgnMovementModelReport report{};
+    report.work = 9;
+    std::thread foreign([&] {
+        inspect = rgnMovementModelInspect(sampled.value, &report);
+        destroy = rgnMovementModelDestroy(sampled.value);
     });
-    thread.join();
-    require(other == rgnWrongThread && destroy == rgnWrongThread && borrow == rgnWrongThread
-            && !root.calls);
-    {
-        auto dependency = host.value->model;
-        require(rgnMovementModelDestroy(host.value) == rgnAuthorityUnresolved);
-        require(rgnMovementModelBorrowCallbacks(host.value) == rgnReady && root.calls == 1);
-    }
-    host.close();
+    foreign.join();
+    require(inspect == rgnWrongThread && destroy == rgnWrongThread && !report.work);
+    auto dependency = sampled.value->model;
+    sampled.close();
+    require(dependency->revision() == SourceRevision{3, 1});
 }
 class World final : public MovementWorld {
 public:

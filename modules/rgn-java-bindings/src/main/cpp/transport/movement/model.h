@@ -8,7 +8,6 @@ struct RgnMovementModel {
     const std::thread::id owner = std::this_thread::get_id();
     std::shared_ptr<const rgn::MovementModel> model;
     RgnMovementModelReport report{};
-    bool ownsCallbacks{};
 };
 namespace rgn_java {
 RgnStatus access(const RgnMovementModel*) noexcept;
