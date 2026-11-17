@@ -165,7 +165,3 @@ static RgnStatus profileRootOptions(uint32_t allowed,
                                     RgnNavigationProfile** output) {
     return profileRootConfigured(allowed, repair, navigation, orientation, NULL, output);
 }
-
-static RgnStatus profileRoot(uint32_t allowed, int repair, RgnNavigationProfile** output) {
-    return profileRootOptions(allowed, repair, NULL, NULL, output);
-}

@@ -1187,35 +1187,12 @@ enum {
 /* Read a built-in C++ catalogue key. The returned bytes have static lifetime;
    an unknown family/ID is unsupported, with a cleared output. No allocation. */
 RGN_JAVA_API RgnStatus rgnNavigationBuiltinKey(uint32_t family, uint32_t id, RgnSteeringKey*);
-typedef struct RgnNavigationRequest {
-    RgnRevision revision, repairRevision;
-    uint32_t sections, reserved;
-    uint64_t searchStates, queueEntries, searchBytes, pathBytes;
-} RgnNavigationRequest;
-/* Legacy ResolveRequest inherits table payloads. This record has no new-table
-   byte caps; the movement/section limit DTOs provide those separately.
-   Navigation key/value/control allocations remain separate from table bytes. */
+/* Limits for reading typed sections during profile assembly. Table payload
+   bytes are bounded separately by the assembly inputs. */
 typedef struct RgnNavigationResolutionLimits {
     uint64_t work, maximumStrategyKeyBytes, movementEntries, movementKeyBytes;
     uint64_t movementDurations, followingCandidates;
 } RgnNavigationResolutionLimits;
-enum {
-    rgnOriginCommon = 0,
-    rgnOriginProfile = 1,
-    rgnOriginRequest = 2
-};
-typedef struct RgnNavigationConfigurationInfo {
-    RgnRevision effective, common, profile, request;
-    uint32_t hasProfile, hasRequest, searchOrigin, pathOrigin;
-    uint64_t searchStates, queueEntries, searchBytes, pathBytes, sharedEntries;
-    uint32_t sharedMovementTable, sharedFollowingTable;
-} RgnNavigationConfigurationInfo;
-typedef struct RgnNavigationRequestReport {
-    RgnStatus status;
-    uint32_t hasRepair;
-    uint64_t work;
-    RgnNavigationConfigurationInfo configuration, repair;
-} RgnNavigationRequestReport;
 RGN_JAVA_API RgnStatus
 rgnNavigationProfileCreateConfigured(const RgnNavigationProfileInput* input,
                                      const RgnNamedProfileMove* catalogue,
@@ -1225,18 +1202,6 @@ rgnNavigationProfileCreateConfigured(const RgnNavigationProfileInput* input,
                                      const RgnNavigationProfileOptions* options,
                                      RgnNavigationProfile** profile,
                                      uint64_t* workUsed);
-/* Borrow parent through resolution only. Owner-thread confined; parent and child
-   close independently. A request-derived child cannot be another request's base.
-   With repair enabled, supply TWO fresh distinct revisions; without it, use a
-   zero repairRevision. One work budget covers both native resolutions. On failure
-   no new handle escapes. With valid output pointers, non-reentrant failures clear
-   report fields other than status/work. Reentrant calls leave outputs untouched. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileResolveRequest(const RgnNavigationProfile* parent,
-                                   const RgnNavigationRequest* request,
-                                   const RgnNavigationResolutionLimits* limits,
-                                   RgnNavigationProfile** profile,
-                                   RgnNavigationRequestReport* report);
 typedef struct RgnMovementRequestPolicy {
     uint32_t selection, objective, generation, reserved;
 } RgnMovementRequestPolicy;

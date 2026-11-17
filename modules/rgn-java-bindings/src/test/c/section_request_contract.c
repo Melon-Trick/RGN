@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "profile_request_fixture.h"
+#include "profile_fixture.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -261,26 +261,7 @@ static void composed(int category) {
                    == sizeof(searchKey) + sizeof(repairKey) + sizeof(first) + sizeof(second) - 4
             && report.captureResidentBytes && report.compositionResidentBytes
             && report.movementResidentBytes && report.followingResidentBytes);
-    if (category == 3) {
-        memset(searchKey, 'x', sizeof(searchKey) - 1);
-        memset(repairKey, 'x', sizeof(repairKey) - 1);
-        memset(first, 'x', sizeof(first) - 1);
-        memset(second, 'x', sizeof(second) - 1);
-        RgnNavigationRequest request = {.revision = {204, 1}, .repairRevision = {205, 1}};
-        RgnNavigationResolutionLimits resources = {10000, 128, 2, 64, 2, 32};
-        RgnNavigationRequestReport requestReport;
-        RgnNavigationProfile* child = NULL;
-        REQUIRE(
-            rgnNavigationProfileResolveRequest(root, &request, &resources, &child, &requestReport)
-                == rgnReady
-            && child);
-        REQUIRE(requestReport.configuration.common.identity == 190
-                && requestReport.configuration.profile.identity == 200
-                && requestReport.configuration.profile.revision == 1
-                && requestReport.configuration.effective.identity == 204);
-        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
-        root = child;
-    } else if (category == 1) {
+    if (category == 1) {
         REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
         root = NULL;
         for (unsigned collision = 0; collision < 2; ++collision) {
@@ -306,27 +287,6 @@ static void composed(int category) {
                     == rgnInvalid
                 && !root);
         additions.steering = &steering;
-        REQUIRE(profileRootComposedSections(
-                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
-                    == rgnReady
-                && root);
-        RgnNavigationRequest request = {
-            .revision = {204, 1}, .repairRevision = {205, 1}, .sections = rgnProfileRequestSearch};
-        RgnNavigationResolutionLimits resources = {10000, 128, 2, 64, 2, 32};
-        RgnNavigationRequestReport requestReport;
-        RgnNavigationProfile* child = NULL;
-        REQUIRE(
-            rgnNavigationProfileResolveRequest(root, &request, &resources, &child, &requestReport)
-                == rgnRefused
-            && !child);
-        request.sections = 0;
-        request.revision = composition.effective;
-        REQUIRE(
-            rgnNavigationProfileResolveRequest(root, &request, &resources, &child, &requestReport)
-                == rgnInvalid
-            && !child);
-        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
-        root = NULL;
         sectionsValue.strategy = &staticStrategy;
         REQUIRE(profileRootComposedSections(
                     0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
@@ -373,14 +333,6 @@ static void composed(int category) {
                     0, 0, &configuration, &invalid, &additions, &root, &report, 100000, 262144)
                     == rgnReady
                 && root);
-        request.revision = (RgnRevision){204, 1};
-        REQUIRE(
-            rgnNavigationProfileResolveRequest(root, &request, &resources, &child, &requestReport)
-                == rgnReady
-            && child);
-        REQUIRE(!requestReport.configuration.common.identity
-                && !requestReport.configuration.common.revision);
-        REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
         REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
         return;
     } else if (category == 2) {
@@ -443,7 +395,14 @@ static void composed(int category) {
                     == rgnMemoryLimit
                 && !root);
         return;
-    } else if (category == 4) {
+    }
+    if (category == 3 || category == 4) {
+        if (category == 3) {
+            memset(searchKey, 'x', sizeof(searchKey) - 1);
+            memset(repairKey, 'x', sizeof(repairKey) - 1);
+            memset(first, 'x', sizeof(first) - 1);
+            memset(second, 'x', sizeof(second) - 1);
+        }
         RgnPlanReport planReport;
         RgnPlan* plan = open(root, &planReport);
         REQUIRE(planReport.status == rgnReady && planReport.phases && plan);
@@ -451,6 +410,8 @@ static void composed(int category) {
         root = NULL;
         drive(plan);
         REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+        if (category == 3)
+            return;
         search.maximumStates = 0;
         REQUIRE(profileRootComposedSections(
                     0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)

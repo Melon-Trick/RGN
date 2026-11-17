@@ -122,6 +122,25 @@ public final class ProfileCompositionContract {
             .orElseThrow();
     }
     private static void values() {
+        var baseline = settings();
+        var revisions = baseline.revisions();
+        var absent = new Revision(0, 0);
+        var withoutCommon = new ProfileComposition.Settings(
+            new ProfileComposition.Revisions(absent, revisions.profile(), revisions.effective()),
+            baseline.setup(), baseline.capture(), baseline.staging(),
+            baseline.maximumStrategyKeyBytes(), baseline.maximumWireBytes(),
+            baseline.maximumFollowingCandidates(), baseline.maximumFollowingBytes());
+        var request = query(true);
+        try (var builder = chain(withoutCommon); var root = builder.resolve(CATALOGUE);
+             var child = root.forRequest(request, ProfileRequestContract.RESOLUTION)) {
+            var report = child.requestReport().orElseThrow();
+            require(
+                report.configuration().common().equals(absent) &&
+                    report.configuration().profile().orElseThrow().equals(revisions.profile()) &&
+                    report.configuration().effective().equals(request.revision()) &&
+                    report.repair().orElseThrow().common().equals(absent),
+                "both request reports preserve unspecified common provenance");
+        }
         try (var first = recipe("rgn.seek"); var second = recipe("rgn.arrive");
              var builder = chain(settings())) {
             var steering =

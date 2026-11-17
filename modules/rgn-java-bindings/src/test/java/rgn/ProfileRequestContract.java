@@ -120,6 +120,17 @@ public final class ProfileRequestContract {
                         ((PlanningException)wrong.get()).report().status() == Status.WRONG_THREAD,
                     "thread confinement");
         }
+        try (var parent = root(builder().requestPolicy(new Policy(false, true)));
+             var child = parent.forRequest(request(Optional.empty(), OptionalLong.of(0), false),
+                                           RESOLUTION)) {
+            var info = child.requestReport().orElseThrow().configuration();
+            var caps = FIXTURE.limits();
+            require(info.pathBytes() == 0 && info.pathOrigin() == Origin.REQUEST &&
+                        info.searchOrigin() == Origin.COMMON &&
+                        info.search().equals(new Search(caps.searchStates(), caps.queueEntries(),
+                                                        caps.searchBytes())),
+                    "explicit zero replaces path while search inherits");
+        }
     }
 
     static GroundNavigation.Request chain(GroundPlanner planner, NavigationProfile profile) {
@@ -195,12 +206,24 @@ public final class ProfileRequestContract {
             try (var parent = root(b)) {
                 var request =
                     request(Optional.empty(), OptionalLong.of(FIXTURE.limits().pathBytes()), true);
+                var duplicate =
+                    new NavigationRequest(request.revision(), Optional.of(request.revision()),
+                                          request.search(), request.pathBytes());
+                refused(() -> parent.forRequest(duplicate, RESOLUTION), Status.INVALID);
                 try (var child = parent.forRequest(request, RESOLUTION)) {
                     var report = child.requestReport().orElseThrow();
                     require(
                         report.repair().orElseThrow().effective().equals(new Revision(204, 1)) &&
                             report.repair().orElseThrow().pathOrigin() == Origin.REQUEST,
                         "fresh incremental snapshot");
+                    var caps = RESOLUTION;
+                    var exact = new NavigationRequest.Limits(
+                        report.work(), caps.strategyKeyBytes(), caps.movements(),
+                        caps.movementKeyBytes(), caps.durations(), caps.followingCandidates());
+                    try (var repeated = parent.forRequest(request, exact)) {
+                        require(repeated.requestReport().orElseThrow().equals(report),
+                                "exact work preserves the primary and repair reports");
+                    }
                     refused(()
                                 -> parent.forRequest(
                                     request, new NavigationRequest.Limits(report.work() - 1, 128, 4,
