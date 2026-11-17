@@ -491,35 +491,6 @@ static int stopAfterRepair(RgnPlan* plan,
            && !report.pendingSequence && !report.hasArrival;
 }
 
-static int mobileGround(RgnPlan* plan, const RgnObservation* arrived, RgnRevision grant) {
-    RgnSessionPathStep steps[2];
-    RgnSessionPath path;
-    if (rgnSessionCopyPathSteps(plan, steps, 2, 1 << 20, &path) != rgnReady || path.states != 2
-        || steps[0].hasAction || steps[1].hasAction != 1 || steps[0].reserved || steps[1].reserved)
-        return 0;
-    const RgnSessionDeparture departure = {
-        .source = path.source,
-        .graph = path.graph,
-        .fromRequest = path.request,
-        .request = {path.request.identity, path.request.revision + 1},
-        .initial = steps[1].state,
-        .work = fixture.work};
-    RgnRepairReport update;
-    RgnSessionReport report;
-    if (rgnSessionReanchor(plan, &departure, &update) != rgnReady || !update.committed
-        || !finishSession(plan, rgnReady, &report) || report.plan.phases)
-        return 0;
-    ++grant.revision;
-    RgnSessionAdmissionReport admission;
-    RgnExecutionReport active;
-    RgnExecutionCommand command;
-    return rgnSessionAdmit(plan, &grant, fixture.work, &admission) == rgnReady
-           && admission.committed
-           && rgnExecutionPropose(plan, arrived, .125, &command, &active) == rgnReady
-           && !command.sequence && active.phase == rgnExecCompleted && active.hasArrival
-           && active.arrival.version == arrived->version && active.arrival.time == arrived->time;
-}
-
 static int incrementalGround(uint32_t strategy) {
     enum {
         canonicalLimit = 128
@@ -657,7 +628,6 @@ static int incrementalGround(uint32_t strategy) {
     if (rgnSessionAdmit(plan, &grant, fixture.work, &admission) != rgnReady || !admission.committed
         || !admission.hasExecution
         || !driveArrival(plan, fixture, grant, admission.execution, &arrived)
-        || (strategy != rgnLpaStar && !mobileGround(plan, &arrived, grant))
         || rgnPlanDestroy(plan) != rgnReady)
         return 0;
     printf(

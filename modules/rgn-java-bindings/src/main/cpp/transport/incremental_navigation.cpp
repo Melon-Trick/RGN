@@ -313,15 +313,13 @@ RgnStatus rgnSessionPublishWorld(RgnPlan* plan, RgnRevision world) {
     return plan->incremental->live->publish(revision(world)) ? rgnReady : rgnStale;
 }
 
-namespace {
-RgnStatus repair(RgnPlan* plan,
-                 const RgnSessionChange* change,
-                 const uint64_t* changed,
-                 uint64_t changedCount,
-                 std::optional<SearchState> initial,
-                 RgnValidatePhase validate,
-                 void* user,
-                 RgnRepairReport* output) {
+RgnStatus rgnSessionRepair(RgnPlan* plan,
+                           const RgnSessionChange* change,
+                           const uint64_t* changed,
+                           uint64_t changedCount,
+                           RgnValidatePhase validate,
+                           void* user,
+                           RgnRepairReport* output) {
     const auto accessStatus = access(plan);
     if (accessStatus != rgnReady)
         return accessStatus;
@@ -372,71 +370,13 @@ RgnStatus repair(RgnPlan* plan,
             RgnGroundHost{nullptr, validate, user}, change->world, wire(owner.live->gravity()));
         const auto request = revision(change->request);
         const auto update =
-            initial ? owner.session->update(
-                          std::move(planning), *batch.changes, *initial, request, *work)
-                    : owner.session->update(std::move(planning), *batch.changes, request, *work);
+            owner.session->update(std::move(planning), *batch.changes, request, *work);
         return completeUpdate(*output, *plan, update, std::move(work), change->world);
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
     } catch (...) {
         return rgnNativeFailure;
     }
-}
-
-} // namespace
-
-RgnStatus
-rgnSessionReanchor(RgnPlan* plan, const RgnSessionDeparture* departure, RgnRepairReport* output) {
-    const auto status = access(plan);
-    if (status != rgnReady)
-        return status;
-    if (!output || !plan->incremental)
-        return rgnInvalid;
-    *output = {};
-    reportSession(output->session, *plan);
-    output->disposition = rgnRepairInvalid;
-    if (!departure || !validRevision(departure->request))
-        return rgnInvalid;
-    if (revision(departure->source) != revision(output->session.source)
-        || revision(departure->graph) != revision(output->session.graph)
-        || revision(departure->fromRequest) != revision(output->session.request))
-        return rgnStale;
-    const CallGuard call;
-    output->disposition = rgnRepairRefused;
-    try {
-        auto work = std::make_unique<WorkBudget>(departure->work);
-        auto& owner = *plan->incremental;
-        const auto request = revision(departure->request);
-        const SearchState initial{departure->initial};
-        const auto update = owner.session->reanchor(initial, request, *work);
-        return completeUpdate(*output, *plan, update, std::move(work), owner.snapshotRevision);
-    } catch (const std::bad_alloc&) {
-        return rgnAllocationFailure;
-    } catch (...) {
-        return rgnNativeFailure;
-    }
-}
-
-RgnStatus rgnSessionRepair(RgnPlan* plan,
-                           const RgnSessionChange* change,
-                           const uint64_t* changed,
-                           uint64_t changedCount,
-                           RgnValidatePhase validate,
-                           void* user,
-                           RgnRepairReport* output) {
-    return repair(plan, change, changed, changedCount, std::nullopt, validate, user, output);
-}
-
-RgnStatus rgnSessionRepairFrom(RgnPlan* plan,
-                               const RgnSessionChange* change,
-                               uint64_t initial,
-                               const uint64_t* changed,
-                               uint64_t changedCount,
-                               RgnValidatePhase validate,
-                               void* user,
-                               RgnRepairReport* output) {
-    return repair(
-        plan, change, changed, changedCount, SearchState{initial}, validate, user, output);
 }
 
 RgnStatus rgnSessionCopyPathSteps(RgnPlan* plan,

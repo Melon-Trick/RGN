@@ -489,10 +489,6 @@ typedef struct RgnSessionPathStep {
     uint64_t state, action;
     uint32_t hasAction, reserved;
 } RgnSessionPathStep;
-typedef struct RgnSessionDeparture {
-    RgnRevision source, graph, fromRequest, request;
-    uint64_t initial, work;
-} RgnSessionDeparture;
 
 typedef RgnStatus (*RgnValidateGroundAnchor)(
     void* user, uint64_t body, const RgnState* state, uint64_t available, uint64_t* work);
@@ -697,16 +693,6 @@ RGN_JAVA_API RgnStatus rgnSessionRepair(RgnPlan* plan,
                                         RgnValidatePhase validate,
                                         void* user,
                                         RgnRepairReport* report);
-// Adopt the changes and resolve initial in change.source in one episode.
-// The snapshot and grant follow the same adoption rules as rgnSessionRepair.
-RGN_JAVA_API RgnStatus rgnSessionRepairFrom(RgnPlan* plan,
-                                            const RgnSessionChange* change,
-                                            uint64_t initial,
-                                            const uint64_t* changed,
-                                            uint64_t changedCount,
-                                            RgnValidatePhase validate,
-                                            void* user,
-                                            RgnRepairReport* report);
 // Copy the complete canonical path under the current planning grant. A short
 // output or temporary-byte limit leaves the array untouched and reports its
 // required count and revisions. There is no new work grant. The action enters
@@ -716,11 +702,6 @@ RGN_JAVA_API RgnStatus rgnSessionCopyPathSteps(RgnPlan* plan,
                                                uint64_t capacity,
                                                uint64_t temporaryBytes,
                                                RgnSessionPath* report);
-// Same graph and snapshot, with an explicit new request and work grant.
-// The selected strategy resolves the canonical state and may require restart.
-RGN_JAVA_API RgnStatus rgnSessionReanchor(RgnPlan* plan,
-                                          const RgnSessionDeparture* departure,
-                                          RgnRepairReport* report);
 // Prepare explicit phase endpoints under the existing whole-body validator.
 // Uses world/request/body/gravity, states, execution settings, and sequence,
 // sampling, input, work and movement-choice limits from input. No mesh or sampler.
