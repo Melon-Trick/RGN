@@ -865,8 +865,13 @@ fn execute_and_stop(session: &mut Session, events: &Events) {
         report.work
     );
 
+    assert_eq!(
+        unsafe { rgnSessionInterrupt(session.0, ptr::null_mut()) },
+        rgnExecutionInvalid
+    );
     let step = propose(session, &observation);
     assert!(step.present);
+    assert_eq!(step.command.kind, rgnExecutionMovementCommandKindAdvance);
     let mut copied = MaybeUninit::<RgnExecutionMovementEngagement>::uninit();
     assert_eq!(
         unsafe { rgnSessionEngagement(session.0, copied.as_mut_ptr()) },
@@ -1555,6 +1560,20 @@ fn cancel_planning() {
             session.report()
         };
         let visits = events.visits.get();
+        let mut command: RgnExecutionMovementCommand = unsafe { mem::zeroed() };
+        command.sequence = 700;
+        let mut update: RgnExecutionUpdate = unsafe { mem::zeroed() };
+        update.report.work = 701;
+        assert_eq!(
+            unsafe { rgnSessionPending(session.0, &mut command) },
+            rgnExecutionAbsent
+        );
+        assert_eq!(
+            unsafe { rgnSessionInterrupt(session.0, &mut update) },
+            rgnExecutionAbsent
+        );
+        assert_eq!(command.sequence, 700);
+        assert_eq!(update.report.work, 701);
         assert_eq!(
             unsafe { rgnSessionCancel(session.0, ptr::null_mut()) },
             rgnExecutionInvalid

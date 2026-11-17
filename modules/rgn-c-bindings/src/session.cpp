@@ -481,18 +481,6 @@ RgnExecutionStatus rgnSessionPropose(RgnSessionHandle* owner,
     });
 }
 
-RgnExecutionStatus rgnSessionPending(RgnSessionHandle* owner, RgnExecutionMovementCommand* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!output)
-        return rgnExecutionInvalid;
-    const auto* command = owner->session->pending();
-    if (!command)
-        return rgnExecutionAbsent;
-    *output = exec::encode(*command);
-    return rgnExecutionOk;
-}
-
 RgnExecutionStatus rgnSessionSamplePending(RgnSessionHandle* owner,
                                            uint64_t sequence,
                                            double elapsed,
@@ -519,18 +507,6 @@ RgnExecutionStatus rgnSessionAcknowledge(RgnSessionHandle* owner,
         *output = exec::encode(*result);
         return rgnExecutionOk;
     });
-}
-
-RgnExecutionStatus rgnSessionInterrupt(RgnSessionHandle* owner, RgnExecutionUpdate* output) {
-    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
-        return status;
-    if (!output)
-        return rgnExecutionInvalid;
-    const auto result = owner->session->requestInterruption();
-    if (!result)
-        return rgnExecutionAbsent;
-    *output = exec::encode(*result);
-    return rgnExecutionOk;
 }
 
 RgnExecutionStatus rgnSessionClose(RgnSessionHandle** slot) {

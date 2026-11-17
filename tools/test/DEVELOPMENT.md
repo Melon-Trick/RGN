@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : génération des terminaux C de commande et d'interruption -->
+
+Comparer l'en-tête et les exports du paquet C avant et après génération. Dans
+le banc `test_session_generation.py`, refuser la dérive de l'emprunt constant
+et du contrat `noexcept`, puis vérifier la disparition des symboles désélectionnés
+dans les déclarations C, dans le raccord généré et dans les déclarations Rust.
+Réinstaller le paquet existant et rejouer les scénarios Rust `repair`,
+`ownership`, `cancel_planning`, `stopped_departure` et `layout`.
+
 <!-- Scope T172 P46 : clés des mouvements régionaux Java -->
 
 Exercer les références de modèle résolues depuis le profil dans les régions et

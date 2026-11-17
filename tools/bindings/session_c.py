@@ -104,7 +104,10 @@ REPORT_GROUPS = (
     ("@planning_report@", ("report",)),
     ("@advance_report@", ("advance",)),
     ("@execution_reports@", ("execution", "arrival", "stopped", "engagement")),
+    ("@pending_report@", ("pending",)),
+    ("@interruption_report@", ("requestInterruption",)),
 )
+REPORT_FORMS = {"report": "value", "advance": "value", "pending": "borrowed"}
 REPORT_ARGUMENT_TYPES = {"std::uint32_t": "uint32_t", "std::uint64_t": "uint64_t"}
 REPORT_RESULTS = {
     "NavigationSessionReport": ("RgnSessionReport", "session"),
@@ -112,6 +115,8 @@ REPORT_RESULTS = {
     "MovementObservation": ("RgnExecutionMovementObservation", "execution"),
     "NavigationStop": ("RgnSessionStop", "session"),
     "MovementEngagement": ("RgnExecutionMovementEngagement", "execution"),
+    "MovementCommand": ("RgnExecutionMovementCommand", "execution"),
+    "ExecutionUpdate": ("RgnExecutionUpdate", "execution"),
 }
 
 
@@ -471,12 +476,12 @@ RgnExecutionStatus rgnSessionEngagementBoundsFor(RgnSessionHandle* owner,
     size_t scratchBytes, RgnExecutionEngagementBounds* output);
 RgnExecutionStatus rgnSessionPropose(RgnSessionHandle* owner, const RgnExecutionMovementObservation* observation,
                                     double step, RgnExecutionProposal* output);
-RgnExecutionStatus rgnSessionPending(RgnSessionHandle* owner, RgnExecutionMovementCommand* output);
+@pending_report@
 RgnExecutionStatus rgnSessionSamplePending(RgnSessionHandle* owner, uint64_t sequence, double elapsed,
                                           uint64_t work, size_t memoryBytes, RgnExecutionMovementSampling* output);
 RgnExecutionStatus rgnSessionAcknowledge(RgnSessionHandle* owner, const RgnExecutionReceipt* receipt,
                                         RgnExecutionUpdate* output);
-RgnExecutionStatus rgnSessionInterrupt(RgnSessionHandle* owner, RgnExecutionUpdate* output);
+@interruption_report@
 /* Unsettled effects keep the session and its grants alive. */
 RgnExecutionStatus rgnSessionClose(RgnSessionHandle** slot);
 """
@@ -508,24 +513,34 @@ def session_reports(frontend, header=HEADER, groups=REPORT_GROUPS):
 
 
 def session_report(method):
-    result, separator, signature = method.type.partition(" (")
-    optional = result.startswith("std::optional<") and result.endswith(">")
-    native_result = result[len("std::optional<"):-1] if optional else result
-    # Only numeric step limits and copyable reports use this projection.
-    # Changes to qualifiers or argument roles require an explicit policy review.
+    result, separator, signature = method.type.partition("(")
+    result = result.rstrip()
+    form = "value"
+    native_result = result
+    if result.startswith("std::optional<") and result.endswith(">"):
+        form = "optional"
+        native_result = result[len("std::optional<"):-1]
+    elif result.startswith("const ") and result.endswith(" *"):
+        form = "borrowed"
+        native_result = result[len("const "):-len(" *")]
+    # The only admitted borrow is copied before leaving this call. An interruption
+    # mutates the same authority and may return no update. Qualifier changes are errors.
     advance = method.name == "advance"
-    absence_allowed = method.name not in ("report", "advance")
     parameters = method.parameters
     native_args = ", ".join(parameter.type for parameter in parameters)
     suffix = "" if advance else " const noexcept"
+    if method.name == "requestInterruption":
+        suffix = " noexcept"
     if (not separator or signature != native_args + ")" + suffix or method.access != "public"
             or method.static or not method.declared_virtual or native_result not in REPORT_RESULTS
-            or len(parameters) != int(advance) or optional != absence_allowed
+            or len(parameters) != int(advance) or form != REPORT_FORMS.get(method.name, "optional")
+            or (form == "borrowed" and native_result != "MovementCommand")
             or any(parameter.type not in REPORT_ARGUMENT_TYPES or parameter.defaulted
                    or not parameter.name or parameter.name in {"owner", "output"} for parameter in parameters)):
         raise RuntimeError("Unclassified session report: " + method.name)
     output, codec = REPORT_RESULTS[native_result]
-    name = "rgnSession" + method.name[0].upper() + method.name[1:]
+    endpoint = "interrupt" if method.name == "requestInterruption" else method.name
+    name = "rgnSession" + endpoint[0].upper() + endpoint[1:]
     args = ["RgnSessionHandle* owner"]
     args.extend(f"{REPORT_ARGUMENT_TYPES[parameter.type]} {parameter.name}" for parameter in parameters)
     args.append(f"{output}* output")
@@ -537,8 +552,9 @@ def session_report(method):
         body.extend(("    return rgn_c::call([&] {", f"        *output = rgn_c::{codec}::encode({expression});",
                      "        return rgnExecutionOk;", "    });"))
     else:
-        if optional:
-            body.extend((f"    const auto result = {expression};", "    if (!result)",
+        if form != "value":
+            binding = "const auto*" if form == "borrowed" else "const auto"
+            body.extend((f"    {binding} result = {expression};", "    if (!result)",
                          "        return rgnExecutionAbsent;"))
             expression = "*result"
         body.extend((f"    *output = rgn_c::{codec}::encode({expression});", "    return rgnExecutionOk;"))

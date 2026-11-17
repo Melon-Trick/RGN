@@ -27,7 +27,7 @@ def compile_projection(frontend, scratch, headers, package_header, baseline, ent
 
 def rust_declarations(frontend, bindgen, header, headers):
     return frontend.run([bindgen, header, "--no-rustfmt-bindings",
-                         "--allowlist-function", "rgnSession(Report|Advance)", "--", "-x", "c",
+                         "--allowlist-function", "rgnSession(Report|Advance|Pending|Interrupt)", "--", "-x", "c",
                          "-std=c11", "-pedantic-errors", "-I" + str(headers)], text=True).stdout
 
 
@@ -69,6 +69,27 @@ def check(frontend, scratch, headers, bindgen, rustc):
     rust = rust_declarations(frontend, bindgen, header, headers)
     assert "rgnSessionAdvance" not in rust and "rgnSessionReport" in rust
     print("Unsupported signature refused; deselection retired the declaration, bridge and export")
+
+    signature_changes = {
+        "pending": ("const MovementCommand* pending()", "MovementCommand* pending()"),
+        "requestInterruption": ("requestInterruption() noexcept", "requestInterruption()"),
+    }
+    for method, (before, after) in signature_changes.items():
+        assert original.count(before) == 1
+        native.write_text(original.replace(before, after), encoding="utf-8")
+        refused(lambda: session_reports(frontend), "Unclassified session report: " + method)
+
+    native.write_text(original, encoding="utf-8")
+    groups = tuple((placeholder, tuple(name for name in names if name not in signature_changes))
+                   for placeholder, names in REPORT_GROUPS)
+    entries, source = session_reports(frontend, groups=groups)
+    removed = {"rgnSessionPending", "rgnSessionInterrupt"}
+    assert declared_symbols(entries, "rgn") == [name for name in exported if name not in removed]
+    header = compile_projection(frontend, scratch, headers, package_header, baseline, entries, source)
+    rust = rust_declarations(frontend, bindgen, header, headers)
+    assert all(symbol not in source and symbol not in rust for symbol in removed)
+    assert "rgnSessionReport" in rust
+    print("Borrow and interruption drift refused; both deselected exports disappeared from C and Rust")
 
 
 def main():
