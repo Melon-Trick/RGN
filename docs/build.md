@@ -23083,22 +23083,69 @@ header. La projection C du pilote écrit encore ses six signatures de
 fonction à la main. Le [lot callback](architecture.md#binding-maintenance-pilot)
 éprouve ensuite la génération des signatures et la durée de vie du rappel.
 
-Depuis la racine sous Linux/WSL, avec le noyau déjà construit et les chemins
-d'outils locaux configurés :
+Le [paquet C](#installed-change-binding) remplace la construction du pont
+par le banc. Depuis la racine sous Linux/WSL, avec le noyau déjà construit
+et les chemins d'outils locaux configurés :
 
 ```sh
+probe="$PWD/build/gradle/products/rgn-kernel/binding-probe"
+bridge="$probe/Linux/c-bindings"
+cmake -S modules/rgn-c-bindings -B "$bridge" -G Ninja \
+  -DRGNKernel_DIR="$PWD/build/gradle/products/rgn-kernel/native/Linux"
+cmake --build "$bridge" --parallel 2
+cmake --install "$bridge" --prefix "$bridge/package"
 cmake -S platform-test/bindings-generation/changes \
-  -B build/gradle/products/rgn-kernel/binding-probe/changes -G Ninja \
-  -DRGNKernel_DIR="$PWD/build/gradle/products/rgn-kernel/native/Linux" \
+  -B "$probe/changes" -G Ninja \
+  -DCMAKE_PREFIX_PATH="$bridge/package" \
   -DRGN_BINDGEN="$PWD/build/tools/bindgen/0.66.1/usr/bin/bindgen"
-LIBCLANG_PATH=/usr/lib/llvm-22/lib cmake --build build/gradle/products/rgn-kernel/binding-probe/changes
-ctest --test-dir build/gradle/products/rgn-kernel/binding-probe/changes --output-on-failure
+LIBCLANG_PATH=/usr/lib/llvm-22/lib cmake --build "$probe/changes"
+ctest --test-dir "$probe/changes" --output-on-failure
 python3 -B platform-test/bindings-generation/changes/compare.py \
   --java /usr/lib/jvm/java-25-openjdk-amd64/bin/java \
   --jar build/gradle/products/rgn-java-bindings/package/linux-x64/lib/rgn-java-bindings-linux-x64.jar \
   --jni build/gradle/products/rgn-java-bindings/native/Linux/librgn_java.so \
-  --rust build/gradle/products/rgn-kernel/binding-probe/changes/rgn-changes-rust
+  --rust "$probe/changes/rgn-changes-rust" \
+  --c-library "$bridge/package/lib/librgn_c_bindings.so"
 ```
+
+<a id="installed-change-binding"></a>
+## Paquet C de SearchChangeSet consommé hors JVM
+
+T172/P46, U25. `modules/rgn-c-bindings` possède le pont auparavant compilé
+par le banc et le lie à `RGN::Kernel`. CMake vérifie que les headers utilisés
+pour générer le contrat correspondent à ceux du noyau lié. L'installation
+exporte la cible `RGN::CBindings`, la bibliothèque et `rgn/changes.h`. Le
+consommateur dans `platform-test` lance bindgen sur le header installé et
+se lie par la cible importée. Il retrouve ses emprunts bornés et libère chaque
+handle avec le pont qui l'a créé.
+
+Les constantes C ont un suffixe non signé. Le compilateur peut choisir une
+représentation différente pour les enums C anonymes, ce qui produisait des
+constantes Rust signées sous Windows. Le bootstrap compare une empreinte
+de 64 bits issue des déclarations C normalisées avant d'utiliser leurs
+records. L'empreinte fait évoluer cette ABI préliminaire par égalité exacte.
+Elle est calculée une fois en O(D), où D est la longueur des déclarations.
+Le contrôle à l'exécution est en O(1), sans allocation. Les changements
+de disposition ou d'ordinals exigent de régénérer le binding.
+[CMake, paquets installés](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html),
+[SQLite, contrôle binaire/header](https://www.sqlite.org/c3ref/libversion.html),
+[WG14, C11 §6.7.2.2](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+
+Sous Windows x64, le header installé passe en C11 strict. La DLL de 269 824
+octets après strip exporte exactement sept symboles C et importe `KERNEL32`
+et `msvcrt`. Les trois CTest du client Rust installé vérifient la parité et
+les refus de ressources, le rejet d'une empreinte différente et les layouts.
+Ils s'exécutent avec un PATH système sans JDK ni MinGW. Le scénario Java
+`-Xcheck:jni` rend la même page, avec les mêmes crédits et identifiants
+de 64 bits. Le test de dérive propage l'ajout puis le retrait d'un champ
+du header C++ à Java, C et Rust. Il propage aussi la largeur de l'index
+de page et change l'empreinte du contrat quand cette largeur évolue.
+Le client Rust demeure un consommateur de qualification.
+Clang-format 22.1.8 passe sur les 758 sources possédées. L'audit de
+nommage du nouveau pont couvre son unité et ses en-têtes, soit huit
+fichiers sans diagnostic. Les 750 autres restent hors de cet audit.
+La relance Linux est en attente de WSL (`Wsl/Service/E_UNEXPECTED`).
 
 <a id="search-factory-java-rust-probe"></a>
 ## Pilote Java/Rust de la factory de recherche statique
@@ -26061,8 +26108,9 @@ Sur Windows, les 18 tâches du paquet JNI, les 14 tests CTest ciblés et les
 trois tâches FFM passent. Le binaire de test expose 176 points d'entrée C
 contre 178 auparavant. La bibliothèque installée expose les 404 symboles
 attendus par `javac -h`. Les projections jextract Windows et Linux suivent
-les retraits. La relance Linux après correction des bancs reste à faire, car
-WSL ne renvoie plus de résultat, même pour une commande minimale.
+les retraits. Le formatter épinglé a été rejoué sur Windows. La relance
+Linux après correction des bancs reste à faire. WSL est en erreur
+`Wsl/Service/E_UNEXPECTED` sur la commande minimale.
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).

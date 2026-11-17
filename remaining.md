@@ -306,6 +306,9 @@ raccorde la résolution de sections et les choix de stratégies au paquet JNI.
 Le [lot C61](docs/build.md#profile-inspection-c-abi-retirement) retire
 l'inspection C des sections et de la provenance de réparation. La résolution
 et l'assemblage avancés encore utilisés par les bancs C restent à auditer.
+Le [paquet C préliminaire](docs/build.md#installed-change-binding) couvre le
+partage de `SearchChangeSet` par un consommateur Rust externe sur Windows.
+La qualification Linux et le raccord des opérations avec rappels restent ouverts.
 Le [catalogue autonome C et les profils consommateurs](docs/build.md#movement-catalogue-transport)
 sont qualifiés dans leur lot, ainsi que les
 [stubs Java et layouts](docs/build.md#movement-catalogue-ffm). La

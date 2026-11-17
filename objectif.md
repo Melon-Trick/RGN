@@ -242,8 +242,18 @@ après fermeture. La disposition partagée utilisée pour les crédits du
 registre de lissage reste dans le support.
 
 Sur Windows, la portée ciblée C61 passe. Rejouer les bancs Linux de ce lot
-quand WSL répond, puis appliquer le contrôle de formatage après les deux
-dernières corrections de tests C/C++.
+quand WSL répond. Le contrôle de formatage a été repris sous Windows avec
+la version épinglée.
+
+Le [paquet C de SearchChangeSet](docs/build.md#installed-change-binding)
+sépare maintenant le pont du banc et qualifie sous Windows un consommateur
+Rust du préfixe installé, sans JDK. L'empreinte compare le header et le
+binaire de cette ABI préliminaire. Le paquet garde les quotas et emprunts
+synchrones précédents. Rejouer la qualification Linux du paquet, puis
+préparer les profils avec rappels hôtes et leurs contrats de durée de vie.
+[CMake, paquets installés](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html),
+[SQLite, contrôle header/binaire](https://www.sqlite.org/c3ref/libversion.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
 
 Auditer la dernière entrée C de résolution des sections avec stratégies
 et les assemblages C des profils qui la préparent. Repérer les preuves

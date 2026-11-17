@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : paquet C SearchChangeSet et consommateur Rust -->
+
+Construire la cible `RGN::CBindings` depuis le noyau existant, installer son
+préfixe de test, puis configurer le consommateur Rust avec ce seul préfixe
+et le toolchain natif. Contrôler le header en C11, la liste exacte des
+exports et les dispositions bindgen. Vérifier l'accord de contrat, le
+refus d'une autre empreinte, le partage après fermeture et les refus de
+quota sans publication. Rejouer la mutation de déclaration depuis C++
+et comparer le résultat de la page Rust à celui du paquet JNI existant.
+[Commandes](../../docs/build.md#search-change-java-rust-probe).
+
 <!-- Scope T172 P46 : retrait des vues d'inspection C61 -->
 
 Sur Windows et Linux, vérifier les valeurs, la possession et les ressources

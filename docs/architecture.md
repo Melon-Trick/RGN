@@ -10517,22 +10517,19 @@ avant distribution.
 
 #### Premier paquet hors JVM
 
-La première tranche distribuable doit partir du parcours `SearchChangeSet`
-déjà éprouvé. Le générateur existant doit déduire les signatures et codecs
-depuis le même header C++ pour le paquet Java et le pont C à livrer. Une
-façade Rust borne le tampon fourni par l'appelant, expose les statuts via
-`Result` et possède le handle partagé. Le consommateur de test doit compiler
-et s'exécuter depuis le paquet installé, sans JDK ni cible historique
-`rgn_java_c_contract`. Sur Windows et Linux, il vérifie le partage après
-fermeture, les limites et les refus, les layouts et symboles du paquet, puis
-la propagation d'une mutation C++ sans retouche des codecs. L'ABI publique
-devra définir ses largeurs, sa version et les modifications compatibles.
+La première tranche installable part du parcours `SearchChangeSet`. Le
+[paquet C](build.md#installed-change-binding) consomme les mêmes déclarations
+C++ que le JNI. Le consommateur Rust borne son tampon, possède ses handles et
+compare l'empreinte du contrat au chargement. Le test Windows installe le
+pont et compile le consommateur à partir du préfixe, hors JDK. Le parcours
+Linux reste à qualifier dans cette organisation. La compatibilité de cette
+ABI préliminaire repose sur l'égalité exacte du contrat généré.
 Les opérations avec rappels hôtes et règlement d'effets rejoignent cette
 frontière après qualification de leur propre durée de vie. Les pilotes
 [de recherche](build.md#search-rust-query-state-probe) et
 [d'exécution](build.md#generated-execution-rust-parity) couvrent ces risques
-en développement. La qualification du paquet et la politique de compatibilité
-restent à réaliser.
+en développement. Une politique de compatibilité pour la distribution
+publique reste à définir au-delà de l'empreinte du paquet préliminaire.
 [Wasmtime, diffusion d'une API C](https://docs.wasmtime.dev/lang.html),
 [CMake, paquets installés](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html),
 [Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
