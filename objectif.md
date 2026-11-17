@@ -649,13 +649,15 @@ incluent désormais la réparation commune dans `ProfileRouting`.
 Les [ouvertures de profils publiés](docs/build.md#published-profile-openings-jni91)
 passent sur le paquet Windows. Les [fenêtres publiques JNI92](docs/build.md#regional-public-windows-jni92)
 exercent les plafonds et rappels déclaratifs et géométriques après retrait
-des deux exports internes. Prochaine action de
+des deux exports internes. Le parcours public couvre maintenant le refus
+avant résultat, l'emprunt du guide pendant le chargement et la facturation
+unique du chemin matérialisé. Prochaine action de
 [parité publique](docs/build.md#binding-contract-coverage) : comparer les
 deux entrées de guide restantes (`NativeRegionalGuide` et requête régionale
-native à fournisseur de source brute). Migrer les preuves d'emprunt,
-d'identité de trajet et de portée du crédit vers le parcours qui les porte
-dans le produit, ou le contrat natif correspondant avant retrait. Les
-contrôles de tampon et de mémoire doivent rester vérifiables.
+native à fournisseur de source brute). Identifier la preuve native des
+contrôles à un octet près, du crédit de préparation épuisé et de l'identité
+de la source brute. Les migrer vers le contrat correspondant avant de
+supprimer les entrées exercées uniquement par le banc.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

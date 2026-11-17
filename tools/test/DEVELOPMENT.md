@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : emprunt du guide vivant et coût de matérialisation public -->
+
+Dans `testRegionalRoutePackage`, exercer le refus avant résolution, tenter
+de fermer ou réviser le guide depuis le rappel de chargement, puis comparer
+le débit de la première fenêtre et celui d'une fenêtre suivante. Conserver
+la mesure séparée du plafond de transfert. Rejouer également le consommateur
+`testJniRegionalPlanConsumersPackage` pour la source brute et son transfert.
+
 <!-- Scope T172 P46 : consolidation des fenêtres régionales déclarées et géométriques -->
 
 Exercer les fenêtres publiques avec plafond exact et un octet de moins,

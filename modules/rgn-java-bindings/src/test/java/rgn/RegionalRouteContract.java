@@ -501,23 +501,52 @@ public final class RegionalRouteContract {
         };
         try (var route = RegionalRoute.open(library, input(SearchStrategy.DIJKSTRA, true, 2),
                                             new Host(false, false, true))) {
+            var beforeSearch = route.report();
+            try (var ignored = route.refine(4, physicalInput(4096), provider, world)) {
+                throw new AssertionError("planned a window before finding the route");
+            } catch (NavigationPlan.PlanningException failure) {
+                require(failure.report().status() == Status.ABSENT && loaded.isEmpty() &&
+                            route.report().equals(beforeSearch),
+                        "pending guide spends no lookup work and leaves its provider untouched");
+            }
             require(finish(route).status() == Status.READY && loaded.isEmpty(),
                     "no physical loads during search");
-            try (var ignored = route.refine(4, physicalInput(0), provider, world)) {
+            var beforeFirst = route.report();
+            var nextRevision = new Revision(beforeFirst.topology().identity(),
+                                            beforeFirst.topology().revision() + 1);
+            try (var ignored = route.refine(4, physicalInput(0), (revision, bytes, work) -> {
+                try {
+                    route.publishRevision(nextRevision);
+                    throw new AssertionError("published a revision during the guide borrow");
+                } catch (IllegalStateException expected) {
+                    // The native owner is borrowed until the physical provider returns.
+                }
+                try {
+                    route.close();
+                    throw new AssertionError("closed the guide during the borrow");
+                } catch (IllegalStateException expected) {
+                    // The route remains usable after the callback.
+                }
+                return provider.load(revision, bytes, work);
+            }, world)) {
                 throw new AssertionError("accepted an empty transfer grant");
             } catch (NavigationPlan.PlanningException failure) {
                 require(failure.report().status() == Status.MEMORY_LIMIT &&
-                            loaded.equals(List.of(104L)),
+                            loaded.equals(List.of(104L)) &&
+                            route.report().topology().equals(beforeFirst.topology()),
                         "transfer quota stops before loading a second region");
             }
+            long firstLookup = route.report().work() - beforeFirst.work();
             loaded.clear();
             var physical = physicalInput(4096);
             long beforeLast = route.report().work();
             try (var last = route.refine(10, physical, provider, world)) {
-                require(last.finalStep() && loaded.equals(List.of(110L, 111L))
-                            && last.lookupWork() == route.report().work() - beforeLast
-                            && last.lookupWork() == 10,
-                        "cached lookup charges resolution, host dispatch and cubic port construction");
+                require(
+                    last.finalStep() && loaded.equals(List.of(110L, 111L)) &&
+                        last.lookupWork() == route.report().work() - beforeLast &&
+                        last.lookupWork() == 10 &&
+                        firstLookup == beforeFirst.pathSteps() + last.lookupWork(),
+                    "materialize the path once and charge only selected-step lookup thereafter");
             }
             loaded.clear();
             long beforeMiddle = route.report().work();

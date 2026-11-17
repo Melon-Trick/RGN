@@ -28138,6 +28138,14 @@ modifications Java. Le nommage couvre 85 fichiers côté JNI, 620 hors portée,
 sans diagnostic. Foundation 5/5. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+Le même paquet Windows qualifie l'emprunt du guide vivant avec
+`testRegionalRoutePackage`. Avant résultat, le refus préserve le rapport
+et n'appelle aucun fournisseur. Le rappel de chargement ne peut ni
+réviser ni fermer le guide. Le premier accès paie le nombre de pas du
+chemin en plus du coût de résolution. Les fenêtres suivantes utilisent
+le chemin déjà matérialisé. Le cas de transfert à zéro octet et
+`testJniRegionalPlanConsumersPackage` passent sur ce même paquet.
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C
