@@ -211,16 +211,9 @@ fn profile(strategy: &[u8]) -> Profile {
     profile
 }
 
-fn setup(profile: &Profile) -> RgnSessionVolumeSetup {
-    RgnSessionVolumeSetup {
+fn request(profile: &Profile) -> RgnSessionRequest {
+    RgnSessionRequest {
         profile: profile.0,
-        sourceLimits: RgnSessionVolumeMovementLimits {
-            maximumRetainedBytes: MEMORY,
-            maximumScratchBytes: MEMORY,
-            maximumProposalsPerState: 64,
-        },
-        variants: VARIANTS.as_ptr(),
-        variantCount: VARIANTS.len(),
         body: RgnExecutionMovementBody { value: 1 },
         initial: state(1.0),
         terminal: state(7.0),
@@ -232,6 +225,19 @@ fn setup(profile: &Profile) -> RgnSessionVolumeSetup {
         work: WORK,
         memoryBytes: MEMORY,
         maximumHandleBytes: unsafe { rgnSessionHandleBytes() },
+    }
+}
+
+fn setup(profile: &Profile) -> RgnSessionVolumeSetup {
+    RgnSessionVolumeSetup {
+        request: request(profile),
+        sourceLimits: RgnSessionVolumeMovementLimits {
+            maximumRetainedBytes: MEMORY,
+            maximumScratchBytes: MEMORY,
+            maximumProposalsPerState: 64,
+        },
+        variants: VARIANTS.as_ptr(),
+        variantCount: VARIANTS.len(),
     }
 }
 
@@ -389,12 +395,15 @@ struct Changes(*mut RgnChangeHandle);
 
 impl Changes {
     fn new(from: u64, to: u64) -> Self {
+        // The complete case has two endpoint states and the single free-leaf centre.
+        Self::with_ids(from, to, &[0, 1, 2])
+    }
+
+    fn with_ids(from: u64, to: u64, ids: &[u64]) -> Self {
         let revision = |revision| RgnChangeRevision {
             identity: 40,
             revision,
         };
-        // The complete case has two endpoint states and the single free-leaf centre.
-        let ids = [0_u64, 1, 2];
         let result = unsafe {
             rgnChangeCreate(
                 revision(from),
@@ -405,7 +414,7 @@ impl Changes {
                     maximumInputStates: ids.len(),
                     maximumBytes: MEMORY,
                 },
-                mem::size_of_val(&ids),
+                mem::size_of_val(ids),
                 rgnChangeHandleBytes(),
                 WORK,
             )
@@ -875,8 +884,8 @@ fn resources() {
         let events = Rc::new(Events::default());
         let configured = profile(KEY);
         let mut limited = setup(&configured);
-        limited.work = work;
-        limited.maximumHandleBytes = handle_bytes;
+        limited.request.work = work;
+        limited.request.maximumHandleBytes = handle_bytes;
         let epoch = Rc::new(Cell::new(1));
         let (session, result) = Session::open(
             limited,
@@ -888,4 +897,239 @@ fn resources() {
         assert_eq!(events.visits.get(), 0);
         assert_eq!(events.retired.get(), 2);
     }
+}
+
+const GROUND_ORIGIN: f64 = 1024.0;
+
+fn ground_vertex(x: f64, z: f64) -> RgnExecutionVec3 {
+    vector(GROUND_ORIGIN + x, 0.0, z)
+}
+
+fn ground_state(x: f64, z: f64) -> RgnExecutionMovementState {
+    RgnExecutionMovementState {
+        position: vector(x, 0.0, z),
+        velocity: vector(0.0, 0.0, 0.0),
+        support: RgnExecutionOptionalMovementSupport {
+            present: true,
+            value: RgnExecutionMovementSupport { value: 1 },
+        },
+        hostState: 0,
+    }
+}
+
+struct Ground(*mut RgnGroundHandle);
+
+impl Ground {
+    fn build() -> Self {
+        assert_eq!(
+            unsafe { rgnGroundAbiFingerprint() },
+            rgnGroundAbiFingerprintValue as u64
+        );
+        let a = ground_vertex(0.0, 0.0);
+        let b = ground_vertex(0.0, 8.0);
+        let c = ground_vertex(8.0, 8.0);
+        let triangles = [
+            RgnGroundTriangle { a, b, c },
+            RgnGroundTriangle {
+                a,
+                b: c,
+                c: ground_vertex(8.0, 0.0),
+            },
+        ];
+        let mut input = RgnGroundBuildSetup {
+            triangles: triangles.as_ptr(),
+            triangleCount: triangles.len(),
+            frame: RgnGroundFrame {
+                origin: vector(GROUND_ORIGIN, 0.0, 0.0),
+                up: rgnGroundUpAxisPositiveY,
+            },
+            localBounds: RgnExecutionAabb {
+                minimum: vector(-1.0, -1.0, -1.0),
+                maximum: vector(9.0, 3.0, 9.0),
+            },
+            revision: world_revision(11),
+            settings: RgnGroundSettings {
+                cellSize: 0.5,
+                cellHeight: 0.25,
+                bodyHeight: 1.0,
+                bodyRadius: 0.2,
+                maximumClimb: 0.5,
+                maximumSlopeDegrees: 45.0,
+                maximumContourErrorCells: 1.3,
+                maximumEdgeLengthCells: 12,
+                minimumRegionAreaCells: 0,
+                mergeRegionAreaCells: 0,
+                maximumVerticesPerPolygon: 6,
+                maximumInputError: 0.0001,
+            },
+            limits: RgnGroundBuildLimits {
+                maximumTemporaryBytes: MEMORY,
+                maximumRetainedBytes: MEMORY,
+                maximumCells: 1024,
+            },
+            work: WORK,
+            maximumAdapterBytes: 0,
+            maximumHandleBytes: unsafe { rgnGroundHandleBytes() },
+        };
+        let refused = unsafe { rgnGroundBuild(&input) };
+        assert_eq!(refused.status, rgnGroundBuildStatusTemporaryMemoryLimit);
+        assert!(refused.handle.is_null());
+        input.maximumAdapterBytes = MEMORY;
+        let built = unsafe { rgnGroundBuild(&input) };
+        assert_eq!(built.status, rgnGroundBuildStatusBuilt, "{built:?}");
+        assert!(!built.handle.is_null());
+        assert!(built.statistics.cellsX > 0 && built.statistics.cellsZ > 0);
+        Self(built.handle)
+    }
+}
+
+impl Drop for Ground {
+    fn drop(&mut self) {
+        unsafe { rgnGroundRelease(self.0) }
+    }
+}
+
+#[derive(Default)]
+struct Samples {
+    epoch: Cell<u64>,
+    token: Cell<u64>,
+    retired: Cell<usize>,
+}
+
+unsafe extern "C" fn sample_revision(state: *mut c_void) -> RgnExecutionSourceRevision {
+    let samples = unsafe { &*state.cast::<Rc<Samples>>() };
+    RgnExecutionSourceRevision {
+        identity: 81,
+        revision: samples.epoch.get(),
+    }
+}
+
+unsafe extern "C" fn sample_state(
+    state: *mut c_void,
+    scope: RgnSessionGroundScope,
+    point: *const RgnSessionGroundPoint,
+) -> RgnSearchSourceStatus {
+    let samples = unsafe { &*state.cast::<Rc<Samples>>() };
+    let point = unsafe { &*point };
+    samples.token.set(scope);
+    if point.world.x != point.local.x + GROUND_ORIGIN
+        || point.topology.revision != 11
+        || !unsafe { rgnSessionGroundConsume(scope, 1) }
+        || !unsafe { rgnSessionGroundOffer(scope, &ground_state(point.world.x, point.world.z)) }
+    {
+        return rgnSearchSourceInvalid;
+    }
+    rgnSearchSourceReady
+}
+
+unsafe extern "C" fn retire_sampler(state: *mut c_void) {
+    let samples = unsafe { Box::from_raw(state.cast::<Rc<Samples>>()) };
+    samples.retired.set(samples.retired.get() + 1);
+}
+
+#[test]
+fn ground() {
+    let mesh = Ground::build();
+    let mut supported = movement(MAIN, 81, 1.0);
+    supported.description.endpoints = rgnExecutionEndpointSupportRequired;
+    supported.description.contact = rgnExecutionMovementContactContinuousSupport;
+    let (catalogue, built) = Catalogue::create(&[supported]);
+    assert_eq!(built.status, rgnSessionMovementCatalogueStatusReady);
+    let (profile, resolved) = Profile::create(&catalogue, KEY, &[key(MAIN)]);
+    assert_eq!(resolved.status, rgnSessionConfigurationStatusReady);
+
+    let mut request = request(&profile);
+    request.initial = ground_state(GROUND_ORIGIN + 1.0, 1.0);
+    request.terminal = ground_state(GROUND_ORIGIN + 7.0, 1.0);
+    let setup = RgnSessionGroundSetup {
+        request,
+        sampling: RgnSessionGroundMovementSettings {
+            edgeSpacing: 4.0,
+            maximumProjectionDistance: 1.0,
+        },
+        sourceLimits: RgnSessionGroundMovementLimits {
+            maximumStates: 64,
+            maximumBytes: MEMORY,
+        },
+    };
+    let samples = Rc::new(Samples::default());
+    samples.epoch.set(1);
+    let sampler = RgnSessionGroundSampler {
+        state: Box::into_raw(Box::new(samples.clone())).cast(),
+        retire: Some(retire_sampler),
+        revision: Some(sample_revision),
+        sample: Some(sample_state),
+    };
+    let events = Rc::new(Events::default());
+    let current = Rc::new(Cell::new(1));
+    let mut session = Session(ptr::null_mut());
+    let opening: RgnSessionOpening = output(|out| unsafe {
+        rgnSessionOpenGround(
+            &setup,
+            mesh.0,
+            sampler,
+            host(&current, false, &events),
+            host(&Rc::new(Cell::new(1)), false, &events),
+            &mut session.0,
+            out,
+        )
+    });
+    assert_eq!(opening.problem.issue, rgnSessionIssueNone, "{opening:?}");
+    drop(mesh);
+    drop(profile);
+    drop(catalogue);
+    assert_eq!(samples.retired.get(), 0);
+    let expired = samples.token.get();
+    assert_ne!(expired, 0);
+    assert!(!unsafe { rgnSessionGroundConsume(expired, 0) });
+    let initial = session.finish();
+    assert_eq!(initial.phase, rgnSessionPhaseReady, "{initial:?}");
+    let range = initial.canonicalStateCount;
+    assert!(range.present && range.value > 2 && range.value <= 64);
+    let ids: Vec<_> = (0..range.value).collect();
+    let revise = |from, to, blocked| {
+        publish(&session, &current, to);
+        let updated = session.update(
+            host(&Rc::new(Cell::new(to)), blocked, &events),
+            &Changes::with_ids(from, to, &ids),
+            to,
+            WORK,
+        );
+        assert!(updated.committed, "{updated:?}");
+        session.finish()
+    };
+    assert_eq!(revise(1, 2, true).phase, rgnSessionPhaseNoPath);
+    let repaired = revise(2, 3, false);
+    assert_eq!(repaired.phase, rgnSessionPhaseReady, "{repaired:?}");
+    assert_eq!(repaired.search.search.cost, initial.search.search.cost);
+    assert_eq!(session.admit(1).status, rgnSessionAdmissionStatusReady);
+    let observation = RgnExecutionMovementObservation {
+        body: setup.request.body,
+        source: world_revision(3),
+        version: 1,
+        time: 0.0,
+        state: setup.request.initial,
+        owner: unsafe { mem::zeroed() },
+    };
+    let begin = propose(&session, &observation);
+    assert!(begin.present);
+    assert_eq!(begin.command.candidate.modelRevision.identity, 81);
+    let declined = acknowledge(
+        &session,
+        begin.command,
+        rgnExecutionReceiptStatusDeclined,
+        observation,
+    );
+    assert_eq!(declined.event, rgnExecutionEventDeclined);
+
+    samples.epoch.set(2);
+    let blank: RgnSearchStep = unsafe { mem::zeroed() };
+    let mut path = vec![blank; repaired.search.search.pathSize];
+    let status =
+        output(|out| unsafe { rgnSessionCopyPath(session.0, path.as_mut_ptr(), path.len(), out) });
+    assert_eq!(status, rgnSearchCopyStale);
+    assert_eq!(session.report().problem.issue, rgnSessionIssueStale);
+    drop(session);
+    assert_eq!(samples.retired.get(), 1);
+    assert_eq!(events.retired.get(), 4);
 }

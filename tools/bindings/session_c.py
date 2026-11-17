@@ -10,7 +10,8 @@ from cpp_callables import surface
 
 
 HEADER = "rgn/navigation/navigation.h"
-SCALARS = {"std::uint64_t": "uint64_t", "std::size_t": "size_t", "bool": "bool"}
+SCALARS = {"std::uint64_t": "uint64_t", "std::size_t": "size_t", "bool": "bool",
+           "double": "double"}
 EXTERNAL = {
     "rgn::SourceRevision": ("RgnSearchRevision", "search"),
     "rgn::SearchReport": ("RgnSearchReport", "search"),
@@ -36,6 +37,8 @@ NODES = {
     "NavigationIssue": HEADER,
     "VolumeMovementLimits": "rgn/planning/volume_movement.h",
     "VolumeMovementVariant": "rgn/planning/volume_movement.h",
+    "GroundMovementLimits": "rgn/planning/ground_movement.h",
+    "GroundMovementSettings": "rgn/planning/ground_movement.h",
     "MovementSequenceLimits": "rgn/movement/movement_sequence.h",
     "MovementSequenceStatistics": "rgn/movement/movement_sequence.h",
     **{name: "rgn/movement/movement_catalogue.h" for name in (
@@ -47,15 +50,18 @@ VIEWS = {
         "phase", "problem", "search", "source", "initial", "terminal", "sequence", "planningWork",
         "peakPathBytes", "peakAssemblyBytes", "sourceResidentBytes", "sourcePeakBytes",
         "sourceControlBytes", "graphControlBytes", "controlBytes", "peakUpdateBytes",
+        "canonicalStateCount",
     ),
     "NavigationSessionUpdate": ("search", "problem", "committed", "work"),
     "NavigationAdmission": ("status", "problem", "committed"),
 }
-ABI_DEPENDENCIES = ("changes", "search", "execution", "volume")
+ABI_DEPENDENCIES = ("changes", "search", "execution", "volume", "ground")
+OPTIONAL_COUNT = "std::optional<std::uint64_t>"
 DECODE_RECORDS = {
     "rgn::NavigationSessionRevisions", "rgn::NavigationIncrementalResources",
     "rgn::VolumeMovementLimits", "rgn::VolumeMovementVariant", "rgn::MovementSequenceLimits",
     "rgn::MovementCatalogueLimits",
+    "rgn::GroundMovementLimits", "rgn::GroundMovementSettings",
 }
 DECODE_EXTERNAL = {
     "rgn::SourceRevision": "rgn_c::search::decode",
@@ -72,6 +78,8 @@ def encode(value_type, value):
 
 
 def wire_type(native):
+    if native == OPTIONAL_COUNT:
+        return "RgnSessionOptionalCount"
     if native in SCALARS:
         return SCALARS[native]
     if native in EXTERNAL:
@@ -89,7 +97,9 @@ def projection(frontend):
         fields = {field.name: field.type for field in surface(frontend, native, HEADER).fields
                   if field.access == "public"}
         graph.nodes[native] = ("record", [(field, graph.qualify(fields[field])) for field in selected])
-    wire, codecs = [], []
+    wire = [c_values.record("RgnSessionOptionalCount", (("present", "bool"), ("value", "uint64_t")))]
+    codecs = ["inline RgnSessionOptionalCount encode(const std::optional<std::uint64_t>& value) noexcept { "
+              "return {value.has_value(), value.value_or(0)}; }\n"]
     for native, (kind, values) in graph.nodes.items():
         target = wire_type(native)
         if kind == "enum":
@@ -156,17 +166,40 @@ typedef struct RgnSessionProfileReport {
     RgnSessionConfigurationStatus status;
     RgnSessionMovementCatalogueStatus movementIssue;
 } RgnSessionProfileReport;
-typedef struct RgnSessionVolumeSetup {
+typedef struct RgnSessionRequest {
     const RgnSessionProfileHandle* profile;
-    RgnSessionVolumeMovementLimits sourceLimits;
-    const RgnSessionVolumeMovementVariant* variants;
-    size_t variantCount;
     RgnExecutionMovementBody body;
     RgnExecutionMovementState initial, terminal;
     RgnSessionRevisions revisions;
     uint64_t work;
     size_t memoryBytes, maximumHandleBytes;
+} RgnSessionRequest;
+typedef struct RgnSessionVolumeSetup {
+    RgnSessionRequest request;
+    RgnSessionVolumeMovementLimits sourceLimits;
+    const RgnSessionVolumeMovementVariant* variants;
+    size_t variantCount;
 } RgnSessionVolumeSetup;
+typedef struct RgnSessionGroundSetup {
+    RgnSessionRequest request;
+    RgnSessionGroundMovementSettings sampling;
+    RgnSessionGroundMovementLimits sourceLimits;
+} RgnSessionGroundSetup;
+typedef struct RgnSessionGroundPoint {
+    uint32_t polygon;
+    RgnExecutionVec3 local, world;
+    RgnExecutionSourceRevision topology;
+} RgnSessionGroundPoint;
+typedef uint64_t RgnSessionGroundScope;
+typedef RgnExecutionSourceRevision (*RgnSessionGroundRevision)(void* state);
+typedef RgnSearchSourceStatus (*RgnSessionGroundSample)(void* state, RgnSessionGroundScope scope,
+                                                       const RgnSessionGroundPoint* point);
+typedef struct RgnSessionGroundSampler {
+    void* state;
+    RgnExecutionRetire retire;
+    RgnSessionGroundRevision revision;
+    RgnSessionGroundSample sample;
+} RgnSessionGroundSampler;
 typedef struct RgnSessionOpening {
     RgnSessionIncrementalCreationStatus strategy;
     RgnSessionProblem problem;
@@ -193,6 +226,15 @@ RgnExecutionStatus rgnSessionProfileRelease(RgnSessionProfileHandle* owner);
 RgnExecutionStatus rgnSessionOpenVolume(const RgnSessionVolumeSetup* setup, const RgnVolumeHandle* volume,
                                        RgnExecutionHost current, RgnExecutionHost planning,
                                        RgnSessionHandle** slot, RgnSessionOpening* output);
+/* Uses the same host-state transfer rule for all three descriptors. Revision
+   reports the current sampling semantics without mutation. Samples emit world
+   states synchronously and must stop when offer returns false. */
+RgnExecutionStatus rgnSessionOpenGround(const RgnSessionGroundSetup* setup, const RgnGroundHandle* ground,
+                                       RgnSessionGroundSampler sampler,
+                                       RgnExecutionHost current, RgnExecutionHost planning,
+                                       RgnSessionHandle** slot, RgnSessionOpening* output);
+bool rgnSessionGroundOffer(RgnSessionGroundScope scope, const RgnExecutionMovementState* state);
+bool rgnSessionGroundConsume(RgnSessionGroundScope scope, uint64_t work);
 RgnExecutionStatus rgnSessionReport(RgnSessionHandle* owner, RgnSessionReport* output);
 RgnExecutionStatus rgnSessionAdvance(RgnSessionHandle* owner, uint64_t maximumSteps, RgnSessionReport* output);
 /* planning transfers one new independent immutable host state. The change set

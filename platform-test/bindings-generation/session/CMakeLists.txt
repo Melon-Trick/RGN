@@ -7,5 +7,5 @@ find_package(RGNCBindings CONFIG REQUIRED)
 get_target_property(bindingIncludes RGN::CBindings INTERFACE_INCLUDE_DIRECTORIES)
 find_file(header rgn/session.h PATHS ${bindingIncludes} NO_DEFAULT_PATH NO_CACHE REQUIRED)
 rgn_add_rust_probe(session RGN::CBindings "${header}" Session RGN_SESSION_BINDINGS
-    LAYOUT LIBRARY rgn_c_bindings CONTRACTS Volume Change Search Execution
-    SCOPES repair path_copy ownership resources catalogue)
+    LAYOUT LIBRARY rgn_c_bindings CONTRACTS Volume Ground Change Search Execution
+    SCOPES repair path_copy ownership resources catalogue ground)

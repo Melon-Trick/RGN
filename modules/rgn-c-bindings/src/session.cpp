@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "change_handle.h"
 #include "execution_boundary.h"
+#include "ground_handle.h"
+#include "ground_sampler.h"
 #include "movement_world.h"
 #include "profile_handle.h"
 #include "session_codec.h"
@@ -31,7 +33,8 @@ namespace exec = rgn_c::execution;
 namespace search = rgn_c::search;
 namespace wire = rgn_c::session;
 
-bool transferable(const RgnExecutionHost& host) noexcept {
+template <class Host>
+bool transferable(const Host& host) noexcept {
     return !host.state || host.retire;
 }
 
@@ -50,6 +53,24 @@ bool valid(const RgnSessionVolumeSetup& setup) noexcept {
                                         / sizeof(RgnSessionVolumeMovementVariant);
 }
 
+RgnSessionOpening openRequest(RgnSessionHandle& owner,
+                              rgn::NavigationBuilder& builder,
+                              const RgnSessionRequest& setup,
+                              const std::shared_ptr<rgn_c::HostMovementWorld>& snapshot) {
+    const rgn::IncrementalSearchRegistry registry;
+    builder.search(registry);
+    auto request = rgn::AgentPlanRequest{exec::decodeExecutionMovementBody(setup.body)};
+    request.usingProfile(setup.profile->value)
+        .in(owner.current)
+        .planning(snapshot)
+        .from(exec::decodeExecutionMovementState(setup.initial))
+        .goal(exec::decodeExecutionMovementState(setup.terminal));
+    auto built = builder.openSession(
+        request, wire::decode(setup.revisions), *owner.planningWork, owner.memory);
+    owner.session = std::move(built.session);
+    return {wire::encode(built.strategy), wire::encode(built.problem)};
+}
+
 RgnSessionOpening openVolume(RgnSessionHandle& owner,
                              const RgnSessionVolumeSetup& setup,
                              const RgnVolumeHandle& volume,
@@ -65,18 +86,50 @@ RgnSessionOpening openVolume(RgnSessionHandle& owner,
     for (const auto& variant : std::span(setup.variants, setup.variantCount))
         variants.push_back(wire::decode(variant));
 
-    const rgn::IncrementalSearchRegistry registry;
     rgn::NavigationBuilder builder;
-    builder.search(registry).volume(volume.value, variants, wire::decode(setup.sourceLimits));
-    auto request = rgn::AgentPlanRequest{exec::decodeExecutionMovementBody(setup.body)};
-    request.usingProfile(setup.profile->value)
-        .in(owner.current)
-        .planning(snapshot)
-        .from(exec::decodeExecutionMovementState(setup.initial))
-        .goal(exec::decodeExecutionMovementState(setup.terminal));
-    auto built = builder.openSession(request, wire::decode(setup.revisions), work, owner.memory);
-    owner.session = std::move(built.session);
-    return {wire::encode(built.strategy), wire::encode(built.problem)};
+    builder.volume(volume.value, variants, wire::decode(setup.sourceLimits));
+    return openRequest(owner, builder, setup.request, snapshot);
+}
+
+template <class Open>
+RgnExecutionStatus openSession(const RgnSessionRequest* request,
+                               RgnExecutionHost current,
+                               RgnExecutionHost planning,
+                               RgnSessionHandle** slot,
+                               RgnSessionOpening* output,
+                               Open open) {
+    if (!transferable(current) || !transferable(planning)
+        || (current.state && current.state == planning.state))
+        return rgnExecutionInvalid;
+    rgn_c::HostState liveState(current.state, {current.retire});
+    rgn_c::HostState snapshotState(planning.state, {planning.retire});
+    if (rgn_c::CallbackScope::active())
+        return rgnExecutionReentrant;
+    if (!request || !slot || *slot || !output || !usable(current) || !usable(planning))
+        return rgnExecutionInvalid;
+    if (const auto status = rgn_c::access(request->profile); status != rgnExecutionOk)
+        return status;
+    if (request->maximumHandleBytes < sizeof(RgnSessionHandle)) {
+        *output = refused(rgn::NavigationIssue::memoryLimit);
+        return rgnExecutionOk;
+    }
+    return rgn_c::call([&] {
+        auto owner = std::make_unique<RgnSessionHandle>(request->work, request->memoryBytes);
+        owner->current = std::make_shared<rgn_c::HostMovementWorld>(std::move(liveState), current);
+        const auto snapshot =
+            std::make_shared<rgn_c::HostMovementWorld>(std::move(snapshotState), planning);
+        try {
+            const auto result = open(*owner, snapshot);
+            if (owner->session)
+                *slot = owner.release();
+            *output = result;
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            *output = refused(rgn::NavigationIssue::memoryLimit);
+        } catch (const std::bad_alloc&) {
+            *output = refused(rgn::NavigationIssue::allocationFailure);
+        }
+        return rgnExecutionOk;
+    });
 }
 } // namespace
 
@@ -94,39 +147,37 @@ RgnExecutionStatus rgnSessionOpenVolume(const RgnSessionVolumeSetup* setup,
                                         RgnExecutionHost planning,
                                         RgnSessionHandle** slot,
                                         RgnSessionOpening* output) {
-    if (!transferable(current) || !transferable(planning)
-        || (current.state && current.state == planning.state))
+    const auto* request = setup && volume && valid(*setup) ? &setup->request : nullptr;
+    return openSession(
+        request, current, planning, slot, output, [&](auto& owner, const auto& snapshot) {
+            return openVolume(owner, *setup, *volume, snapshot);
+        });
+}
+
+RgnExecutionStatus rgnSessionOpenGround(const RgnSessionGroundSetup* setup,
+                                        const RgnGroundHandle* ground,
+                                        RgnSessionGroundSampler sampler,
+                                        RgnExecutionHost current,
+                                        RgnExecutionHost planning,
+                                        RgnSessionHandle** slot,
+                                        RgnSessionOpening* output) {
+    if (!transferable(sampler) || !transferable(current) || !transferable(planning)
+        || (current.state && current.state == planning.state)
+        || (sampler.state && (sampler.state == current.state || sampler.state == planning.state)))
         return rgnExecutionInvalid;
-    rgn_c::HostState liveState(current.state, {current.retire});
-    rgn_c::HostState snapshotState(planning.state, {planning.retire});
-    if (rgn_c::CallbackScope::active())
-        return rgnExecutionReentrant;
-    if (!setup || !volume || !slot || *slot || !output || !usable(current) || !usable(planning)
-        || !valid(*setup))
-        return rgnExecutionInvalid;
-    if (const auto status = rgn_c::access(setup->profile); status != rgnExecutionOk)
-        return status;
-    if (setup->maximumHandleBytes < sizeof(RgnSessionHandle)) {
-        *output = refused(rgn::NavigationIssue::memoryLimit);
-        return rgnExecutionOk;
-    }
-    return rgn_c::call([&] {
-        auto owner = std::make_unique<RgnSessionHandle>(setup->work, setup->memoryBytes);
-        owner->current = std::make_shared<rgn_c::HostMovementWorld>(std::move(liveState), current);
-        const auto snapshot =
-            std::make_shared<rgn_c::HostMovementWorld>(std::move(snapshotState), planning);
-        try {
-            const auto result = openVolume(*owner, *setup, *volume, snapshot);
-            if (owner->session)
-                *slot = owner.release();
-            *output = result;
-        } catch (const rgn::QuotaResource::LimitExceeded&) {
-            *output = refused(rgn::NavigationIssue::memoryLimit);
-        } catch (const std::bad_alloc&) {
-            *output = refused(rgn::NavigationIssue::allocationFailure);
-        }
-        return rgnExecutionOk;
-    });
+    rgn_c::HostState samplerState(sampler.state, {sampler.retire});
+    const auto* request =
+        setup && ground && sampler.sample && sampler.revision ? &setup->request : nullptr;
+    return openSession(
+        request, current, planning, slot, output, [&](auto& owner, const auto& snapshot) {
+            auto host = std::make_shared<rgn_c::GroundSampler>(std::move(samplerState), sampler);
+            rgn::NavigationBuilder builder;
+            builder.ground(ground->value,
+                           std::move(host),
+                           wire::decode(setup->sampling),
+                           wire::decode(setup->sourceLimits));
+            return openRequest(owner, builder, *request, snapshot);
+        });
 }
 
 RgnExecutionStatus rgnSessionReport(RgnSessionHandle* owner, RgnSessionReport* output) {

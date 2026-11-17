@@ -19,7 +19,8 @@ foreach(relative IN ITEMS rgn/planning/search_change_page.h rgn/planning/search_
     rgn/navigation/navigation.h rgn/navigation/configuration.h rgn/navigation/profile.h
     rgn/movement/movement.h rgn/movement/movement_builder.h rgn/world/geometry.h
     rgn/movement/movement_sequence.h rgn/movement/movement_catalogue.h rgn/planning/volume_movement.h
-    rgn/planning/incremental_search.h rgn/world/volume.h)
+    rgn/planning/incremental_search.h rgn/planning/ground_movement.h
+    rgn/world/volume.h rgn/world/ground.h)
     set(source "${sourceHeaders}/${relative}")
     set(imported "${kernelHeaders}/${relative}")
     list(APPEND contractInputs "${source}" "${imported}")
@@ -36,11 +37,13 @@ else()
 endif()
 set(exports "${generated}/bindings.${exportFormat}")
 
-foreach(family IN ITEMS changes search execution volume session)
+foreach(family IN ITEMS changes search execution volume ground session)
     set(header "${generated}/${family}.h")
     set(codec "${generated}/${family}_codec.h")
     set(familyInputs "")
-    if(family STREQUAL "session")
+    if(family STREQUAL "ground")
+        set(familyInputs "${generated}/execution.h")
+    elseif(family STREQUAL "session")
         set(familyInputs ${headers})
     endif()
     add_custom_command(OUTPUT "${header}" "${codec}"
@@ -61,7 +64,7 @@ add_custom_command(OUTPUT "${exports}"
     DEPENDS "${tools}/probe_exports.py" ${headers} VERBATIM)
 add_library(rgn_c_bindings SHARED
     src/changes.cpp src/search.cpp src/execution.cpp src/movement_world.cpp src/volume.cpp
-    src/session.cpp src/profile.cpp ${headers} ${codecs})
+    src/ground.cpp src/ground_sampler.cpp src/session.cpp src/profile.cpp ${headers} ${codecs})
 target_compile_features(rgn_c_bindings PRIVATE cxx_std_20)
 target_include_directories(rgn_c_bindings PRIVATE "${generated}"
     INTERFACE "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
