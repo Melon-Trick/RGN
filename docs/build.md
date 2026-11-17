@@ -27378,4 +27378,33 @@ les deux unités ciblées et couvre 45 fichiers avec leurs dépendances,
 723 hors portée et aucun diagnostic. Le binaire du banc retiré et ses
 deux objets devenus orphelins libèrent 3 190 693 octets. Les séquences
 C déclarées et échantillonnées gardent leurs consommateurs et Linux
-reste à qualifier. [Portée](../tools/test/DEVELOPMENT.md).
+reste à qualifier. [Portée](../tools/test/DEVELOPPEMENT.md).
+
+<a id="legacy-declared-engagement-retirement"></a>
+## Retrait des séquences déclarées et de l'engagement C historique
+
+T172/P46, U04/U19/U25. Windows x64. Treize cas Java avec JDK 25 et
+`-Xcheck:jni` couvrent la composition et les coûts, les entrées refusées,
+les plafonds, la durée de vie et les consommateurs qui exécutent de
+vrais reçus. La séquence mixte conserve les coûts de phase 3 et 1 au
+crédit exact. Un octet de moins sur le plafond des entrées refuse avant
+la validation hôte. Dimension reproduit le refus du balayage hors plan
+et la collision du raccourci dans chacun de deux repères. Deux captures
+d'engagement conservent chacune leur reçu appliqué et leurs bornes
+relatives. Les essais de prise et fermeture depuis un autre thread
+laissent la capture exploitable.
+[Décision et sources](architecture.md#legacy-declared-engagement-retirement-design).
+
+Douze CTest ciblés et les deux contrats FFM passent. Les premiers
+couvrent Ground, Volume, mixte, dimension, suivi, arrêt et les exports
+JNI. Les seconds contrôlent les layouts, le chargement et le refus
+d'une révision incompatible. L'ABI C de test passe de 65 à 66, de
+125 à 119 exports. Les cinq classes FFM et les six fonctions retirées
+sont absentes. Les inventaires JNI et C installé comptent 404 et 86
+exports respectivement.
+
+Clang-format 22.1.8 contrôle 761 fichiers. Le nommage parse les six
+unités ciblées et couvre 53 fichiers avec leurs dépendances, 708 hors
+portée et aucun diagnostic. Le nettoyage du banc retiré et de ses
+objets libère 3 339 373 octets. Linux reste à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).

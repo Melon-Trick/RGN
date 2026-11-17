@@ -379,8 +379,10 @@ Le [retrait du modèle hôte historique](docs/build.md#legacy-host-model-retirem
 enlève sa fabrique et les deux prêts de callbacks. Le [retrait du modèle
 échantillonné autonome](docs/build.md#legacy-sampled-model-retirement) enlève
 sa fabrique, son inspection et sa fermeture C après la vérification du
-rapport, des quotas et de la séquence JNI. Les descripteurs des séquences
-historiques ont encore des consommateurs. Linux reste à qualifier.
+rapport, des quotas et de la séquence JNI. Les [séquences historiques
+et la capture d'engagement](docs/build.md#legacy-declared-engagement-retirement)
+sont retirées après qualification des refus dimensionnels, des quotas
+et des captures de reçus. Linux reste à qualifier.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

@@ -10385,6 +10385,32 @@ le rapport correspondant lors de la régénération. Linux reste à qualifier.
 [Oracle JNI, modèle de thread](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+<a id="legacy-declared-engagement-retirement-design"></a>
+### Retrait des séquences déclarées et de l'engagement du transport C historique
+
+T172/P46, U04/U19/U25. Les séquences déclarées et échantillonnées passent
+par la préparation publique JNI. Le noyau compose les phases et le
+validateur hôte contrôle le balayage complet dans le repère du monde.
+Le plan retient les données validées. L'exécution avance sur les reçus
+et chaque engagement garde une référence au modèle avec ses bornes
+relatives au reçu appliqué. La capture JNI est bornée par l'empreinte
+native et n'alloue aucun slot C/FFM. Son rapport conserve le zéro
+documenté pour cette projection.
+
+Les consommateurs des six exports se limitaient aux bancs Ground,
+dimension, engagement et aux projections de test. Garder le montage C
+aurait conservé un deuxième chemin d'admission des séquences. Le déplacer
+vers le paquet C aurait ajouté une ABI à qualifier pour les mêmes preuves
+JNI. La migration renforce les scénarios publics existants, garde les
+autres usages des bancs C et retire la branche déclarée de l'ancien plan.
+Les cas des deux repères restent des scènes contrôlées. Linux demande
+une qualification séparée.
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/stateValidation.html),
+[ROS REP 103, repères et conventions](https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst),
+[ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle JNI, conception](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 

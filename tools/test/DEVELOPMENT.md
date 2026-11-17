@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : séquences déclarées et captures d'engagement historiques -->
+
+Rejouer les préparations JNI publiques déclarées, échantillonnées et mixtes :
+coût et crédit exact, limites réduites, absence de validation en préflight,
+lifetime des entrées et exécution sur reçus. Rejouer Dimension avec un
+balayage hors plan et un obstacle dans les deux repères. Vérifier les cinq
+catégories d'engagement public, dont captures successives, confinement et
+quotas. Après retrait, rejouer les contrats C de dimension, Ground, suivi,
+Volume et mixte qui partagent le plan, ainsi que les layouts FFM, les exports
+et le formatage/nommage ciblés.
+
 <!-- Scope T172 P46 : retrait du modèle échantillonné autonome historique -->
 
 Vérifier le rapport public du modèle JNI, la fermeture sur le thread

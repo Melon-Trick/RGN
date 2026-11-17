@@ -541,16 +541,19 @@ L'assemblage historique reçoit une table de gravité seule.
 
 Le [modèle échantillonné autonome](docs/build.md#legacy-sampled-model-retirement)
 est qualifié sur JNI public sous Windows. Le retrait C65 enlève
-trois exports et la projection FFM du rapport. Les descripteurs de trace
-restent dans les séquences C historiques. Linux reste à qualifier.
+trois exports et la projection FFM du rapport. Le [retrait des séquences
+et de l'engagement C historiques](docs/build.md#legacy-declared-engagement-retirement)
+qualifie les préparations publiques et les captures de reçus. L'ABI de
+test 66 enlève six exports. Linux reste à qualifier.
 
-Prochaine action : auditer `rgnPrepareGroundSequenceWithSamples` et
-`rgnPrepareGroundSequence`. Cartographier leurs scénarios Ground, dimension
-et engagement vers les préparations publiques et leurs preuves d'exécution.
-Vérifier en particulier le repère 2,5D/3D, les refus de trace et le coût
-préfixe sous plafond. Requalifier les consommateurs d'engagement avant
-de retirer leur montage historique. Suivre la [frontière RFUI](docs/architecture.md#rfui-binding-review)
-pour isoler le paquet JNI et les consommateurs C installés.
+Prochaine action : auditer `rgnFollowingGuide` et
+`rgnFollowingAdmitWithRegistry` avec les consommateurs de
+`following_contract.h`. Vérifier le guide, le refus de révision périmée,
+l'admission par stratégie enregistrée et l'exécution depuis un plan et
+une session. Rejouer les rapports et quotas publics JNI et le suivi
+linéaire du paquet C. Retirer les entrées historiques dont la parité
+est établie. Conserver les registres de steering encore consommés et
+suivre la [frontière RFUI](docs/architecture.md#rfui-binding-review).
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la
