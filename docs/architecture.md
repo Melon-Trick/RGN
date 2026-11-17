@@ -15318,3 +15318,24 @@ fermeture à rapprocher de leurs contrats respectifs.
 [Oracle JNI, portée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [C++ Core Guidelines, propriété](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
+
+<a id="regional-world-aggregate-limit-design"></a>
+
+## Quota partagé du monde régional
+
+T172/P46, U07/U25. `RegionalWorld.open` accepte un plafond optionnel en
+octets pour la mémoire native débitée au monde. Les plans, leurs fenêtres
+et les transferts qui les retiennent utilisent la même ressource PMR. Le
+quota par fenêtre continue de borner le chargement de cette fenêtre. Le
+cache du guide est détenu séparément et garde sa propre limite. Les
+surcharges historiques conservent leur comportement de compatibilité.
+
+Appliquer le plafond aux seules fenêtres ne bornerait pas deux plans
+concurrents et leurs allocations de préparation. Le vérifier dans Java
+avant ouverture ferait perdre le contrôle des allocations transitoires. La
+fabrique transmet directement la valeur au propriétaire natif existant.
+La mesure couvre la ressource native débitée au monde. Les contrôles
+fixes, les objets Java et les allocations hôtes sont hors de cette mesure.
+[C++ Core Guidelines, ressources et durée de vie](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii-resource-acquisition-is-initialization),
+[Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
+[Oracle JNI, références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

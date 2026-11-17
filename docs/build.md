@@ -28197,6 +28197,27 @@ Formatage de 702 fichiers C++ et nommage de 89 dans la portée analysée,
 613 hors portée, sans diagnostic. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-world-aggregate-limit"></a>
+
+## Plafond public de la mémoire du monde régional
+
+T172/P46, U07/U25, JNI94. Le paquet Java Windows fournit
+`RegionalWorld.open(..., maximumResidentBytes)`. Une première préparation
+sert à mesurer le pic natif de la fenêtre de test. Dans un monde plafonné
+à ce pic, la première fenêtre est prête et le second plan atteint
+`MEMORY_LIMIT`. Le refus préserve le rapport du premier plan et le guide.
+La fermeture du premier plan rend la capacité utilisable sous le même
+plafond. Les parcours de transfert déclaré, Ground et Volume utilisent
+également un plafond de monde explicite.
+[Décision et sources](architecture.md#regional-world-aggregate-limit-design).
+
+`testRegionalRoutePackage`, les catégories JNI régionales ressources et
+consommateurs ainsi que la garde de compatibilité passent sur le paquet
+installé. Les fenêtres du banc brut conservent un pic partagé de
+2 048 octets sur 4 et 12 passages. Le JAR utilise la même signature JNI et les
+mêmes bibliothèques natives. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

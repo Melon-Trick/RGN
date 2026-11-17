@@ -656,13 +656,16 @@ unique du chemin matérialisé. Le
 utilise la façade publique jusqu'au transfert et à l'arrêt. Le
 [guide unique JNI94](docs/build.md#regional-route-owner-jni94) qualifie
 l'identité de l'hôte, les IDs complets et les limites du cache natif après
-retrait de la copie privée. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : examiner
-l'ouverture régionale brute locale, dont les consommateurs actuels sont
-dans le banc JNI. Raccorder ses preuves de retenue du monde, de contrôle
-de la source et du fournisseur, et de crédit consommé aux parcours publics
-ou au préparateur natif correspondant avant retrait. Vérifier l'effet du
-retrait sur l'admission de sources hôtes déjà publiée hors guide.
+retrait de la copie privée. Le [plafond public du monde](docs/build.md#regional-world-aggregate-limit)
+couvre maintenant deux plans en concurrence pour la même mémoire et sa
+restitution, ainsi que les transferts déclarés, Ground et Volume. Prochaine
+action de [parité publique](docs/build.md#binding-contract-coverage) :
+comparer le `RegionalMovementProvider` C++ avec les fournisseurs Java.
+La source arbitraire et son catalogue existent pour `NavigationContext`
+et le banc régional brut. Examiner leur capture sous quota dans une fenêtre
+publique avec le même `MovementSource`, puis vérifier le bornage du rappel,
+la conservation des révisions et la séparation des mouvements du profil
+avant de remplacer le terminal du banc.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

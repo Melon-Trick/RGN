@@ -613,8 +613,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   publique. Le [raffinement JNI93](docs/build.md#regional-live-guide-jni93)
   y transfère aussi le parcours complet sur guide vivant. Le
   [guide unique JNI94](docs/build.md#regional-route-owner-jni94) remplace la
-  copie de banc. L'audit du préparateur brut local et la qualification Linux
-  restent ouverts.
+  copie de banc. Le [plafond du monde](docs/build.md#regional-world-aggregate-limit)
+  couvre des fenêtres et plans concurrents sur le paquet Windows. La projection
+  publique de la source hôte régionale et la qualification Linux restent ouvertes.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.
