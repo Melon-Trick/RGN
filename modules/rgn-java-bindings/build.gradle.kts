@@ -498,7 +498,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("RgnMovementModelReport", "RgnEngagementInfo", "RgnEngagementBoundsReport"))
+        for (name in listOf("RgnEngagementInfo", "RgnEngagementBoundsReport"))
             arguments.addAll(listOf("--include-struct", name))
         val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
             .toByteArray(Charsets.UTF_8)

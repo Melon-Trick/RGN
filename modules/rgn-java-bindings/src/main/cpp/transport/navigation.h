@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 64
+    rgnAbiCurrent = 65
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -279,29 +279,6 @@ typedef struct RgnSampledMove {
     uint32_t contact;
 } RgnSampledMove;
 
-typedef struct RgnMovementModel RgnMovementModel;
-/* Owner-thread, non-reentrant sampled model handle. Its cap excludes
-   previously shared model/program storage and allocator metadata. */
-typedef struct RgnMovementModelReport {
-    RgnRevision model;
-    uint64_t work, conversionPeakBytes, handleBytes;
-    uint32_t detail, reserved;
-} RgnMovementModelReport;
-RGN_JAVA_API RgnStatus rgnMovementModelInspect(const RgnMovementModel*, RgnMovementModelReport*);
-/* Standalone trace: firstStep must be zero and stepCount match the full input.
-   move.maximumBytes bounds native trace/model storage. Other caps bound scratch
-   conversion and the fixed owner separately; work is cumulative, never reset. */
-RGN_JAVA_API RgnStatus rgnSampledMovementModelCreate(const RgnSampledMove*,
-                                                     const RgnSampledStep*,
-                                                     uint64_t stepCount,
-                                                     RgnRevision source,
-                                                     uint64_t body,
-                                                     uint64_t work,
-                                                     uint64_t conversionBytes,
-                                                     uint64_t maximumHandleBytes,
-                                                     RgnMovementModel**,
-                                                     RgnMovementModelReport*);
-
 enum {
     rgnTrajectoryUnavailable = 0,
     rgnTrajectoryReady,
@@ -332,8 +309,6 @@ enum {
     rgnMovementRefusalCoverage,
     rgnMovementRefusalEndpoint
 };
-RGN_JAVA_API RgnStatus rgnMovementModelDestroy(RgnMovementModel*);
-
 typedef struct RgnPlanReport {
     uint64_t work, phases;
     double cost, duration;

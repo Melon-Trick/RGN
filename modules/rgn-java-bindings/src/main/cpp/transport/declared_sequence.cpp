@@ -7,7 +7,15 @@
 using namespace rgn;
 using namespace rgn_java;
 
-bool rgn_java::validSequenceInput(const RgnGroundInput& input) noexcept {
+bool rgn_java::chargeBytes(uint64_t& remaining, uint64_t count, std::size_t stride) noexcept {
+    if (count > remaining / stride || count > std::size_t(PTRDIFF_MAX) / stride)
+        return false;
+    remaining -= count * stride;
+    return true;
+}
+
+namespace {
+bool validSequenceInput(const RgnGroundInput& input) noexcept {
     const auto nonnegative = [](double value) { return std::isfinite(value) && value >= 0; };
     return valid(input.initial) && valid(input.terminal) && vector(input.gravity).finite()
            && input.world.identity && input.world.revision && input.request.identity
@@ -16,23 +24,15 @@ bool rgn_java::validSequenceInput(const RgnGroundInput& input) noexcept {
            && std::isfinite(input.maximumStep) && input.maximumStep > 0;
 }
 
-bool rgn_java::chargeBytes(uint64_t& remaining, uint64_t count, std::size_t stride) noexcept {
-    if (count > remaining / stride || count > std::size_t(PTRDIFF_MAX) / stride)
-        return false;
-    remaining -= count * stride;
-    return true;
-}
-
-MovementCreation rgn_java::convertSampledMove(const RgnSampledMove& move,
-                                              std::span<const RgnSampledStep> input,
-                                              SourceRevision source,
-                                              WorkBudget& work,
-                                              MovementBody body,
-                                              std::pmr::memory_resource& scratch) {
+MovementCreation convertSampledMove(const RgnSampledMove& move,
+                                    std::span<const RgnSampledStep> input,
+                                    SourceRevision source,
+                                    WorkBudget& work,
+                                    MovementBody body) {
     const auto contact = movementContact(move.contact);
     if (!valid(move.initial) || !contact)
         return {MovementStatus::invalidInput, {}};
-    std::pmr::vector<SampledMovementStep> decoded(&scratch);
+    std::pmr::vector<SampledMovementStep> decoded(std::pmr::new_delete_resource());
     decoded.reserve(input.size());
     for (const auto& item : input) {
         const auto bounds =
@@ -54,9 +54,9 @@ MovementCreation rgn_java::convertSampledMove(const RgnSampledMove& move,
                                *std::pmr::new_delete_resource());
 }
 
-RgnStatus rgn_java::chargeSampledModels(std::span<const RgnSampledMove> moves,
-                                        std::size_t stepCount,
-                                        uint64_t& remaining) noexcept {
+RgnStatus chargeSampledModels(std::span<const RgnSampledMove> moves,
+                              std::size_t stepCount,
+                              uint64_t& remaining) noexcept {
     std::size_t offset{};
     for (const auto& move : moves) {
         if (move.firstStep != offset || !move.stepCount || move.stepCount > stepCount - offset)
@@ -69,7 +69,6 @@ RgnStatus rgn_java::chargeSampledModels(std::span<const RgnSampledMove> moves,
     return offset == stepCount ? rgnReady : rgnInvalid;
 }
 
-namespace {
 struct SampledChoices {
     std::span<const RgnSampledMove> moves;
     std::span<const RgnSampledStep> steps;

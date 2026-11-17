@@ -9,7 +9,6 @@ import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.FutureTask;
 import rgn.internal.ffm.RgnValidatePhase;
-import rgn.internal.ffm.RgnMovementModelReport;
 import rgn.internal.ffm.RgnProfileGravityTable;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
@@ -100,8 +99,7 @@ public final class NativeAbiContract {
         var binary = directory.resolve(System.getProperty("os.name").startsWith("Windows")
                                            ? "rgn_java_profile_layout.exe"
                                            : "rgn_java_profile_layout");
-        String[] names = {"RgnMovementModelReport",
-                          "RgnNavigationCaptureLimits",
+        String[] names = {"RgnNavigationCaptureLimits",
                           "RgnNavigationCompositionLimits",
                           "RgnNavigationSearchSelection",
                           "RgnNavigationRepairSelection",
@@ -158,11 +156,6 @@ public final class NativeAbiContract {
                            RgnNavigationProfileSections.maximumFollowingCandidates$offset(),
                            RgnNavigationProfileSections.maximumFollowingBytes$offset()};
         long[][] composition = {
-            {RgnMovementModelReport.sizeof(), RgnMovementModelReport.layout().byteAlignment(),
-             RgnMovementModelReport.model$offset(), RgnMovementModelReport.work$offset(),
-             RgnMovementModelReport.conversionPeakBytes$offset(),
-             RgnMovementModelReport.handleBytes$offset(), RgnMovementModelReport.detail$offset(),
-             RgnMovementModelReport.reserved$offset()},
             {RgnNavigationCaptureLimits.sizeof(),
              RgnNavigationCaptureLimits.layout().byteAlignment(),
              RgnNavigationCaptureLimits.maximumBytes$offset()},
