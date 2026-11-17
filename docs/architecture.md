@@ -14754,3 +14754,43 @@ préparation, profils et contextes doivent basculer avec leurs captures, registr
 et choix compatibles. Ce lot complète cette dépendance et génère ses contrôles.
 L'export JNI des métadonnées et l'adaptation de création restent manuscrits.
 [Qualification ciblée](build.md#jni-steering-registry-factory).
+
+<a id="binding-session-cancellation-design"></a>
+
+## Projeter un contrat de session depuis le noyau
+
+T172/P46, U25. RFUI place la génération JNI, les conversions et le paquet
+Java dans `bindings/java`, avec une cible native indépendante. Son générateur
+part des déclarations Java et de leurs fragments C++. Pour RGN, le DSL C++
+définit le contrat. Le paquet C est une projection publique de ce contrat
+et son en-tête installé sert d'entrée à la génération des déclarations Rust.
+Le JNI Java délègue aux mêmes propriétaires C++ et confine les références de
+la JVM. Une façade idiomatique exprime les règles de durée de vie, d'erreur et
+de composition de son langage.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/f2510de74684dde3235e58910eaabc1970b84088/bindings/README.md),
+[Wasmtime C API](https://docs.wasmtime.dev/c-api/),
+[bindgen](https://rust-lang.github.io/rust-bindgen/),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Le premier raccord audité est l'annulation de planification. Java réutilise
+son appel JNI existant. Le paquet C ajoute un appel qui contrôle le
+confinement et le pointeur de sortie avant de déléguer à la session native.
+Sa déclaration, son export et son empreinte de session suivent le générateur
+C. Le consommateur Rust régénère sa déclaration depuis le paquet. La session
+noyau retire la proposition et conserve l'autorité d'exécution ainsi que les
+reçus à régler. Assimiler l'annulation à la fermeture ou à une interruption
+confondrait la vie de la requête et l'effet déjà publié chez l'hôte.
+[Contrat et validation](build.md#session-planning-cancellation-bindings).
+
+Pour chaque prochain raccord, vérifier le terminal natif, les consommateurs
+des paquets et les garanties de durée de vie, erreurs, crédits et effets.
+Générer les déclarations, layouts et inventaires à partir des entrées déjà
+possédées. Le code manuscrit doit correspondre à une politique de frontière
+ou à l'API idiomatique. Un autre langage peut prendre le paquet C lorsqu'il
+couvre son parcours et écrire sa façade sans compiler Java. Un pont C
+obligatoire pour Java demanderait de requalifier les références, callbacks
+et copies. Une projection directe des types C++ vers chaque langage
+dupliquerait la frontière de propriété. Reconsidérer le pont obligatoire si
+un parcours réel démontre un gain de maintenance et conserve les coûts
+et garanties JNI. La compatibilité de distribution du paquet C reste à
+qualifier séparément de sa disponibilité pour bindgen.

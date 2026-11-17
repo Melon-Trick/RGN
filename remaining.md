@@ -397,6 +397,8 @@ sont retirées après qualification des propriétaires JNI. Le paquet C install�
 garde ses opérations de session et sa reprise exercée par Rust.
 Le [dernier banc C/FFM](docs/build.md#legacy-c-ffm-retired) et la génération
 jextract sont retirés. Les trois corpus Java/C++ passent sous Windows.
+L'[annulation publique de session](docs/build.md#session-planning-cancellation-bindings)
+est vérifiée depuis Java et Rust contre leurs paquets sous Windows.
 La qualification Linux et l'audit exhaustif des façades publiques restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité

@@ -5406,8 +5406,8 @@ commit `2fd4951fa`, réconcilié le 11 novembre par T172 P37c5 sur le socle
 par leurs lots P40–P43a ; l’audit P43b précise géométrie et sources physiques.
 La colonne Java décrit les terminaux actuellement vérifiés. Les liens vers
 le C/FFM documentent les étapes historiques ou les appels directs des bancs.
-`build.gradle.kts` sélectionne leur surface jextract. Le JAR de production
-charge `rgn_java` avec ses déclarations JNI. Les vues `MemorySegment` des
+Le JAR de production charge `rgn_java` avec ses déclarations JNI.
+Le paquet C installé est exercé par Rust via bindgen. Les vues `MemorySegment` des
 rappels restent des emprunts Java vers la mémoire fournie par JNI.
 L'inventaire rassemble la preuve des lots cités. Une capacité avancée peut
 être disponible via une entrée Java directe et un écart U25 reste ouvert
@@ -5429,7 +5429,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences et `MovementCatalogue` sur JNI, sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Capture JNI du modèle de catalogue](#jni-catalogue-model-owner), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
-| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication, `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile), [requête JNI directe](#public-incremental-query), lots et sessions du paquet C sous quotas | [Retrait du banc C/FFM autonome](#legacy-incremental-query-retirement). [Retrait des registres injectés du banc C](#legacy-context-registry-retirement). [Registre Java](#public-incremental-registry), [capture Java](#captured-java-incremental-registry) et [couches Java](#java-repair-layers) qualifiés. Un remesh sans mapping exige un redémarrage. |
+| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication/annulation, `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile), [requête JNI directe](#public-incremental-query), [annulation Java et C](#session-planning-cancellation-bindings), lots et sessions du paquet C sous quotas | [Retrait du banc C/FFM autonome](#legacy-incremental-query-retirement). [Retrait des registres injectés du banc C](#legacy-context-registry-retirement). [Registre Java](#public-incremental-registry), [capture Java](#captured-java-incremental-registry) et [couches Java](#java-repair-layers) qualifiés. Un remesh sans mapping exige un redémarrage. |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | [Registre Java et paramètres de passe](#java-smoothing-registry) qualifiés avec ordre/doublons, callbacks multiples et plans/sessions ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
@@ -27665,3 +27665,31 @@ Le nettoyage des anciens objets, binaires et sorties jextract libère
 169 976 172 octets dans les arbres Windows et Linux. La qualification
 Linux de ce lot et l'audit exhaustif de parité restent ouverts.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="session-planning-cancellation-bindings"></a>
+
+## Annulation de planification des sessions Java et C
+
+T172/P46, U25. `NavigationSession.cancel()` appelle le terminal JNI existant.
+`rgnSessionCancel` expose le même terminal du noyau depuis le paquet C
+installé. L'annulation invalide la proposition et laisse au propriétaire
+d'exécution le soin de régler ses commandes. Le nouvel export C porte
+l'inventaire à 87 symboles et l'empreinte de session à `0xb7c3f5917485ce03`.
+Java conserve la révision JNI 85.
+[Décision et comparaison RFUI](architecture.md#binding-session-cancellation-design).
+
+Sous Windows, trois contrats Java du paquet et le test de compatibilité
+JNI passent. Les six cas Rust du paquet réinstallé vérifient réparation,
+annulation, confinement, copies et layout, avec la déclaration de
+l'annulation obtenue par bindgen. Les deux cas C++ vérifient le propriétaire
+d'exécution et les ressources. L'annulation intervient avant ou après
+préparation, se répète à crédit constant et préserve un reçu inconnu.
+Le propriétaire peut régler ce reçu puis confirmer un arrêt explicite.
+Les deux inventaires d'exports passent. Bindgen 0.66.1 avec libclang 18
+émet des avertissements sur des types internes à Clang pendant la génération.
+Le consommateur s'assemble et ses contrôles de layout passent.
+
+Clang-format 22.1.8 vérifie 705 fichiers. L'analyse de nommage de
+`session.cpp` couvre 51 fichiers avec ses dépendances, 654 hors portée,
+sans diagnostic. Linux reste à qualifier.
+[Périmètre de test](../tools/test/DEVELOPMENT.md).

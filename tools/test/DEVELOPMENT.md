@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : annulation publique de la planification d'une session -->
+
+Rejouer contrats, confinement et consommateurs de `JniPublicSession`.
+Vérifier l'annulation avant et après préparation, l'impossibilité de
+publier le chemin annulé, l'idempotence et le refus depuis un autre
+thread ou un callback. Régler un reçu inconnu puis arrêter l'autorité
+existante sans renouveler son crédit. Rejouer les contrats C++ de session
+`authority` et `resources` et les cas Rust `repair`, `cancel_planning`,
+`ownership`, `path_copy`, `path_copy_work` et `layout` contre le paquet C
+réinstallé. Vérifier les exports des deux paquets et la compatibilité JNI.
+
 <!-- Scope T172 P46 : dernier banc C/FFM historique -->
 
 Rejouer les contrats JNI Ground, Volume, mixte, dimensions, sections

@@ -588,9 +588,20 @@ génération jextract. Les trois corpus Java/C++ passent sous Windows.
 JNI garde ses deux fixtures de compatibilité. Rust exerce le paquet C
 installé dans ses familles de géométrie, session et exécution.
 
-Prochaine action : achever l'audit de la [matrice de parité publique](docs/build.md#binding-contract-coverage).
-Établir les entrées et garanties encore incomplètes pour chaque façade
-du DSL et le paquet C, puis qualifier les écarts et les binaires Linux.
+La [comparaison RFUI sur la projection des sessions](docs/architecture.md#binding-session-cancellation-design)
+garde le DSL et la propriété en C++, réutilise les déclarations générées
+et limite le code spécifique à la frontière et à l'API idiomatique.
+Le [raccord de l'annulation](docs/build.md#session-planning-cancellation-bindings)
+expose le terminal en Java et depuis le paquet C. Le banc Rust obtient
+l'appel depuis l'en-tête installé. Les reçus et le crédit de l'autorité
+survivent à l'annulation dans les deux consommateurs.
+
+Prochaine action : poursuivre l'audit de la [matrice de parité publique](docs/build.md#binding-contract-coverage)
+sur l'observation de l'autorité engagée. Comparer ce que le terminal
+`MovementExecution.engagement` rend accessible en C++ et Java aux
+rapports et observations du paquet C. Déterminer les garanties
+nécessaires à un consommateur de coordination avant d'ajouter une projection.
+Qualifier les écarts restants et les binaires Linux.
 Les seuls anciens adaptateurs ne bloquent plus le passage par le
 produit JNI. Les critères de fin P46 s'appliquent encore.
 
