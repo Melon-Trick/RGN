@@ -131,6 +131,20 @@ public final class NativePermitProtection extends NativeOwner.View implements Pe
         }
     }
     @Override
+    public Report matches(MovementExecution execution, Command command, Observation observed) {
+        Objects.requireNonNull(command);
+        Objects.requireNonNull(observed);
+        available();
+        var authority = BoundExecution.nativeOwner(execution);
+        long handle = openHandle();
+        try {
+            return matchesValue(handle, authority, command.execution(), command.sequence(),
+                                observed);
+        } finally {
+            leave();
+        }
+    }
+    @Override
     public Report completeVerifiedStop(MovementExecution execution, Receipt receipt) {
         var value = ExecutionValues.receipt(Objects.requireNonNull(receipt));
         available();
@@ -150,6 +164,9 @@ public final class NativePermitProtection extends NativeOwner.View implements Pe
     private static native Report commitValue(long handle, NativeExecution.Owner execution,
                                              Revision revision, long sequence, Observation before,
                                              long maximumWork);
+    private static native Report matchesValue(long handle, NativeExecution.Owner execution,
+                                              Revision revision, long sequence,
+                                              Observation observed);
     private static native Report completeValue(long handle, NativeExecution.Owner execution,
                                                Revision revision, long sequence,
                                                Observation endpoint, double positionTolerance,

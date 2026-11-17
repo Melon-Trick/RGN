@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : correspondance d'une commande et d'un permis Java -->
+
+Cibler `testJniPermitProtectionCompositionPackage`,
+`testJniPermitProtectionContractsPackage`, `testJniPermitProtectionOwnershipPackage`,
+`testJniPermitProtectionConsumersPackage` et `testJniCompatibilityJava`.
+Vérifier la correspondance sur une avance réelle avant le reçu, avant et
+après révocation, sans dépenser ni libérer la protection. Rejouer les
+refus d'observation, d'autorité, de séquence et de fil, puis le règlement.
+
 <!-- Scope T172 P46 : registre de recherche du calendrier Java -->
 
 Cibler `testJniCoordinationScheduleCompositionPackage`,

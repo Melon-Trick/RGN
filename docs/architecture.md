@@ -14601,6 +14601,33 @@ L'adaptation JNI est manuscrite, sauf son contrôle dérivé : aucune générati
 complète d'opérations ou backend Rust n'est annoncée.
 [Validation ciblée et limites](build.md#jni-permit-protection).
 
+<a id="jni-permit-match-design"></a>
+
+### Lecture de correspondance d'un permis engagé
+
+T172/P46, U02/U25. `PermitProtection.matches` emprunte la vue
+d'exécution du même fil, résout la commande courante par son couple
+révision/séquence et appelle la méthode const du noyau sur l'observation
+fournie. Une commande courante rend READY ou REFUSED. Un identifiant
+invalide, une commande disparue ou une clé différente rendent
+respectivement INVALID, ABSENT ou STALE. Le rapport garde l'état
+et l'échéance de la protection, pour une dépense nulle.
+Le noyau applique le même contrôle pendant la protection engagée et
+en retrait. Le règlement physique garde ses opérations et ses reçus.
+
+Recoder la correspondance dans Java dupliquerait les règles de
+révision, séquence et observation. Lire la seule échéance ne prouverait
+pas que la commande et le mouvement correspondent à la protection
+courante. Réutiliser `complete` pour cette lecture ajouterait
+les critères de fin et risquerait de libérer le permis. Le raccord
+authentifie la commande contre l'autorité de mouvement, puis emprunte
+ses données dans la portée JNI existante. Temps et mémoire auxiliaire
+natifs en O(1), sans copie de commande, hors allocation du rapport
+Java et production de l'observation par l'hôte.
+[C++ Core Guidelines, lecture const](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#con2-by-default-make-member-functions-const),
+[Oracle JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references),
+[Projet C++, durée de vie](https://eel.is/c++draft/basic.life).
+
 <a id="native-coordinated-start"></a>
 ## Départ groupé possédé par le kernel — T172 P46
 

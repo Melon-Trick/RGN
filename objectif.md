@@ -702,14 +702,16 @@ ont leurs preuves Windows. La qualification Linux reste ouverte.
 
 L'audit coordination et évitement a raccordé le
 [registre choisi du calendrier](docs/build.md#coordination-schedule-search-registry-jni106),
-avec sélection, lectures et rejeu sous le même crédit. La
-qualification Linux reste ouverte. Examiner maintenant les preuves
-de permis et l'admission. `CoordinationPermitRegistration::matches`
-vérifie en lecture qu'une commande et son observation correspondent
-à une protection engagée ou en retrait. `PermitProtection` expose
-la lecture d'état et les mutations, sans ce contrôle spécifique.
-Projeter la vérification sur une commande courante empruntée à son
-autorité, puis poursuivre l'inventaire des garanties observables.
+avec sélection, lectures et rejeu sous le même crédit. Le
+[contrôle du permis JNI107](docs/build.md#jni-permit-match-107)
+vérifie sans mutation la commande en attente et son observation,
+avant ou après révocation. La qualification Linux reste ouverte.
+Poursuivre l'inventaire côté population d'évitement.
+`NativePopulation.inspect()` lit déjà la description, les réglages
+et les statistiques du propriétaire, sous les types internes
+`Info` et `Settings`. Exposer cette lecture via
+`AvoidanceSnapshot` avec les contrats publics de séparation et de
+projection, puis supprimer les projections internes remplacées.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

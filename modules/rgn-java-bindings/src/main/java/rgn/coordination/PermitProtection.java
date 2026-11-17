@@ -32,6 +32,11 @@ public interface PermitProtection extends AutoCloseable {
     public Report commit(
         MovementExecution execution, Command command, Observation before, long maximumWork);
 
+    /** Checks the current pending command and observation against committed or retiring protection.
+     * READY denotes a match, REFUSED denotes a mismatch, and ABSENT or STALE denotes an invalidated
+     * pending command reference. The check leaves the registration and execution intact. */
+    public Report matches(MovementExecution execution, Command command, Observation observed);
+
     /** Complete from the observed endpoint of the pending final advance before acknowledgement. */
     public Report complete(MovementExecution execution, Command command, Observation endpoint,
         double positionTolerance, double velocityTolerance);

@@ -20830,6 +20830,33 @@ PermitProtection et les autres captures restent à basculer de façon cohérente
 GroupStart/Stop et le DSL entier restent ouverts. **17/22**, P46 et l'objectif
 global restent actifs. Cette qualification ne couvre pas SDK, Studio ou Paper.
 
+<a id="jni-permit-match-107"></a>
+
+### Correspondance du permis avec une commande en attente
+
+T172/P46, U02/U25, JNI107. La façade `PermitProtection.matches`
+lit la vraie commande native sur son autorité. Elle utilise la même
+correspondance que la complétion native, avec le statut et l'échéance
+de la protection avant règlement. L'observation appartient toujours
+à l'hôte.
+[Contrat, alternatives et sources](architecture.md#jni-permit-match-design).
+
+Le paquet Windows installé passe les catégories composition, contrats,
+propriété et consommateurs du banc permit protection, avec JDK25 et
+`-Xcheck:jni`. Une avance effectivement appliquée correspond à la
+protection avant et après révocation. L'assertion vérifie l'échéance,
+le crédit nul et la commande inchangée jusqu'au reçu. Le banc refuse
+une observation sans propriétaire, une autre autorité, une séquence
+remplacée et un autre fil. Le règlement nominal ou par arrêt garde
+les mêmes opérations. La cinquième validation vérifie la compatibilité JNI.
+
+Foundation 5/5, clang-format 22.1.8 sur 702 fichiers et format Java
+idempotent. Le nommage ne signale rien dans l'unité modifiée, avec
+66 fichiers couverts par l'analyse et 636 hors portée. Linux reste
+ouvert. Le lancement de `wsl.exe --exec /usr/bin/true` échoue avec
+`Wsl/Service/E_UNEXPECTED` sur le poste courant.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="native-coordinated-start"></a>
 ## Départ groupé natif commun — T172 P46
 

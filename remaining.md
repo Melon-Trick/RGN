@@ -651,6 +651,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [calendrier JNI106](docs/build.md#coordination-schedule-search-registry-jni106)
   utilise le registre sélectionné sous Windows jusqu'au rejeu
   observé, avec fermeture du registre après sélection du chemin.
+  Le [contrôle JNI107](docs/build.md#jni-permit-match-107) vérifie
+  la commande et l'observation sous le permis déjà engagé, jusqu'au
+  règlement de la protection.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

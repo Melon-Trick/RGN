@@ -155,6 +155,31 @@ Java_rgn_internal_jni_coordination_NativePermitProtection_commitValue(JNIEnv* en
     });
 }
 JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_coordination_NativePermitProtection_matchesValue(JNIEnv* env,
+                                                                       jclass,
+                                                                       jlong handle,
+                                                                       jobject executionOwner,
+                                                                       jobject revision,
+                                                                       jlong sequence,
+                                                                       jobject observation) {
+    return invoke<jobject>(*env, [&] {
+        return execution::detail::withOwner(*env, executionOwner, [&](const auto& authority) {
+            const auto& owner = execution::protection(handle);
+            const char* refusal{};
+            const auto* command = execution::effect(
+                *env, execution::detail::currentView(authority), revision, sequence, refusal);
+            if (!command)
+                return execution::report(*env, owner, status(*env, refusal));
+            // O(1) synchronous borrow and fixed metadata check. No retained
+            // state, work renewal or physical effect; Java report allocation is separate.
+            const auto matches =
+                owner.value.matches(*command, movement::readObservation(*env, observation));
+            return execution::report(
+                *env, owner, matches ? rgn::MovementStatus::ready : rgn::MovementStatus::refused);
+        });
+    });
+}
+JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_coordination_NativePermitProtection_completeValue(JNIEnv* env,
                                                                         jclass,
                                                                         jlong handle,

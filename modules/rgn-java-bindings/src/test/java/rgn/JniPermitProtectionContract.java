@@ -9,6 +9,7 @@ import rgn.coordination.PhaseCoordination;
 import rgn.internal.jni.coordination.NativePermitProtection;
 import rgn.internal.jni.movement.NativeEngagement;
 import rgn.internal.jni.navigation.execution.BoundExecution;
+import rgn.internal.jni.navigation.execution.ExecutionValues;
 import rgn.internal.jni.navigation.steering.NativeSteeringExecution;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.Observation;
@@ -43,7 +44,7 @@ public final class JniPermitProtectionContract {
             JniSteeringExecutionContract.owner(fixture.build(fixture.input(0)));
         final MovementExecution execution = BoundExecution.view(raw);
         final PhaseCoordination.Permit permit;
-        final NativePermitProtection protection;
+        final PermitProtection protection;
         Scenario() {
             var value = fixture.permit(Optional.empty());
             // Registration keeps metadata only. The real peer proofs are separately
@@ -52,11 +53,15 @@ public final class JniPermitProtectionContract {
                 value.revision(), value.population(), value.frame(), value.body(),
                 value.observationVersion(), value.sampledAt(), value.duration(), List.of(),
                 new PhaseCoordination.Limits(100, 4096, 4096));
-            protection = NativePermitProtection.open(permit.revision().identity(),
-                                                     NativePermitProtection.controls().peerBytes());
+            protection = PermitProtection.open(permit.revision().identity(),
+                                               NativePermitProtection.controls().peerBytes());
         }
         Command pending() {
-            return execution.propose(fixture.self.current, 1).command().orElseThrow();
+            return raw.pending()
+                .command()
+                .map(ExecutionValues::command)
+                .orElseGet(
+                    () -> execution.propose(fixture.self.current, 1).command().orElseThrow());
         }
         void offer() {
             require(protection.offer(permit, fixture.self.current).status() == Status.READY,
@@ -86,6 +91,20 @@ public final class JniPermitProtectionContract {
                 var protectedEndpoint = new Observation(
                     observed.body(), observed.source(), observed.version(), observed.time(),
                     observed.state(), Optional.of(command.execution()));
+                var beforeCheck = protection.read();
+                var pending = raw.pending();
+                require(
+                    protection.matches(execution, command, protectedEndpoint).equals(beforeCheck) &&
+                        protection.read().equals(beforeCheck) && pending.command().isPresent() &&
+                        raw.pending().equals(pending),
+                    "matching the pending advance preserves protection, command and credits");
+                var withoutOwner =
+                    new Observation(observed.body(), observed.source(), observed.version(),
+                                    observed.time(), observed.state(), Optional.empty());
+                var unmatched = protection.matches(execution, command, withoutOwner);
+                require(unmatched.status() == Status.REFUSED && unmatched.work() == 0 &&
+                            protection.read().equals(beforeCheck),
+                        "observation without the physical owner leaves the protection intact");
                 var status =
                     protection.complete(execution, command, protectedEndpoint, 1e-6, 1e-6).status();
                 require(status == (command.finalAdvance() ? Status.READY : Status.REFUSED),
@@ -134,6 +153,12 @@ public final class JniPermitProtectionContract {
             scenario.offer();
             var command = scenario.pending();
             var other = BoundExecution.view(scenario.fixture.peer);
+            require(scenario.protection
+                                .matches(scenario.execution, command, scenario.fixture.self.current)
+                                .status() == Status.REFUSED &&
+                        scenario.protection.matches(other, command, scenario.fixture.self.current)
+                                .status() == Status.ABSENT,
+                    "the match requires committed protection and the exact authority");
             require(scenario.protection.commit(other, command, scenario.fixture.self.current, 10)
                             .status() == Status.ABSENT,
                     "another native owner cannot authenticate the effect key");
@@ -154,15 +179,43 @@ public final class JniPermitProtectionContract {
                             .status() == Status.READY,
                     "failed authentication preserves real pending command");
             scenario.execution.acknowledge(scenario.fixture.self.apply(command, null));
+            require(scenario.protection
+                            .matches(scenario.execution, command, scenario.fixture.self.current)
+                            .status() == Status.ABSENT,
+                    "settled command no longer has a native pending value");
             require(
                 scenario.protection
                         .complete(scenario.execution, command, scenario.fixture.self.current, 0, 0)
                         .status() == Status.ABSENT,
                 "settled command cannot be reused");
+            scenario.pending();
+            require(scenario.protection
+                            .matches(scenario.execution, command, scenario.fixture.self.current)
+                            .status() == Status.STALE,
+                    "the old sequence cannot match against a different pending command");
             scenario.finish();
         }
     }
     private static void ownership() throws Exception {
+        try (var scenario = new Scenario()) {
+            scenario.begin();
+            var command = scenario.pending();
+            var observed = scenario.fixture.self.current;
+            var failure = new AtomicReference<Throwable>();
+            var thread = new Thread(() -> {
+                try {
+                    scenario.protection.matches(scenario.execution, command, observed);
+                } catch (Throwable error) {
+                    failure.set(error);
+                }
+            });
+            thread.start();
+            thread.join();
+            require(failure.get() instanceof IllegalStateException &&
+                        scenario.protection.read().state() == PermitProtection.State.COMMITTED,
+                    "foreign thread cannot borrow the pending command for a match");
+            scenario.finish();
+        }
         try (var scenario = new Scenario()) {
             var before = scenario.protection.read();
             var failure = new AtomicReference<Throwable>();
@@ -272,14 +325,15 @@ public final class JniPermitProtectionContract {
     }
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
         case "resources" -> resources();
         case "consumers" -> consumers();
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("JNI permit protection " + args[1] + ": OK");
+        System.out.println("JNI permit protection " + category + ": OK");
     }
 }
