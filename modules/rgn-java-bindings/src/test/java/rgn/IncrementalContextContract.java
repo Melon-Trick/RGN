@@ -251,6 +251,30 @@ public final class IncrementalContextContract {
         }
     }
     private static void resources() {
+        for (String backend : new String[]{"rgn.lpastar", "rgn.dstarlite", "rgn.dstar"}) {
+            for (Mode mode : Mode.values()) {
+                var factory = new Factory(backend);
+                try (var repair = registry(1, 65536); var fixture = new Fixture(mode, null, repair)) {
+                    repair.add("host.repair", CAPABILITIES, factory);
+                    try (var request = fixture.request("rgn.astar", "host.repair", true)) {
+                        long exact;
+                        try (var measured = request.openSession(REVISIONS, WORK)) {
+                            exact = ready(measured).plan().work();
+                        }
+                        try (var sufficient = request.openSession(REVISIONS, exact)) {
+                            ready(sufficient);
+                        }
+                        refuses(Status.WORK_LIMIT, () -> {
+                            try (var insufficient = request.openSession(REVISIONS, exact - 1)) {
+                                ready(insufficient);
+                            }
+                        });
+                    }
+                    require(factory.created == factory.retired && repair.inspect().liveJavaQueries() == 0,
+                        "exact grant and refusal release every query for " + backend + " in " + mode);
+                }
+            }
+        }
         for (Mode mode : Mode.values()) {
             var factory = new Factory("rgn.dstarlite");
             try (var repair = registry(1, 65536); var fixture = new Fixture(mode, null, repair)) {
@@ -260,14 +284,6 @@ public final class IncrementalContextContract {
                     refuses(Status.MEMORY_LIMIT, () -> { try (var second = request.openSession(REVISIONS, WORK)) { ready(second); } });
                     require(factory.created == 1 && repair.inspect().liveJavaQueries() == 1 && first.report().plan().status() == Status.READY,
                         "state cap does not evict retained live session");
-                }
-                try (var request = fixture.request("rgn.astar", "host.repair", true)) {
-                    long exact;
-                    try (var measured = request.openSession(REVISIONS, WORK)) { exact = ready(measured).plan().work(); }
-                    try (var sufficient = request.openSession(REVISIONS, exact)) { ready(sufficient); }
-                    refuses(Status.WORK_LIMIT, () -> {
-                        try (var insufficient = request.openSession(REVISIONS, exact - 1)) { ready(insufficient); }
-                    });
                 }
                 var limits = Fixture.limits(mode);
                 try {
@@ -286,12 +302,23 @@ public final class IncrementalContextContract {
              var fixture = new Fixture(Mode.GROUND, search, repair)) {
             repair.add("host.repair", CAPABILITIES, factory);
             refuses(Status.AUTHORITY_UNRESOLVED, repair::close);
-            var wrong = new AtomicReference<Throwable>();
-            Thread.ofPlatform().start(() -> { try { new Fixture(Mode.GROUND, search, repair).close(); } catch (Throwable error) { wrong.set(error); } }).join();
-            require(wrong.get() instanceof CreationException failure &&
-                        failure.report().status() == Status.WRONG_THREAD &&
-                        failure.getCause() instanceof WrongThreadException,
-                    "wrong-thread pair refuses capture with its cause");
+            for (Mode mode : Mode.values()) {
+                var wrong = new AtomicReference<Throwable>();
+                Thread.ofPlatform().start(() -> {
+                    try (var unexpected = new Fixture(mode, null, repair)) {
+                        throw new AssertionError("Foreign-thread registry was captured");
+                    } catch (Throwable error) {
+                        wrong.set(error);
+                    }
+                }).join();
+                require(wrong.get() instanceof CreationException failure &&
+                            failure.report().status() == Status.WRONG_THREAD &&
+                            failure.report().work() == 0 &&
+                            failure.getCause() instanceof WrongThreadException,
+                        "wrong-thread repair registry refuses capture before work in " + mode);
+            }
+            require(repair.inspect().liveJavaQueries() == 0,
+                    "foreign-thread capture opens no repair query");
             try (var request = fixture.request("host.static", "host.repair", true); var session = request.openSession(REVISIONS, WORK)) {
                 factory.onAdvance = () -> {
                     refuses(Status.REENTRANT, repair::close); refuses(Status.REENTRANT, search::close);
