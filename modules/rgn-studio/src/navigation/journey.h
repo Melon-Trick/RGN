@@ -87,6 +87,7 @@ struct JourneySettings {
     bool resumeAfterDeviation{};
     bool rerouteAfterExternalRefusal{};
     std::optional<OrientedJourneySettings> orientation{};
+    std::optional<MovementRoutePreference> routePreference{};
 };
 JourneySettings defaultJourneySettings();
 JourneySettings defaultVolumeJourneySettings();

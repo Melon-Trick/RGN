@@ -38,6 +38,8 @@ bool validModels(const JourneySettings& settings, std::span<const std::string> m
     return true;
 }
 bool validStages(const JourneySettings& settings) noexcept {
+    if (settings.routePreference && !validMovementRouteSelection(*settings.routePreference))
+        return false;
     const auto& smoothing = settings.smoothing;
     const auto& following = settings.following;
     if (const auto& yaw = settings.orientation) {
@@ -289,6 +291,8 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
                               settings.maximumPathBytes};
     if (settings.smoothing.enabled)
         values.smoothing = settings.smoothing.settings;
+    if (settings.routePreference)
+        values.routePreference = *settings.routePreference;
     if (settings.following.enabled) {
         values.steering = settings.following.steering;
         values.following = NavigationFollowingSettings{settings.following.settings,
@@ -735,8 +739,11 @@ void SceneJourney::found() {
             *plan_, configured_, settings_, {attempt_, 1}, {attempt_, 2}, *navigation_);
         navigationReport_ = plan_->report();
         if (!smoothing_->committed || smoothing_->problem.issue != NavigationIssue::none) {
-            if (settings_.mixed && !smoothing_->committed && plan_->prepared()
-                && navigationReport_.phase == NavigationPhase::ready) {
+            const bool preferenceRefused =
+                settings_.routePreference
+                && smoothing_->problem.movement == MovementStatus::refused;
+            if ((settings_.mixed || preferenceRefused) && !smoothing_->committed
+                && plan_->prepared() && navigationReport_.phase == NavigationPhase::ready) {
                 // A later play/step is an explicit choice of the canonical
                 // guide. No execution or further planning is started here.
                 problem_ = "Lissage refuse. Lire ou avancer pour accepter le guide initial";

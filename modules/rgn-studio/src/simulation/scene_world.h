@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "force_host.h"
+#include "scene_clearance.h"
 #include <rgn/movement/anchor_boundary.h>
 #include <rgn/planning/ground_movement.h>
 
@@ -11,7 +12,7 @@ struct Platform {
 // Optional coplanar horizontal supports, not arbitrary mesh collision physics. IDs are
 // indices of these owned surfaces under the world revision. State generation
 // maps Ground points to body centers; full-body validation remains mandatory.
-struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
+struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts, MovementRouteClearanceProvider {
     SceneWorld(BoxBodyWorld body,
                std::vector<Platform> supports,
                std::optional<MovementAnchorBoundary> anchorBoundary = {})
@@ -101,6 +102,37 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts {
     }
     const YawActuatorProfile* yawActuator() const noexcept override {
         return physics.yawActuator();
+    }
+    MovementRouteClearance clearance(const MovementCandidate& candidate,
+                                     const MovementModel& model,
+                                     WorkContext& context) override {
+        if (candidate.sourceRevision() != revision()
+            || candidate.modelRevision() != model.revision())
+            return {SearchSourceStatus::stale};
+        if (candidate.request().body.value != physics.body.value)
+            return {SearchSourceStatus::unsupported};
+        if (anchorBoundary_)
+            return {SearchSourceStatus::missingData};
+        if (!context.work.consume(1))
+            return {SearchSourceStatus::workLimit};
+        const auto yaw = yawProgram(candidate);
+        if (yaw.status != MovementStatus::ready)
+            return {clearance_detail::sourceStatus(yaw.status)};
+        const auto duration = candidate.request().duration;
+        const auto reference = model.bounds(candidate, 0, duration, context);
+        if (reference.status != MovementStatus::ready)
+            return {clearance_detail::sourceStatus(reference.status)};
+        if (!reference.bounds)
+            return {SearchSourceStatus::invalid};
+        const auto rotation = yaw.phase ? yaw.phase->yawRange(0, duration) : std::nullopt;
+        if (yaw.phase && !rotation)
+            return {SearchSourceStatus::unsupported};
+        const auto& body = physics.shape.envelope();
+        const auto swept = rotation ? rotation->outer(*reference.bounds, body)
+                                    : outerBodyBox(*reference.bounds, body);
+        if (!swept)
+            return {SearchSourceStatus::numericRange};
+        return clearance_detail::sceneClearance(*swept, domain, physics.solids(), context.work);
     }
     double plane() const noexcept override {
         return physics.plane;

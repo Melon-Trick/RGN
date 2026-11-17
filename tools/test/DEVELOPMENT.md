@@ -22,6 +22,12 @@ de la commande pour compiler la sonde C de compatibilité.
 La [référence Release](../../docs/navigation.md#référence-locale-avant-la-projection-du-corridor)
 conserve le pilote et les compteurs avant la projection.
 
+Pour la mesure et le sélecteur Studio, cibler
+`rgn.studio-journey-{corridor-geometry,corridor-journeys,corridor-edit,links,journeys,compound-body}`.
+Comparer la borne de séparation, le quota d'obstacles, les trois
+objectifs exécutés sur sol ou en vol et la publication atomique d'une
+préférence. Construire aussi `rgn.studio` pour vérifier le consommateur UI.
+
 <!-- Scope T176 P01 : goulet et coordination régionale -->
 
 Cibler `rgn.corridor-{pass,denied,handoff,resources}` et

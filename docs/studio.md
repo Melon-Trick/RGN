@@ -5319,3 +5319,46 @@ les deux premières lignes.
 Les 108 tests ciblés passent sur Windows et Linux. Le nouveau banc
 et sept régressions régionales passent sous ASan/UBSan sur Linux.
 Le [guide des tests](../tools/test/DEVELOPMENT.md) fixe le périmètre.
+
+<a id="studio-corridor-preferences"></a>
+
+## Préférences de corridor dans Studio
+
+Dans l’éditeur de parcours sol, volume et mixte, le sélecteur propose
+le coût du modèle, la durée, le dégagement ou le compromis. L’auteur
+renseigne la marge cible et le poids selon le mode. Le profil appelle
+les [objectifs natifs](navigation.md#corridor-route-objectives). Studio
+fournit la mesure de dégagement à partir du volume balayé par le corps,
+des obstacles déclarés et des faces du domaine. Les supports sol sont des
+contacts autorisés. Une fenêtre ancrée dont la couverture est incomplète
+signale une donnée manquante. La borne peut être pessimiste sur un arc
+courbe ou autour d’un corps composé. La mesure parcourt au plus les
+obstacles déclarés sous crédit, avec une mémoire auxiliaire constante.
+
+Si le lissage est refusé, une proposition initiale encore prête peut être
+inspectée puis exécutée après une commande explicite de lecture ou de pas.
+La vérification courante de l’admission s’applique toujours. Windows Debug
+passe les trois tests de géométrie, parcours et édition et les trois
+régressions de parcours ordinaires, de corps composés et de franchissements.
+Les six cas passent aussi sous Linux avec les unités du modèle recompilées
+et l’archive configurée du noyau complétée par ses unités modifiées.
+Les trois tests de corridor passent sous Windows Release. Le binaire
+desktop Windows est construit. Les tests pilotent le modèle sans rendu.
+Le contrôle clang-tidy 22 à partir de la base Linux couvre les sept fichiers
+C++ modifiés, sans diagnostic.
+
+Sur Windows x64 (Ryzen 7 7735HS, MinGW GCC 13.1, Release), le pilote
+`rgn.studio-journey profile-corridor <model|clearance> 8` a exécuté
+20 séries appariées en alternant l’ordre, après deux paires d’échauffement
+par mode. Chaque série prépare et exécute huit paires sol/vol jusqu’à
+l’arrivée. La mesure inclut le lancement du processus et exclut le rendu.
+
+| Mode | Médiane | p95 empirique | Crédits de navigation | Crédits physiques | Pic recherche |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Coût du modèle | 520,1 ms | 585,8 ms | 3 109 176 | 42 040 | 22 632 o |
+| Dégagement, cible 0,25 | 459,5 ms | 524,2 ms | 2 565 044–2 565 050 | 39 360 | 22 632 o |
+
+Les deux objectifs peuvent explorer et exécuter des trajets différents.
+Ce résultat compare le parcours complet sur ces scènes. Le coût isolé de
+la requête de marge et sa croissance sur des scènes plus grandes restent
+à mesurer.

@@ -815,8 +815,9 @@ permission `ROUTE_PREFERENCE`. La provenance de chaque sélection
 est relue depuis le profil C++, y compris pour la configuration de
 réparation. JNI 115 adapte la valeur pendant la résolution du profil
 ou de la demande. Le classement des arcs reste dans le noyau.
-La mesure de marge par un hôte Java, les objectifs personnalisés Java
-et la sélection dans Studio restent ouverts.
+La mesure de marge par un hôte Java et les objectifs personnalisés Java
+restent ouverts. [Studio](studio.md#studio-corridor-preferences) mesure
+le dégagement sur ses scènes et sélectionne les mêmes objectifs natifs.
 
 Les 13 tests natifs ciblés passent sous Windows et sous Linux. La
 validation Linux recompile les unités modifiées avec les commandes

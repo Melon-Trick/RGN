@@ -57,10 +57,32 @@ La [référence Release](docs/navigation.md#référence-locale-avant-la-projecti
 couvre les parcours sol et volume existants sans préférence.
 Le [premier poste CPU traité](docs/kernel.md#shared-cubic-interval-complement)
 se situe dans la préparation physique commune.
+Le [raccord Studio](docs/studio.md#studio-corridor-preferences) expose les
+trois modes et conserve le guide initial pour décision explicite lorsque
+le lissage est refusé avec une préférence active. Six tests ciblés passent
+sous Windows Debug et Linux. Trois passent aussi sous Windows Release.
 La prochaine étape raccorde les callbacks de score et de dégagement au
-binding Java et la mesure de dégagement dans Studio. Réutiliser le noyau
-pour le score et le contrôle physique. Studio rend visible un refus ou
-une donnée manquante.
+binding Java, avec le noyau comme propriétaire du classement et du contrôle
+physique.
+
+Dans Studio, le modèle borne la référence pour toute la phase. L'hôte
+élargit cette borne au corps, y compris l'enveloppe orientée si le
+modèle utilise le lacet. La plus petite séparation avec les obstacles
+et les faces du domaine est arrondie vers le bas. Les supports Ground
+sont des contacts autorisés. Une scène régionale avec frontière ancrée
+peut manquer de géométrie au-delà de sa fenêtre et rapporte alors une
+couverture manquante.
+
+La norme maximale des écarts de boîte fournit une borne inférieure
+euclidienne sans racine carrée. Un parcours courbe ou un corps composé
+peut recevoir une valeur pessimiste. Tester seulement les extrémités
+laisserait échapper un obstacle intérieur. Affiner systématiquement
+les intervalles ajouterait du travail à chaque arc. Le premier raccord
+emploie un balayage borné de la scène publiée et une comparaison des
+coûts sur les scénarios Studio existants.
+[Pan, Chitta et Manocha, requêtes de proximité continues](https://gamma.cs.unc.edu/FCL/fcl_docs/webpage/pdfs/fcl_icra2012.pdf) ·
+[Pharr, Jakob et Humphreys, boîtes englobantes](https://www.pbr-book.org/4ed/Geometry_and_Transformations/Bounding_Boxes) ·
+[Goldberg, erreurs d'arrondi](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html).
 
 La projection intégrée utilise une valeur typée dans les couches
 commune, profil et demande. JNI traduit le mode et ses deux scalaires

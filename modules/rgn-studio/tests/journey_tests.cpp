@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation/journey.h"
 #include "presentation/camera.h"
+#include <charconv>
 #include <numbers>
 #include <cstdio>
 #include <set>
@@ -225,6 +226,130 @@ void linkInspection() {
     require(after.state == before.state && after.version == before.version && !after.owner,
             "the inspection does not move or claim the agent");
     require(journey.plan() && !journey.report().links, "a new normal plan clears the inspection");
+}
+
+void corridorGeometry() {
+    const auto box = [](Vec3 low, Vec3 high) { return *Aabb::fromCorners(low, high); };
+    const auto sweep = box({0, 0, 0}, {1, 1, 1});
+    const auto domain = box({-2, -3, -3}, {4, 4, 4});
+    std::array solids{box({4, 3, 3}, {5, 4, 4}), box({1.5, 2, 0}, {3, 3, 2})};
+    const auto measure = [&](std::optional<Aabb> boundaries, WorkBudget& budget) {
+        return simulation::clearance_detail::sceneClearance(sweep, boundaries, solids, budget);
+    };
+    WorkBudget enough(2);
+    const auto first = measure(domain, enough);
+    require(first.status == SearchSourceStatus::ready && first.distance <= 1 && first.distance > .99
+                && enough.used() == solids.size(),
+            "whole-sweep lower bound is the largest separated axis of the closest box");
+    std::swap(solids.front(), solids.back());
+    WorkBudget reverse(2);
+    require(measure(domain, reverse).distance == first.distance,
+            "changing solid order preserves the score");
+    WorkBudget limited(1);
+    require(measure(domain, limited).status == SearchSourceStatus::workLimit,
+            "incomplete occupied-space scan refuses the score");
+    WorkBudget none(0);
+    const auto contact = measure(box({-2, -2, -2}, {1, 3, 3}), none);
+    require(contact.status == SearchSourceStatus::ready && contact.distance == 0
+                && none.used() == 0,
+            "touching a domain face concludes conservatively without scanning solids");
+}
+
+struct CorridorEvidence {
+    std::uint64_t navigation, physical;
+    std::size_t searchPeak;
+    bool heldCanonical{};
+};
+
+CorridorEvidence corridorJourney(bool fly, std::optional<MovementRoutePreference> preference) {
+    auto geometry = scene(fly ? defaultVolumePreview() : defaultPreview());
+    auto settings = fly ? defaultVolumeJourneySettings() : defaultJourneySettings();
+    settings.routePreference = preference;
+    SceneJourney journey(
+        geometry, {builder, volumeBuilder}, settings, {1}, *std::pmr::new_delete_resource());
+    require(journey.plan(), "corridor preference opens the regular native planner");
+    ready(journey);
+    const auto planned = journey.report();
+    const auto& effective = journey.configuration().values().routePreference;
+    require(planned.search.status == SearchStatus::found && planned.proposal
+                && std::isfinite(planned.search.cost) && journey.physicalUsed() == 0
+                && effective.has_value() == preference.has_value(),
+            "native objective flows from Studio settings to a prepared physical route");
+    if (preference)
+        require(std::get<MovementRoutePreference>(*effective).mode == preference->mode,
+                "the search uses the published preference");
+    const auto heldCanonical = journey.awaitingCanonicalAdmission();
+    if (heldCanonical)
+        require(planned.smoothing && !planned.smoothing->committed
+                    && planned.smoothing->problem.movement == MovementStatus::refused
+                    && planned.proposal->revision == planned.smoothing->report.input
+                    && !journey.view().observation.owner,
+                "a refused reshape keeps the original scored guide without executing");
+    finish(journey);
+    require(journey.phase() == JourneyPhase::arrived && !journey.view().observation.owner,
+            "the ordinary actuator reaches the destination and releases its authority");
+    return {journey.navigationUsed(),
+            journey.physicalUsed(),
+            planned.search.statistics.peakBytes,
+            heldCanonical};
+}
+
+void corridorJourneys() {
+    const auto fastest =
+        corridorJourney(false, MovementRoutePreference{MovementRouteMode::fastest});
+    const auto margin =
+        corridorJourney(false, MovementRoutePreference{MovementRouteMode::clearance, .25});
+    const auto balanced =
+        corridorJourney(true, MovementRoutePreference{MovementRouteMode::balanced, .25, 1});
+    require(fastest.heldCanonical || margin.heldCanonical || balanced.heldCanonical,
+            "one selected route exercises an explicit acceptance of the fallback guide");
+}
+
+void profileCorridor(std::string_view mode, std::string_view repetitions) {
+    require(mode == "model" || mode == "clearance", "corridor profile mode");
+    unsigned count{};
+    const auto parsed =
+        std::from_chars(repetitions.data(), repetitions.data() + repetitions.size(), count);
+    require(parsed.ec == std::errc{} && parsed.ptr == repetitions.data() + repetitions.size()
+                && count,
+            "positive corridor profile repetitions");
+    const auto preference =
+        mode == "clearance"
+            ? std::optional{MovementRoutePreference{MovementRouteMode::clearance, .25}}
+            : std::nullopt;
+    CorridorEvidence total{};
+    for (unsigned index = 0; index < count; ++index)
+        for (bool fly : {false, true}) {
+            const auto result = corridorJourney(fly, preference);
+            total.navigation += result.navigation;
+            total.physical += result.physical;
+            total.searchPeak = std::max(total.searchPeak, result.searchPeak);
+        }
+    std::printf("corridor profile pairs=%u credits=%llu physics=%llu maximum_search_bytes=%zu\n",
+                count,
+                static_cast<unsigned long long>(total.navigation),
+                static_cast<unsigned long long>(total.physical),
+                total.searchPeak);
+}
+
+void corridorEdit() {
+    auto geometry = scene();
+    auto settings = defaultJourneySettings();
+    SceneJourney journey(
+        geometry, {builder, volumeBuilder}, settings, {1}, *std::pmr::new_delete_resource());
+    const auto revision = geometry.revision();
+    settings.routePreference = MovementRoutePreference{MovementRouteMode::balanced, .25, 0};
+    require(!journey.requestEdit(geometry.definition(), settings)
+                && journey.editReport().issue == EditIssue::settings
+                && geometry.revision() == revision && !journey.settings().routePreference,
+            "invalid preferred-margin weights leave the current scene intact");
+    settings.routePreference->clearanceWeight = 2;
+    require(journey.requestEdit(geometry.definition(), settings), "corridor edit queued");
+    journey.frame(0);
+    require(journey.editReport().phase == EditPhase::published && geometry.revision() != revision
+                && journey.settings().routePreference->clearanceWeight == 2
+                && journey.physicalUsed() == 0 && journey.navigationUsed() == 0,
+            "configured mode publishes with the new scene before explicit planning");
 }
 
 void controls() {
@@ -1360,12 +1485,22 @@ void mixedResumePublication() {
 }
 int main(int argc, char** argv) {
     try {
+        if (argc == 4 && std::string_view(argv[1]) == "profile-corridor") {
+            profileCorridor(argv[2], argv[3]);
+            return 0;
+        }
         require(argc == 2, "studio journey category");
         const std::string_view category = argv[1];
         if (category == "journeys")
             journeys();
         else if (category == "links")
             linkInspection();
+        else if (category == "corridor-geometry")
+            corridorGeometry();
+        else if (category == "corridor-journeys")
+            corridorJourneys();
+        else if (category == "corridor-edit")
+            corridorEdit();
         else if (category == "controls")
             controls();
         else if (category == "clock")

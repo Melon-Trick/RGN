@@ -153,10 +153,11 @@ struct BoxBodyWorld : ForceWorld {
         return validateGeometry(path, *whole.bounds, context, yaw);
     }
 
-private:
     std::span<const Aabb> solids() const noexcept {
         return sceneObstacles.empty() ? std::span<const Aabb>(obstacles) : sceneObstacles;
     }
+
+private:
     std::optional<bool> overlapsObstacle(const Aabb& box, WorkContext& context) const {
         if (obstacleIndex) {
             bool overlap = false;

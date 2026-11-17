@@ -6,6 +6,7 @@
 #include <imgui_internal.h>
 #include <rgn/version.h>
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <limits>
@@ -80,6 +81,65 @@ void scalarInput(const char* label, double& value) {
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::InputDouble("##value", &value, 0, 0, "%.9g");
     ImGui::PopID();
+}
+const char* routePreferenceLabel(std::optional<MovementRouteMode> mode) noexcept {
+    if (!mode)
+        return "Cout du modele";
+    switch (*mode) {
+        case MovementRouteMode::fastest:
+            return "Trajet le plus rapide";
+        case MovementRouteMode::clearance:
+            return "Degagement";
+        case MovementRouteMode::balanced:
+            return "Duree et degagement";
+    }
+    return "Mode inconnu";
+}
+bool routePreferenceInput(std::optional<MovementRoutePreference>& preference) {
+    std::optional<MovementRouteMode> selected =
+        preference ? std::optional{preference->mode} : std::nullopt;
+    if (ImGui::BeginCombo("Preference de corridor", routePreferenceLabel(selected))) {
+        const std::array choices{std::optional<MovementRouteMode>{},
+                                 std::optional{MovementRouteMode::fastest},
+                                 std::optional{MovementRouteMode::clearance},
+                                 std::optional{MovementRouteMode::balanced}};
+        for (const auto choice : choices)
+            if (ImGui::Selectable(routePreferenceLabel(choice), selected == choice)) {
+                if (choice) {
+                    const auto margin = preference && *choice != MovementRouteMode::fastest
+                                            ? preference->preferredClearance
+                                            : 0;
+                    const auto weight = preference && *choice == MovementRouteMode::balanced
+                                            ? preference->clearanceWeight
+                                            : 0;
+                    preference = MovementRoutePreference{*choice, margin, weight};
+                } else
+                    preference.reset();
+                selected = choice;
+            }
+        ImGui::EndCombo();
+    }
+    if (!preference || preference->mode == MovementRouteMode::fastest)
+        return true;
+    scalarInput("Marge cible du corps", preference->preferredClearance);
+    if (preference->mode == MovementRouteMode::balanced)
+        scalarInput("Poids du manque de marge", preference->clearanceWeight);
+    const bool valid = validMovementRouteSelection(*preference);
+    if (!valid)
+        ImGui::TextWrapped("Renseigner une marge positive et le poids requis pour ce mode.");
+    return valid;
+}
+void routeInspection(const JourneyReport& report, const JourneySettings& settings) {
+    if (!settings.routePreference)
+        return;
+    ImGui::TextWrapped("Preference de corridor active : %s",
+                       routePreferenceLabel(settings.routePreference->mode));
+    if (report.search.status == SearchStatus::missingData
+        || report.source == SearchSourceStatus::missingData)
+        ImGui::TextWrapped("Couverture de navigation manquante pour ce trajet.");
+    if (report.search.status == SearchStatus::unsupported
+        || report.navigation.issue == NavigationIssue::unsupported)
+        ImGui::TextWrapped("Le monde ne peut pas evaluer ce trajet avec la preference active.");
 }
 void countInput(const char* label, std::size_t& value) {
     auto candidate = static_cast<std::uint64_t>(value);
@@ -560,6 +620,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         if (journey_.settings().smoothing.enabled)
             smoothingInspection(report, journey_);
     } else if (!report.localSteering && !report.passage) {
+        routeInspection(report, journey_.settings());
         ImGui::Text("Action : %zu", report.action);
         ImGui::Text("Modele : %.*s",
                     static_cast<int>(report.model.size()),
@@ -696,10 +757,13 @@ ViewCommand Workspace::draw(const Frame& frame) {
                             draftSettings_.generationDistances[2],
                             draftSettings_.dash.limits.maximumRange);
         }
+        auto validRoute = true;
         if (report.coordination) {
             ImGui::Checkbox("Reprendre le groupe apres deviation",
                             &draftSettings_.resumeAfterDeviation);
         } else {
+            if (!report.localSteering)
+                validRoute = routePreferenceInput(draftSettings_.routePreference);
             const auto protectedModel =
                 mixed ? simulation::demonstration::keys::transfer : std::string_view{};
             smoothingInput(draftSettings_.smoothing, journey_.configuration(), protectedModel);
@@ -751,7 +815,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         if (invalidBox_)
             ImGui::TextWrapped(
                 "Bornes refusees : minimum <= maximum et valeurs finies requis. La boite conserve ses dernieres valeurs valides.");
-        ImGui::BeginDisabled(invalidBox_);
+        ImGui::BeginDisabled(invalidBox_ || !validRoute);
         if (ImGui::Button("Appliquer edition"))
             journey_.requestEdit(draft_, draftSettings_);
         ImGui::EndDisabled();
