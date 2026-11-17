@@ -50,20 +50,16 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 else()
     message(FATAL_ERROR "RGN Java currently qualifies Windows/Linux JNI only")
 endif()
-# Common typed adapters and wire accounting. Link this archive with either
-# boundary. JNI owners also serve the opt-in generation benches.
+# Common typed adapters and wire accounting for the JNI library and the C
+# contract tests. JVM types and headers belong to the JNI object target.
 add_library(rgn_java_support STATIC
     src/main/cpp/support/owner_call.cpp
     src/main/cpp/support/wire_layout.cpp
     src/main/cpp/motion/steering/builtin_registry.cpp
     src/main/cpp/motion/steering/standalone.cpp
-    src/main/cpp/navigation/field/physical_source.cpp
-    src/main/cpp/jni/support/call.cpp src/main/cpp/jni/support/global_reference.cpp
-    src/main/cpp/jni/support/query_context.cpp)
+    src/main/cpp/navigation/field/physical_source.cpp)
 target_link_libraries(rgn_java_support PUBLIC RGN::Kernel)
-target_include_directories(rgn_java_support PUBLIC src/main/cpp
-    "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${rgnJniPlatform}"
-    "${RGN_JNI_HEADERS}")
+target_include_directories(rgn_java_support PUBLIC src/main/cpp)
 set_target_properties(rgn_java_support PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
 
 add_library(rgn_java_jni OBJECT
@@ -82,6 +78,8 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/search/factory.cpp
     src/main/cpp/jni/navigation/search/detail/query.cpp
     src/main/cpp/jni/navigation/search/detail/context.cpp
+    src/main/cpp/jni/support/call.cpp src/main/cpp/jni/support/global_reference.cpp
+    src/main/cpp/jni/support/query_context.cpp
     src/main/cpp/jni/support/library.cpp src/main/cpp/jni/support/query_values.cpp
     src/main/cpp/jni/support/text.cpp
     src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
