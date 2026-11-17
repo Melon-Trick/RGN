@@ -27968,3 +27968,31 @@ C++ et les fichiers Java modifiés. Le nommage couvre 53 fichiers côté noyau,
 652 hors portée, et 94 côté JNI, 611 hors portée, sans diagnostic. La sélection
 des raccords hors ancre après arrêt et la qualification Linux restent ouvertes.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="generated-c-session-commands"></a>
+
+## Génération de la lecture de commande et de l'interruption C
+
+T172/P46, U25. À la demande de reprendre les pratiques de RFUI, la surface
+installée dérive les deux raccords de `NavigationSession::pending()` et de
+`NavigationSession::requestInterruption()` depuis leurs déclarations C++.
+La commande empruntée est copiée pendant l'appel. L'interruption reste une
+mutation de l'autorité courante à résultat facultatif. Les deux raccords
+vérifient le handle et la sortie avant l'appel. Vingt-quatre lignes de
+raccord C++ écrites à la main sont retirées. L'accès, la copie fixe et le
+contrôle de résultat utilisent O(1) temps et espace hors appel natif et codec.
+[Organisation et alternatives](architecture.md#binding-language-adoption).
+
+Sous Windows, `session.h` est inchangé octet pour octet (SHA-256
+`65140032c3de5a44f6635df3979adaa703abbd03662bc5588373ebe009a06aa`) et le
+contrôle des exports du binaire installé passe. Le banc `test_session_generation.py`
+refuse un emprunt devenu modifiable ou une interruption qui perd `noexcept`.
+La désélection retire les deux déclarations, raccords et exports générés, et
+`bindgen` ne les émet plus. Les cinq cas Rust `repair`, `ownership`,
+`cancel_planning`, `stopped_departure` et `layout` passent sur le paquet
+réinstallé. Ils exercent notamment l'absence avec sortie intacte, le refus
+de sortie nulle avant mutation, la lecture de la commande en attente et l'arrêt
+confirmé. Foundation 5/5, clang-format 22.1.8 sur 705 fichiers et nommage de
+`session.cpp` sans diagnostic sur le fichier. Linux reste à qualifier et les
+entrées impliquant des transferts ou des rappels gardent leurs raccords explicites.
+[Périmètre](../tools/test/DEVELOPMENT.md).

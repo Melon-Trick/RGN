@@ -404,6 +404,8 @@ depuis les deux propriétaires d'exécution et le banc Rust vérifie le reçu
 et les crédits de sondage.
 Le [départ de session après arrêt confirmé](docs/build.md#c-session-confirmed-stop)
 lit les faits du noyau et rejoint le but dans le banc Rust sous Windows.
+Le [paquet C génère la lecture de commande et l'interruption](docs/build.md#generated-c-session-commands)
+depuis `NavigationSession`. Le consommateur Rust réutilise les mêmes signatures.
 La [commande de qualification des paquets](docs/build.md#binding-package-qualification)
 passe sous Windows et peut être déclenchée sur le runner Linux.
 Le [diagnostic de raffinement régional](docs/build.md#regional-refinement-lookup-work)

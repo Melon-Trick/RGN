@@ -645,8 +645,9 @@ sur les raccords hors ancre après arrêt. Résoudre le raccord par référence
 avec la même sélection, sous le budget de préparation de la demande. Préserver
 la preuve d'arrêt, le contrôle du but d'origine et la validation de la pose
 dans le nouveau monde avant toute reprise.
-Les [six premiers rapports de session C](docs/build.md#generated-c-session-reports)
-appliquent la [règle vérifiée sur RFUI](docs/architecture.md#rfui-multilanguage-workflow).
+Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
+[terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
+appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).
 Étendre la génération aux familles requises par les consommateurs. Garder
 la politique de projection explicite lorsqu'une opération engage une autorité,
 emprunte une donnée ou transfère un propriétaire. Vérifier changement et

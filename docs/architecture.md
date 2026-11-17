@@ -10890,6 +10890,48 @@ et le packaging d'un SDK Rust restent à qualifier.
 <a id="binding-maintenance-rule"></a>
 #### Règle de maintenance des bindings
 
+<a id="binding-language-adoption"></a>
+##### Ajouter une capacité ou un langage
+
+RFUI fournit un bon découpage éprouvé dans son checkout : le module C++
+possède le produit, `bindings/java` possède JNI et son paquet, `java/`
+possède les aides applicatives. Sa génération part des méthodes `native`
+Java et de fragments C++. RGN reprend le découpage et sélectionne les
+opérations depuis le contrat C++ pour que la projection puisse servir hors
+JVM. Le checkout RFUI étudié contient un binding Java.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/2cda2411b8414da7a685c5b58d0961eccd428af9/bindings/README.md),
+[build RFUI](https://github.com/Melon-Trick/RFUI/blob/2cda2411b8414da7a685c5b58d0961eccd428af9/gradle/java-native.gradle).
+
+1. Définir l'opération et ses effets dans `rgn-kernel`, sous l'autorité C++
+   déjà propriétaire de l'état. Sélectionner ensuite la méthode et sa politique
+   de projection. Passer par un adaptateur explicite pour une nouvelle forme
+   de rappel, de transfert, de crédit ou de fermeture.
+2. Générer les représentations et raccords mécaniques dans `tools/bindings`.
+   Le paquet `rgn-c-bindings` possède la frontière C installée et ses handles
+   opaques. `rgn-java-bindings` possède les conversions JVM et la façade Java.
+   La même déclaration C++ peut alimenter les deux chemins ; seules certaines
+   familles sont générées aujourd'hui.
+3. Ajouter un consommateur C/Rust depuis le paquet installé. `bindgen` produit
+   les déclarations brutes Rust. La façade Rust écrite à la main doit garantir
+   l'emprunt, la fermeture et les erreurs. Tout autre langage disposant d'une
+   FFI C peut suivre le même chemin en réutilisant les mêmes headers.
+4. Qualifier la capacité sur les paquets qui l'exposent. Vérifier la dérive
+   des signatures et la suppression des exports, puis les effets, les refus,
+   la durée de vie et le budget avec un scénario représentatif.
+
+Cette voie réutilise le pont C pour ajouter un langage. Exposer directement
+l'ABI C++ demanderait un couplage aux conventions du compilateur et aux types
+C++. Générer un pont C++/Rust distinct ajouterait un pont par langage.
+Faire transiter le Java actuel par FFM et le paquet C unifierait la frontière
+binaire et demanderait de requalifier ses callbacks, ses propriétaires et
+ses usages JNI. La réutilisation de l'ABI C dépend de la couverture des
+opérations effectivement exposées et de leur qualification.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[SQLite, objets opaques](https://www.sqlite.org/capi3ref.html),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
 <a id="rfui-multilanguage-workflow"></a>
 Le checkout RFUI `a1aed13370a8b489a00a9a2ebee4e1da3711dad3` confirme le découpage.
 `bindings/java` possède le paquet Java, son pont JNI et sa cible CMake liée à
