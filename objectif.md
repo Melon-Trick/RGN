@@ -52,3 +52,54 @@ via les gardes du DSL et les mêmes paramètres de profil. Établir les
 conditions de transition, la continuité et le comportement sur une cible
 périmée avec les propriétaires existants. Documenter les compositions
 compatibles et leurs limites dans les pages existantes.
+
+### P02 — Garde de distance sur une observation courante
+
+La sélection actuelle observe uniquement l'appui et la vitesse du corps.
+Ajouter un seuil de distance inclusif dans les mêmes conditions. Une
+requête peut fournir la position courante de référence, dans le repère
+et à l'instant de l'évaluation. Le noyau contrôle cette époque avant
+de lire la distance. Une référence absente, périmée ou non représentable
+refuse un prédicat effectivement visité, sans essayer une autre branche.
+
+La sélection calcule au plus une distance et ne consulte aucune branche
+inactive. La référence de décision est indépendante de la cible d'une
+recette, qui peut porter sa propre prédiction. Lire une cible dans la
+première composition casserait la sélection à acquisition tardive.
+Extrapoler pendant la garde introduirait un second réglage de prédiction.
+Un arbre statique ne mémorise pas le dernier mode. Le cas de rebonds au
+seuil relève d'une tactique avec état explicite si les traces le motivent.
+
+[Henzinger, prédicats des transitions](https://www2.eecs.berkeley.edu/Pubs/TechRpts/1996/Archive/ERL-96-28.pdf),
+[ROS tf2, requêtes par repère et temps](https://index.ros.org/p/tf2/),
+[Reynolds, sélection des comportements](https://www.red3d.com/cwr/steer/gdc99/).
+
+Windows et Linux passent les cinq catégories de sélection et les cinq
+catégories physiques ciblées. Après les huit phases de suivi, la vitesse
+relative finale est de 0,012344 et la consigne de distance de 2 est
+atteinte à 0,006588 près sous la même autorité. Le refus sur référence
+périmée conserve cette autorité jusqu'au reçu d'arrêt.
+[Contrat et mesures natifs](docs/kernel.md#steering-distance-guard).
+
+La [projection Java](docs/build.md#java-steering-distance-guard) passe
+ses trois contrats ciblés et le contrôle des exports JNI sur les deux
+plateformes. Les limites exactes comptent la nouvelle valeur logique.
+
+### P03 — Qualifier les compositions compatibles par famille
+
+L'inventaire relu contient les 126 IDs et les 98 liens de preuve du
+catalogue. Le lien `RETURN_HOME` pointe désormais vers le banc Studio
+de retour. Les 28 intentions hôtes s'appuient sur des contrats de
+navigation ou de mouvement à sélectionner par l'application.
+
+Vérifier les combinaisons selon leur rôle exécutable dans le registre,
+le builder et l'admission. Comparer les bases de translation, les
+corrections normales et tangentielles, l'orientation et le mode
+passif. La préparation vérifie ensuite la capacité de l'actionneur
+et le balayage du corps. Une matrice par rôle permet de traiter le
+catalogue extensible. Une matrice de toutes les paires de noms ne
+décrirait ni les données requises ni les limites de l'hôte.
+
+Rejouer des représentants positifs et refusés des rôles de composition
+et des phases admises. Rapprocher les résultats des preuves des huit
+familles et corriger les écarts dans les entrées ou leur documentation.

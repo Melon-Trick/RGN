@@ -5626,6 +5626,11 @@ Les huit continuations consomment ensemble 214 crédits sur ce banc.
 Une référence périmée demande l'arrêt déjà validé avant tout callback
 de recette ou de résolution physique pour cette continuation.
 Ce résultat couvre la balise à vitesse constante et les limites du banc.
+Les cinq catégories du sélecteur et les cinq catégories physiques passent
+sur Windows et Linux x64 avec les mêmes mesures. Le contrôle de nommage
+des unités natives couvre 66 fichiers sans diagnostic. Les 637 autres
+sont hors portée de sa base ciblée. Clang-format 22.1.8 vérifie les
+703 fichiers concernés du dépôt.
 [Périmètre des tests](../tools/test/DEVELOPMENT.md).
 
 <a id="steering-relative-range"></a>

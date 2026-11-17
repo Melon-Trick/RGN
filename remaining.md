@@ -423,7 +423,7 @@ La [tâche active](objectif.md) détaille le travail en cours.
   ressources passent sur l'hôte déclaré. Le [modèle Studio du suivi](docs/studio.md#studio-following-model)
   est raccordé : sept parcours physiques positifs et cinq catégories CPU, avec
   portées de génération distinctes des capacités et refus physique conservé.
-  Formulaire compilé ; [huit scénarios graphiques avec suivi](docs/studio.md#freinage-et-temps-représentable--t16d40)
+  Formulaire compilé ; [huit scénarios graphiques avec suivi](docs/studio.md#studio-following-braking-and-return)
   passent (aller/retour/interruption/édition sol et vol), avec captures inspectées
   et correction physique d'un freinage sous-résolution du temps. Les
   [clics du formulaire](docs/studio.md#formulaire-du-suivi--t16d41) sont vérifiés

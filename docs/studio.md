@@ -1550,6 +1550,8 @@ conservé, pas compté comme succès. La qualification graphique complète, les
 clics et le profil restent ouverts ; corriger cet hôte dans un lot séparé avec
 preuve rouge/verte, sans snap de destination ou sécurité relâchée.
 
+<a id="studio-following-braking-and-return"></a>
+
 ### Freinage et temps représentable — T16/D40
 
 Le refus précédent est corrigé dans le seul hôte physique de développement,
