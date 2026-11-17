@@ -284,11 +284,13 @@ public final class JniChoiceCompositionContract {
                     try {
                         a.recipe();
                     } catch (IllegalStateException expected) {
+                        return null;
                     }
-                    return silent.acquire(a);
+                    throw new AssertionError("Recipe metadata exceeded its cap");
                 }, LIMITS, sourceBytes);
-                require(denied.status() == Status.MEMORY_LIMIT && denied.velocity().isEmpty(),
-                        "caught metadata refusal remains latched");
+                require(denied.status() == Status.MEMORY_LIMIT && denied.velocity().isEmpty() &&
+                            denied.failure().isEmpty(),
+                        "caught metadata refusal remains latched: " + denied);
             }
             SteeringProgram.ObservationSource keyed = a -> {
                 a.recipe();
@@ -308,10 +310,11 @@ public final class JniChoiceCompositionContract {
                 var exhausted = registry.compose(program, input(true), a -> {
                     require(!a.consume(credits) && a.remainingWork() == 0,
                             "ignored overdraw visible in scope");
-                    return silent.acquire(a);
+                    return null;
                 }, LIMITS, BYTES);
-                require(exhausted.status() == Status.WORK_LIMIT && exhausted.velocity().isEmpty(),
-                        "ignored overdraw blocks publication");
+                require(exhausted.status() == Status.WORK_LIMIT && exhausted.velocity().isEmpty() &&
+                            exhausted.failure().isEmpty(),
+                        "ignored overdraw blocks publication: " + exhausted);
             }
         }
     }
@@ -361,15 +364,18 @@ public final class JniChoiceCompositionContract {
         JniSteeringExecutionContract.main(new String[] {library, "consumers"});
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
         case "resources" -> resources();
         case "consumers" -> consumers(args[0]);
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("JNI independent choice " + args[1] + " passed");
+        System.out.println("JNI independent choice " + category + " passed");
     }
 }

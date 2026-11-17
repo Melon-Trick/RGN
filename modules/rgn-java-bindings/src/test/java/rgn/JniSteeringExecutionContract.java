@@ -405,8 +405,10 @@ public final class JniSteeringExecutionContract {
                     "selected real recipe/source settings");
             if (error != null)
                 throw error;
-            if (overdraw)
-                context.consume(context.remainingWork() + 1);
+            if (overdraw) {
+                require(!context.consume(context.remainingWork() + 1), "source grant exhausted");
+                return null;
+            }
             return new NativeInputs.Response(
                 NativeRegistry.Detail.READY, Optional.of(composition(null, query.epoch(), false)),
                 query.observed().body(), query.observed().source(),
@@ -745,12 +747,12 @@ public final class JniSteeringExecutionContract {
                 var source = new Source();
                 source.overdraw = !bytes;
                 var driver = driver(false);
-                refused(create(profile, registry, model, new World(), driver.current,
-                               new NativeInputs.Dynamic(2, source), Optional.empty(), LIMITS,
-                               bytes ? new NativeInputs.Limits(16, 4096, BYTES, 0) : INPUTS),
-                        bytes ? Status.MEMORY_LIMIT : Status.WORK_LIMIT);
-                require(source.calls == (bytes ? 0 : 1),
-                        "source admitted before callback allocation");
+                var built = create(profile, registry, model, new World(), driver.current,
+                                   new NativeInputs.Dynamic(2, source), Optional.empty(), LIMITS,
+                                   bytes ? new NativeInputs.Limits(16, 4096, BYTES, 0) : INPUTS);
+                refused(built, bytes ? Status.MEMORY_LIMIT : Status.WORK_LIMIT);
+                require(source.calls == (bytes ? 0 : 1) && built.report().failure().isEmpty(),
+                        "source quota reports only the native refusal: " + built.report());
             }
         }
         try (var registry = registry(); var profile = profile(Optional.empty());
@@ -947,8 +949,11 @@ public final class JniSteeringExecutionContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
@@ -956,6 +961,6 @@ public final class JniSteeringExecutionContract {
         case "consumers" -> consumers();
         default -> throw new IllegalArgumentException(args[1]);
         }
-        System.out.println("JNI steering execution " + args[1] + " passed");
+        System.out.println("JNI steering execution " + category + " passed");
     }
 }

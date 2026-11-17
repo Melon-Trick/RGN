@@ -15502,6 +15502,25 @@ imposerait les statuts physiques aux autres familles qui l'utilisent.
 [WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
 [C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
 
+<a id="steering-contingency-resource-order-design"></a>
+
+### Admission des réponses de steering et de contingence
+
+Les adaptateurs Java transmettent le retour brut. Après l'exception
+pendante, chaque propriétaire JNI consulte son crédit, son quota de
+scratch ou le refus enregistré par la vue de recette avant de décoder
+la valeur. Le compte de travail et la cause réellement levée par l'hôte
+restent disponibles dans le rapport. Un retour absent sous quota
+disponible reste une erreur de contrat.
+
+L'admission prend O(1) temps et espace par réponse, hors exécution
+hôte, décodeur et coûts VM/allocateur. Aucun appel JNI supplémentaire.
+Valider en Java puis retirer l'exception à la fin risquerait de perdre
+une cause hôte et de masquer le diagnostic avant publication.
+[Oracle JNI, exceptions pendantes](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exception-handling),
+[WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
+[C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
+
 <a id="coordination-schedule-search-registry-design"></a>
 
 ## Sélection d'un registre de recherche pour le calendrier Java

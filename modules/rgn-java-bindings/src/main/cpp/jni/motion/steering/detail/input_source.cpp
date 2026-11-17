@@ -67,10 +67,12 @@ InputSource::acquire(std::size_t branch, const rgn::SteeringRecipe& recipe, rgn:
                     static_cast<jlong>(branch),
                     recipeAxesValue(env, recipe),
                     profile::steeringValue(env, settings_));
-                Record output(env,
-                              checked(env,
-                                      env.CallStaticObjectMethod(
-                                          type, acquire_, source, query, scope.token())));
+                const auto response =
+                    env.CallStaticObjectMethod(type, acquire_, source, query, scope.token());
+                pending(env);
+                if (scope.failure() != ResourceFailure::none)
+                    return fail(Kind::callbackFailure);
+                Record output(env, response);
                 auto bound =
                     readBinding(env, output, recipe, settings_, work, memory, maximumKeys_);
                 if (bound.status != Kind::ready)
@@ -97,6 +99,8 @@ InputSource::acquire(std::size_t branch, const rgn::SteeringRecipe& recipe, rgn:
                 return fail(Kind::allocationFailure);
             }
         });
+    // A latched scope refusal supersedes the decoded result. Keep the observed
+    // work and release any composition carried by this local result in O(1).
     switch (scope.failure()) {
         case ResourceFailure::workLimit:
             result.status = Kind::workLimit;
@@ -107,9 +111,10 @@ InputSource::acquire(std::size_t branch, const rgn::SteeringRecipe& recipe, rgn:
         case ResourceFailure::allocationFailure:
             result.status = Kind::allocationFailure;
             break;
-        default:
-            break;
+        case ResourceFailure::none:
+            return result;
     }
+    result.composition.reset();
     return result;
 }
 }

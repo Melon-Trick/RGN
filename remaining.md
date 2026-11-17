@@ -705,6 +705,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [modèle et le monde de mouvement](docs/build.md#physical-callback-resource-order-jni114)
   partagent l'admission des résultats avant décodage, avec conservation
   des refus de préparation et d'observation et des causes hôtes réelles.
+  Les [acquisitions de steering et de contingence](docs/build.md#steering-contingency-resource-order-jni114)
+  préservent les refus de recette, de travail et de scratch jusqu'au
+  rapport de préférence ou de préparation.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

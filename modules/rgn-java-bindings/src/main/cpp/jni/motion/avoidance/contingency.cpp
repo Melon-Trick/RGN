@@ -56,10 +56,13 @@ rgn::MovementBoundsResult Branch::bounds(double begin, double end, rgn::WorkCont
     QueryScope scope(context);
     auto result = dispatch_.call(
         fail(Kind::callbackFailure), [&](JNIEnv& env, jclass type, jobject callback) {
-            Record output(env,
-                          checked(env,
-                                  env.CallStaticObjectMethod(
-                                      type, bounds_, callback, begin, end, scope.token())));
+            const auto response =
+                env.CallStaticObjectMethod(type, bounds_, callback, begin, end, scope.token());
+            pending(env);
+            if (const auto failure = movement::resourceStatus(scope.failure());
+                failure != Kind::ready)
+                return fail(failure);
+            Record output(env, response);
             const auto kind = movement::movementStatus(
                 env, output.object("detail", "Lrgn/movement/MovementStatus;"));
             if (kind != Kind::ready)

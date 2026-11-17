@@ -798,13 +798,15 @@ disposent de témoins installés. Le modèle et le monde réutilisent l'admissio
 sur `ModelScope` et `TrajectoryScope`, avec cinq cibles Windows vérifiées.
 [Contrat et coûts](docs/architecture.md#physical-callback-resource-order-design).
 
-Prochaine action : confronter les acquisitions de choix, d'entrées de
-steering et de contingence aux bancs de politiques et de permis. Repérer
-les refus qui atteignent déjà correctement l'autorité et reproduire les
-écarts sur retour sans valeur avant de modifier ces propriétaires. Le
-lissage ponctuel (`StandaloneStrategy`), les adaptateurs de recherche
-et ceux de topologie/calendrier gardent leurs scopes à vérifier. Les
-callbacks sans scope ont leurs contrats propres.
+Les [acquisitions de steering et de contingence](docs/build.md#steering-contingency-resource-order-jni114)
+qualifient les refus de recette, de crédits et de scratch et leurs rapports
+sous Windows. [Ordre d'admission et coûts](docs/architecture.md#steering-contingency-resource-order-design).
+
+La prochaine action porte sur le lissage ponctuel et sur les adaptateurs
+de topologie régionale et de calendrier. Vérifier la réponse sans valeur
+après épuisement et la conservation de la révision du guide ou du monde.
+Les adaptateurs de recherche gardent leurs scopes à vérifier. Les
+callbacks sans scope suivent leurs contrats propres.
 
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)

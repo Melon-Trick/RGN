@@ -29119,3 +29119,24 @@ témoins de ressources de préparation et de suivi sur chaque OS. Les
 C++/Java vérifiés, nommage des trois unités sans diagnostic avec 51
 fichiers couverts et 651 hors portée. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="steering-contingency-resource-order-jni114"></a>
+
+### Refus de ressources des acquisitions de steering et de contingence
+
+T172/P46, U07/U25. Le choix signalait le refus de recette avec une cause
+créée par le pont. L'entrée de phase et la contingence exposaient
+`CALLBACK_FAILURE` malgré `WORK_LIMIT` dans leur rapport natif. Après
+correction, le choix refuse sa préférence et les deux chemins de
+préparation refusent l'ouverture d'une autorité sous quota épuisé.
+Les contrats vérifient aussi la cause d'une véritable exception hôte.
+[Contrat et coûts](architecture.md#steering-contingency-resource-order-design).
+
+Cinq cibles passent sous Windows JDK25 avec `-Xcheck:jni`. Les ressources
+du choix, de la phase, de la coordination et de la contingence publique
+passent depuis le paquet installé. Les contrats de la phase passent avec
+le produit de développement. Les 399 exports correspondent aux
+déclarations, les formats passent et le nommage ciblé couvre 50 fichiers
+avec 652 hors portée. Sous Linux, WSL échoue à l'exécution et le job
+installé GitHub Actions a été sauté.
+[Périmètre](../tools/test/DEVELOPMENT.md).

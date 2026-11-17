@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : acquisitions de steering et contingence sous quota -->
+
+Cibler `testJniChoiceCompositionResourcesPackage`,
+`testJniSteeringExecutionResourcesPackage`, `testJniSteeringExecutionContractsJava`,
+`testJniCoordinatedResourcesPackage` et `testJniContingencyResourcesPackage`.
+Vérifier le résultat absent après refus de crédits, de recette ou de scratch,
+la cause réellement levée par l'hôte et l'absence de préférence, de nouvelle
+autorité ou de commande de déplacement après refus.
+Le périmètre `bindings` sélectionne les trois témoins qui reproduisent le défaut.
+
 <!-- Scope T172 P46 : refus du modèle, de la trajectoire et du monde de mouvement -->
 
 Cibler `testPreparedMovement{Resources,Contracts,Ownership}Package`,

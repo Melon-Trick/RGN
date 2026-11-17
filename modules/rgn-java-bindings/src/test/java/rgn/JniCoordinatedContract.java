@@ -115,14 +115,19 @@ public final class JniCoordinatedContract {
             if (ignoredAllocation) {
                 try {
                     context.allocate(BYTES * 2, 8);
-                } catch (IllegalStateException ignored) {
+                } catch (IllegalStateException expected) {
+                    return null;
                 }
+                throw new AssertionError("Contingency scratch exceeded its cap");
             } else {
                 require(context.consume(2), "same grant");
                 memory = context.allocate(16, 8);
             }
-            if (overdraw)
-                context.consume(context.remainingWork() + 1);
+            if (overdraw) {
+                require(!context.consume(context.remainingWork() + 1),
+                        "contingency grant exhausted");
+                return null;
+            }
             return new Contingency.Result(
                 MovementStatus.READY,
                 Optional.of(new Bounds(overlap ? ZERO : origin,
@@ -342,7 +347,10 @@ public final class JniCoordinatedContract {
                                     new NativeAvoidance.Limits(0, 0, 0, 0))),
                     Status.MEMORY_LIMIT);
             f.source.overdraw = true;
-            refused(f.build(f.input(1)), Status.WORK_LIMIT);
+            var exhausted = f.build(f.input(1));
+            refused(exhausted, Status.WORK_LIMIT);
+            require(exhausted.report().failure().isEmpty(),
+                    "no synthetic cause on work refusal: " + exhausted.report());
             f.source.overdraw = false;
             f.source.ignoredAllocation = true;
             var result = f.build(f.input(1));
@@ -437,8 +445,11 @@ public final class JniCoordinatedContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
@@ -446,6 +457,6 @@ public final class JniCoordinatedContract {
         case "consumers" -> consumers();
         default -> throw new IllegalArgumentException(args[1]);
         }
-        System.out.println("JNI coordinated " + args[1] + " passed");
+        System.out.println("JNI coordinated " + category + " passed");
     }
 }

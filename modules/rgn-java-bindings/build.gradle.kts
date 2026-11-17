@@ -414,6 +414,10 @@ val publicContingencyContracts = listOf("contingencyProposals", "contingencyRefu
     bindingTest("testJni${category.replaceFirstChar { it.uppercase() }}Package",
         "rgn.JniAvoidingExecutionContract", packaged = true, category = category)
 }
+for (family in listOf("JniChoiceComposition", "JniSteeringExecution", "JniCoordinated")) {
+    bindingTest("test${family}ResourcesPackage", "rgn.${family}Contract", packaged = true,
+        category = "resources")
+}
 for ((family, categories) in jniContractFamilies) {
     for (category in categories) {
         val name = "test${family}${category.replaceFirstChar { it.uppercase() }}"

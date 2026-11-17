@@ -45,7 +45,7 @@ public final class NativeChoiceCallbacks extends NativeCallback {
     private static SteeringProgram.Observation acquire(SteeringProgram.ObservationSource source,
                                                        long branch, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(source.acquire(new Acquisition(context, branch)));
+            return source.acquire(new Acquisition(context, branch));
         } catch (RecipeRefusal refused) {
             return SteeringProgram.Observation.refused(Status.MEMORY_LIMIT, Steering.Issue.OTHER);
         }

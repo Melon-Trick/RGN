@@ -106,14 +106,14 @@ rgn::SteeringRecipeBinding ChoiceSource::acquire(std::size_t branch,
     auto result =
         dispatch_.call(fail(Kind::callbackFailure), [&](JNIEnv& env, jclass type, jobject source) {
             try {
-                Record output(
-                    env,
-                    checked(
-                        env,
-                        env.CallStaticObjectMethod(
-                            type, acquire_, source, static_cast<jlong>(branch), scope.token())));
+                const auto response = env.CallStaticObjectMethod(
+                    type, acquire_, source, static_cast<jlong>(branch), scope.token());
+                pending(env);
+                if (scope.failure() == ResourceFailure::workLimit)
+                    return fail(Kind::workLimit);
                 if (selected.issue != Kind::ready)
                     return fail(selected.issue);
+                Record output(env, response);
                 const auto status =
                     callbackStatus(env,
                                    output.object("status", "Lrgn/support/Status;"),
