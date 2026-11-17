@@ -90,18 +90,22 @@ public final class GeometryValuesContract {
         var expected =
             new Vec3[] {new Vec3(12, 19, 33), new Vec3(11, 22, 33), new Vec3(11, 17, 32),
                         new Vec3(8, 21, 33),  new Vec3(9, 18, 33),  new Vec3(11, 23, 28)};
-        int i = 0;
-        for (var up : Up.values()) {
-            var frame = new GroundFrame(new Vec3(10, 20, 30), up);
-            var local = new Vec3(1, 2, 3);
-            var world = frame.toWorld(local).orElseThrow();
-            require(world.equals(expected[i++]) && frame.toLocal(world).orElseThrow().equals(local),
-                    "six native frames " + up);
+        for (double shift : new double[] {0, 1e12}) {
+            int index = 0;
+            for (var up : Up.values()) {
+                var frame = new GroundFrame(new Vec3(10 + shift, 20, 30), up);
+                var local = new Vec3(1, 2, 3);
+                var world = frame.toWorld(local).orElseThrow();
+                var target = expected[index++];
+                require(world.equals(new Vec3(target.x() + shift, target.y(), target.z())) &&
+                            frame.toLocal(world).orElseThrow().equals(local),
+                        "six native frames after translation " + up + " / " + shift);
+            }
         }
         require(settings(new double[] {.5, .25, 1, .2, .5, 1e-5, 45, 1.3, 12, 0, 0, 6}).valid(),
                 "ground settings");
         var invalid = new double[] {0, 0, 0, -1, -1, -1, 90, -1, -1, -1, -1, 2};
-        for (i = 0; i < invalid.length; ++i) {
+        for (int i = 0; i < invalid.length; ++i) {
             var values = new double[] {.5, .25, 1, .2, .5, 1e-5, 45, 1.3, 12, 0, 0, 6};
             values[i] = invalid[i];
             require(!settings(values).valid(), "ground setting field " + i);

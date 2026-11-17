@@ -52,6 +52,12 @@ public final class PlanarControlsContract {
                     "backward without changing basis");
             close(backward.frame().forward(), forward);
         }
+        var tilted = controls.select(new Vec3(1, 0, 1), new Vec3(1, 2, 0), settings(Y, true));
+        require(tilted.status() == Status.READY && tilted.detail() == Detail.READY &&
+                    tilted.longitudinal() == 1 && tilted.lateral() == 1,
+                "tilting the view keeps the diagonal on the movement plane");
+        close(tilted.frame().forward(), X);
+        close(tilted.frame().right(), Z);
     }
     private static void result(PlanarControls.Selection result, Status status, Detail detail) {
         require(result.status() == status && result.detail() == detail,
