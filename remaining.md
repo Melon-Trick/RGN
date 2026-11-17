@@ -269,12 +269,10 @@ est qualifié dans son lot ; il ne ferme pas une obligation globale.
 Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) sont
 qualifiés dans leur lot propre (52 contrôles ciblés par OS) ; les raccords communs
 sont décrits ci-dessus.
-Le [socle de requête statique C](docs/build.md#static-search-query-transport)
-transporte les objets natifs et leurs quotas. Les [factories C personnalisées](docs/build.md#static-search-registry-transport)
-sont exposées en direct. Leur [raccord aux contextes et profils C](docs/build.md#navigation-search-registry)
-est qualifié avec commandes/reçus Ground/Volume/mixte et clés par couche.
-Le [protocole FFM généré](docs/build.md#static-search-ffm) est qualifié sur les
-deux OS. La [source/requête Java publique](docs/build.md#public-static-query)
+Le [banc de recherche statique C/FFM](docs/build.md#legacy-static-query-retirement)
+est retiré. Les [registres des contextes C](docs/build.md#navigation-search-registry)
+restent exercés avec commandes/reçus Ground/Volume/mixte et clés par couche.
+La [source/requête Java publique](docs/build.md#public-static-query)
 expose les solveurs intégrés, callbacks et quotas dans son lot ciblé.
 Le [registre/factories Java direct](docs/build.md#public-static-registry) est
 qualifié avec états isolés, quotas et retirement. La [rétention dans les contextes
@@ -284,10 +282,9 @@ aussi les vrais solveurs C++ et ses parcours physiques personnalisés Ground,
 Volume et mixte sont qualifiés dans leur lot. Les [clés commune/profil/requête
 Java](docs/build.md#java-search-layers) sont qualifiées dans le résolveur natif,
 avec origines, permissions, quotas et parcours délégués physiques.
-Le [service C](docs/build.md#native-search-delegation) conserve les mêmes owners,
-ressources et limites, y compris dans les chaînes de factories personnalisées.
-Le [protocole FFM incrémental généré](docs/build.md#incremental-search-ffm) est
-qualifié, ainsi que la [façade directe graphe/batch/session](docs/build.md#public-incremental-query).
+Le [paquet C installé](docs/build.md#installed-search-binding) est exercé par
+Rust pour les rappels de recherche, les crédits et la copie. La [façade
+incrémentale directe](docs/build.md#public-incremental-query) passe par JNI.
 Le [registre incrémental Java direct](docs/build.md#public-incremental-registry) est
 qualifié, ainsi que sa [capture Java](docs/build.md#captured-java-incremental-registry)
 jusqu’aux commandes/reçus et réparations physiques. Les choix par couche et leur

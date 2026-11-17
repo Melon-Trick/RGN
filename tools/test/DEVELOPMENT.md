@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : recherche statique C/FFM autonome -->
+
+Rejouer les cinq catégories JNI de chacune des requêtes statiques, du registre,
+de la délégation et de la capture en contexte. Rejouer le banc Rust installé
+pour la parité, l'expiration du prêt, les quotas, la copie atomique, l'annulation
+et le contrat de source. Vérifier les contextes et compositions C qui utilisent
+toujours la capture de registre statique ou incrémental. Générer les projections
+FFM restantes et vérifier le layout, le chargement et le rejet d'un vrai
+registre C par JNI. Contrôler les exports, le formatage et le nommage.
+
 <!-- Scope T172 P46 : requêtes incrémentales C autonomes et lots historiques -->
 
 Rejouer les catégories publiques JNI des requêtes, stratégies enregistrées

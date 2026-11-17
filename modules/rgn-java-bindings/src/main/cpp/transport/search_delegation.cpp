@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "search_delegation.h"
-#include "search_query.h"
+#include "search_support.h"
 #include "plan.h"
 #include "borrow_token.h"
 #include <vector>

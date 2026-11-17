@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "incremental_registry.h"
-#include "search_query.h"
+#include "search_support.h"
 #include "plan.h"
 #include "borrow_token.h"
 #include <rgn/support/quota_resource.h>
@@ -207,8 +207,7 @@ CallbackContext::CallbackContext(CallbackSession& parent,
                                  bool inheritCreation)
     : owner(parent), graph(std::move(input)), changes(batch), request(query), grant(budget),
       scratch(parent.limits_.maximumScratchBytes, parent.upstream_), work{budget, scratch},
-      scope(work, nullptr, nullptr, &parent.workspace_), localSteps(maximumSteps),
-      beforeWork(budget.used()),
+      scope(work, nullptr, &parent.workspace_), localSteps(maximumSteps), beforeWork(budget.used()),
       steps(inheritCreation && CreationFrame::active ? CreationFrame::active->steps : &localSteps),
       operation(kind), episode(parent.result_.episode + (kind != UINT32_MAX ? 1U : 0U)) {
     scope.incremental = this;
@@ -1008,7 +1007,7 @@ public:
         // O(1) borrowed resource pointer, no independent owner/quota. Workspace
         // allocations remain charged to the parent and live through retirement;
         // allocation/host costs are excluded from this scope setup bound.
-        SourceScope borrow(context_.work, nullptr, nullptr, context_.scope.workspace);
+        SourceScope borrow(context_.work, nullptr, context_.scope.workspace);
         const auto code = callback_(user_, borrow.token, &value);
         const auto settled = borrow.status(callbackCode(code));
         if (settled != SearchSourceStatus::ready) {

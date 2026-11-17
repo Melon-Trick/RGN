@@ -568,11 +568,18 @@ JNI, ainsi que la réparation et la copie depuis le paquet C installé.
 L'ABI de test 70 retire quatorze exports. Le banc C utilise encore le
 registre incrémental injecté dans les contextes.
 
-Prochaine action : auditer les requêtes de recherche statique autonomes du
-C historique. Vérifier les stratégies, callbacks, quotas, copies de chemin
-et délégations sur JNI et le paquet C. Identifier les points d'entrée que
-les contextes appellent encore avant de retirer les terminaux et leurs
-projections FFM privées. Suivre la [frontière RFUI](docs/architecture.md#rfui-binding-review).
+Le [retrait de la recherche statique C/FFM autonome](docs/build.md#legacy-static-query-retirement)
+qualifie les requêtes, registres et délégations sur JNI, ainsi que les
+sources hôtes et la copie de chemin dans le paquet C exercé par Rust.
+L'ABI de test 71 retire neuf exports. Les tests JNI de délégation et de
+capture en contexte sont indépendants de la génération FFM.
+
+Prochaine action : comparer les preuves de capture de registres statique
+et incrémental des contextes C aux preuves JNI. Transposer les assertions
+distinctes de rétention, clés par couche, refus et parcours physiques
+avant de retirer les factories et rappels du banc C. Suivre les usages
+des deux registres dans les ouvertures Ground, Volume et mixtes. Garder
+la qualification des règles de propriété de la [frontière RFUI](docs/architecture.md#rfui-binding-review).
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

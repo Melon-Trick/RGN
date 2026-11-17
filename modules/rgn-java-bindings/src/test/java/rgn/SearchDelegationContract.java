@@ -5,7 +5,6 @@ import java.lang.WrongThreadException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.internal.ffm.RgnSearchDelegationLimits;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.search.SearchAlgorithm;
 import rgn.navigation.search.SearchQuery;
@@ -76,7 +75,6 @@ public final class SearchDelegationContract {
         catch (SearchException error) { require(error.status() == status, "search refusal " + error); }
     }
     private static void composition() {
-        require(RgnSearchDelegationLimits.sizeof() == 24, "generated x64 delegation layout");
         for (var builtin : List.of("rgn.astar", "rgn.dijkstra")) {
             var outer = new DelegatingSearchFixture();
             var inner = new DelegatingSearchFixture();

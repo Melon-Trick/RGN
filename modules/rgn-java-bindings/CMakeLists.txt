@@ -289,7 +289,7 @@ if(BUILD_TESTING)
 
     add_library(rgn_java_c_contract SHARED EXCLUDE_FROM_ALL
         src/main/cpp/transport/navigation.cpp
-        src/main/cpp/transport/search_query.cpp
+        src/main/cpp/transport/search_support.cpp
         src/main/cpp/transport/incremental_registry.cpp
         src/main/cpp/transport/search_registry.cpp
         src/main/cpp/transport/search_delegation.cpp
@@ -308,19 +308,6 @@ if(BUILD_TESTING)
     rgnConfigureBindingLibrary(rgn_java_c_contract "rgn[A-Z]*")
     target_compile_definitions(rgn_java_c_contract PRIVATE RGN_JAVA_BUILD)
     target_include_directories(rgn_java_c_contract PUBLIC src/main/cpp/transport)
-
-    add_executable(rgn_java_search_query_contract src/test/cpp/search_query_contract.cpp)
-    target_compile_features(rgn_java_search_query_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_search_query_contract PRIVATE rgn_java_c_contract)
-    foreach(category search validity resources ownership publication)
-        add_test(NAME "rgn.java-search-query-${category}"
-            COMMAND rgn_java_search_query_contract "${category}")
-        add_test(NAME "rgn.java-search-registry-${category}"
-            COMMAND rgn_java_search_query_contract "${category}" registry)
-        add_test(NAME "rgn.java-search-delegation-${category}"
-            COMMAND rgn_java_search_query_contract "${category}" delegation)
-        set_tests_properties("rgn.java-search-delegation-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
 
     add_executable(rgn_java_section_request_contract src/test/c/section_request_contract.c)
     target_compile_features(rgn_java_section_request_contract PRIVATE c_std_11)

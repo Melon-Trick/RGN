@@ -11,27 +11,21 @@ namespace rgn_java::search_wire {
 class SearchDelegation;
 RgnStatus queryStatus(rgn::SearchStatus) noexcept;
 void writeReport(const rgn::SearchReport&, RgnSearchReport&) noexcept;
-RgnSearchStatistics statistics(const rgn::SearchStatistics&) noexcept;
-rgn::SearchSourceStatus sourceCode(uint32_t) noexcept;
 rgn::SearchSourceStatus callbackCode(RgnStatus) noexcept;
-// One scoped bridge for host sources and algorithm source views. Scratch is
-// local; an optional algorithm workspace outlives this callback only by ownership.
+// Borrowed view of a search callback. Any retained workspace belongs to the algorithm.
 struct SourceScope {
     rgn::WorkContext& context;
-    rgn::SearchTransitionSink* sink;
     const uint64_t token;
     SourceScope* previous;
     rgn::SearchSourceStatus failure{rgn::SearchSourceStatus::ready};
-    bool stopped{}, sourceBusy{}, callbackActive{true}, mayDelegateCreate{true};
+    bool sourceBusy{}, callbackActive{true}, mayDelegateCreate{true};
     rgn::SearchSpace* source{};
     std::pmr::memory_resource* workspace{};
     // Private AlgorithmQuery component; absent on source/consumer callbacks.
     SearchDelegation* delegation{};
     incremental_wire::CallbackContext* incremental{};
     uint64_t sourceCalls{}, expansions{}, generated{}, maximumExpansions{UINT64_MAX};
-    std::pmr::monotonic_buffer_resource scratch;
     SourceScope(rgn::WorkContext&,
-                rgn::SearchTransitionSink* = nullptr,
                 rgn::SearchSpace* = nullptr,
                 std::pmr::memory_resource* = nullptr);
     ~SourceScope();

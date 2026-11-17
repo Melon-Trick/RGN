@@ -406,22 +406,18 @@ expose aussi MovementSource par le contexte partagé, avec profil sans sélectio
 concurrente et parcours statiques/réparables ; son
 [protocole FFM/layouts](docs/build.md#host-physical-source-ffm) est qualifié,
 avec sa [façade physique Java](docs/build.md#host-physical-source-java) qualifiée.
-Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
-expose aussi les recherches natives par tranches et leur copie bornée.
-Le [registre C personnalisé](docs/build.md#static-search-registry-transport)
-compose des factories complètes. Son [raccord aux contextes/profils C](docs/build.md#navigation-search-registry)
-est qualifié jusqu'aux commandes et reçus Ground/Volume/mixte. Les
-[stubs FFM générés](docs/build.md#static-search-ffm) sont qualifiés, ainsi que la
-[source/requête Java publique](docs/build.md#public-static-query) pour les
-solveurs intégrés. Le [registre/factories Java direct](docs/build.md#public-static-registry)
+La [source/requête JNI publique](docs/build.md#public-static-query) et le
+[paquet C installé](docs/build.md#installed-search-binding) exposent la recherche
+statique avec rappels hôtes et copie bornée. Le [banc C/FFM autonome](docs/build.md#legacy-static-query-retirement)
+est retiré. Le [registre des contextes C](docs/build.md#navigation-search-registry)
+reste exercé jusqu'aux commandes et reçus Ground/Volume/mixte.
+Le [registre/factories Java direct](docs/build.md#public-static-registry)
 est qualifié dans son lot ; sa [rétention dans les contextes Java](docs/build.md#captured-java-search-registry)
 et les diagnostics par plan sont qualifiés. La [délégation Java](docs/build.md#java-search-delegation)
 compose maintenant des factories vers les solveurs C++ sur la même source et
 les mêmes ressources ; ses parcours physiques Ground/Volume/mixte sont qualifiés
 dans leur lot. Les [clés commune/profil/requête Java](docs/build.md#java-search-layers)
 rejoignent désormais le même résolveur natif, avec permissions et origines conservées.
-Le [service C](docs/build.md#native-search-delegation)
-conserve les propriétaires, quotas et tranches de cette composition.
 La [façade JNI de graphes, lots et requêtes incrémentales](docs/build.md#public-incremental-query)
 et le [paquet C installé](docs/build.md#legacy-incremental-query-retirement)
 couvrent les changements partagés, la réparation et la copie de chemin.

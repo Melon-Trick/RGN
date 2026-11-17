@@ -10496,6 +10496,31 @@ autres contrats C. Linux reste à qualifier.
 [Oracle JNI, types et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+<a id="legacy-static-query-retirement-design"></a>
+### Propriétaires de la recherche statique après le retrait du banc autonome
+
+T172/P46, U25. Le registre JNI compose des stratégies hôtes avec les
+solveurs du noyau, y compris dans les contextes physiques. Le paquet C
+installé expose la recherche avec source hôte et copie bornée. Le C de test
+garde le registre et les rappels que ses contextes consomment. Son ancien
+propriétaire de requête autonome et le protocole de source associé sont
+retirés. Les emprunts de callback et la conversion de rapport encore
+utilisés vivent dans le support de recherche du même banc.
+[Spécification JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust, contrats FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[contrat C de Wasmtime](https://docs.wasmtime.dev/c-api/).
+
+Maintenir la façade FFM autonome aurait gardé un deuxième adaptateur Java
+de sources, de durée de vie des factories et de copie. Le petit témoin
+d'interopérabilité ouvre et ferme directement un registre du banc C.
+Il vérifie que JNI refuse ce propriétaire avant d'appeler l'hôte. Les
+contrats de délégation et de contexte Java rejoignent le source set JNI.
+L'ABI C installée est exercée depuis ses headers par Rust. La délégation
+des stratégies hôtes en contexte reste qualifiée par JNI.
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/introduction.html),
+[validation](build.md#legacy-static-query-retirement).
+
 <a id="legacy-incremental-query-retirement-design"></a>
 ### Propriétaires des requêtes incrémentales après le retrait du banc autonome
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
 #include "navigation_context.h"
-#include "search_query.h"
+#include "search_support.h"
 #include "incremental_registry.h"
 #include "navigation_stop.h"
 #include <limits>

@@ -11736,6 +11736,8 @@ Java autonome et autres écarts du tableau restent ouverts.
 <a id="static-search-query-transport"></a>
 ## Qualification de la requête statique C — T172 P39.1
 
+> Résultats historiques. Le parcours autonome C/FFM est [retiré en P46](#legacy-static-query-retirement).
+
 Le 11 novembre 2026, arbres existants Windows/MinGW et Linux : **16 tests
 ciblés passent par OS**. Les cinq rgn.java-search-query-* (search, validity,
 resources, ownership, publication) construisent et exercent la vraie requête
@@ -11775,6 +11777,8 @@ preuve physique, coordination ou parité globale n'est déduite de ces graphes. 
 
 <a id="static-search-registry-transport"></a>
 ## Qualification des factories statiques C — T172 P39.2
+
+> Résultats historiques. Le parcours autonome C/FFM est [retiré en P46](#legacy-static-query-retirement).
 
 Le 11 novembre 2026, arbres Windows/MinGW et Linux existants : **21 tests
 ciblés passent par OS**. Cinq nouveaux rgn.java-search-registry-* (search,
@@ -11889,6 +11893,8 @@ Le backlog global reste **17/22**. [Contrat](kernel.md#navigation-search-registr
 
 <a id="static-search-ffm"></a>
 ## Qualification FFM des recherches statiques — T172 P39.4a
+
+> Résultats historiques. Le parcours autonome C/FFM est [retiré en P46](#legacy-static-query-retirement).
 
 Le 11 novembre 2026, jextract local 25/JDK 25 génèrent puis compilent main et
 bindingContract hors ligne sur Windows et Linux. **Dix invocations JVM ciblées
@@ -12094,6 +12100,8 @@ Les cinq tâches testSearchContext*Java sont inscrites dans check.
 
 <a id="native-search-delegation"></a>
 ## Qualification C de la délégation — T172 P39.4b.2c
+
+> Résultats historiques. Le parcours autonome C/FFM est [retiré en P46](#legacy-static-query-retirement).
 
 Le 11 novembre 2026, **15 tests C ciblés passent par OS**, Windows et Linux,
 sur les sources finales, dont les refus de création eager et de mutation en copie.
@@ -27527,3 +27535,31 @@ Clang-format 22.1.8 vérifie 751 fichiers. Le nommage parse trois unités
 et couvre 45 fichiers avec leurs dépendances, 706 hors portée et aucun
 diagnostic. Les artefacts orphelins supprimés libèrent 708 611 octets.
 Linux reste à qualifier. [Portée](../tools/test/DEVELOPMENT.md).
+
+
+<a id="legacy-static-query-retirement"></a>
+## Retrait de la recherche statique C/FFM autonome
+
+T172/P46, U25. Sous Windows, vingt cas JVM avec JDK 25 et `-Xcheck:jni`
+couvrent les requêtes et stratégies intégrées, les registres, les
+délégations et leur capture en contexte. Le contrat du registre
+vérifie systématiquement le seuil de mémoire wire, le coût de mise en
+place et le refus à un octet sous le seuil. Les neuf cas Rust contre le
+paquet C installé couvrent les stratégies, les sources hôtes, l'expiration
+des emprunts, les crédits, l'erreur hôte, la copie atomique, l'annulation,
+le rejet d'un contrat étranger et les dispositions.
+[Décision et sources](architecture.md#legacy-static-query-retirement-design).
+
+Les treize CTest ciblés couvrent les contextes C avec registre statique
+ou incrémental et les exports JNI. Gradle régénère et compile les bancs
+FFM restants. Les contrôles passent pour les dispositions, les statuts
+et le rejet d'une ABI incompatible. L'essai d'interopérabilité crée un
+vrai registre C et qualifie le refus avant tout appel hôte. L'ABI de test
+passe de 70 à 71, de 82 à 73 exports. JNI et le paquet C installé
+comptent respectivement 404 et 86 exports.
+
+Clang-format 22.1.8 vérifie 745 fichiers. Le contrôle de nommage analyse
+six unités et couvre 55 fichiers avec leurs dépendances, 690 hors
+portée, sans diagnostic. Le nettoyage libère 1 944 166 octets dans
+l'arbre Windows. Linux reste à qualifier.
+[Périmètre de test](../tools/test/DEVELOPMENT.md).

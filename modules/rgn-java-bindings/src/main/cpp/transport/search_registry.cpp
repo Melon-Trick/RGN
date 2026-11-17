@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "search_query.h"
+#include "search_support.h"
 #include "plan.h"
 #include "search_delegation.h"
 #include <rgn/support/quota_resource.h>
@@ -71,7 +71,7 @@ public:
         retained_ = true;
         const CallGuard guard;
         WorkContext context{work_, memory_};
-        SourceScope scope(context, nullptr, &source_, &workspace_);
+        SourceScope scope(context, &source_, &workspace_);
         scope.delegation = &delegates_;
         scope.maximumExpansions = delegates_.creationExpansions();
         try {
@@ -139,7 +139,7 @@ public:
             return report();
         const CallGuard guard;
         WorkContext context{work_, memory_};
-        SourceScope scope(context, nullptr, &source_, &workspace_);
+        SourceScope scope(context, &source_, &workspace_);
         scope.delegation = &delegates_;
         scope.maximumExpansions = maximumExpansions;
         try {
@@ -189,7 +189,7 @@ public:
             return SearchCopyStatus::bufferTooSmall;
         const CallGuard guard;
         WorkContext context{work_, memory_};
-        SourceScope scope(context, nullptr, &source_, &workspace_);
+        SourceScope scope(context, &source_, &workspace_);
         scope.delegation = &delegates_;
         // Copy retrieves the existing result; it cannot grow the query tree or
         // expand states behind the cached snapshot. These are operation invariants.
@@ -230,7 +230,7 @@ public:
                 if (path.back().cost != result_.cost)
                     fail(SearchStatus::invalidSource);
                 if (result_.status == SearchStatus::found) {
-                    SourceScope validation(context, nullptr, &source_, &workspace_);
+                    SourceScope validation(context, &source_, &workspace_);
                     RgnSearchEvaluation terminal{};
                     const auto status =
                         rgnSearchSourceEvaluate(validation.token, path.back().state, &terminal);
@@ -503,7 +503,7 @@ public:
         if (!scope_.context.work.consume(1))
             return false;
         ++scope_.generated;
-        SourceScope borrow(scope_.context, nullptr, nullptr, scope_.workspace);
+        SourceScope borrow(scope_.context, nullptr, scope_.workspace);
         RgnSearchTransition value{
             input.target.value, input.action.value, input.cost, input.priority, 0};
         const auto status = callbackCode(callback_(user_, borrow.token, &value));
