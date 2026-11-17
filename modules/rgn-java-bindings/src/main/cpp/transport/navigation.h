@@ -696,15 +696,6 @@ rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* input,
                                      const RgnNavigationRepairSettings* repair,
                                      RgnNavigationProfile** profile,
                                      uint64_t* workUsed);
-RGN_JAVA_API RgnStatus rgnNavigationProfileOpenGround(const RgnNavigationProfile* profile,
-                                                      const RgnGroundProfileSource* source,
-                                                      const RgnGroundProfileRequest* input,
-                                                      const RgnTriangle* triangles,
-                                                      uint64_t triangleCount,
-                                                      const RgnGroundHost* host,
-                                                      RgnValidateGroundAnchor anchor,
-                                                      RgnPlan** plan,
-                                                      RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile* profile,
                                                       const RgnVolumeProfileRequest* input,
                                                       const RgnVolumeVariant* variants,
@@ -1193,15 +1184,6 @@ typedef struct RgnNavigationResolutionLimits {
     uint64_t work, maximumStrategyKeyBytes, movementEntries, movementKeyBytes;
     uint64_t movementDurations, followingCandidates;
 } RgnNavigationResolutionLimits;
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileCreateConfigured(const RgnNavigationProfileInput* input,
-                                     const RgnNamedProfileMove* catalogue,
-                                     uint64_t catalogueCount,
-                                     const RgnSteeringKey* selection,
-                                     uint64_t selectionCount,
-                                     const RgnNavigationProfileOptions* options,
-                                     RgnNavigationProfile** profile,
-                                     uint64_t* workUsed);
 typedef struct RgnMovementRequestPolicy {
     uint32_t selection, objective, generation, reserved;
 } RgnMovementRequestPolicy;

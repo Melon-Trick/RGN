@@ -378,7 +378,7 @@ if(BUILD_TESTING)
     if(UNIX)
         target_link_libraries(rgn_java_section_request_contract PRIVATE m)
     endif()
-    foreach(category resolution permissions resources lifetime integration)
+    foreach(category resolution permissions resources)
         add_test(NAME "rgn.java-section-request-${category}"
             COMMAND rgn_java_section_request_contract "${category}")
     endforeach()

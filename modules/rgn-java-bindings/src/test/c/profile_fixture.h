@@ -3,18 +3,17 @@
 #include "navigation.h"
 #include <stddef.h>
 
-static RgnStatus profileRootConfiguredImpl(uint32_t allowed,
-                                           int repair,
-                                           const RgnNavigationOptions* navigation,
-                                           const RgnProfileOrientation* orientation,
-                                           const RgnNavigationProfileSections* configuration,
-                                           RgnNavigationProfile** output,
-                                           const RgnNavigationProfileComposition* composition,
-                                           RgnNavigationCompositionReport* report,
-                                           uint64_t workLimit,
-                                           uint64_t inputLimit,
-                                           const RgnNavigationSections* additions,
-                                           const RgnNavigationProfileAssembly* extra) {
+static RgnStatus assembleProfileFixture(uint32_t allowed,
+                                        int repair,
+                                        const RgnNavigationOptions* navigation,
+                                        const RgnNavigationProfileSections* configuration,
+                                        RgnNavigationProfile** output,
+                                        const RgnNavigationProfileComposition* composition,
+                                        RgnNavigationCompositionReport* report,
+                                        uint64_t workLimit,
+                                        uint64_t inputLimit,
+                                        const RgnNavigationSections* additions,
+                                        const RgnNavigationProfileAssembly* extra) {
     const RgnNavigationProfileInput input = {.profile = {200, 1},
                                              .catalogue = {201, 1},
                                              .strategy = rgnAStar,
@@ -52,65 +51,38 @@ static RgnStatus profileRootConfiguredImpl(uint32_t allowed,
     const RgnNavigationRepairSettings incremental = {{202, 1}, rgnDStarLite, 0, 1 << 22, 1024};
     const RgnNavigationProfileOptions options = {.navigation = navigation,
                                                  .repair = repair ? &incremental : NULL,
-                                                 .orientation = orientation,
                                                  .allowedRequestSections = allowed,
                                                  .configuration = configuration};
-    uint64_t work;
     RgnNamedProfileMove catalogue[] = {entry, entry};
     catalogue[1].entry.key = (RgnSteeringKey){"other", 5};
     catalogue[1].entry.movement.model.identity = 4;
     catalogue[1].entry.movement.costPerSecond = 3;
     const RgnSteeringKey selected = catalogue[0].entry.key;
-    if (composition) {
-        RgnNavigationProfileAssembly assembly = {
-            .input = &input,
-            .catalogue = catalogue,
-            .catalogueCount = 2,
-            .selection = &selected,
-            .selectionCount = 1,
-            .options = &options,
-            .composition = composition,
-            .additions = additions,
-            .maximumFollowingCandidates =
-                additions && additions->following     ? additions->following->maximumCandidates
-                : configuration                       ? configuration->maximumFollowingCandidates
-                : navigation && navigation->following ? navigation->following->maximumCandidates
-                                                      : 0,
-            .maximumFollowingBytes = additions && additions->following
-                                         ? additions->following->policyBytes
-                                     : configuration ? configuration->maximumFollowingBytes
-                                     : navigation && navigation->following
-                                         ? navigation->following->maximumConfigurationBytes
-                                         : 0};
-        if (extra) {
-            assembly.common = extra->common;
-            assembly.maximumFollowingCandidates = extra->maximumFollowingCandidates;
-            assembly.maximumFollowingBytes = extra->maximumFollowingBytes;
-        }
-        return rgnNavigationProfileAssemble(&assembly, output, report);
+    RgnNavigationProfileAssembly assembly = {
+        .input = &input,
+        .catalogue = catalogue,
+        .catalogueCount = 2,
+        .selection = &selected,
+        .selectionCount = 1,
+        .options = &options,
+        .composition = composition,
+        .additions = additions,
+        .maximumFollowingCandidates =
+            additions && additions->following     ? additions->following->maximumCandidates
+            : configuration                       ? configuration->maximumFollowingCandidates
+            : navigation && navigation->following ? navigation->following->maximumCandidates
+                                                  : 0,
+        .maximumFollowingBytes =
+            additions && additions->following     ? additions->following->policyBytes
+            : configuration                       ? configuration->maximumFollowingBytes
+            : navigation && navigation->following ? navigation->following->maximumConfigurationBytes
+                                                  : 0};
+    if (extra) {
+        assembly.common = extra->common;
+        assembly.maximumFollowingCandidates = extra->maximumFollowingCandidates;
+        assembly.maximumFollowingBytes = extra->maximumFollowingBytes;
     }
-    return rgnNavigationProfileCreateConfigured(
-        &input, catalogue, 2, &selected, 1, &options, output, &work);
-}
-
-static RgnStatus profileRootConfigured(uint32_t allowed,
-                                       int repair,
-                                       const RgnNavigationOptions* navigation,
-                                       const RgnProfileOrientation* orientation,
-                                       const RgnNavigationProfileSections* configuration,
-                                       RgnNavigationProfile** output) {
-    return profileRootConfiguredImpl(allowed,
-                                     repair,
-                                     navigation,
-                                     orientation,
-                                     configuration,
-                                     output,
-                                     NULL,
-                                     NULL,
-                                     4096,
-                                     4096,
-                                     NULL,
-                                     NULL);
+    return rgnNavigationProfileAssemble(&assembly, output, report);
 }
 
 static RgnStatus profileRootComposed(uint32_t allowed,
@@ -121,18 +93,17 @@ static RgnStatus profileRootComposed(uint32_t allowed,
                                      RgnNavigationCompositionReport* report,
                                      uint64_t work,
                                      uint64_t inputBytes) {
-    return profileRootConfiguredImpl(allowed,
-                                     repair,
-                                     NULL,
-                                     NULL,
-                                     configuration,
-                                     output,
-                                     composition,
-                                     report,
-                                     work,
-                                     inputBytes,
-                                     NULL,
-                                     NULL);
+    return assembleProfileFixture(allowed,
+                                  repair,
+                                  NULL,
+                                  configuration,
+                                  output,
+                                  composition,
+                                  report,
+                                  work,
+                                  inputBytes,
+                                  NULL,
+                                  NULL);
 }
 
 static RgnStatus profileRootComposedSections(uint32_t allowed,
@@ -144,24 +115,24 @@ static RgnStatus profileRootComposedSections(uint32_t allowed,
                                              RgnNavigationCompositionReport* report,
                                              uint64_t work,
                                              uint64_t inputBytes) {
-    return profileRootConfiguredImpl(allowed,
-                                     repair,
-                                     NULL,
-                                     NULL,
-                                     configuration,
-                                     output,
-                                     composition,
-                                     report,
-                                     work,
-                                     inputBytes,
-                                     additions,
-                                     NULL);
+    return assembleProfileFixture(allowed,
+                                  repair,
+                                  NULL,
+                                  configuration,
+                                  output,
+                                  composition,
+                                  report,
+                                  work,
+                                  inputBytes,
+                                  additions,
+                                  NULL);
 }
 
 static RgnStatus profileRootOptions(uint32_t allowed,
                                     int repair,
                                     const RgnNavigationOptions* navigation,
-                                    const RgnProfileOrientation* orientation,
                                     RgnNavigationProfile** output) {
-    return profileRootConfigured(allowed, repair, navigation, orientation, NULL, output);
+    RgnNavigationCompositionReport report;
+    return assembleProfileFixture(
+        allowed, repair, navigation, NULL, output, NULL, &report, 4096, 4096, NULL, NULL);
 }

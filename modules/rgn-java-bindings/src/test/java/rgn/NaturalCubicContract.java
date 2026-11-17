@@ -491,14 +491,17 @@ public final class NaturalCubicContract {
         var request = VolumeContract.fixture(4096, 1 << 20, VolumeContract.GOAL);
         for (var option : List.of(Optional.<PlanSmoothing.Natural>empty(),
                                   Optional.of(new PlanSmoothing.Natural(Double.NaN, ERROR)),
+                                  Optional.of(new PlanSmoothing.Natural(1, Double.NaN)),
                                   Optional.of(new PlanSmoothing.Natural(1, -1)))) {
-            refused(
-                ()
-                    -> planner.openWithSmoothing(
-                        request, host,
-                        new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.NATURAL_CUBIC),
-                                                   LIMITS, Optional.empty(), option)),
-                Status.INVALID);
+            var settings = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.NATURAL_CUBIC),
+                                                      LIMITS, Optional.empty(), option);
+            refused(() -> planner.openWithSmoothing(request, host, settings), Status.INVALID);
+            try (var builder = ProfileRequestContract.builder().smoothing(settings)) {
+                refused(() -> {
+                    try (var unexpected = ProfileRequestContract.root(builder)) {
+                    }
+                }, Status.INVALID);
+            }
         }
         require(host.classifications == 0, "invalid configuration before host queries");
         try (var plan = open(planner, host, natural())) {

@@ -672,25 +672,21 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
                          std::optional<RgnValidateGroundAnchor> anchor,
                          const RgnNavigationOptions* options,
                          RgnPlan** handle,
-                         RgnPlanReport* output,
-                         const NavigationConfiguration* profile = nullptr) {
+                         RgnPlanReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
     *output = {};
-    if (!input || !triangles || !triangleCount || (!profile && (!moves || !moveCount)) || !host
-        || !host->sample || !host->validate || (anchor && !*anchor))
+    if (!input || !triangles || !triangleCount || !moves || !moveCount || !host || !host->sample
+        || !host->validate || (anchor && !*anchor))
         return output->status = rgnInvalid;
-    if (profile
-        && !allowsRoutingDomain(profile->values().routingDomains, NavigationSourceDomain::ground))
-        return output->status = rgnUnsupported;
     if (!groundInputWithinLimits(*input, triangleCount, moveCount))
         return output->status = rgnMemoryLimit;
     const CallGuard call;
     try {
-        auto plan = std::make_unique<RgnPlan>(*host, *input, profile);
+        auto plan = std::make_unique<RgnPlan>(*host, *input);
         if (!plan->work.consume(triangleCount) || !plan->work.consume(moveCount))
             return planReport(*output, *plan, rgnWorkLimit);
         if (anchor) {
@@ -705,22 +701,8 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
             if (checked != rgnReady)
                 return planReport(*output, *plan, checked);
         }
-        RgnStatus status;
-        if (profile) {
-            status = prepareGroundMesh(*plan, *input, {triangles, triangleCount});
-            if (status == rgnReady) {
-                auto builder = groundBuilder(*plan, *input);
-                status = openResolvedPlan(*plan,
-                                          builder,
-                                          *profile,
-                                          {input->body},
-                                          input->request,
-                                          input->initial,
-                                          input->terminal);
-            }
-        } else {
-            status = build(*plan, *input, {triangles, triangleCount}, {moves, moveCount}, options);
-        }
+        const auto status =
+            build(*plan, *input, {triangles, triangleCount}, {moves, moveCount}, options);
         planReport(*output, *plan, status);
         if (status == rgnReady || status == rgnPlanning)
             *handle = plan.release();
@@ -769,37 +751,6 @@ RgnGroundInput rgn_java::profileGroundInput(const RgnGroundProfileRequest& reque
     input.meshRetainedBytes = request.meshRetainedBytes;
     input.meshCells = request.meshCells;
     return input;
-}
-
-RgnStatus rgnNavigationProfileOpenGround(const RgnNavigationProfile* profile,
-                                         const RgnGroundProfileSource* source,
-                                         const RgnGroundProfileRequest* request,
-                                         const RgnTriangle* triangles,
-                                         uint64_t triangleCount,
-                                         const RgnGroundHost* host,
-                                         RgnValidateGroundAnchor anchor,
-                                         RgnPlan** handle,
-                                         RgnPlanReport* report) {
-    const auto status = access(profile);
-    if (status != rgnReady)
-        return refuseProfileOpen(status, handle, report);
-    if (const auto bound = profileFollowingStatus(*profile); bound != rgnReady)
-        return refuseProfileOpen(bound, handle, report);
-    if (!request || request->reserved || !source
-        || !validProfileGroundSpacing(source->edgeSpacing, source->projectionDistance))
-        return refuseProfileOpen(rgnInvalid, handle, report);
-    const auto input = profileGroundInput(*request, *source, profile->value.configuration);
-    return openGroundPlan(&input,
-                          triangles,
-                          triangleCount,
-                          nullptr,
-                          0,
-                          host,
-                          anchor ? std::optional{anchor} : std::nullopt,
-                          nullptr,
-                          handle,
-                          report,
-                          &profile->value.configuration);
 }
 
 uint32_t rgnAbiVersion(void) {

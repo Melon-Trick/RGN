@@ -740,37 +740,6 @@ RgnStatus rgnNavigationProfileDestroy(RgnNavigationProfile* profile) {
     return rgnReady;
 }
 
-RgnStatus rgnNavigationProfileCreateConfigured(const RgnNavigationProfileInput* input,
-                                               const RgnNamedProfileMove* catalogue,
-                                               uint64_t catalogueCount,
-                                               const RgnSteeringKey* selection,
-                                               uint64_t selectionCount,
-                                               const RgnNavigationProfileOptions* options,
-                                               RgnNavigationProfile** profile,
-                                               uint64_t* workUsed) {
-    const bool valid = validProfileOptions(options, nullptr);
-    return createProfile(
-        valid ? input : nullptr,
-        catalogue,
-        catalogueCount,
-        selection,
-        selectionCount,
-        valid ? options->navigation : nullptr,
-        profile,
-        workUsed,
-        [options](NavigationProfile value) {
-            return new RgnNavigationProfile{
-                .value = std::move(value),
-                .orientationFrame = options->orientation ? revision(options->orientation->frame)
-                                                         : SourceRevision{}};
-        },
-        valid ? options->repair : nullptr,
-        valid ? options->orientation : nullptr,
-        valid ? options->allowedRequestSections : 0,
-        MovementRequestPolicy{},
-        valid ? options->configuration : nullptr);
-}
-
 RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly* assembly,
                                        RgnNavigationProfile** profile,
                                        RgnNavigationCompositionReport* report) {

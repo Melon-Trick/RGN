@@ -69,131 +69,20 @@ static void naturalSmoothing(void) {
     values.maximumAccelerationError = .00001;
     const RgnNavigationOptions options = {.smoothing = &values};
     RgnNavigationProfile* root = NULL;
-    REQUIRE(profileRootOptions(rgnProfileRequestSmoothing, 1, &options, NULL, &root) == rgnReady);
+    REQUIRE(profileRootOptions(rgnProfileRequestSmoothing, 1, &options, &root) == rgnReady);
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
     values.hasNatural = 0;
-    REQUIRE(profileRootOptions(0, 0, &options, NULL, &root) == rgnInvalid && !root);
+    REQUIRE(profileRootOptions(0, 0, &options, &root) == rgnInvalid && !root);
     values.hasNatural = 2;
-    REQUIRE(profileRootOptions(0, 0, &options, NULL, &root) == rgnInvalid && !root);
+    REQUIRE(profileRootOptions(0, 0, &options, &root) == rgnInvalid && !root);
     values.hasNatural = 1;
     values.maximumAccelerationError = NAN;
-    REQUIRE(profileRootOptions(0, 0, &options, NULL, &root) == rgnInvalid && !root);
+    REQUIRE(profileRootOptions(0, 0, &options, &root) == rgnInvalid && !root);
     values.maximumAccelerationError = .00001;
     values.naturalReserved = 1;
-    REQUIRE(profileRootOptions(0, 0, &options, NULL, &root) == rgnInvalid && !root);
+    REQUIRE(profileRootOptions(0, 0, &options, &root) == rgnInvalid && !root);
 }
 
-static RgnStatus sample(void* user,
-                        uint32_t polygon,
-                        const RgnVec3* point,
-                        RgnState* output,
-                        uint64_t available,
-                        uint64_t* work) {
-    (void)user;
-    (void)polygon;
-    if (!available)
-        return rgnWorkLimit;
-    *work = 1;
-    *output = (RgnState){.position = {point->x, .5, point->z}, .support = 1, .hasSupport = 1};
-    return rgnReady;
-}
-static RgnStatus validate(void* user,
-                          uint64_t body,
-                          const RgnPhase* phase,
-                          const RgnBounds* bounds,
-                          uint64_t available,
-                          uint64_t* work) {
-    (void)user;
-    (void)bounds;
-    if (!available)
-        return rgnWorkLimit;
-    *work = 1;
-    return body == 42 && phase->model.identity == 3 ? rgnReady : rgnRefused;
-}
-static RgnPlan* open(RgnNavigationProfile* profile, RgnPlanReport* report) {
-    static const RgnTriangle triangles[] = {{{0, 0, -3}, {0, 0, 3}, {8, 0, 3}},
-                                            {{0, 0, -3}, {8, 0, 3}, {8, 0, -3}}};
-    const RgnGroundProfileSource source = {1, 1, 1024, 1 << 22};
-    const RgnGroundProfileRequest request = {
-        .world = {1, 1},
-        .request = {2, 1},
-        .gravity = {0, -10, 0},
-        .localBounds = {{-1, -1, -4}, {9, 4, 4}},
-        .initial = {.position = {1, .5, 0}, .support = 1, .hasSupport = 1},
-        .terminal = {.position = {7, .5, 0}, .support = 1, .hasSupport = 1},
-        .body = 42,
-        .up = rgnPositiveY,
-        .cellSize = .25,
-        .cellHeight = .125,
-        .bodyHeight = 1,
-        .bodyRadius = .125,
-        .climb = .25,
-        .inputError = 1e-5,
-        .slopeDegrees = 45,
-        .contourErrorCells = 1.3,
-        .edgeLengthCells = 12,
-        .verticesPerPolygon = 6,
-        .work = 4000000,
-        .inputBytes = 4096,
-        .meshTemporaryBytes = 1 << 24,
-        .meshRetainedBytes = 1 << 22,
-        .meshCells = 1 << 20};
-    const RgnGroundHost host = {sample, validate, NULL};
-    RgnPlan* plan = NULL;
-    RgnStatus status = rgnNavigationProfileOpenGround(
-        profile, &source, &request, triangles, 2, &host, NULL, &plan, report);
-    REQUIRE(status == report->status);
-    for (int i = 0; i < 128 && report->status == rgnPlanning; ++i)
-        REQUIRE(rgnPlanAdvance(plan, 64, report) == report->status);
-    return plan;
-}
-static void drive(RgnPlan* plan) {
-    const RgnRevision grant = {50, 1};
-    RgnExecutionReport report;
-    REQUIRE(rgnExecutionAdmit(plan, &grant, &report) == rgnReady);
-    RgnObservation observed = {.source = {1, 1},
-                               .state = {.position = {1, .5, 0}, .support = 1, .hasSupport = 1},
-                               .body = 42,
-                               .version = 1};
-    unsigned advances = 0;
-    for (unsigned i = 0; i < 80 && report.phase != rgnExecCompleted; ++i) {
-        RgnExecutionCommand command;
-        REQUIRE(rgnExecutionPropose(plan, &observed, .125, &command, &report) == rgnReady
-                && command.sequence);
-        observed.owner = grant;
-        observed.hasOwner = 1;
-        if (command.kind == rgnCommandAdvance) {
-            ++advances;
-            RgnExecutionSamples samples;
-            REQUIRE(command.end - command.begin <= .0625);
-            REQUIRE(rgnExecutionSample(plan, command.sequence, &observed.source, 16, &samples)
-                    == rgnReady);
-            double step = command.end - command.begin;
-            double a = samples.begin.acceleration.x, b = samples.end.acceleration.x;
-            observed.state.position.x +=
-                observed.state.velocity.x * step + (2 * a + b) * step * step / 6;
-            observed.state.velocity.x += (a + b) * step / 2;
-            observed.time += step;
-            if (command.phaseFinal && command.releasesAtPhaseEnd) {
-                observed.hasOwner = 0;
-                // A measured deviation inside execution tolerance (.01) but
-                // outside preparation tolerance (.001) is accepted as observed.
-                observed.state.position.x += .005;
-            }
-        } else
-            REQUIRE(command.kind == rgnCommandBegin);
-        ++observed.version;
-        const RgnExecutionReceipt receipt = {.observation = observed,
-                                             .execution = grant,
-                                             .sequence = command.sequence,
-                                             .disposition = rgnReceiptApplied,
-                                             .hasObservation = 1};
-        REQUIRE(rgnExecutionAcknowledge(plan, &receipt, &report) == rgnReady);
-    }
-    REQUIRE(advances == 32 && report.phase == rgnExecCompleted
-            && report.authority == rgnAuthorityFree && report.hasArrival
-            && fabs(report.arrival.state.position.x - 7.005) < 1e-9);
-}
 static void composed(int category) {
     if (category == 0) {
         RgnSteeringKey key;
@@ -396,44 +285,6 @@ static void composed(int category) {
                 && !root);
         return;
     }
-    if (category == 3 || category == 4) {
-        if (category == 3) {
-            memset(searchKey, 'x', sizeof(searchKey) - 1);
-            memset(repairKey, 'x', sizeof(repairKey) - 1);
-            memset(first, 'x', sizeof(first) - 1);
-            memset(second, 'x', sizeof(second) - 1);
-        }
-        RgnPlanReport planReport;
-        RgnPlan* plan = open(root, &planReport);
-        REQUIRE(planReport.status == rgnReady && planReport.phases && plan);
-        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
-        root = NULL;
-        drive(plan);
-        REQUIRE(rgnPlanDestroy(plan) == rgnReady);
-        if (category == 3)
-            return;
-        search.maximumStates = 0;
-        REQUIRE(profileRootComposedSections(
-                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
-                    == rgnReady
-                && root);
-        plan = open(root, &planReport);
-        REQUIRE(planReport.status == rgnMemoryLimit);
-        if (plan)
-            REQUIRE(rgnPlanDestroy(plan) == rgnReady);
-        REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
-        root = NULL;
-        search.maximumStates = 1024;
-        search.strategy = (RgnSteeringKey){"host.search", 11};
-        REQUIRE(profileRootComposedSections(
-                    0, 0, &configuration, &composition, &additions, &root, &report, 100000, 262144)
-                    == rgnReady
-                && root);
-        plan = open(root, &planReport);
-        REQUIRE(planReport.status == rgnUnsupported);
-        if (plan)
-            REQUIRE(rgnPlanDestroy(plan) == rgnReady);
-    }
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
 }
 static void recoverySections(int category) {
@@ -465,13 +316,6 @@ static void recoverySections(int category) {
             && root);
     const uint64_t work = report.work, peak = report.compositionPeakBytes;
     REQUIRE(report.followingWeights == 3 && peak && report.followingResidentBytes);
-    if (category == 4) {
-        RgnPlanReport planReport;
-        RgnPlan* plan = open(root, &planReport);
-        REQUIRE(planReport.status == rgnReady && planReport.phases);
-        drive(plan);
-        REQUIRE(rgnPlanDestroy(plan) == rgnReady);
-    }
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
     if (category == 2) {
         root = NULL;
@@ -539,18 +383,8 @@ static RgnStatus commonRoot(const RgnNavigationProfileSections* common,
                                                          .maximumStrategyKeyBytes = 128};
     const RgnNavigationProfileAssembly extra = {
         .common = common, .maximumFollowingCandidates = candidates, .maximumFollowingBytes = bytes};
-    return profileRootConfiguredImpl(permissions,
-                                     1,
-                                     legacy,
-                                     NULL,
-                                     selected,
-                                     output,
-                                     &composition,
-                                     report,
-                                     work,
-                                     262144,
-                                     NULL,
-                                     &extra);
+    return assembleProfileFixture(
+        permissions, 1, legacy, selected, output, &composition, report, work, 262144, NULL, &extra);
 }
 static void commonSections(int category) {
     double commonWeights[] = {1, .5, 0};
@@ -570,8 +404,6 @@ static void commonSections(int category) {
                                     .execution = &selectedExecution,
                                     .steering = &steering,
                                     .following = &selectedFollowing};
-    if (category == 4)
-        values.following = NULL;
     RgnNavigationProfileSections common = {&values, 128, 8, 65536};
     RgnNavigationProfile* root = NULL;
     RgnNavigationCompositionReport report;
@@ -580,13 +412,6 @@ static void commonSections(int category) {
                 == rgnReady
             && root);
     const uint64_t used = report.work, followingBytes = report.followingPeakBytes;
-    if (category == 4) {
-        RgnPlanReport planned;
-        RgnPlan* plan = open(root, &planned);
-        REQUIRE(planned.status == rgnReady);
-        drive(plan);
-        REQUIRE(rgnPlanDestroy(plan) == rgnReady);
-    }
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
     root = NULL;
     if (category == 2) {
@@ -638,17 +463,15 @@ static void commonSections(int category) {
 }
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
-    const char* categories[] = {
-        "resolution", "permissions", "resources", "lifetime", "integration"};
-    for (int category = 0; category < 5; ++category)
+    const char* categories[] = {"resolution", "permissions", "resources"};
+    for (int category = 0; category < 3; ++category)
         if (!strcmp(argv[1], categories[category])) {
             if (category == 0)
                 naturalSmoothing();
             composed(category);
-            if (category == 1 || category == 2 || category == 4)
+            if (category != 0)
                 recoverySections(category);
-            if (category != 3)
-                commonSections(category);
+            commonSections(category);
             puts("PASS section request contract");
             return 0;
         }

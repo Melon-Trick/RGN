@@ -382,7 +382,7 @@ public final class SectionRequestContract {
                         plan.phase(0).orElseThrow().model().equals(new Revision(3, 2)),
                     "real mixed section/movement plan");
             finish(tall, Status.NO_PATH);
-            drive(plan);
+            driveToObservedArrival(plan);
         }
         try (var parent = root(false);
              var child = parent.forRequest(
@@ -417,7 +417,7 @@ public final class SectionRequestContract {
         smoothing(planner);
         integratedSmoothing(planner);
     }
-    private static void drive(NavigationPlan plan) {
+    static void driveToObservedArrival(NavigationPlan plan) {
         var execution = plan.admit(new Revision(50, 1));
         var driver = new ExecutionDriver(FIXTURE.body(), FIXTURE.world(), FIXTURE.start());
         int advances = 0;
@@ -465,7 +465,7 @@ public final class SectionRequestContract {
                         result.completedPasses() == 2 &&
                         plan.smoothingRevision().orElseThrow().equals(output),
                     "both request passes publish on the retained plan: " + result);
-            drive(plan);
+            driveToObservedArrival(plan);
         }
         System.out.println("PASS Java request sections: built-in smoothing and observed arrival");
     }

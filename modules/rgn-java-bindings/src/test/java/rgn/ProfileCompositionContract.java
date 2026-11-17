@@ -583,6 +583,38 @@ public final class ProfileCompositionContract {
     }
     private static void physics(GroundPlanner planner) {
         var fixture = ProfileRequestContract.FIXTURE;
+        var groundCaps = fixture.limits();
+        var noStates =
+            new NavigationRequest.Search(0, groundCaps.queueEntries(), groundCaps.searchBytes());
+        try (var builder = builder(settings())) {
+            builder.routing().search(SearchStrategy.DIJKSTRA, noStates).end();
+            try (var root = builder.resolve(CATALOGUE)) {
+                try (var plan = ProfileRequestContract.chain(planner, root)
+                                    .open(fixture.request(), new GroundContract.Host(.5),
+                                          AttemptLimits.from(groundCaps))) {
+                    finish(plan, Status.MEMORY_LIMIT);
+                } catch (PlanningException failure) {
+                    require(failure.report().status() == Status.MEMORY_LIMIT,
+                            "zero root search cap is enforced during Ground opening");
+                }
+            }
+        }
+        var groundSections =
+            NavigationSections.builder()
+                .checks(new NavigationSections.Checks(16384, .001, .002))
+                .execution(new NavigationSections.Execution(.01, .02, .003, .0625, 32768))
+                .build();
+        try (var builder = chain(settings())
+                               .configuration(groundSections,
+                                              new NavigationProfile.ConfigurationLimits(128, 0, 0));
+             var root = builder.resolve(CATALOGUE);
+             var plan = ProfileRequestContract.chain(planner, root)
+                            .open(fixture.request(), new GroundContract.Host(.5),
+                                  AttemptLimits.from(groundCaps))) {
+            root.close();
+            finish(plan, Status.READY);
+            SectionRequestContract.driveToObservedArrival(plan);
+        }
         try (var builder = chain(settings()); var root = builder.resolve(CATALOGUE);
              var plan = ProfileRequestContract.chain(planner, root)
                             .open(fixture.request(), new GroundContract.Host(.5),
