@@ -15,12 +15,8 @@ import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnPlanarControlSelection;
 import rgn.internal.ffm.RgnRotationInput;
 import rgn.internal.ffm.RgnPlacementRotation;
-import rgn.internal.ffm.RgnGroundMeshSettings;
-import rgn.internal.ffm.RgnVectorResult;
-import rgn.internal.ffm.RgnBoundsResult;
 import rgn.internal.ffm.RgnVolumeSourceLimits;
 import rgn.internal.ffm.RgnGroundSamplingProvider;
 import rgn.internal.ffm.RgnGroundMeshSource;
@@ -129,16 +125,12 @@ public final class NativeAbiContract {
                           "RgnPhase",
                           "RgnExecutionCommand",
                           "RgnProfileGravityTable",
-                          "RgnPlanarControlSelection",
                           "RgnRotationInput",
                           "RgnPlacementRotation",
-                          "RgnGroundMeshSettings",
                           "RgnVolumeSourceLimits",
                           "RgnGroundMeshSource",
                           "RgnVolumeGeometryInput",
-                          "RgnVolumeGeometrySource",
-                          "RgnVectorResult",
-                          "RgnBoundsResult"};
+                          "RgnVolumeGeometrySource"};
         long[] expected = {RgnNative.rgnAbiCurrent(),
                            RgnNavigationProfileOptions.sizeof(),
                            RgnNavigationProfileOptions.layout().byteAlignment(),
@@ -241,9 +233,6 @@ public final class NativeAbiContract {
              RgnExecutionCommand.execution$offset()},
             {RgnProfileGravityTable.sizeof(), RgnProfileGravityTable.layout().byteAlignment(),
              RgnProfileGravityTable.transferCount$offset()},
-            {RgnPlanarControlSelection.sizeof(), RgnPlanarControlSelection.layout().byteAlignment(),
-             RgnPlanarControlSelection.selection$offset(), RgnPlanarControlSelection.axes$offset(),
-             RgnPlanarControlSelection.forward$offset(), RgnPlanarControlSelection.right$offset()},
             {RgnRotationInput.sizeof(), RgnRotationInput.layout().byteAlignment(),
              RgnRotationInput.kind$offset(), RgnRotationInput.x$offset(),
              RgnRotationInput.y$offset(), RgnRotationInput.z$offset(),
@@ -252,16 +241,6 @@ public final class NativeAbiContract {
              RgnPlacementRotation.rotation$offset(),
              RgnPlacementRotation.maximumPositionError$offset(),
              RgnPlacementRotation.maximumVelocityError$offset()},
-            {RgnGroundMeshSettings.sizeof(), RgnGroundMeshSettings.layout().byteAlignment(),
-             RgnGroundMeshSettings.cellSize$offset(), RgnGroundMeshSettings.cellHeight$offset(),
-             RgnGroundMeshSettings.bodyHeight$offset(), RgnGroundMeshSettings.bodyRadius$offset(),
-             RgnGroundMeshSettings.climb$offset(), RgnGroundMeshSettings.inputError$offset(),
-             RgnGroundMeshSettings.slopeDegrees$offset(),
-             RgnGroundMeshSettings.contourErrorCells$offset(),
-             RgnGroundMeshSettings.edgeLengthCells$offset(),
-             RgnGroundMeshSettings.minimumRegionCells$offset(),
-             RgnGroundMeshSettings.mergeRegionCells$offset(),
-             RgnGroundMeshSettings.verticesPerPolygon$offset()},
             {RgnVolumeSourceLimits.sizeof(), RgnVolumeSourceLimits.layout().byteAlignment(),
              RgnVolumeSourceLimits.bytes$offset(), RgnVolumeSourceLimits.scratchBytes$offset(),
              RgnVolumeSourceLimits.proposalsPerState$offset()},
@@ -276,13 +255,7 @@ public final class NativeAbiContract {
              RgnVolumeGeometryInput.retainedBytes$offset(), RgnVolumeGeometryInput.cells$offset()},
             {RgnVolumeGeometrySource.sizeof(), RgnVolumeGeometrySource.layout().byteAlignment(),
              RgnVolumeGeometrySource.build$offset(), RgnVolumeGeometrySource.classify$offset(),
-             RgnVolumeGeometrySource.user$offset()},
-            {RgnVectorResult.sizeof(), RgnVectorResult.layout().byteAlignment(),
-             RgnVectorResult.vector$offset(), RgnVectorResult.scalar$offset(),
-             RgnVectorResult.hasValue$offset(), RgnVectorResult.value$offset()},
-            {RgnBoundsResult.sizeof(), RgnBoundsResult.layout().byteAlignment(),
-             RgnBoundsResult.bounds$offset(), RgnBoundsResult.point$offset(),
-             RgnBoundsResult.hasValue$offset(), RgnBoundsResult.value$offset()}};
+             RgnVolumeGeometrySource.user$offset()}};
         // N known records/F numeric fields: O(N+F) size calculation, bounded ASCII
         // payload only. uint64 decimal width and each platform newline derive the
         // structural maximum; no runtime quota or unbounded diagnostic stream.

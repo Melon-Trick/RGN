@@ -69,13 +69,6 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnPhase, extension);
     COMPOSITION_LAYOUT(RgnExecutionCommand, execution);
     COMPOSITION_LAYOUT(RgnProfileGravityTable, transferCount);
-    printf("RgnPlanarControlSelection %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnPlanarControlSelection),
-           _Alignof(RgnPlanarControlSelection),
-           offsetof(RgnPlanarControlSelection, selection),
-           offsetof(RgnPlanarControlSelection, axes),
-           offsetof(RgnPlanarControlSelection, forward),
-           offsetof(RgnPlanarControlSelection, right));
     printf("RgnRotationInput %zu %zu %zu %zu %zu %zu %zu %zu\n",
            sizeof(RgnRotationInput),
            _Alignof(RgnRotationInput),
@@ -91,21 +84,6 @@ int main(void) {
            offsetof(RgnPlacementRotation, rotation),
            offsetof(RgnPlacementRotation, maximumPositionError),
            offsetof(RgnPlacementRotation, maximumVelocityError));
-    printf("RgnGroundMeshSettings %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnGroundMeshSettings),
-           _Alignof(RgnGroundMeshSettings),
-           offsetof(RgnGroundMeshSettings, cellSize),
-           offsetof(RgnGroundMeshSettings, cellHeight),
-           offsetof(RgnGroundMeshSettings, bodyHeight),
-           offsetof(RgnGroundMeshSettings, bodyRadius),
-           offsetof(RgnGroundMeshSettings, climb),
-           offsetof(RgnGroundMeshSettings, inputError),
-           offsetof(RgnGroundMeshSettings, slopeDegrees),
-           offsetof(RgnGroundMeshSettings, contourErrorCells),
-           offsetof(RgnGroundMeshSettings, edgeLengthCells),
-           offsetof(RgnGroundMeshSettings, minimumRegionCells),
-           offsetof(RgnGroundMeshSettings, mergeRegionCells),
-           offsetof(RgnGroundMeshSettings, verticesPerPolygon));
     printf("RgnVolumeSourceLimits %zu %zu %zu %zu %zu\n",
            sizeof(RgnVolumeSourceLimits),
            _Alignof(RgnVolumeSourceLimits),
@@ -136,19 +114,5 @@ int main(void) {
            offsetof(RgnVolumeGeometrySource, classify),
            offsetof(RgnVolumeGeometrySource, user));
 #undef COMPOSITION_LAYOUT
-    printf("RgnVectorResult %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnVectorResult),
-           _Alignof(RgnVectorResult),
-           offsetof(RgnVectorResult, vector),
-           offsetof(RgnVectorResult, scalar),
-           offsetof(RgnVectorResult, hasValue),
-           offsetof(RgnVectorResult, value));
-    printf("RgnBoundsResult %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnBoundsResult),
-           _Alignof(RgnBoundsResult),
-           offsetof(RgnBoundsResult, bounds),
-           offsetof(RgnBoundsResult, point),
-           offsetof(RgnBoundsResult, hasValue),
-           offsetof(RgnBoundsResult, value));
     return 0;
 }

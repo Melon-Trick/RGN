@@ -209,38 +209,6 @@ static int exercise(Host* world, RgnGroundInput input, RgnMove move, RgnStatus e
     return valid;
 }
 
-static int planarControls(void) {
-    RgnPlanarControlInput input = {.desired = {1, 0, 1},
-                                   .viewForward = {1, 2, 0},
-                                   .up = {0, 1, 0},
-                                   .minimumPlanarFraction = .01,
-                                   .tieTolerance = 1e-12,
-                                   .diagonal = 1};
-    RgnPlanarControlSelection selected;
-    if (rgnSelectPlanarControlsDetailed(&input, &selected) != rgnReady
-        || selected.selection != rgnPlanarReady || selected.axes.longitudinal != 1
-        || selected.axes.lateral != 1 || selected.forward.x != 1 || selected.forward.y != 0
-        || selected.forward.z != 0 || selected.right.x != 0 || selected.right.y != 0
-        || selected.right.z != 1)
-        return 0;
-    input.diagonal = 0;
-    if (rgnSelectPlanarControlsDetailed(&input, &selected) != rgnReady
-        || selected.selection != rgnPlanarReady || selected.axes.longitudinal != 1
-        || selected.axes.lateral != 0)
-        return 0;
-    input.desired = (RgnVec3){0, 1, 0};
-    if (rgnSelectPlanarControlsDetailed(&input, &selected) != rgnAbsent
-        || selected.selection != rgnPlanarNeutral || selected.axes.longitudinal
-        || selected.axes.lateral)
-        return 0;
-    input.reserved = 1;
-    const unsigned char empty[sizeof(selected)] = {0};
-    memset(&selected, 0x7f, sizeof(selected));
-    return rgnSelectPlanarControlsDetailed(&input, &selected) == rgnInvalid
-           && memcmp(&selected, empty, sizeof(selected)) == 0
-           && rgnSelectPlanarControlsDetailed(&input, NULL) == rgnInvalid;
-}
-
 static int finishSession(RgnPlan* plan, RgnStatus expected, RgnSessionReport* report) {
     RgnStatus status = rgnSessionReport(plan, report);
     for (int i = 0; status == rgnPlanning && i < 128; ++i) {
@@ -526,9 +494,8 @@ static int cancelGroundPlan(int prepare) {
 
 int main(void) {
     Host world = {.bodyTop = .5};
-    if (rgnAbiVersion() != rgnAbiCurrent || !planarControls()
-        || !exercise(&world, fixture, motion, rgnReady) || !cancelGroundPlan(0)
-        || !cancelGroundPlan(1))
+    if (rgnAbiVersion() != rgnAbiCurrent || !exercise(&world, fixture, motion, rgnReady)
+        || !cancelGroundPlan(0) || !cancelGroundPlan(1))
         return 1;
     world = (Host){.bodyTop = 1};
     if (!exercise(&world, fixture, motion, rgnNoPath) || !world.validations)

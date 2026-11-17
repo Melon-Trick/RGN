@@ -276,8 +276,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         val arguments = mutableListOf("-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm")
         for (name in listOf(
-            "rgnAbiVersion", "rgnRotationInspect", "rgnRotationApply",
-            "rgnSelectPlanarControlsDetailed", "rgnNavigationContextDestroy",
+            "rgnAbiVersion", "rgnNavigationContextDestroy",
             "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile",
             "rgnAgentRequestFrom", "rgnAgentRequestGoal", "rgnAgentRequestOpen", "rgnAgentRequestDestroy",
             "rgnNavigationProfileDestroy", "rgnPlanAdvance", "rgnPlanPhase", "rgnPlanDestroy"))
@@ -287,7 +286,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // Distinct aliases, callbacks and opaque typedefs remain explicit below.
         // Compare the complete generated surface when changing this inventory;
         // this reduction does not bound Clang parsing or FFM runtime costs.
-        for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnPlanarControlSelection", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
+        for (name in listOf("RgnVec3", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnNavigationProfileAssembly", "RgnSteeringKey", "RgnSteeringPredictionSettings",
             "RgnSteeringRangeSettings", "RgnSteeringFacingSettings", "RgnSteeringSpringSettings",
             "RgnFollowingSettings", "RgnNavigationOptions", "RgnOrientedFollowingAxes",
@@ -326,7 +325,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         for (name in listOf("RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase",
             "RgnValidateGroundAnchor"))
             arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("RotationCardinal", "RotationQuaternion", "AxisPositiveX", "AxisNegativeX", "AxisPositiveY", "AxisNegativeY", "AxisPositiveZ", "AxisNegativeZ", "PlanarUnavailable", "PlanarReady", "PlanarNeutral", "PlanarInvalidView", "PlanarInvalidInput", "PlanarInvalidSettings", "ProfileRequestStrategy", "ProfileRequestChecks",
+        for (name in listOf("RotationCardinal", "RotationQuaternion", "AxisPositiveX", "AxisNegativeX", "AxisPositiveY", "AxisNegativeY", "AxisPositiveZ", "AxisNegativeZ", "ProfileRequestStrategy", "ProfileRequestChecks",
             "ProfileRequestSequence", "ProfileRequestExecution", "ProfileRequestIncremental",
             "ProfileRequestSteering", "ProfileRequestSmoothing", "ProfileRequestFollowing",
             "ProfileRequestSteeringAvoidance", "ProfileRequestAll", "NavigationSteeringFlee",
@@ -458,13 +457,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
-        for (name in listOf("RgnGroundMeshSettings", "RgnVolumeSourceLimits"))
-            arguments.addAll(listOf("--include-struct", name))
+        arguments.addAll(listOf("--include-struct", "RgnVolumeSourceLimits"))
         for (name in listOf("rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
             "rgnGeometryUnknown", "rgnGeometryMixedUnknown"))
             arguments.addAll(listOf("--include-constant", name))
-        for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
-            arguments.addAll(listOf("--include-struct", name))
         val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
             .toByteArray(Charsets.UTF_8)
         require(maximumArgumentBytes.get() > 0 && encoded.size.toLong() <= maximumArgumentBytes.get()) {
@@ -500,7 +496,7 @@ val testJextractArguments = tasks.register("testJextractArguments") {
         }
         require(!Files.exists(compiled, LinkOption.NOFOLLOW_LINKS) ||
             Files.isRegularFile(compiled, LinkOption.NOFOLLOW_LINKS)) { "Invalid argument probe class: $compiled" }
-        val samples = listOf("--include-function", "rgnRotationApply", "_./:=-AZaz09",
+        val samples = listOf("--include-function", "rgnAbiVersion", "_./:=-AZaz09",
             "", "two words", " leading and trailing ", "quote\"single'", "C:\\Program Files\\RGN\\",
             "#literal", "@literal", "line\nnext", "carriage\rreturn", "tab\there", "form\u000Cfeed",
             "one\\two\"three#four")
@@ -613,7 +609,7 @@ val jniContractFamilies = mapOf(
     "JniPublicCatalogue" to jniBehaviorCategories,
     "JniProfileAlgorithm" to listOf("values", "contracts", "ownership", "resources", "consumers")
 ) + worldContractFamilies
-val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/PlanarControlsFfmContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/ExternalVolumeFixture.java", "rgn/DelegatingSearchFixture.java", "rgn/ContextRegistryInteropContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java",
     "rgn/MovementSourceContract.java",
@@ -635,7 +631,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
 val ffmContractSources = listOf(
     "BindingRuntimeFfm", "ContextRegistryInterop", "Engagement",
     "IncrementalFfm",
-    "NativeAbi", "PlanarControlsFfm", "Rotation", "SearchContext", "SearchDelegation",
+    "NativeAbi", "SearchContext", "SearchDelegation",
     "SearchFfm"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
@@ -644,8 +640,6 @@ val directCContracts = setOf(
     "rgn.SearchFfmContract"
 )
 val cComparisonCategories = mapOf(
-    "rgn.PlanarControlsFfmContract" to "wire",
-    "rgn.RotationContract" to "wire",
     "rgn.ContextRegistryInteropContract" to "registry"
 )
 sourceSets.test {
@@ -1015,8 +1009,8 @@ val planarControlsContracts = listOf("frames", "diagnostics").map { category ->
     val name = "testPlanarControls${category.replaceFirstChar { it.uppercase() }}"
     bindingTest("${name}Package", "rgn.PlanarControlsContract", packaged = true, category = category)
     bindingTest("${name}Java", "rgn.PlanarControlsContract", category = category)
-} + bindingTest("testPlanarControlsWireJava", "rgn.PlanarControlsFfmContract", category = "wire")
-val rotationContracts = listOf("axes", "values", "wire", "placements").map { category ->
+}
+val rotationContracts = listOf("axes", "values", "placements").map { category ->
     bindingTest("testRotation${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.RotationContract", category = category)
 }

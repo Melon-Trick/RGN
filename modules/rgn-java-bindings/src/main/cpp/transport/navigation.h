@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 68
+    rgnAbiCurrent = 69
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -82,80 +82,6 @@ enum {
     rgnSupportForbidden = 2
 };
 
-typedef struct RgnPlanarControlInput {
-    RgnVec3 desired, viewForward, up;
-    double minimumPlanarFraction, tieTolerance;
-    uint32_t diagonal, reserved;
-} RgnPlanarControlInput;
-typedef struct RgnPlanarControlAxes {
-    int32_t longitudinal, lateral;
-} RgnPlanarControlAxes;
-/* Fixed-width tags, independent of C++ enum ordinals. Unavailable means the
- * transport rejected the wire without running the native selection. */
-enum {
-    rgnPlanarUnavailable = 0,
-    rgnPlanarReady = 1,
-    rgnPlanarNeutral = 2,
-    rgnPlanarInvalidView = 3,
-    rgnPlanarInvalidInput = 4,
-    rgnPlanarInvalidSettings = 5
-};
-typedef struct RgnPlanarControlSelection {
-    uint32_t selection;
-    RgnPlanarControlAxes axes;
-    RgnVec3 forward, right;
-} RgnPlanarControlSelection;
-/* Closed value operations. Inactive operands must be zero/null. READY means
- * evaluated: hasValue distinguishes a native optional absence from a value.
- * IEEE results (including non-finite arithmetic) are preserved. */
-enum {
-    rgnVecFinite = 0,
-    rgnVecLength,
-    rgnVecUnit,
-    rgnVecEqual,
-    rgnVecAdd,
-    rgnVecSubtract,
-    rgnVecMultiply,
-    rgnVecDivide,
-    rgnVecDot,
-    rgnVecCross
-};
-enum {
-    rgnBoxCorners = 0,
-    rgnBoxTriangle,
-    rgnBoxCenter,
-    rgnBoxClassify,
-    rgnBoxOverlaps,
-    rgnBoxMerged
-};
-enum {
-    rgnPointInside = 0,
-    rgnPointOutside,
-    rgnPointInvalid
-};
-typedef struct RgnVectorResult {
-    RgnVec3 vector;
-    double scalar;
-    uint32_t hasValue, value;
-} RgnVectorResult;
-typedef struct RgnBoundsResult {
-    RgnBounds bounds;
-    RgnVec3 point;
-    uint32_t hasValue, value;
-} RgnBoundsResult;
-RGN_JAVA_API RgnStatus
-rgnVectorEvaluate(uint32_t operation, RgnVec3 a, RgnVec3 b, double scalar, RgnVectorResult*);
-/* first is required except for BoxTriangle; second only for Overlaps/Merged;
- * triangle only for BoxTriangle; point only for BoxClassify. Input values may
- * alias output storage: active inputs are captured before clearing output. */
-RGN_JAVA_API RgnStatus rgnBoundsEvaluate(uint32_t operation,
-                                         const RgnBounds* first,
-                                         const RgnBounds* second,
-                                         const RgnTriangle* triangle,
-                                         RgnVec3 point,
-                                         RgnBoundsResult*);
-RGN_JAVA_API RgnStatus
-rgnGroundFrameApply(RgnVec3 origin, uint32_t up, RgnVec3 point, uint32_t inverse, RgnVectorResult*);
 typedef struct RgnGroundProfileSource {
     double edgeSpacing, projectionDistance;
     uint64_t sourceStates, sourceBytes;
@@ -302,11 +228,6 @@ typedef struct RgnPlacementRotation {
     RgnRotationInput rotation;
     double maximumPositionError, maximumVelocityError;
 } RgnPlacementRotation;
-RGN_JAVA_API RgnStatus rgnRotationInspect(const RgnRotationInput*, uint32_t* cardinal);
-RGN_JAVA_API RgnStatus rgnRotationApply(const RgnRotationInput*,
-                                        RgnVec3,
-                                        uint32_t inverse,
-                                        RgnVec3*);
 typedef struct RgnMixedHost {
     RgnGroundSample sample;
     RgnVolumeClassify classify;
@@ -319,10 +240,6 @@ typedef struct RgnMixedHost {
 // The output handle is null on failure. Plan handles are uniquely owned and
 // may only be used/destroyed on their creating thread, outside callbacks.
 RGN_JAVA_API uint32_t rgnAbiVersion(void);
-/* The caller owns view freshness and action application. Rejected wire values
- * clear the output. Neutral and algorithm failures preserve zero axes and frame. */
-RGN_JAVA_API RgnStatus rgnSelectPlanarControlsDetailed(const RgnPlanarControlInput*,
-                                                       RgnPlanarControlSelection*);
 RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnTriangle* triangles,
                                      uint64_t triangleCount,
@@ -1514,12 +1431,6 @@ enum {
     rgnGeometryUnknown = 3,
     rgnGeometryMixedUnknown = 4
 };
-typedef struct RgnGroundMeshSettings {
-    double cellSize, cellHeight, bodyHeight, bodyRadius, climb, inputError;
-    float slopeDegrees, contourErrorCells;
-    int32_t edgeLengthCells, minimumRegionCells, mergeRegionCells, verticesPerPolygon;
-} RgnGroundMeshSettings;
-RGN_JAVA_API RgnStatus rgnGroundSettingsValid(const RgnGroundMeshSettings*, uint32_t*);
 struct RgnVolumeSourceLimits {
     uint64_t bytes, scratchBytes, proposalsPerState;
 };

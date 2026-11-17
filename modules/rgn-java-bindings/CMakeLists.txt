@@ -299,10 +299,8 @@ if(BUILD_TESTING)
         src/main/cpp/transport/navigation_context.cpp
         src/main/cpp/transport/navigation_stop.cpp
         src/main/cpp/transport/source_composition.cpp
-        src/main/cpp/transport/geometry/operations.cpp
         src/main/cpp/transport/navigation_sections.cpp
         src/main/cpp/transport/rotation.cpp
-        src/main/cpp/transport/planar_controls.cpp
         src/main/cpp/transport/following.cpp
         src/main/cpp/transport/volume_navigation.cpp
         src/main/cpp/transport/incremental_navigation.cpp
@@ -312,13 +310,6 @@ if(BUILD_TESTING)
     target_compile_definitions(rgn_java_c_contract PRIVATE RGN_JAVA_BUILD)
     target_include_directories(rgn_java_c_contract PUBLIC src/main/cpp/transport)
 
-    add_executable(rgn_java_geometry_value_contract src/test/cpp/geometry_value_contract.cpp)
-    target_compile_features(rgn_java_geometry_value_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_geometry_value_contract PRIVATE rgn_java_c_contract RGN::Kernel)
-    foreach(category vectors bounds frames contracts)
-        add_test(NAME "rgn.java-geometry-values-${category}" COMMAND rgn_java_geometry_value_contract "${category}")
-        set_tests_properties("rgn.java-geometry-values-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
     add_executable(rgn_java_incremental_registry_contract src/test/cpp/incremental_registry_contract.cpp)
     target_compile_features(rgn_java_incremental_registry_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_incremental_registry_contract PRIVATE rgn_java_c_contract)
