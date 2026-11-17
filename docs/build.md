@@ -26152,3 +26152,43 @@ de WSL, qui renvoie `Wsl/Service/E_UNEXPECTED`.
 [ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="profile-catalogue-c-abi-retirement"></a>
+## Assemblage des profils et catalogue possédé sur JNI
+
+T172/P46, U25. C63 retire les deux entrées C d'assemblage pour les couches
+de réparation et le catalogue possédé, ainsi que le comptage et le prêt
+de modèles par profil. L'assemblage C de ses consommateurs conserve la
+construction depuis leurs déclarations, la sélection des clés de recherche
+et la réparation explicite. Le catalogue C autonome garde la capture, le
+partage et les prêts qui sont encore exercés par ses bancs.
+
+Les cinq catégories du paquet JNI vérifient la sélection, les surcharges,
+les quotas, la propriété et les trajets. La preuve de possession montre
+qu'à la résolution, le modèle non sélectionné est libéré après fermeture
+du catalogue. Le modèle choisi reste détenu par la configuration et la
+réparation, puis par leur demande héritée après fermeture du profil parent.
+Le modèle devient fermable à la fermeture de cette demande. La limite de
+deux durées admet exactement l'entrée et une durée de moins refuse la
+publication. Le trajet mixte ferme le catalogue et la sélection avant de
+réparer un chemin engagé, publie le nouveau monde et règle le reçu inconnu
+avant l'arrêt observé. Le test utilise un monde indépendant pour le trajet
+d'arrivée qui suit.
+
+Les bancs C/FFM des prêts autonomes conservent le rappel réel après création
+d'un alias et fermeture du premier handle. Les deux layouts propres à
+l'assemblage retiré et les sélecteurs jextract correspondants disparaissent.
+Les scénarios orphelins et les objets compilés du banc C des couches sont
+retirés. Le PE C expose 171 fonctions contre 175 auparavant. L'inventaire JNI
+reste à 404, en accord avec `javac -h`.
+
+Sous Windows, les 46 contrôles natifs ciblés, les 16 tâches du paquet JNI
+et les sept tâches FFM passent. L'inventaire généré conserve les types du
+catalogue autonome et retire les trois types de l'assemblage. Le formatter
+22.1.8 vérifie les 757 sources possédées. Les six unités contrôlées pour le
+nommage couvrent 56 fichiers sans diagnostic, avec 701 fichiers hors audit.
+La validation Linux reste en attente de la reprise de WSL.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

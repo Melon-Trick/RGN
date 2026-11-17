@@ -259,10 +259,19 @@ Le [lot C62](docs/build.md#profile-section-resolver-c-abi-retirement) retire
 le résolveur C des sections avec stratégies et ses rapports. Le paquet JNI
 couvre les requêtes orientées, les seuils et les fabriques par couche jusqu'à
 l'arrivée. La réparation avec autorité engagée garde sa publication et ses
-reçus. Rejouer C62 sous Linux quand WSL répond. Auditer ensuite l'assemblage
-C avec couches de réparation et avec catalogue possédé. Les consommateurs
-C/FFM conservent leurs garanties jusqu'à leur transfert vers les vrais
-propriétaires JNI ou les tests du noyau.
+reçus. Rejouer C62 sous Linux quand WSL répond.
+
+Le [lot C63](docs/build.md#profile-catalogue-c-abi-retirement) retire les
+ponts C d'assemblage du catalogue possédé et des couches de réparation,
+avec les prêts de profils. Le paquet JNI couvre la propriété des deux
+instantanés et la réparation mixte après fermeture du catalogue. Rejouer
+le lot sous Linux quand WSL répond.
+
+Auditer le catalogue C autonome et `rgnMovementCatalogueCaptureModel`.
+Transférer les preuves encore liées au modèle capturé avec le vrai
+propriétaire JNI, notamment les états hôtes, les limites de handle et
+la fermeture après la dernière dépendance. Garder dans les bancs C les
+preuves des opérations de modèles qui ont encore leurs propres consommateurs.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

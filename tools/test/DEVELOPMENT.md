@@ -1,3 +1,19 @@
+<!-- Scope T172 P46 : retrait de l'assemblage C de catalogue et de réparation -->
+
+Sur Windows et Linux, exécuter les cinq catégories `testMovementCatalogue*Package`
+et `testRepairLayer*Package`. Rejouer les six régressions `testSectionRequestPackage`,
+`testProfileCompositionPackage`, `testMovementRequestPackage`,
+`testProfileRequestPackage`, `testSourceCompositionSelectionPackage` et
+`testSearchLayerPublicationPackage`. Vérifier le choix et la propriété des
+modèles dans les deux instantanés, les quotas et les trajets avec rappel hôte.
+Reconstruire les cibles C sections, requêtes profil/mouvement, composition,
+contexte, catalogue et modèles. Exécuter `jni-exports`, `section-request-*`,
+`profile-request-*`, `movement-request-*`, `movement-catalogue-*`,
+`movement-model-*`, `context-{registry,incremental}-*` et `composition-*`.
+Comparer les exports C et JNI. Régénérer jextract et exécuter `testNativeAbiJava`,
+`testBindingRuntimeFfmJava`, `testIncrementalFfmContractsJava` et
+`testMovementCatalogueFfm{Composition,Contracts,Resources,Ownership}Java`.
+
 <!-- Scope T172 P46 : retrait du résolveur C des sections avec stratégies -->
 
 Vérifier les permissions, les valeurs, la possession, les ressources et les

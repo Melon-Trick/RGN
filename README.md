@@ -164,6 +164,8 @@ Le [lot C61](docs/build.md#profile-inspection-c-abi-retirement) transfère
 l'inspection des sections et de la provenance de réparation au paquet JNI.
 Le [lot C62](docs/build.md#profile-section-resolver-c-abi-retirement) retire
 le résolveur C des sections de profil et qualifie les fabriques hôtes sur JNI.
+Le [lot C63](docs/build.md#profile-catalogue-c-abi-retirement) transfère sur
+JNI les preuves d'assemblage du catalogue possédé et des couches de réparation.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
