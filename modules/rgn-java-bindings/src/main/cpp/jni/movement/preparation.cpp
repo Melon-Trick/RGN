@@ -65,6 +65,9 @@ public:
                 auto value = env.CallStaticObjectMethod(
                     type, resolve_, source, std::bit_cast<jlong>(id.value), data, scope.token());
                 pending(env);
+                if (const auto failure = resourceStatus(scope.failure());
+                    failure != MovementStatus::ready)
+                    return rgn::MovementEndpointResult{failure, {}, {}};
                 Record output(env, value);
                 const auto endpoint =
                     optionalValue(env, output.object("state", "Ljava/util/Optional;"));

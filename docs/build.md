@@ -29052,3 +29052,24 @@ aussi. Le contrôle des 399 exports, Foundation 5/5 et les formats
 passent. Nommage de `source.cpp` sans diagnostic, avec 55 fichiers
 couverts et 647 hors portée. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="preparation-steering-resource-order-jni114"></a>
+
+### Refus de ressources des rappels de préparation et de steering
+
+T172/P46, U07/U25. Sur le paquet installé, un retour nul après dépassement
+de travail conservait `WORK_LIMIT` avec une `NullPointerException` créée
+par le pont. La préparation générique et le registre de steering examinent
+désormais le scope avant le décodage. Les tests vérifient les refus de
+travail et de scratch, l'absence de plan ou de préférence et la conservation
+de la cause réellement levée par l'hôte.
+[Ordre et coûts](architecture.md#preparation-steering-resource-order-design).
+
+Cinq cibles passent sur le paquet Windows JDK25 avec `-Xcheck:jni` :
+ressources et contrats de la préparation, ressources et contrats du registre
+de steering, puis ressources des phases. La qualification commune sélectionne
+les deux nouveaux tests de ressources sur chaque OS. Les 399 exports JNI
+correspondent aux déclarations. Foundation 5/5 et les formats passent.
+Le nommage des deux unités C++ passe avec 66 fichiers couverts et 636 hors
+portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).

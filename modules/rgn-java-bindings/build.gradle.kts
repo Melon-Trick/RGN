@@ -669,6 +669,10 @@ val steeringRegistryContracts = listOf("composition", "metadata", "contracts", "
     bindingTest("testSteeringRegistry${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SteeringRegistryContract", category = category)
 }
+for (category in listOf("contracts", "resources")) {
+    bindingTest("testSteeringRegistry${category.replaceFirstChar { it.uppercase() }}Package",
+        "rgn.SteeringRegistryContract", packaged = true, category = category)
+}
 val followingRegistryContracts = listOf("journeys", "admission", "callbacks", "resources", "ownership").map { category ->
     val name = "testFollowingRegistry${category.replaceFirstChar { it.uppercase() }}"
     bindingTest("${name}Package", "rgn.FollowingRegistryContract", packaged = true, category = category)
@@ -698,6 +702,10 @@ val preparedMovementContracts = listOf("values", "contracts", "resources", "owne
 val genericPreparationContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
     bindingTest("testGenericPreparation${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.GenericPreparationContract", category = category)
+}
+for (category in listOf("contracts", "resources")) {
+    bindingTest("testGenericPreparation${category.replaceFirstChar { it.uppercase() }}Package",
+        "rgn.GenericPreparationContract", packaged = true, category = category)
 }
 val engagementContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
     bindingTest("testEngagement${category.replaceFirstChar { it.uppercase() }}Java",

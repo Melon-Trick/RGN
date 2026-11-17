@@ -120,13 +120,18 @@ public final class GenericPreparationContract {
                                       Optional.empty());
             }
             case THROW -> throw failure;
-            case OVERSPEND ->
+            case OVERSPEND, OVERSPEND_THROW -> {
                 require(!work.consume(work.remainingWork() + 1), "overspend rejected");
+                if (mode == Mode.OVERSPEND_THROW)
+                    throw failure;
+                return null;
+            }
             case SCRATCH_FAILURE -> {
                 try {
                     work.allocate(Long.MAX_VALUE, 16);
                     throw new AssertionError("scratch accepted");
-                } catch (RuntimeException expected) {
+                } catch (IllegalStateException expected) {
+                    return null;
                 }
             }
             case SCRATCH -> scratch = work.allocate(16, 16);
@@ -146,6 +151,7 @@ public final class GenericPreparationContract {
         LATE_REFUSE,
         THROW,
         OVERSPEND,
+        OVERSPEND_THROW,
         SCRATCH_FAILURE,
         SCRATCH,
         MUTATE,
@@ -404,10 +410,15 @@ public final class GenericPreparationContract {
                 require(
                     result.report().status() ==
                             (mode == Mode.OVERSPEND ? Status.WORK_LIMIT : Status.MEMORY_LIMIT) &&
-                        result.plan().isEmpty(),
-                    "ignored failure is latched");
+                        result.plan().isEmpty() && result.cause().isEmpty(),
+                    "null endpoint cannot replace a quota refusal: " + result.report());
             }
             var queries = new Queries();
+            queries.mode = Mode.OVERSPEND_THROW;
+            var thrown = prepare(request(model, model, queries, LIMITS));
+            require(thrown.report().status() == Status.WORK_LIMIT && thrown.plan().isEmpty() &&
+                        thrown.cause().orElseThrow() == queries.failure,
+                    "actual endpoint error is kept after work refusal");
             queries.mode = Mode.SCRATCH;
             result = prepare(request(model, model, queries, LIMITS));
             require(result.report().status() == Status.READY && !queries.scratch.scope().isAlive(),
@@ -563,9 +574,12 @@ public final class GenericPreparationContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         preparation = MovementPreparation.load(Path.of(args[0]));
         LIMITS = limits(BYTES, callbackBytes(), BYTES, BYTES, BYTES, WORK);
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "values" -> values();
         case "contracts" -> contracts();
         case "resources" -> resources();
@@ -573,6 +587,6 @@ public final class GenericPreparationContract {
         case "consumers" -> consumers();
         default -> throw new AssertionError("unknown category");
         }
-        System.out.println("PASS generic preparation Java " + args[1]);
+        System.out.println("PASS generic preparation Java " + category);
     }
 }

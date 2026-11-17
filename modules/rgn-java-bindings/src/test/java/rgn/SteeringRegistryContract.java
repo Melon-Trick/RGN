@@ -435,23 +435,54 @@ public final class SteeringRegistryContract {
                     "callback metadata cap is enforced before host calculation");
         }
         for (boolean memory : List.of(false, true)) {
-            try (var registry = registry()) {
-                registry.add("host.preference", Axis.LINEAR, (observed, settings, context) -> {
-                    if (memory) {
-                        try {
-                            context.allocate(16384, 8);
-                        } catch (RegistryException ignored) {
-                        }
-                    } else
-                        context.consume(Long.MAX_VALUE);
-                    return SteeringAlgorithm.Result.velocity(UP);
-                });
-                var result = registry.evaluate(input(), terms(1));
-                require(result.preference().preference().status() ==
-                                (memory ? Status.MEMORY_LIMIT : Status.WORK_LIMIT) &&
-                            result.preference().preference().velocity().isEmpty(),
-                        "ignored native overdraw still refuses output");
+            for (boolean validate : List.of(false, true)) {
+                try (var registry = registry()) {
+                    registry.add("host.preference", Axis.LINEAR,
+                                 (observed, settings, context)
+                                     -> {
+                                     require(!validate,
+                                             "zero-weight strategy must only use the validator");
+                                     refuseQuota(context, memory);
+                                     return null;
+                                 },
+                                 (observed, settings, context) -> {
+                                     if (!validate)
+                                         return SteeringAlgorithm.Validation.ready();
+                                     refuseQuota(context, memory);
+                                     return null;
+                                 });
+                    var result = registry.evaluate(input(), terms(validate ? 0 : 1));
+                    require(result.preference().preference().status() ==
+                                    (memory ? Status.MEMORY_LIMIT : Status.WORK_LIMIT) &&
+                                result.preference().preference().velocity().isEmpty() &&
+                                result.callbackFailure().isEmpty(),
+                            "null steering result cannot replace a quota refusal: " + result);
+                }
             }
+        }
+        try (var registry = registry()) {
+            var marker = new IllegalArgumentException("host steering error after work refusal");
+            registry.add("host.preference", Axis.LINEAR, (observed, settings, context) -> {
+                refuseQuota(context, false);
+                throw marker;
+            });
+            var result = registry.evaluate(input(), terms(1));
+            require(result.preference().preference().status() == Status.WORK_LIMIT &&
+                        result.preference().preference().velocity().isEmpty() &&
+                        result.callbackFailure().orElseThrow() == marker,
+                    "actual host steering exception survives the work refusal");
+        }
+    }
+
+    private static void refuseQuota(SteeringAlgorithm.Context context, boolean memory) {
+        if (!memory) {
+            require(!context.consume(Long.MAX_VALUE), "work exceeds the grant");
+            return;
+        }
+        try {
+            context.allocate(16384, 8);
+            throw new AssertionError("scratch unexpectedly fit");
+        } catch (IllegalStateException expected) {
         }
     }
 
@@ -540,15 +571,18 @@ public final class SteeringRegistryContract {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         var steering = Steering.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "metadata" -> metadata();
         case "contracts" -> contracts(steering);
         case "resources" -> resources();
         case "ownership" -> ownership();
-        default -> throw new IllegalArgumentException("Unknown registry category: " + args[1]);
+        default -> throw new IllegalArgumentException("Unknown registry category: " + category);
         }
-        System.out.println("PASS typed steering registry " + args[1]);
+        System.out.println("PASS typed steering registry " + category);
     }
 }

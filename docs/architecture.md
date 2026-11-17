@@ -15436,6 +15436,26 @@ préalable pourrait créer une exception à partir d'un retour déjà refusé.
 [WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
 [C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
 
+<a id="preparation-steering-resource-order-design"></a>
+
+### Admission des résultats bornés de préparation et de steering
+
+Le rappel Java rend sa réponse brute. Le propriétaire JNI traite d'abord
+l'exception pendante, puis vérifie le `QueryScope` avant de décoder la
+réponse du résolveur, du calcul ou du validateur. Les rapports conservent
+le statut de ressources et la première cause réellement levée par l'hôte.
+Sous quota disponible, les contrôles du décodeur continuent de s'appliquer.
+Les métadonnées sans scope gardent leur validation au point d'appel.
+
+La consultation du scope prend O(1) en temps et en mémoire supplémentaire
+par réponse, hors calcul hôte et décodage. Elle ne rajoute aucun appel JNI.
+Valider le résultat dans Java avant le bilan crée une cause artificielle en
+cas de retour nul. Filtrer cette cause après publication risquerait aussi
+d'effacer une exception hôte du même type.
+[Oracle JNI, exceptions pendantes](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exception-handling),
+[WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
+[C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
+
 <a id="coordination-schedule-search-registry-design"></a>
 
 ## Sélection d'un registre de recherche pour le calendrier Java

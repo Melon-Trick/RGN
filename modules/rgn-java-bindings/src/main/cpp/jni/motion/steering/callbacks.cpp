@@ -58,13 +58,15 @@ public:
             rgn::SteeringVelocity{Kind::callbackFailure, {}},
             [&](JNIEnv& env, jclass type, jobject callback) {
                 const auto output =
-                    checked(env,
-                            env.CallStaticObjectMethod(type,
-                                                       validate ? validate_ : calculate_,
-                                                       callback,
-                                                       inputValue(env, input),
-                                                       profile::steeringValue(env, settings),
-                                                       scope.token()));
+                    env.CallStaticObjectMethod(type,
+                                               validate ? validate_ : calculate_,
+                                               callback,
+                                               inputValue(env, input),
+                                               profile::steeringValue(env, settings),
+                                               scope.token());
+                pending(env);
+                if (const auto failure = resource(scope.failure()); failure != Kind::ready)
+                    return rgn::SteeringVelocity{failure, {}};
                 Record record(env, output);
                 const auto kind =
                     callbackStatus(env,

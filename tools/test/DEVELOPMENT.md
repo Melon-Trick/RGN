@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : ordre des refus des rappels de préparation et de steering -->
+
+Cibler `testGenericPreparation{Resources,Contracts}Package`,
+`testSteeringRegistry{Resources,Contracts}Package` et
+`testSteeringPhaseRegistryResourcesPackage`. Exercer lecture d'extrémité,
+calcul et validation du steering, refus de travail ou scratch avant
+lecture du retour, conservation de l'exception hôte et absence de
+plan ou préférence sous refus.
+
 <!-- Scope T172 P46 : ordre des refus des rappels MovementSource -->
 
 Cibler `testMovementSource{Resources,Contracts,Publication}Package` et

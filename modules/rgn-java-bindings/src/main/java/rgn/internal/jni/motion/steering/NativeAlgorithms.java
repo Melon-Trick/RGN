@@ -46,16 +46,14 @@ public final class NativeAlgorithms extends NativeCallback {
                                                       SteeringAlgorithm.Input input,
                                                       SteeringSettings settings, long token) {
         try (var context = new Context(token)) {
-            return Objects.requireNonNull(
-                callback.algorithm().calculate(input, settings(settings), context));
+            return callback.algorithm().calculate(input, settings(settings), context);
         }
     }
     private static SteeringAlgorithm.Validation validate(Definition callback,
                                                          SteeringAlgorithm.Input input,
                                                          SteeringSettings settings, long token) {
         try (var context = new Context(token)) {
-            return Objects.requireNonNull(
-                callback.validator().validate(input, settings(settings), context));
+            return callback.validator().validate(input, settings(settings), context);
         }
     }
 }

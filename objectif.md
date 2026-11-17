@@ -781,13 +781,20 @@ de validation prématurée est reproduit puis corrigé. Les plans, la
 publication réparable et les sources profilées passent sous Windows.
 [Décisions et coûts](docs/architecture.md#movement-source-resource-order-design).
 
-Prochaine action : inventorier les retours d'hôte encore validés avant
-le bilan de ressources sur les chemins de préparation et de steering
-(`NativePreparationCallbacks` et `NativeAlgorithms`). Rattacher chaque
-cas à son propriétaire et vérifier l'effet en ressources, la cause et
-les données publiées sur les bancs existants. Si le problème est commun,
-appliquer une admission par propriétaire avec le scope déjà partagé.
-L'audit des retours non bornés reste distinct de cette correction.
+Les [rappels de préparation et de steering](docs/build.md#preparation-steering-resource-order-jni114)
+préservent le statut de ressources et la cause réellement levée par l'hôte.
+Le paquet Windows passe les cinq cibles. L'[admission du retour brut](docs/architecture.md#preparation-steering-resource-order-design)
+conserve la même frontière JNI.
+
+Prochaine action : inventorier d'un bloc les adaptateurs de résultats
+encore sous quota avant d'ajouter d'autres correctifs. Croiser leurs sites
+d'appel JNI et leurs rappels Java avec les propriétaires et les cas existants
+du lissage, du suivi et de la validation du monde. Pour chaque écart reproduit,
+appliquer l'ordre d'admission du propriétaire et vérifier le diagnostic, la
+première cause, la publication et la libération des prêts. Réunir les écarts
+compatibles dans un même lot ciblé. L'audit des retours non bornés suit leurs
+contrats propres.
+
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

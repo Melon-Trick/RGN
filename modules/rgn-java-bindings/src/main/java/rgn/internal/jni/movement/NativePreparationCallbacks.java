@@ -17,7 +17,7 @@ public final class NativePreparationCallbacks extends NativeCallback {
                                                           MovementEndpointQueries.Context input,
                                                           long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(queries.resolve(id, input, context));
+            return queries.resolve(id, input, context);
         }
     }
 }
