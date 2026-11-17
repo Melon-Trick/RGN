@@ -525,12 +525,16 @@ la révision, les rappels partagent le crédit de l'opération et le
 dernier détenteur libère l'état hôte.
 La [preuve Windows](docs/build.md#installed-host-model) couvre l'exécution
 jusqu'à l'arrivée, les refus et le chemin JNI public préexistant.
-Qualifier ensuite la référence cubique et le reciblage depuis le paquet C.
-Relever les opérations que requièrent les consommateurs C/FFM existants
-avant de supprimer l'ancien adaptateur. Une capacité optionnelle projetée
-doit être exercée par le lissage ou l'autorité qui l'utilise. Un simple
-appel manuel du callback n'atteste pas la conservation du parcours ou des
-reçus. Linux reste à qualifier.
+Le [lissage de session C](docs/build.md#installed-session-smoothing)
+exerce la référence cubique, vérifie la continuité et règle l'arrivée
+sur la courbe publiée. C et JNI partagent les protections des transferts
+mixtes. Le reciblage exige ensuite l'admission de suivi `follow` et
+ses permissions explicites, car l'admission directe ne fournit pas de
+politique de reprise. Raccorder ses réglages et son grant à l'autorité
+existante. Vérifier le suffixe et l'échéance après un reçu appliqué, le
+refus de capacité et le reçu inconnu. Relever les opérations requises
+par les consommateurs C/FFM avant de supprimer l'ancien adaptateur.
+Linux reste à qualifier.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

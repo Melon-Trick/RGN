@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : lissage de session dans le paquet C -->
+
+Rejouer Session Rust sur le paquet installé. Vérifier la publication et
+l'exécution d'une spline naturelle, la continuité physique C0/C1/C2,
+la référence incohérente ou absente et la conservation de la proposition
+en cas de révision, de quota ou de transfert protégé. Rejouer le contrat
+JNI NaturalCubic, l'intégration native du lissage, C11 et les exports.
+Contrôler le format et le nommage des unités touchées.
+
 <!-- Scope T172 P46 : modèle opaque du catalogue C -->
 
 Installer le paquet C et rejouer le banc Session depuis Rust. Vérifier les

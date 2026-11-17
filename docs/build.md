@@ -27251,6 +27251,39 @@ portée, aucun diagnostic.
 
 Les empreintes préliminaires Execution, Ground et Session changent.
 Les consommateurs C et Rust régénèrent leurs déclarations avant usage.
-La référence cubique et le reciblage ont des projections mais leur
-parcours via le paquet installé reste à qualifier. Linux reste ouvert.
+Cette tranche projette la référence cubique et le reciblage. Le
+[lissage de session](#installed-session-smoothing) qualifie ensuite
+la référence cubique. Le reciblage et Linux restent ouverts.
+[Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="installed-session-smoothing"></a>
+## Lissage de session dans le paquet C installé
+
+T172/P46, U25. Le profil configure les passes natives et leurs limites.
+La session publie une proposition lissée avec une nouvelle révision
+sous une permission de modèle liée aux phases du guide. C et JNI
+utilisent le même ensemble de contrôles pour les transferts mixtes.
+[Décision et sources](architecture.md#installed-session-smoothing-design).
+
+Windows x64, 21 tests Session Rust sur le paquet installé. Les nouveaux
+scénarios vérifient trois catégories.
+
+- La référence exacte produit une courbe C0/C1/C2 à accélération
+  nulle aux extrémités. Le guide lissé conserve le coût et le crédit de
+  planification. Il est admis et exécuté jusqu'à l'arrivée. Une référence
+  absente ou incohérente conserve la géométrie du guide.
+- Une demande périmée, une version de sortie invalide ou des quotas
+  insuffisants gardent la révision existante sans requérir de référence
+  hôte. Une copie de phase portant une ancienne révision laisse le
+  tampon intact. Le rapport sépare les crédits du compilateur de
+  ceux du staging de l'appel.
+- Une session Ground–Volume refuse de lisser le modèle de transfert.
+  Lisser les phases autorisées préserve la position et le temps des
+  deux jonctions du transfert.
+
+Le contrat JNI NaturalCubic passe avec JDK 25 et `-Xcheck:jni` sur
+le DLL reconstruit. Les six régressions natives et C11 strict passent.
+L'inventaire du DLL C installé compte 85 exports. L'empreinte Session
+préliminaire change et les consommateurs régénèrent leurs déclarations.
+Le reciblage par suivi et Linux restent à qualifier.
 [Portée](../tools/test/DEVELOPMENT.md).

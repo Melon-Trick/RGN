@@ -10253,6 +10253,36 @@ le même contrat `MovementModel`.
 [Rust FFI, durées de vie](https://doc.rust-lang.org/nomicon/ffi.html),
 [C++ objet et durée de vie](https://eel.is/c++draft/basic.life).
 
+<a id="installed-session-smoothing-design"></a>
+#### Lissage des propositions dans le paquet C
+
+Le profil copie une chaîne de clés et les réglages typés sous ses
+plafonds existants. La session prépare cette chaîne avec le registre
+natif. Un client lit la révision et les phases par copies de taille
+fixe. Les permissions désignent les modèles par ordinal dans cette
+révision, puis le binding épingle les mêmes propriétaires que le plan.
+Un emprunt de la séquence traverserait l'ABI et pourrait survivre à
+une réparation. Une recherche par révision de modèle seule ne
+distinguerait pas deux objets hôtes portant la même révision.
+[C++, vues et durée de vie](https://eel.is/c++draft/span.overview),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[Oracle JNI, références et transitions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+C et JNI utilisent les mêmes règles pour exclure les modèles de
+transfert mixte et protéger leurs jonctions. Chaque passage respecte
+le plafond de coût et les contrôles physiques du compilateur natif.
+La spline naturelle conserve les échéances. Son accélération est continue aux
+jonctions et nulle aux deux extrémités dans la tolérance configurée.
+Une référence cubique absente ou incohérente rend le segment
+inéligible. Le lissage publie une nouvelle proposition selon le
+contrat existant. Le grant de l'appel couvre le staging et la
+préparation. L'admission et les reçus restent dans l'autorité native.
+Recalculer une spline côté Rust dupliquerait le compilateur et son
+contrôle de l'enveloppe physique.
+[Carl de Boor, références sur les splines](https://pages.cs.wisc.edu/~deboor/),
+[SciPy, conditions de bord naturelles](https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.CubicSpline.html),
+[SQLite, publication transactionnelle](https://www.sqlite.org/lang_transaction.html).
+
 ### Diagnostic concret
 
 Le transport historique C/FFM contient 92 fichiers. Le répertoire JNI qualifié contient
