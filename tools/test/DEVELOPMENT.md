@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : copie bornée des ports de composition -->
+
+Cibler les bancs JNI `testSourceCompositionRepairJava`,
+`testJniSessionCompositionJava`, `testJniPublicSessionCompositionPackage`
+et le banc Rust `mixed` du paquet C
+existant, avec l'inventaire des exports C/JNI et `test_session_generation.py`.
+Vérifier la capacité exacte et courte, les sorties intactes sur refus, la
+révision après réparation, les sources sans composition, le rejet de l'alias
+des sorties C et le rejet de la dérive de signature du span natif.
+
 <!-- Scope T172 P46 : résolution commune des références de modèle -->
 
 Dans l'arbre natif existant, construire `rgn.movement-selection-contracts`

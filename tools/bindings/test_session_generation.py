@@ -91,6 +91,13 @@ def check(frontend, scratch, headers, bindgen, rustc):
     assert "rgnSessionReport" in rust
     print("Borrow and interruption drift refused; both deselected exports disappeared from C and Rust")
 
+    ports = "std::span<const SearchState> sourcePorts() const noexcept"
+    assert original.count(ports) == 1
+    native.write_text(original.replace(ports, ports.replace("const SearchState", "SearchState")),
+                      encoding="utf-8")
+    refused(lambda: session_reports(frontend), "Unclassified session borrow: sourcePorts")
+    print("Mutable source ports refused before the C projection")
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

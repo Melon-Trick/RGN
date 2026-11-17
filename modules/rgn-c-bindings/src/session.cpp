@@ -12,6 +12,7 @@
 #include <rgn/navigation/execution_release.h>
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <utility>
@@ -305,6 +306,17 @@ RgnExecutionStatus rgnSessionCopySourcePorts(RgnSessionHandle* owner,
         return status;
     if (!output || !rgn_c::readable(ports, capacity))
         return rgnExecutionInvalid;
+    if (capacity) {
+        const auto idsAddress = reinterpret_cast<std::uintptr_t>(ports);
+        const auto reportAddress = reinterpret_cast<std::uintptr_t>(output);
+        // O(1) preflight. Compare distances without adding to a pointer or
+        // address. readable() already bounds the capacity multiplication.
+        const bool overlap = idsAddress <= reportAddress
+                                 ? reportAddress - idsAddress < capacity * sizeof(*ports)
+                                 : idsAddress - reportAddress < sizeof(*output);
+        if (overlap)
+            return rgnExecutionInvalid;
+    }
     const auto report = owner->session->report();
     if (!report.sourceComposition)
         return rgnExecutionAbsent;

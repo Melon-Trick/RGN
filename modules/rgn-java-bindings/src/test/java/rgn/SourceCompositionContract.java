@@ -975,13 +975,20 @@ public final class SourceCompositionContract {
                 "no partial port copy");
         var ids = new long[6];
         Arrays.fill(ids, -1);
-        require(session.copySourcePorts(ids, 0).status() == Status.MEMORY_LIMIT &&
+        long exactBytes = (long)ids.length * Long.BYTES;
+        require(session.copySourcePorts(ids, exactBytes - 1).status() == Status.MEMORY_LIMIT &&
                     Arrays.stream(ids).allMatch(id -> id == -1),
-                "explicit wire quota");
-        var copied = session.copySourcePorts(ids, 4096);
+                "one byte short leaves the caller array intact");
+        var copied = session.copySourcePorts(ids, exactBytes);
         require(copied.status() == Status.READY && copied.source().equals(REVISIONS.source()) &&
                     Arrays.stream(ids).distinct().count() == 6,
                 "native qualified IDs");
+        var padded = new long[ids.length + 1];
+        Arrays.fill(padded, -1);
+        require(session.copySourcePorts(padded, exactBytes).equals(copied) &&
+                    Arrays.equals(ids, 0, ids.length, padded, 0, ids.length) &&
+                    padded[ids.length] == -1,
+                "a larger destination writes only the port prefix under the exact cap");
         var grant = new Revision(45, 1);
         require(session.admit(grant, WORK).committed(), "one session authority");
         var driver = new ExecutionDriver(42, WORLD, floor(1, 1));

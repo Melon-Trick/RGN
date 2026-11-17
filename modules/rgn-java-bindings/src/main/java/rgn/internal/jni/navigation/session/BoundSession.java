@@ -184,25 +184,7 @@ public class BoundSession implements NavigationSession {
     }
     @Override
     public PortCopy copySourcePorts(long[] ids, long maximumWireBytes) {
-        Objects.requireNonNull(ids);
-        if (maximumWireBytes < 0)
-            throw new IllegalArgumentException("Negative port cap");
-        return call(() -> {
-            var report = peer.report();
-            var facts = checked(report);
-            long count =
-                report.snapshot().orElseThrow().composition().map(Statistics::ports).orElse(0L);
-            long bytes = Math.min(maximumWireBytes, (long)ids.length * Long.BYTES);
-            if (count > bytes / Long.BYTES)
-                return new PortCopy(Status.MEMORY_LIMIT, facts.source(), count);
-            var copied = peer.ports(count, bytes);
-            if (copied.status() == Status.READY) {
-                if (copied.ids().length != count)
-                    throw new LinkageError("Native port count changed");
-                System.arraycopy(copied.ids(), 0, ids, 0, copied.ids().length);
-            }
-            return new PortCopy(copied.status(), facts.source(), count);
-        });
+        return call(() -> peer.copySourcePorts(ids, maximumWireBytes));
     }
     @Override
     public Optional<CanonicalRange> canonicalRange() {

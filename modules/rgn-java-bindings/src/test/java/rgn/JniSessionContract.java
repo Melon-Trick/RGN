@@ -213,7 +213,8 @@ public final class JniSessionContract {
                 require(sequence.body() == BODY && sequence.phases() == 2 &&
                             session.phase(0).isPresent() && session.phase(2).isEmpty(),
                         "copied prepared sequence from same session");
-                require(session.ports(0, 0).ids().length == 0,
+                var ports = session.copySourcePorts(new long[0], 0);
+                require(ports.status() == Status.READY && ports.ports() == 0,
                         "host source has no fabricated ports");
             }
         }

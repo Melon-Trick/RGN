@@ -417,10 +417,7 @@ bool rgnSessionGroundConsume(RgnSessionGroundScope scope, uint64_t work);
 @planning_report@
 RgnExecutionStatus rgnSessionCompositionStatistics(RgnSessionHandle* owner,
                                                    RgnSessionSourceCompositionStatistics* output);
-/* Copies all active port IDs in declaration order. Short capacity reports the
-   required count and source without writing IDs. No callbacks or grant. */
-RgnExecutionStatus rgnSessionCopySourcePorts(RgnSessionHandle* owner, RgnSearchState* ports,
-                                           size_t capacity, RgnSessionPortCopy* output);
+@copy_source_ports@
 @advance_report@
 /* Cancel planning and discard its proposal. The admitted authority and pending receipt remain live. */
 RgnExecutionStatus rgnSessionCancel(RgnSessionHandle* owner, RgnSessionReport* output);
@@ -498,7 +495,7 @@ REPORT_COMMENTS = {
 
 def session_reports(frontend, header=HEADER, groups=REPORT_GROUPS):
     owner = surface(frontend, "rgn::NavigationSession", header)
-    entries = ENTRIES
+    entries = ENTRIES.replace("@copy_source_ports@", source_ports(owner.method("sourcePorts")))
     definitions = []
     for placeholder, names in groups:
         declarations = []
@@ -510,6 +507,18 @@ def session_reports(frontend, header=HEADER, groups=REPORT_GROUPS):
     source = ('#include "execution_boundary.h"\n#include "session_codec.h"\n'
               '#include "session_handle.h"\n\n' + "\n\n".join(definitions) + "\n")
     return entries, source
+
+
+def source_ports(method):
+    if (method.type != "std::span<const SearchState> () const noexcept" or method.parameters
+            or method.access != "public" or method.static or not method.declared_virtual
+            or method.deleted):
+        raise RuntimeError("Unclassified session borrow: sourcePorts")
+    return """/* Copies the prior immutable port IDs in declaration order. The array and report
+   must be disjoint. Short capacity reports the required count and source
+   without writing IDs. No callbacks or grant. */
+RgnExecutionStatus rgnSessionCopySourcePorts(RgnSessionHandle* owner, RgnSearchState* ports,
+                                           size_t capacity, RgnSessionPortCopy* output);"""
 
 
 def session_report(method):

@@ -737,11 +737,18 @@ révision. Le pont conserve son budget de conversion et la projection de
 statuts. Deux contrats natifs et quatre cibles Java passent sous Windows.
 [Raisons, seuils et sources](docs/architecture.md#resolved-movement-reference-design).
 
-Prochaine action : vérifier le contrat de copie des ports de composition sur
-les paquets Java et C/Rust installés. `NavigationSession::sourcePorts` est
-un emprunt immuable et la projection C actuelle maintient sa signature à
-la main. Examiner les garanties de capacité, de révision, d'écriture et
-d'alias des sorties avant de décider ce que la génération doit contrôler.
+La [copie des ports JNI113/C](docs/build.md#session-composition-port-copy-jni113)
+utilise une sortie directe et bornée en Java, contrôle les sorties
+disjointes en C et vérifie la déclaration de l'emprunt à la génération.
+Les consommateurs installés confirment le comportement Windows.
+[Décisions et coûts](docs/architecture.md#session-composition-port-copy-design).
+
+Prochaine action : vérifier les autres copies de session à deux sorties
+du paquet C installé, en priorité `rgnSessionCopyPath`. Son en-tête exige
+des sorties disjointes alors que l'implémentation initialise le rapport
+avant cette vérification. Confirmer les statuts et l'absence de débit
+sous refus. Relever ensuite les écarts de couverture nécessaires pour la
+clôture P46 et reprendre la qualification Linux dès qu'un runner démarre.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

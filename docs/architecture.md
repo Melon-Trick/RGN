@@ -14115,6 +14115,33 @@ de rétention à tous les profils.
 [C++ Core Guidelines, une opération par interface](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-single),
 [Oracle JNI, erreurs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exceptions-and-error-codes).
 
+<a id="session-composition-port-copy-design"></a>
+
+### Copie des ports déclarés d'une session
+
+T172/P46, U07/U25. L'ordre des ports et leur durée de vie appartiennent
+à `NavigationSession::sourcePorts()`. Le paquet Java copie le préfixe
+dans le tableau fourni après validation de la capacité et des octets.
+JNI lit la révision du même propriétaire et construit `PortCopy` avant
+la première écriture. Le tableau intermédiaire et la conversion du
+rapport complet disparaissent. L'appel C rejette le recouvrement de ses
+deux sorties avant de publier le rapport ou les IDs. Le générateur Clang
+exige un span constant de `SearchState` et une lecture `const noexcept`.
+La politique de copie et d'admission reste dans le pont C++.
+
+Pour P ports actifs, la copie prend O(P) temps et O(1) mémoire de
+travail dans les deux paquets. Les coûts VM et les buffers fournis par
+l'appelant sont séparés. Les refus de capacité et de recouvrement coûtent
+O(1) et laissent les IDs intacts. Aucune opération ne renouvelle le
+crédit de la session. Java renvoie une copie vide réussie pour une
+source simple. C conserve `rgnExecutionAbsent` pour cette source. Une
+vue JNI ou C de la mémoire native imposerait la durée de vie du
+propriétaire à l'appelant. Épingler le tableau Java serait autorisé à
+copier toute sa capacité, au-delà du préfixe utilisé.
+[WG21, durée de vie du span](https://eel.is/c++draft/views.span),
+[Oracle JNI, écriture d'une région de tableau](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#setprimitivetypearrayregion-routines),
+[Rust, durée de vie et exclusivité d'une tranche mutable](https://doc.rust-lang.org/std/slice/fn.from_raw_parts_mut.html).
+
 <a id="jni-public-sections-request"></a>
 ## NavigationSections et rapports complets — T172 P46 (JNI28/C25)
 

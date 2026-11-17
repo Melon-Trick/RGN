@@ -2167,6 +2167,16 @@ fn mixed() {
     );
     assert!(ports.iter().all(|id| id.value == sentinel.value));
 
+    let mut alias = short;
+    let report = std::ptr::addr_of_mut!(alias);
+    assert_eq!(
+        unsafe { rgnSessionCopySourcePorts(session.0, report.cast(), 2, report) },
+        rgnExecutionInvalid
+    );
+    assert_eq!((alias.status, alias.count), (short.status, short.count));
+    assert_eq!(alias.source.identity, short.source.identity);
+    assert_eq!(alias.source.revision, short.source.revision);
+
     let copied: RgnSessionPortCopy = output(|out| unsafe {
         rgnSessionCopySourcePorts(session.0, ports.as_mut_ptr(), ports.len(), out)
     });

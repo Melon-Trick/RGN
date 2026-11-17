@@ -28,6 +28,7 @@ import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.navigation.search.IncrementalQuery.Disposition;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.mixed.MixedSession;
+import rgn.navigation.context.NavigationSourceComposition.PortCopy;
 import rgn.navigation.session.NavigationSession.PathStep;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -103,7 +104,6 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
     public record Path(Status status, Report report, long requiredSteps, List<PathStep> steps) {
         public Path { steps = List.copyOf(steps); }
     }
-    public record Ports(Status status, long work, long[] ids) {}
     private NativeSession(long handle) { super(handle); }
     public MixedSession.Ports mixedPorts() {
         long handle = enter();
@@ -208,12 +208,13 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
             leave();
         }
     }
-    public Ports ports(long work, long maximumOutputBytes) {
-        if (work < 0 || maximumOutputBytes < 0)
+    public PortCopy copySourcePorts(long[] ids, long maximumOutputBytes) {
+        Objects.requireNonNull(ids);
+        if (maximumOutputBytes < 0)
             throw new IllegalArgumentException("Negative port cap");
         long handle = enter();
         try {
-            return portsValue(handle, work, maximumOutputBytes);
+            return copySourcePortsValue(handle, ids, maximumOutputBytes);
         } finally {
             leave();
         }
@@ -311,7 +312,8 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
     private static native Optional<NativePlan.Sequence> sequenceValue(long handle);
     private static native Optional<NativePlan.PreparedPhase> phaseValue(long handle, long index);
     private static native Path pathValue(long handle, long maximumSteps, long maximumBytes);
-    private static native Ports portsValue(long handle, long work, long maximumOutputBytes);
+    private static native PortCopy copySourcePortsValue(long handle, long[] ids,
+                                                        long maximumOutputBytes);
     private static native NativeExecution.Admission admitValue(long handle, Revision execution,
                                                                MutationLimits limits);
     private static native NativeFollowing.Result followValue(long handle, NativeRegistry registry,

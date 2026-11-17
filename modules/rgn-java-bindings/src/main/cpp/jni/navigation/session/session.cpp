@@ -507,34 +507,32 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
         return result;
     });
 }
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_portsValue(
-    JNIEnv* env, jclass, jlong handle, jlong credits, jlong bytes) {
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_session_NativeSession_copySourcePortsValue(
+    JNIEnv* env, jclass, jlong handle, jlongArray output, jlong bytes) {
     return invoke<jobject>(*env, [&] {
-        const auto ports = navigation::sessionPeer(handle).value->sourcePorts();
-        rgn::WorkBudget work(navigation::size(credits));
-        const bool memory =
-            ports.size() <= navigation::size(bytes) / sizeof(jlong)
-            && ports.size() <= static_cast<std::size_t>(std::numeric_limits<jsize>::max());
-        const bool admitted = memory && work.consume(ports.size());
-        const auto array =
-            checked(*env, env->NewLongArray(static_cast<jsize>(admitted ? ports.size() : 0)));
-        // K IDs: O(K) writes, O(1) stack/local references; Java storage is bounded
-        // by caller output bytes. Inspection never renews the planning grant.
+        const auto& session = *navigation::sessionPeer(handle).value;
+        const auto ports = session.sourcePorts();
+        const auto length = env->GetArrayLength(output);
+        pending(*env);
+        const bool admitted = ports.size() <= static_cast<std::size_t>(length)
+                              && ports.size() <= navigation::size(bytes) / sizeof(jlong);
+        const auto report = construct(*env,
+                                      "rgn/navigation/context/NavigationSourceComposition$PortCopy",
+                                      "(Lrgn/support/Status;Lrgn/support/Revision;J)V",
+                                      status(*env, admitted ? "READY" : "MEMORY_LIMIT"),
+                                      movement::revision(*env, session.report().source),
+                                      generated::countValue(ports.size()));
+        // P ports: O(P) writes and O(1) stack. Capacity, bytes and result
+        // construction are checked before publishing any IDs. The caller
+        // owns the only array. No planning credits or callback work are used.
         if (admitted)
             for (std::size_t i = 0; i < ports.size(); ++i) {
                 const auto id = std::bit_cast<jlong>(ports[i].value);
-                env->SetLongArrayRegion(array, static_cast<jsize>(i), 1, &id);
+                env->SetLongArrayRegion(output, static_cast<jsize>(i), 1, &id);
                 pending(*env);
             }
-        return construct(*env,
-                         "rgn/internal/jni/navigation/session/NativeSession$Ports",
-                         "(Lrgn/support/Status;J[J)V",
-                         status(*env,
-                                !memory    ? "MEMORY_LIMIT"
-                                : admitted ? "READY"
-                                           : "WORK_LIMIT"),
-                         static_cast<jlong>(work.used()),
-                         array);
+        return report;
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_mixedPortsValue(

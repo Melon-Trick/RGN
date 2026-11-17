@@ -675,6 +675,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [résolution commune](docs/build.md#resolved-movement-reference-jni112)
   vérifie aussi la révision avant la prise de référence par le steering
   et le connecteur d'arrêt, avec les plafonds de leurs appels.
+  La [copie des ports JNI113/C](docs/build.md#session-composition-port-copy-jni113)
+  qualifie la capacité et la révision de composition depuis les paquets
+  Windows, la copie directe Java et le refus de recouvrement côté C.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

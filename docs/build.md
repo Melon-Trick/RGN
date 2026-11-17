@@ -20074,6 +20074,28 @@ l'arbre kernel, 61 et 641 dans l'arbre JNI). WSL renvoie encore
 `Wsl/Service/E_UNEXPECTED` au démarrage et la qualification Linux est ouverte.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="session-composition-port-copy-jni113"></a>
+
+### Copie des ports de composition depuis les paquets installés
+
+T172/P46, U07/U25. JNI113 copie directement dans le tableau Java borné
+du demandeur. Le paquet C conserve sa signature et son empreinte
+`0xe0733c9904fcd7f7` et rejette le recouvrement de ses sorties. La
+génération vérifie la signature de l'emprunt C++ avant émission du header.
+[Contrat, alternatives et sources](architecture.md#session-composition-port-copy-design).
+
+Sous Windows, les trois bancs Java et le banc de compatibilité vérifient
+le tableau vide, les capacités et octets exacts ou réduits, la fin du
+tableau intacte et les ports après réparation. Les tests Rust `mixed`
+et `layout` vérifient le paquet C installé, notamment le refus avant
+écriture des sorties superposées. Le banc de génération refuse un span
+rendu mutable dans une copie du header. Les 399 exports JNI et les
+exports C correspondent aux déclarations. Foundation 5/5. Format C++
+et Java vérifié. Nommage sans diagnostic dans les deux `session.cpp`
+(61 fichiers couverts et 641 hors portée pour JNI, 51 et 651 pour C).
+Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="jni-public-sections-request"></a>
 ## T172 P46 — Sections publiques et rapports bornés (JNI28/C25)
 
