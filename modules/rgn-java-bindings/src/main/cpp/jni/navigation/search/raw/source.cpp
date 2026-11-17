@@ -57,6 +57,16 @@ public:
             return Status::allocationFailure;
         return value;
     }
+    template <class Result>
+    Result read(JNIEnv& env, jobject value, Result fallback) const {
+        // O(1) admission, excluding value conversion. Keep callback exceptions
+        // pending for the dispatch owner and only decode under a live grant.
+        pending(env);
+        if (outcome(Status::ready) != Status::ready)
+            return fallback;
+        required(env, value);
+        return values::readValue<Result>(env, value);
+    }
     template <class T, class Sink>
     bool emit(const T& value, Sink* sink) {
         if (stopped_ || !sink) {
@@ -179,61 +189,46 @@ Host::run(rgn::WorkContext& context, std::size_t fixed, Result failure, Function
     return failure;
 }
 rgn::SearchEvaluation Host::evaluate(rgn::SearchState state, rgn::WorkContext& work) {
-    return run(work,
-               sizeof(rgn::SearchEvaluation),
-               rgn::SearchEvaluation{Status::callbackFailure, false, 0},
-               [&](JNIEnv& env, jclass type, jobject callback, Scope& scope) {
-                   auto result = values::readValue<rgn::SearchEvaluation>(
-                       env,
-                       checked(env,
-                               env.CallStaticObjectMethod(type,
-                                                          evaluate_,
-                                                          callback,
-                                                          std::bit_cast<jlong>(state.value),
-                                                          scope.query->token())));
-                   if (result.status == Status::ready
-                       && (!std::isfinite(result.heuristic) || result.heuristic < 0
-                           || (result.goal && result.heuristic != 0)))
-                       result.status = Status::invalid;
-                   return result;
-               });
+    return run(
+        work,
+        sizeof(rgn::SearchEvaluation),
+        rgn::SearchEvaluation{Status::callbackFailure, false, 0},
+        [&](JNIEnv& env, jclass type, jobject callback, Scope& scope) {
+            const auto value = env.CallStaticObjectMethod(
+                type, evaluate_, callback, std::bit_cast<jlong>(state.value), scope.query->token());
+            auto result =
+                scope.read(env, value, rgn::SearchEvaluation{Status::callbackFailure, false, 0});
+            if (result.status == Status::ready
+                && (!std::isfinite(result.heuristic) || result.heuristic < 0
+                    || (result.goal && result.heuristic != 0)))
+                result.status = Status::invalid;
+            return result;
+        });
 }
 Status
 Host::expand(rgn::SearchState state, rgn::SearchTransitionSink& sink, rgn::WorkContext& work) {
-    auto result =
-        run(work,
-            sizeof(Status),
-            rgn::SearchPresence{Status::callbackFailure, false},
-            [&](JNIEnv& env, jclass type, jobject callback, Scope& scope) {
-                scope.transitions = &sink;
-                return rgn::SearchPresence{
-                    values::readValue<Status>(
-                        env,
-                        checked(env,
-                                env.CallStaticObjectMethod(type,
-                                                           expand_,
-                                                           callback,
-                                                           std::bit_cast<jlong>(state.value),
-                                                           scope.query->token()))),
-                    false};
-            });
+    auto result = run(
+        work,
+        sizeof(Status),
+        rgn::SearchPresence{Status::callbackFailure, false},
+        [&](JNIEnv& env, jclass type, jobject callback, Scope& scope) {
+            scope.transitions = &sink;
+            const auto value = env.CallStaticObjectMethod(
+                type, expand_, callback, std::bit_cast<jlong>(state.value), scope.query->token());
+            return rgn::SearchPresence{scope.read(env, value, Status::callbackFailure), false};
+        });
     return result.status;
 }
 rgn::SearchPresence Host::presence(rgn::SearchState state, rgn::WorkContext& work) {
-    return run(work,
-               accounting_ == GraphAccounting::wire ? graphWire().presence
-                                                    : sizeof(rgn::SearchPresence),
-               rgn::SearchPresence{Status::callbackFailure, false},
-               [&](JNIEnv& env, jclass type, jobject callback, Scope& scope) {
-                   return values::readValue<rgn::SearchPresence>(
-                       env,
-                       checked(env,
-                               env.CallStaticObjectMethod(type,
-                                                          presence_,
-                                                          callback,
-                                                          std::bit_cast<jlong>(state.value),
-                                                          scope.query->token())));
-               });
+    return run(
+        work,
+        accounting_ == GraphAccounting::wire ? graphWire().presence : sizeof(rgn::SearchPresence),
+        rgn::SearchPresence{Status::callbackFailure, false},
+        [&](JNIEnv& env, jclass type, jobject callback, Scope& scope) {
+            const auto value = env.CallStaticObjectMethod(
+                type, presence_, callback, std::bit_cast<jlong>(state.value), scope.query->token());
+            return scope.read(env, value, rgn::SearchPresence{Status::callbackFailure, false});
+        });
 }
 rgn::SearchBound
 Host::estimate(rgn::SearchState from, rgn::SearchState to, rgn::WorkContext& work) {
@@ -241,15 +236,14 @@ Host::estimate(rgn::SearchState from, rgn::SearchState to, rgn::WorkContext& wor
                accounting_ == GraphAccounting::wire ? graphWire().bound : sizeof(rgn::SearchBound),
                rgn::SearchBound{Status::callbackFailure, 0},
                [&](JNIEnv& env, jclass type, jobject callback, Scope& scope) {
-                   auto result = values::readValue<rgn::SearchBound>(
-                       env,
-                       checked(env,
-                               env.CallStaticObjectMethod(type,
-                                                          estimate_,
-                                                          callback,
-                                                          std::bit_cast<jlong>(from.value),
-                                                          std::bit_cast<jlong>(to.value),
-                                                          scope.query->token())));
+                   const auto value = env.CallStaticObjectMethod(type,
+                                                                 estimate_,
+                                                                 callback,
+                                                                 std::bit_cast<jlong>(from.value),
+                                                                 std::bit_cast<jlong>(to.value),
+                                                                 scope.query->token());
+                   auto result =
+                       scope.read(env, value, rgn::SearchBound{Status::callbackFailure, 0});
                    if (result.status == Status::ready
                        && (!std::isfinite(result.value) || result.value < 0
                            || (from == to && result.value != 0)))
@@ -269,17 +263,13 @@ Status Host::arcs(rgn::SearchState state,
                 scope.arcs = &sink;
                 scope.state = state;
                 scope.direction = direction;
-                return rgn::SearchPresence{
-                    values::readValue<Status>(
-                        env,
-                        checked(env,
-                                env.CallStaticObjectMethod(type,
-                                                           arcs_,
-                                                           callback,
-                                                           std::bit_cast<jlong>(state.value),
-                                                           values::copyValue(env, direction),
-                                                           scope.query->token()))),
-                    false};
+                const auto value = env.CallStaticObjectMethod(type,
+                                                              arcs_,
+                                                              callback,
+                                                              std::bit_cast<jlong>(state.value),
+                                                              values::copyValue(env, direction),
+                                                              scope.query->token());
+                return rgn::SearchPresence{scope.read(env, value, Status::callbackFailure), false};
             });
     return result.status;
 }

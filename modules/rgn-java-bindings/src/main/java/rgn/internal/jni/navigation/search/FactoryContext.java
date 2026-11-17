@@ -43,6 +43,15 @@ class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
     final SearchQuery.SearchException invalidParent() {
         return new SearchQuery.SearchException(access.reject(token()));
     }
+    // Constant work and space. Only a missing response needs a native scope lookup.
+    final <T> T requireResult(T result) {
+        if (result != null)
+            return result;
+        var status = access.failure(token());
+        if (status != Status.READY)
+            throw new SearchQuery.SearchException(status);
+        throw new NullPointerException("Missing search callback result");
+    }
     @Override
     public long remainingWork() {
         return scope.remainingWork();

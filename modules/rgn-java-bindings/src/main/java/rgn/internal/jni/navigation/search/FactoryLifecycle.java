@@ -2,7 +2,6 @@
 package rgn.internal.jni.navigation.search;
 
 import java.lang.foreign.Arena;
-import java.util.Objects;
 import rgn.navigation.search.SearchAlgorithm;
 import rgn.navigation.search.SearchQuery;
 import rgn.support.Status;
@@ -60,8 +59,8 @@ final class FactoryLifecycle {
         requireOwner();
         Lease lease = new Lease(this, input);
         try (var context = new FactoryContext.SearchView(lease, token)) {
-            lease.state = Objects.requireNonNull(factory.create(input, context));
-            lease.initial = Objects.requireNonNull(lease.state.report());
+            lease.state = context.requireResult(factory.create(input, context));
+            lease.initial = context.requireResult(lease.state.report());
             return lease;
         } catch (Throwable error) {
             // Retire before propagating the ORIGINAL failure, including report()

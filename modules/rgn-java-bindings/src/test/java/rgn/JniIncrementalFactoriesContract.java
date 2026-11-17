@@ -104,8 +104,10 @@ public final class JniIncrementalFactoriesContract {
                     "real source arcs");
                 expect(IllegalStateException.class, () -> workspaceView.remainingWork());
             }
-            if (overdraw)
+            if (overdraw) {
                 context.consume(context.remainingWork() + 1);
+                return null;
+            }
             if (oversized)
                 context.workspace(BYTES * 2, 8);
             final Delegate child = context.delegate(key, input.limits());
@@ -313,6 +315,9 @@ public final class JniIncrementalFactoriesContract {
                 var report = run(root);
                 require(report.status() == (kind == 2 ? Status.WORK_LIMIT : Status.MEMORY_LIMIT),
                         "resource refusal " + kind + report);
+                if (proxy.overdraw)
+                    require(report.failure().isEmpty() && proxy.closes == 0,
+                            "absent state leaves no host cause or state to close: " + report);
                 require(root.liveJavaQueries() == 0 && root.inspect().liveQueries() == 0,
                         "resource cleanup");
             }
@@ -512,8 +517,11 @@ public final class JniIncrementalFactoriesContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "ownership" -> ownership();
         case "resources" -> resources();
@@ -521,6 +529,6 @@ public final class JniIncrementalFactoriesContract {
         case "mutations" -> mutations();
         default -> throw new IllegalArgumentException("Unknown category");
         }
-        System.out.println("JNI incremental factories " + args[1] + ": passed");
+        System.out.println("JNI incremental factories " + category + ": passed");
     }
 }

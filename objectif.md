@@ -807,12 +807,20 @@ passent leurs trois témoins et deux régressions sous Windows. Les ancres et
 liens de topologie régionale débitent le travail déclaré avant adaptation.
 [Contrats d'admission](docs/architecture.md#direct-smoothing-schedule-refusal-design).
 
-La prochaine action porte sur la recherche Java, ses sources, ses fabriques
-et leurs états délégués. Reproduire le retour absent après refus du scope
-dans les bancs statiques et incrémentaux. Préserver le refus, la publication
-de chemin et le retrait de l'état, ainsi que le diagnostic d'un résultat
-absent sous quota disponible. Les callbacks sans scope suivent leurs
-contrats propres.
+Les [sources et fabriques de recherche Java](docs/build.md#search-callback-resource-order-jni114)
+préservent le refus de quota, l'absence de chemin et le retrait de l'état.
+Les trois témoins installés rejoignent le périmètre commun et les cas
+de résultat absent sous quota disponible gardent leur diagnostic.
+[Contrats d'admission](docs/architecture.md#search-callback-resource-order-design).
+
+La prochaine action est la qualification du périmètre `bindings`
+de bout en bout sous Linux avec le paquet JNI, les contrats C++ et
+les consommateurs Rust du paquet C. Le lancement WSL depuis `/`
+permet de rejoindre le dépôt et de réutiliser les arbres existants.
+Le bindgen 0.66.1 sous `build/tools/bindgen/0.66.1/usr/bin` génère
+une déclaration avec le libclang déjà installé.
+Comparer ensuite les capacités qualifiées et les écarts restants de
+la matrice de parité pour clôturer P46 sur preuves.
 
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)

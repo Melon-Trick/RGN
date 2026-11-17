@@ -15548,6 +15548,32 @@ résultat absent sous quota épuisé pour une exception de l'hôte.
 [WG21, ressources mémoire](https://eel.is/c++draft/mem.res.class),
 [C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
 
+<a id="search-callback-resource-order-design"></a>
+
+### Admission des réponses de recherche Java
+
+Le pont de source brut consulte son scope après l'exception JNI
+pendante et avant toute lecture du résultat. La même admission couvre
+l'évaluation, l'expansion, la présence, la borne et les arcs. Les
+métadonnées hors emprunt gardent leur validation.
+
+Les fabriques utilisent le contrôle du contexte au moment de valider un
+retour absent. Le refus déjà enregistré suit le chemin typé existant.
+Sous crédit disponible, l'absence reste une erreur de contrat. Le
+cycle de vie ferme une fois un état déjà reçu et libère son espace
+de travail. Un retour absent à la création n'invente aucun état à fermer.
+Les émetteurs SWIG et leurs sorties vérifiées portent la même règle pour
+les réponses bornées des états statiques et incrémentaux.
+
+Les contrôles prennent O(1) temps et espace hors appel hôte, conversion
+et retrait de l'état. La consultation JNI des fabriques intervient
+uniquement sur retour absent. Conserver une exception créée après
+épuisement empêcherait le consommateur de recevoir le diagnostic natif
+et confondrait un refus normal avec une exception réellement levée.
+[Spécification JNI Oracle](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#exception-handling),
+[SWIG Java](https://www.swig.org/Doc4.4/Java.html),
+[C++ Core Guidelines, préconditions](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-pre).
+
 <a id="coordination-schedule-search-registry-design"></a>
 
 ## Sélection d'un registre de recherche pour le calendrier Java

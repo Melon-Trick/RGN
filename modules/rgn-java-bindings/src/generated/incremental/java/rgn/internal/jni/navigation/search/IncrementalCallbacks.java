@@ -46,7 +46,7 @@ final class IncrementalCallbacks extends NativeCallback {
     static IncrementalAlgorithm.Snapshot advance(IncrementalLifecycle.Lease lease, long token,
                                                  long maximum) {
         try (var context = new IncrementalContext(lease, token)) {
-            return Objects.requireNonNull(lease.state.advance(context, maximum));
+            return context.requireResult(lease.state.advance(context, maximum));
         } catch (SearchQuery.SearchException error) {
             return failed(lease.input, error.status());
         }
@@ -54,7 +54,7 @@ final class IncrementalCallbacks extends NativeCallback {
     static IncrementalAlgorithm.Mutation mutate(IncrementalLifecycle.Lease lease, long token,
                                                 IncrementalAlgorithm.Change change) {
         try (var context = new IncrementalContext(lease, token)) {
-            var result = Objects.requireNonNull(lease.state.mutate(context, change));
+            var result = context.requireResult(lease.state.mutate(context, change));
             if (result.disposition() == IncrementalQuery.Disposition.ACCEPTED)
                 lease.input = new IncrementalAlgorithm.Input(change.graph(), change.request(),
                                                              lease.input.limits());
@@ -74,7 +74,7 @@ final class IncrementalCallbacks extends NativeCallback {
     }
     static Status copy(IncrementalLifecycle.Lease lease, long token, long expected) {
         try (var context = new IncrementalContext(lease, token)) {
-            return Objects.requireNonNull(
+            return context.requireResult(
                 lease.state.copy(context, new FactoryContext.Output(context, expected)));
         } catch (SearchQuery.SearchException error) {
             return error.status();

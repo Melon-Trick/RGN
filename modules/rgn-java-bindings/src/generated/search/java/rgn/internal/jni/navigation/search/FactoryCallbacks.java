@@ -38,7 +38,7 @@ final class FactoryCallbacks extends NativeCallback {
     static SearchAlgorithm.Snapshot advance(FactoryLifecycle.Lease lease, long token,
                                             long maxExpansions) {
         try (var context = new FactoryContext.SearchView(lease, token)) {
-            return Objects.requireNonNull(lease.state.advance(context, maxExpansions));
+            return context.requireResult(lease.state.advance(context, maxExpansions));
         } catch (SearchQuery.SearchException error) {
             return failed(lease.input, error.status());
         }
@@ -52,7 +52,7 @@ final class FactoryCallbacks extends NativeCallback {
     }
     static Status copy(FactoryLifecycle.Lease lease, long token, long expected) {
         try (var context = new FactoryContext.SearchView(lease, token)) {
-            return Objects.requireNonNull(
+            return context.requireResult(
                 lease.state.copy(context, new FactoryContext.Output(context, expected)));
         } catch (SearchQuery.SearchException error) {
             return error.status();

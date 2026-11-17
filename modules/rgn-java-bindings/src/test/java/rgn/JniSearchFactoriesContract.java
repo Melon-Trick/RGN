@@ -58,7 +58,7 @@ public final class JniSearchFactoriesContract {
         MemorySegment workspace, scratch, consumerScratch, consumerWorkspace;
         Delegate saved;
         boolean workspaceDuringClose;
-        boolean nullState, nullReport;
+        boolean nullState, nullReport, overdrawAdvance;
         Runnable nested;
         Proxy(String childKey) { this.childKey = childKey; }
         @Override
@@ -142,6 +142,10 @@ public final class JniSearchFactoriesContract {
                     last = view;
                     if (advanceError != null)
                         throw advanceError;
+                    if (overdrawAdvance) {
+                        require(!view.consume(view.remainingWork() + 1), "advance grant exhausted");
+                        return null;
+                    }
                     if (probe)
                         require(workspace.get(ValueLayout.JAVA_LONG, 0) == MARK,
                                 "workspace survives callback return");
@@ -362,6 +366,7 @@ public final class JniSearchFactoriesContract {
         for (int kind = 0; kind < 6; ++kind) {
             var algorithm = new Proxy("rgn.astar");
             algorithm.overdraw = kind == 2;
+            algorithm.nullReport = algorithm.overdraw;
             algorithm.oversized = kind == 3;
             algorithm.oversizedScratch = kind == 4;
             algorithm.consumerOverdraw = kind == 5;
@@ -371,6 +376,9 @@ public final class JniSearchFactoriesContract {
                 require(result.status() != Status.READY, "resource refusal " + kind + " " + result);
                 require(result.status() == (kind == 2 ? Status.WORK_LIMIT : Status.MEMORY_LIMIT),
                         "resource status preserved " + kind + " " + result);
+                if (algorithm.overdraw)
+                    require(result.failure().isEmpty() && algorithm.closes == 1,
+                            "scope refusal retires the state without a synthetic cause: " + result);
                 require(result.snapshot().isEmpty() ||
                             result.snapshot().orElseThrow().phase() != NativePlan.Phase.READY,
                         "no fabricated route");
@@ -379,6 +387,16 @@ public final class JniSearchFactoriesContract {
                 require(root.liveJavaQueries() == 0 && root.inspect().liveQueries() == 0,
                         "resource state retired");
             }
+        }
+        var advancing = new Proxy("rgn.astar");
+        advancing.overdrawAdvance = true;
+        try (var root = registry(BYTES, 8, CHILDREN)) {
+            root.add(KEY, advancing);
+            var result = run(root, advancing);
+            require(result.status() == Status.WORK_LIMIT && result.failure().isEmpty() &&
+                        advancing.advances == 1 && advancing.closes == 1 &&
+                        root.liveJavaQueries() == 0,
+                    "absent advance result keeps the refusal and retires the state: " + result);
         }
     }
     private static void failures() {
@@ -484,8 +502,11 @@ public final class JniSearchFactoriesContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "ownership" -> ownership();
         case "resources" -> resources();
@@ -493,6 +514,6 @@ public final class JniSearchFactoriesContract {
         case "delegation" -> delegation();
         default -> throw new IllegalArgumentException("Unknown category");
         }
-        System.out.println("JNI static factories " + args[1] + ": passed");
+        System.out.println("JNI static factories " + category + ": passed");
     }
 }

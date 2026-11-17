@@ -110,6 +110,8 @@ public final class JniRawQueryContract {
         }
         public Presence presence(long state, SearchSpace.Context context) {
             enter("presence", context);
+            if (overdraw || oversized)
+                return null;
             return new Presence(Availability.READY, state == 0 || state == MID || state == GOAL);
         }
         public Bound estimate(long from, long to, SearchSpace.Context context) {
@@ -240,6 +242,7 @@ public final class JniRawQueryContract {
                 var world = new World(1, false);
                 world.overdraw = kind == 3;
                 world.oversized = kind == 4;
+                world.nullEvaluation = world.overdraw || world.oversized;
                 var cap =
                     new RawValues.Limits(kind == 0 ? 0 : WORK, 128, BYTES, kind == 1 ? 0 : BYTES,
                                          kind == 2 ? 0 : BYTES, BYTES, 64);
@@ -249,9 +252,24 @@ public final class JniRawQueryContract {
                     try (var query = built.query().orElseThrow()) {
                         report = finishStatic(query);
                     }
-                require(report.status() ==
-                            (kind == 0 || kind == 3 ? Status.WORK_LIMIT : Status.MEMORY_LIMIT),
+                require(report.status() == (kind == 0 || kind == 3 ? Status.WORK_LIMIT
+                                                                   : Status.MEMORY_LIMIT) &&
+                            report.failure().isEmpty(),
                         "bounded resource " + kind + report);
+            }
+            for (boolean scratch : List.of(false, true)) {
+                var world = new World(1, false);
+                world.oversized = scratch;
+                world.overdraw = !scratch;
+                var built = NativeRawQuery.openIncremental(root, world, "rgn.lpastar",
+                                                           request(0, 1), INCREMENTAL, limits());
+                try (var query = built.query().orElse(null)) {
+                    var report = query == null ? built.report() : finishIncremental(query);
+                    require(report.status() ==
+                                    (scratch ? Status.MEMORY_LIMIT : Status.WORK_LIMIT) &&
+                                report.failure().isEmpty(),
+                            "bounded graph presence: " + report);
+                }
             }
             for (boolean bytes : List.of(false, true)) {
                 var cap = new RawValues.Limits(WORK, 128, bytes ? 0 : BYTES, BYTES, BYTES, BYTES,
@@ -468,8 +486,11 @@ public final class JniRawQueryContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "ownership" -> ownership();
         case "resources" -> resources();
@@ -477,6 +498,6 @@ public final class JniRawQueryContract {
         case "mutations" -> mutations();
         default -> throw new IllegalArgumentException("Unknown category");
         }
-        System.out.println("JNI raw queries " + args[1] + ": passed");
+        System.out.println("JNI raw queries " + category + ": passed");
     }
 }

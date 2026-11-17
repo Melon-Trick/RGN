@@ -493,6 +493,10 @@ for (category in listOf("composition", "ownership", "resources", "failures", "mu
     bindingTest("testJniRawQuery${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniRawQueryContract", category = category)
 }
+for (family in listOf("JniRawQuery", "JniSearchFactories", "JniIncrementalFactories")) {
+    bindingTest("test${family}ResourcesPackage", "rgn.${family}Contract", packaged = true,
+        category = "resources")
+}
 
 for (category in listOf("composition", "ownership", "resources", "failures", "mutations")) {
     bindingTest("testJniIncrementalFactories${category.replaceFirstChar { it.uppercase() }}Java",

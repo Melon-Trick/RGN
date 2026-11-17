@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : résultats de recherche et d'états Java sous quota -->
+
+Cibler les catégories `ResourcesPackage` de `testJniRawQuery`,
+`testJniSearchFactories` et `testJniIncrementalFactories` ainsi que
+`testJniRawQueryFailuresJava` et `testJniSearchFactoriesFailuresJava`.
+Vérifier la réponse absente
+après refus de travail ou de scratch, l'erreur de contrat sous quota
+disponible, l'absence de chemin et le retrait des états et de leurs prêts.
+Le périmètre `bindings` sélectionne les trois témoins installés.
+
 <!-- Scope T172 P46 : lissage direct et contrôle des créneaux sous quota -->
 
 Cibler `testVolumeHostSmoothingPackage`, `testJniSmoothingResourcesJava`,

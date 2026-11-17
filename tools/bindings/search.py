@@ -305,7 +305,7 @@ final class FactoryCallbacks extends NativeCallback {
     static SearchAlgorithm.Snapshot initial(FactoryLifecycle.Lease lease) {return lease.initial;}
     static SearchAlgorithm.Snapshot advance(FactoryLifecycle.Lease lease,long token,long '''+maximum+''') {
         try(var context=new FactoryContext.SearchView(lease,token)) {
-            return Objects.requireNonNull(lease.state.advance(context,'''+maximum+'''));
+            return context.requireResult(lease.state.advance(context,'''+maximum+'''));
         } catch(SearchQuery.SearchException error) {
             return failed(lease.input,error.status());
         }
@@ -316,7 +316,7 @@ final class FactoryCallbacks extends NativeCallback {
     }
     static Status copy(FactoryLifecycle.Lease lease,long token,long expected) {
         try(var context=new FactoryContext.SearchView(lease,token)) {
-            return Objects.requireNonNull(lease.state.copy(context,new FactoryContext.Output(context,expected)));
+            return context.requireResult(lease.state.copy(context,new FactoryContext.Output(context,expected)));
         } catch(SearchQuery.SearchException error){return error.status();}
     }
     static boolean consumer(FactoryContext.ConsumerTarget target,SearchSpace.Transition transition,long token) {

@@ -29162,3 +29162,28 @@ le produit de développement. Les 399 exports correspondent aux
 déclarations. Formats et nommage ciblé vérifiés avec 72 fichiers
 couverts et 630 hors portée. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="search-callback-resource-order-jni114"></a>
+
+### Refus de ressources des sources et fabriques de recherche Java
+
+T172/P46, U07/U25. Les trois témoins signalaient `CALLBACK_FAILURE`
+avec une cause créée par le pont alors que le travail était épuisé.
+La source brute conserve les refus de l'évaluation et de la présence
+sans livrer de chemin. La fabrique statique ferme l'état une seule fois
+après un rapport initial ou d'avancement absent. La fabrique
+incrémentale libère son emplacement quand l'état n'a pas été créé.
+Les vérifications conservent les exceptions hôtes réelles et
+l'erreur de contrat pour une réponse absente sous crédit disponible.
+[Contrat et coûts](architecture.md#search-callback-resource-order-design).
+
+Cinq cibles passent sous Windows avec JDK25 et `-Xcheck:jni`. Les trois
+catégories de ressources utilisent le paquet installé et les deux
+catégories de diagnostic le produit de développement. Les trois
+générateurs produisent des projections Java vérifiées avec Clang
+et SWIG locaux. Le paquet a 399 exports déclarés. Formats et nommage
+ciblé passent avec 25 fichiers couverts et 677 hors portée.
+La même sélection Linux a démarré sous Ubuntu avec `wsl.exe -d Ubuntu
+--cd /`, puis en entrant dans le dépôt. Elle réutilise le cache
+`build/gradle/root/cache` et l'arbre natif Linux.
+[Périmètre](../tools/test/DEVELOPMENT.md).

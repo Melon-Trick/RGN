@@ -710,6 +710,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   rapport de préférence ou de préparation.
   Le [lissage direct et les créneaux](docs/build.md#direct-smoothing-schedule-refusal-jni114)
   vérifient la révision du guide et l'absence de sélection après refus.
+  Les [sources et fabriques de recherche](docs/build.md#search-callback-resource-order-jni114)
+  préservent le diagnostic et le retrait des états après refus de quota.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

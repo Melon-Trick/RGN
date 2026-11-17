@@ -30,38 +30,38 @@ final class RawCallbacks extends NativeCallback {
     }
     static SearchSpace.Evaluation evaluate(SearchSpace source, long state, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(source.evaluate(state, new Context(context)));
+            return source.evaluate(state, new Context(context));
         }
     }
     static SearchSpace.Availability expand(SearchSpace source, long state, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(source.expand(
+            return source.expand(
                 state,
                 value
                 -> RawNative.offerTransition(context.token(), Objects.requireNonNull(value)),
-                new Context(context)));
+                new Context(context));
         }
     }
     static RevisableSearchGraph.Presence presence(RevisableSearchGraph source, long state,
                                                   long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(source.presence(state, new Context(context)));
+            return source.presence(state, new Context(context));
         }
     }
     static RevisableSearchGraph.Bound estimate(RevisableSearchGraph source, long from, long to,
                                                long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(source.estimate(from, to, new Context(context)));
+            return source.estimate(from, to, new Context(context));
         }
     }
     static SearchSpace.Availability arcs(RevisableSearchGraph source, long state,
                                          RevisableSearchGraph.Adjacency direction, long token) {
         try (var context = NativeQueryContext.open(token)) {
-            return Objects.requireNonNull(
-                source.arcs(state, direction,
-                            value
-                            -> RawNative.offerArc(context.token(), Objects.requireNonNull(value)),
-                            new Context(context)));
+            return source.arcs(
+                state, direction,
+                value
+                -> RawNative.offerArc(context.token(), Objects.requireNonNull(value)),
+                new Context(context));
         }
     }
 }

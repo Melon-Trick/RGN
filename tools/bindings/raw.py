@@ -78,7 +78,7 @@ class Projection(search.Projection):
    ('estimate','RevisableSearchGraph','rgn::SearchBound','long from,long to','from,to,new Context(context)'),
    ('arcs','RevisableSearchGraph','rgn::SearchSourceStatus','long state,RevisableSearchGraph.Adjacency direction','state,direction,value->RawNative.offerArc(context.token(),Objects.requireNonNull(value)),new Context(context)'))
   for name,owner,native,parameters,arguments in roles:
-   result.append('static '+self.java_type(native)+' '+name+'('+owner+' source,'+parameters+',long token){try(var context=NativeQueryContext.open(token)){return Objects.requireNonNull(source.'+name+'('+arguments+'));}}')
+   result.append('static '+self.java_type(native)+' '+name+'('+owner+' source,'+parameters+',long token){try(var context=NativeQueryContext.open(token)){return source.'+name+'('+arguments+');}}')
   return ''.join(result)+'}\n'
  def maps(self):
   result=super().maps()
