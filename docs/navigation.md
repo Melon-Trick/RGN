@@ -819,3 +819,29 @@ les refus, le lissage et LPA*.
 [OMPL, objectifs composables](https://ompl.kavrakilab.org/optimalPlanning.html) ·
 [Nav2, coûts et marges](https://arxiv.org/abs/2401.13078) ·
 [Detour, requêtes de marge](https://recastnav.com/classdtNavMeshQuery.html).
+
+### Référence locale avant la projection du corridor
+
+Le 17 novembre 2026, à la révision `a13c1a474` sur Windows x64
+(Ryzen 7 7735HS, MinGW GCC 13.1, CMake Release), le pilote
+`rgn.navigation-contracts profile 25` a
+exécuté 20 séries séparées après un échauffement de cinq paires. La
+préférence est désactivée. Chaque série effectue 25 paires sol/volume,
+incluant la préparation des scènes, la planification et l'exécution
+physique, pour 3 910 925 crédits de navigation, 46 075 crédits de
+physique et 5 500 pas. Les compteurs sont identiques sur les 20 séries.
+
+| Mesure par série | Valeur |
+| --- | ---: |
+| Minimum | 513,7 ms |
+| Médiane | 559,1 ms |
+| p95, rang empirique | 620,7 ms |
+| Maximum | 636,3 ms |
+
+La mesure inclut le lancement du processus et utilise `Stopwatch`
+hors instrumentation. La commande `rgn.navigation-contracts resources`
+mesure séparément l'allocation native sur une fixture de composition
+courte. Elle rapporte 98 crédits, 10 allocations, un pic de 272 octets
+pour l'assemblage et 592 octets retenus pour la séquence. La latence
+de référence concerne le noyau et son hôte de test, avec un build
+réutilisable dans `build/gradle/products/rgn-kernel/native/WindowsRelease`.
