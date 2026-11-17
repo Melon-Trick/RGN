@@ -100,7 +100,7 @@ NavigationBuilder::evaluateSteering(const SteeringRegistry& registry,
         // A configured choice cannot be bypassed by supplying unrelated weighted terms.
         if (!composition)
             return {SteeringStatus::invalidInput, {}};
-        auto bound = bindSteeringChoice(*choice, *composition, observed, work);
+        auto bound = bindSteeringChoice(*choice, *composition, observed, work, epoch);
         if (!bound.composition) {
             SteeringEvaluation refused{bound.status, {}};
             refused.statistics.work = bound.work;

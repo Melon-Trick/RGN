@@ -57,6 +57,116 @@ struct ObservationSource final : SteeringObservationSource {
         return callback(branch, recipe, work);
     }
 };
+
+constexpr SteeringEpoch decisionEpoch{{23, 2}, 4};
+constexpr SteeringCondition nearby{.maximumTargetDistance = 5};
+
+SteeringProgram distanceProgram(Fixture& f) {
+    auto guards = SteeringGuardBuilder({1, 1, 1, 4096}, f.work, f.memory).test(nearby).build();
+    require(bool(guards.guards), "distance guard builds");
+    auto made = SteeringProgramBuilder(*guards.guards, limits, f.work, f.memory)
+                    .when(f.recipe(steeringAlgorithms::arrive))
+                    .otherwise(f.recipe())
+                    .build();
+    require(bool(made.program), "distance program builds");
+    return *made.program;
+}
+
+void distanceSelection() {
+    Fixture f;
+    f.body.position = {64, -32, 16};
+    const auto program = distanceProgram(f);
+    const std::array<SteeringComposition, 2> inputs{SteeringComposition{.target = {{2, 0, 0}}},
+                                                    SteeringComposition{.target = {{-2, 0, 0}}}};
+    ObservationSource source;
+    std::size_t expected{};
+    source.callback = [&](std::size_t branch, const SteeringRecipe& recipe, WorkBudget& work) {
+        require(branch == expected, "only the distance-selected branch acquires input");
+        return recipe.bind(inputs[branch], work);
+    };
+    for (const auto& [offset, branch] : std::array{
+             std::pair{Vec3{0, 3, 4}, 0u}, std::pair{Vec3{1, 3, 4}, 1u}, std::pair{Vec3{}, 0u}}) {
+        expected = branch;
+        const SteeringGuardTarget target{f.body.position + offset, decisionEpoch};
+        const auto table = program.bind(inputs, f.body, f.work, {target, decisionEpoch});
+        const auto query =
+            program.bind(SteeringProgramQuery{2, source, target}, f.body, f.work, decisionEpoch);
+        require(table.branch == branch && query.branch == table.branch && query.composition
+                    && table.composition
+                    && table.composition->view().target.position
+                           == query.composition->view().target.position,
+                "closed distance bound works on translated positions, for both request forms");
+    }
+    require(source.calls == 3, "one acquisition for each successful selection");
+}
+
+void distanceRefusals() {
+    Fixture f;
+    const auto program = distanceProgram(f);
+    ObservationSource source;
+    const auto reject = [&](std::optional<SteeringGuardTarget> target,
+                            std::optional<SteeringEpoch> epoch,
+                            SteeringStatus status) {
+        const auto result =
+            program.bind(SteeringProgramQuery{2, source, target}, f.body, f.work, epoch);
+        require(result.status == status && !result.branch && !result.composition && !source.calls,
+                "invalid distance observation cannot select a recipe or its fallback");
+    };
+    reject({}, decisionEpoch, SteeringStatus::invalidInput);
+    reject(SteeringGuardTarget{{}, decisionEpoch}, {}, SteeringStatus::invalidInput);
+    reject(SteeringGuardTarget{{}, {decisionEpoch.frame, 3}},
+           decisionEpoch,
+           SteeringStatus::staleTarget);
+    reject(SteeringGuardTarget{{}, {{23, 1}, 4}}, decisionEpoch, SteeringStatus::staleTarget);
+    const auto nan = std::numeric_limits<double>::quiet_NaN();
+    reject(SteeringGuardTarget{{nan, 0, 0}, decisionEpoch},
+           decisionEpoch,
+           SteeringStatus::invalidInput);
+    const auto huge = std::numeric_limits<double>::max();
+    f.body.position.x = -huge;
+    reject(SteeringGuardTarget{{huge, 0, 0}, decisionEpoch},
+           decisionEpoch,
+           SteeringStatus::numericRange);
+    const auto invalid = SteeringGuardBuilder({1, 1, 1, 4096}, f.work, f.memory)
+                             .test({.maximumTargetDistance = -1})
+                             .build();
+    require(invalid.status == SteeringStatus::invalidInput && !invalid.guards,
+            "negative distance is refused while building guards");
+}
+
+void distanceResources() {
+    Fixture f;
+    const auto guarded = SteeringGuardBuilder({1, 3, 2, 4096}, f.work, f.memory)
+                             .all()
+                             .test({.maximumTargetDistance = 8})
+                             .test(nearby)
+                             .end()
+                             .build();
+    require(bool(guarded.guards), "nested distance guard builds");
+    const SteeringGuardObservation observation{SteeringGuardTarget{{5, 0, 0}, decisionEpoch},
+                                               decisionEpoch};
+    f.memory.refuse = true;
+    WorkBudget exact{7}, shortBudget{6};
+    const auto choose = [&](WorkBudget& work) {
+        return selectSteeringBranch(guarded.guards->view(), 1, 1, f.body, work, observation);
+    };
+    require(choose(exact).branch == 0 && exact.used() == 7,
+            "three validated and visited nodes reuse a single distance calculation");
+    const auto scarce = choose(shortBudget);
+    require(scarce.status == SteeringStatus::workLimit && !scarce.branch,
+            "distance debit is included in the caller's work limit");
+    const std::array flat{supported, nearby};
+    WorkBudget skipped{2};
+    require(selectSteeringBranch(flat, flat.size(), f.body, skipped).branch == 0
+                && skipped.used() == flat.size(),
+            "an inactive branch validates its threshold but requires no observation or work");
+    const std::array negated{SteeringGuardNode{SteeringGuardKind::negate, 0, 2},
+                             SteeringGuardNode{SteeringGuardKind::predicate, 0, 2, nearby}};
+    const auto unknown = selectSteeringBranch({negated, 2, 2}, 1, 1, f.body, f.work);
+    require(unknown.status == SteeringStatus::invalidInput && !unknown.branch,
+            "a negation cannot convert a missing observation into a true guard");
+}
+
 void queryOrder() {
     Fixture f;
     const auto program = f.program();
@@ -498,6 +608,12 @@ int main(int argc, char** argv) {
         const std::string_view category(argv[1]);
         if (category == "query-order")
             queryOrder();
+        else if (category == "distance")
+            distanceSelection();
+        else if (category == "distance-refusals")
+            distanceRefusals();
+        else if (category == "distance-resources")
+            distanceResources();
         else if (category == "query-validity")
             queryValidity();
         else if (category == "query-ownership")

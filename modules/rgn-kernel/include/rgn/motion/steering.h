@@ -269,6 +269,18 @@ struct SteeringCondition {
     SteeringSupportCondition support{};
     // Inclusive speed threshold, independent of the selected strategy's limits.
     std::optional<double> maximumSpeed{};
+    // Inclusive world-space distance to the caller's decision reference.
+    std::optional<double> maximumTargetDistance{};
+};
+struct SteeringGuardTarget {
+    Vec3 position;
+    SteeringEpoch epoch;
+};
+// The reference must be current in the same frame and at the same instant
+// as the body. No prediction or coordinate conversion is performed here.
+struct SteeringGuardObservation {
+    std::optional<SteeringGuardTarget> target{};
+    std::optional<SteeringEpoch> expected{};
 };
 enum class SteeringGuardKind {
     predicate,
@@ -293,6 +305,7 @@ struct SteeringSelection {
     std::span<const SteeringComposition> choices;
     std::size_t maximumConditions;
     std::optional<SteeringGuardProgram> guards{};
+    std::optional<SteeringGuardTarget> guardTarget{};
 
     [[nodiscard]] bool hasFallback() const noexcept {
         return !choices.empty()
@@ -560,19 +573,26 @@ struct SteeringBranchSelection {
 };
 // Select the first matching condition, or conditions.size() for the fallback.
 // All conditions are validated and charged even after the first match.
-[[nodiscard]] SteeringBranchSelection selectSteeringBranch(std::span<const SteeringCondition>,
-                                                           std::size_t maximumConditions,
-                                                           const MovementState&,
-                                                           WorkBudget&) noexcept;
+[[nodiscard]] SteeringBranchSelection
+selectSteeringBranch(std::span<const SteeringCondition>,
+                     std::size_t maximumConditions,
+                     const MovementState&,
+                     WorkBudget&,
+                     const SteeringGuardObservation& = {}) noexcept;
 // The forest contains one root per conditional branch, in the same order.
 // All nodes are validated before evaluating the first branch.
-[[nodiscard]] SteeringBranchSelection selectSteeringBranch(SteeringGuardProgram,
-                                                           std::size_t conditionCount,
-                                                           std::size_t maximumConditions,
-                                                           const MovementState&,
-                                                           WorkBudget&) noexcept;
 [[nodiscard]] SteeringBranchSelection
-selectSteeringBranch(const SteeringSelection&, const MovementState&, WorkBudget&) noexcept;
+selectSteeringBranch(SteeringGuardProgram,
+                     std::size_t conditionCount,
+                     std::size_t maximumConditions,
+                     const MovementState&,
+                     WorkBudget&,
+                     const SteeringGuardObservation& = {}) noexcept;
+[[nodiscard]] SteeringBranchSelection
+selectSteeringBranch(const SteeringSelection&,
+                     const MovementState&,
+                     WorkBudget&,
+                     std::optional<SteeringEpoch> = {}) noexcept;
 struct SteeringSelectionEvaluation {
     SteeringEvaluation evaluation;
     // Remains available if the selected composition refuses.

@@ -5591,6 +5591,43 @@ relative d'une cible mobile, avec hypothèses de stabilité et paramètres publi
 plutôt que masquer les oscillations par un réglage propre à une scène. ORCA,
 coordination, orientation et autres intentions demeurent au backlog.
 
+<a id="steering-distance-guard"></a>
+
+### Passer de la poursuite au suivi par une garde de distance — T175 P02
+
+Une condition `maximumTargetDistance` compare la distance euclidienne
+entre le corps observé et la référence de décision courante. Le seuil
+est inclusif et appartient au programme du profil. La requête apporte
+la position et son époque. Le sélecteur compare l'instant et la version
+du repère à l'observation courante avant d'utiliser la distance. La
+référence de décision et la cible cinématique de la recette ont chacune
+leur propre validation. Une référence manquante, périmée ou hors plage
+arrête l'évaluation de la garde avant l'acquisition ou la préparation.
+Les prédicats court-circuités ne demandent pas cette référence.
+
+Pour N nœuds, le sélecteur garde O(N) temps et O(1) mémoire temporaire.
+Les prédicats visités partagent au plus un calcul de distance, avec un
+crédit et sans allocation. Le programme partagé reste immuable. Une
+garde ne conserve aucun état de poursuite entre les reçus. Une tactique
+qui emploie deux seuils et mémorise son mode doit posséder cet état.
+Lire la référence dans la première branche casserait l'acquisition unique
+après sélection. L'extrapoler dans la garde porterait une seconde politique
+de prédiction à côté de celle des recettes.
+[Henzinger, transitions conditionnelles](https://www2.eecs.berkeley.edu/Pubs/TechRpts/1996/Archive/ERL-96-28.pdf),
+[ROS tf2, observation par repère et instant](https://index.ros.org/p/tf2/),
+[Reynolds, sélection des comportements](https://www.red3d.com/cwr/steer/gdc99/).
+
+Le banc déclenche `PURSUE` au-delà de 3,5 unités et `MAINTAIN_RANGE`
+à 3,5 unités ou moins, avec une consigne de 2 unités. Au sol comme en volume, une phase
+de poursuite et huit phases de suivi gardent la même autorité et le même
+budget cumulatif jusqu'au reçu final. À la fin, la distance est de
+2,006588 unités et la vitesse relative de 0,012344 unité par seconde.
+Les huit continuations consomment ensemble 214 crédits sur ce banc.
+Une référence périmée demande l'arrêt déjà validé avant tout callback
+de recette ou de résolution physique pour cette continuation.
+Ce résultat couvre la balise à vitesse constante et les limites du banc.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md).
+
 <a id="steering-relative-range"></a>
 ## Distances relatives et suivi de cible — T16f
 

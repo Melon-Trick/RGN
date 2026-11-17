@@ -197,7 +197,10 @@ La [tâche active](objectif.md) détaille le travail en cours.
   sans qualification Studio interactive ou Minecraft par ces figures. La
   [régulation relative T16f](docs/kernel.md#steering-relative-range) ajoute
   maintain-range/maintain-band et FOLLOW, avec douze parcours physiques à trois
-  pas et limites de bande souple explicites. La [couverture par intention](docs/steering_coverage.csv)
+  pas et limites de bande souple explicites. La [garde de distance T175](docs/kernel.md#steering-distance-guard)
+  relie poursuite et suivi sous la même autorité au sol et en volume, avec
+  refus avant acquisition lorsque la référence n'est plus courante.
+  La [couverture par intention](docs/steering_coverage.csv)
   distingue les préférences natives, les recettes composées, les
   responsabilités hôtes et les capacités différées. [D66](docs/kernel.md#steering-multi-axis)
   qualifie le calcul de STRAFE et FACE_TARGET avec la distance et les limites

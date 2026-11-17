@@ -3778,6 +3778,101 @@ struct PhaseObservationSource final : SteeringObservationSource {
         return recipe.bind(inputs[branch], work);
     }
 };
+
+void pursuitToFollowing(bool ground, bool stale) {
+    Fixture f(ground);
+    f.configure(4096, 2, {1, 2, 3, 1}, .75, {}, 8, {}, SteeringPredictionSettings{1, 1});
+    auto near = SteeringGuardBuilder({1, 1, 1, 4096}, f.work, f.memory)
+                    .test({.maximumTargetDistance = 3.5})
+                    .build();
+    auto follow = SteeringRecipeBuilder({128, 4096}, f.work, f.memory)
+                      .radial(steeringAlgorithms::maintainRange)
+                      .build(f.registry);
+    auto pursue = SteeringRecipeBuilder({128, 4096}, f.work, f.memory)
+                      .linear(steeringAlgorithms::pursue)
+                      .build(f.registry);
+    require(near.guards && follow.recipe && pursue.recipe, "physical chase and follow recipes");
+    auto program = SteeringProgramBuilder(*near.guards, {2, 4096}, f.work, f.memory)
+                       .when(*follow.recipe)
+                       .otherwise(*pursue.recipe)
+                       .build();
+    require(bool(program.program), "native program owns distance rule");
+    configureChoice(f, *program.program);
+
+    constexpr Vec3 targetVelocity{.5, 0, 0};
+    const auto startTime = f.host.current.time;
+    const auto targetAt = [startTime, targetVelocity](double time) {
+        return Vec3{4, 0, 0} + targetVelocity * (time - startTime);
+    };
+    SteeringTargetMotion motion;
+    std::array<SteeringComposition, 2> inputs;
+    PhaseObservationSource source(inputs);
+    const auto observeTarget = [&](double time) {
+        const SteeringEpoch epoch{f.host.steeringFrame(), time};
+        motion = {targetVelocity, epoch.frame, {42, f.host.current.version + 1}, time, time + .5};
+        const SteeringGuardTarget target{targetAt(time), epoch};
+        for (auto& input : inputs)
+            input.target = {target.position, &motion};
+        f.programRequest = SteeringProgramQuery{inputs.size(), source, target};
+    };
+
+    observeTarget(f.host.current.time);
+    const auto first = retainLocalPhase(f);
+    require(first.preference.branch == 1 && source.calls == 1 && source.last == 1,
+            "distant target opens the pursuit branch only");
+    const auto observed = f.host.current;
+    const auto resolutions = f.host.resolutions;
+    const auto before = f.work.used();
+
+    if (stale) {
+        const auto rejected = continueLocal(f, observed);
+        require(rejected.preparation.status == MovementStatus::stale
+                    && rejected.preparation.preference.status == SteeringStatus::staleTarget
+                    && !rejected.preparation.preference.branch && !rejected.proposal.command
+                    && source.calls == 1 && f.host.resolutions == resolutions
+                    && f.host.current.state == observed.state
+                    && f.host.current.time == observed.time && f.host.current.owner == grant
+                    && f.work.used() > before,
+                "expired distance observation cannot select, resolve or release a moving body");
+        checkBoundaryStop(f);
+        return;
+    }
+
+    constexpr unsigned followPhases = 8;
+    for (unsigned phase = 0; phase < followPhases; ++phase) {
+        const auto receipt = f.host.current;
+        const bool final = phase + 1 == followPhases;
+        const auto boundary =
+            final ? std::nullopt
+                  : std::optional{SourceRevision{boundaryPermit.identity, phase + 2}};
+        f.host.authorizedBoundary = boundary;
+        observeTarget(receipt.time);
+        const auto used = f.work.used();
+        const auto next = continueLocal(f, receipt, nullptr, boundary);
+        require(next.preparation.status == MovementStatus::ready
+                    && next.preparation.preference.branch == 0 && source.calls == phase + 2
+                    && source.last == 0 && next.proposal.command
+                    && next.proposal.command->execution() == grant
+                    && next.proposal.command->before().state == receipt.state
+                    && f.work.used() > used,
+                "near target stays in follow from each receipt under the same owner and grant");
+        f.settle(*next.proposal.command, ExecutionEvent::began);
+        f.tick(ExecutionEvent::advanced);
+        f.tick(final ? ExecutionEvent::completed : ExecutionEvent::advanced);
+    }
+    const auto settled = f.host.current;
+    const auto relativeSpeed = (settled.state.velocity - targetVelocity).length();
+    const auto gap = (targetAt(settled.time) - settled.state.position).length();
+    require(relativeSpeed < .02 && std::abs(gap - 2) < .02 && !settled.owner
+                && f.execution->arrival() && bool(settled.state.support) == ground,
+            "observed follow phase approaches requested separation with lower relative speed");
+    std::printf("distance transition ground=%d gap=%.6f relative_speed=%.6f work=%llu\n",
+                ground,
+                gap,
+                relativeSpeed,
+                static_cast<unsigned long long>(f.work.used() - before));
+}
+
 void ownedProgram(bool useQuery) {
     const auto makeProgram = [](Fixture& f) {
         auto guards = SteeringGuardBuilder({1, 1, 1, 4096}, f.work, f.memory)
@@ -4166,6 +4261,13 @@ int main(int argc, char** argv) {
         else if (category == "owned-program") {
             ownedProgram(false);
             ownedProgram(true);
+        } else if (category == "distance-ground")
+            pursuitToFollowing(true, false);
+        else if (category == "distance-volume")
+            pursuitToFollowing(false, false);
+        else if (category == "distance-stale") {
+            pursuitToFollowing(true, true);
+            pursuitToFollowing(false, true);
         } else if (category == "configured-recipe")
             configuredRecipe();
         else if (category == "ground") {

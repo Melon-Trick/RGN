@@ -6,9 +6,13 @@ namespace rgn::steering_detail {
 bool validGuardCondition(const SteeringCondition& condition) noexcept {
     using enum SteeringSupportCondition;
     return (condition.support == any || condition.support == present || condition.support == absent)
-           && (condition.support != any || condition.maximumSpeed)
+           && (condition.support != any || condition.maximumSpeed
+               || condition.maximumTargetDistance)
            && (!condition.maximumSpeed
-               || (std::isfinite(*condition.maximumSpeed) && *condition.maximumSpeed >= 0));
+               || (std::isfinite(*condition.maximumSpeed) && *condition.maximumSpeed >= 0))
+           && (!condition.maximumTargetDistance
+               || (std::isfinite(*condition.maximumTargetDistance)
+                   && *condition.maximumTargetDistance >= 0));
 }
 
 bool validNode(std::span<const SteeringGuardNode> nodes, std::size_t index) noexcept {
@@ -18,7 +22,7 @@ bool validNode(std::span<const SteeringGuardNode> nodes, std::size_t index) noex
     if (node.kind == predicate)
         return node.end == first && validGuardCondition(node.predicate);
     if (node.predicate.support != SteeringSupportCondition::any || node.predicate.maximumSpeed
-        || first >= node.end)
+        || node.predicate.maximumTargetDistance || first >= node.end)
         return false;
     const auto second = nodes[first].end;
     switch (node.kind) {

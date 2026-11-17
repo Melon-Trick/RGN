@@ -39,6 +39,7 @@ public:
 struct SteeringProgramQuery {
     std::size_t choices; // Includes fallback, without reading inactive inputs.
     std::reference_wrapper<SteeringObservationSource> source;
+    std::optional<SteeringGuardTarget> guardTarget{};
 };
 class SteeringProgramBuilder;
 // Immutable, shared conditions and ordered recipes. No agent/world/observation
@@ -53,12 +54,16 @@ public:
     // Exactly one fresh input per choice, including fallback. Only the selected
     // input's contents are read. This call snapshots its pointed-to records;
     // binding is neither freshness certification nor physical admission.
-    [[nodiscard]] SteeringProgramBinding
-    bind(std::span<const SteeringComposition>, const MovementState&, WorkBudget&) const noexcept;
+    [[nodiscard]] SteeringProgramBinding bind(std::span<const SteeringComposition>,
+                                              const MovementState&,
+                                              WorkBudget&,
+                                              const SteeringGuardObservation& = {}) const noexcept;
     // Select once, then acquire exactly the selected branch. Source failures,
     // exceptions, exhausted grants and foreign recipe bindings publish no input.
-    [[nodiscard]] SteeringProgramBinding
-    bind(const SteeringProgramQuery&, const MovementState&, WorkBudget&) const noexcept;
+    [[nodiscard]] SteeringProgramBinding bind(const SteeringProgramQuery&,
+                                              const MovementState&,
+                                              WorkBudget&,
+                                              std::optional<SteeringEpoch> = {}) const noexcept;
 
 private:
     friend class SteeringProgramBuilder;
@@ -66,7 +71,8 @@ private:
     SteeringProgramBinding bindInput(std::span<const SteeringComposition>,
                                      const SteeringProgramQuery*,
                                      const MovementState&,
-                                     WorkBudget&) const noexcept;
+                                     WorkBudget&,
+                                     const SteeringGuardObservation&) const noexcept;
     std::shared_ptr<const steering_detail::ProgramStorage> data_;
 };
 struct SteeringProgramBuild {
@@ -115,11 +121,13 @@ using SteeringChoice = std::variant<SteeringRecipe, SteeringProgram>;
 [[nodiscard]] bool steeringKeysFit(const SteeringChoice&, std::size_t maximumBytes) noexcept;
 struct SteeringProgramInput {
     std::span<const SteeringComposition> choices;
+    std::optional<SteeringGuardTarget> guardTarget{};
 };
 using SteeringRequest =
     std::variant<SteeringComposition, SteeringProgramInput, SteeringProgramQuery>;
 [[nodiscard]] SteeringProgramBinding bindSteeringChoice(const SteeringChoice&,
                                                         const SteeringRequest&,
                                                         const MovementState&,
-                                                        WorkBudget&) noexcept;
+                                                        WorkBudget&,
+                                                        std::optional<SteeringEpoch> = {}) noexcept;
 } // namespace rgn

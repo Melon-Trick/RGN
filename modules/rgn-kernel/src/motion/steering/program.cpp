@@ -51,20 +51,25 @@ std::optional<SteeringRecipe> SteeringProgram::choice(std::size_t index) const n
     return data_ && index < data_->choices.size() ? std::optional{data_->choices[index]}
                                                   : std::nullopt;
 }
-SteeringProgramBinding SteeringProgram::bind(std::span<const SteeringComposition> inputs,
-                                             const MovementState& observed,
-                                             WorkBudget& work) const noexcept {
-    return bindInput(inputs, nullptr, observed, work);
+SteeringProgramBinding
+SteeringProgram::bind(std::span<const SteeringComposition> inputs,
+                      const MovementState& observed,
+                      WorkBudget& work,
+                      const SteeringGuardObservation& observation) const noexcept {
+    return bindInput(inputs, nullptr, observed, work, observation);
 }
 SteeringProgramBinding SteeringProgram::bind(const SteeringProgramQuery& query,
                                              const MovementState& observed,
-                                             WorkBudget& work) const noexcept {
-    return bindInput({}, &query, observed, work);
+                                             WorkBudget& work,
+                                             std::optional<SteeringEpoch> epoch) const noexcept {
+    return bindInput({}, &query, observed, work, {query.guardTarget, epoch});
 }
-SteeringProgramBinding SteeringProgram::bindInput(std::span<const SteeringComposition> inputs,
-                                                  const SteeringProgramQuery* query,
-                                                  const MovementState& observed,
-                                                  WorkBudget& work) const noexcept {
+SteeringProgramBinding
+SteeringProgram::bindInput(std::span<const SteeringComposition> inputs,
+                           const SteeringProgramQuery* query,
+                           const MovementState& observed,
+                           WorkBudget& work,
+                           const SteeringGuardObservation& observation) const noexcept {
     const auto before = work.used();
     // O(1) local ownership pin: acquisition may retire the calling program's
     // other owners. No payload/table copy or allocation; refcount costs extra.
@@ -76,7 +81,7 @@ SteeringProgramBinding SteeringProgram::bindInput(std::span<const SteeringCompos
         return {SteeringStatus::workLimit, {}, {}, 0};
     const auto& guards = data->guards;
     const auto selected = selectSteeringBranch(
-        guards.view(), guards.conditions(), guards.conditions(), observed, work);
+        guards.view(), guards.conditions(), guards.conditions(), observed, work, observation);
     if (!selected.branch)
         return {selected.status, {}, {}, work.used() - before};
     // N guard nodes and K explicitly supplied key characters: O(N + K) time,
@@ -239,7 +244,8 @@ SteeringProgramBuild SteeringProgramBuilder::build() noexcept {
 SteeringProgramBinding bindSteeringChoice(const SteeringChoice& choice,
                                           const SteeringRequest& request,
                                           const MovementState& observed,
-                                          WorkBudget& work) noexcept {
+                                          WorkBudget& work,
+                                          std::optional<SteeringEpoch> epoch) noexcept {
     if (const auto* recipe = std::get_if<SteeringRecipe>(&choice)) {
         const auto* input = std::get_if<SteeringComposition>(&request);
         if (!input)
@@ -249,10 +255,11 @@ SteeringProgramBinding bindSteeringChoice(const SteeringChoice& choice,
     }
     const auto* program = std::get_if<SteeringProgram>(&choice);
     if (const auto* query = std::get_if<SteeringProgramQuery>(&request))
-        return program ? program->bind(*query, observed, work)
+        return program ? program->bind(*query, observed, work, epoch)
                        : SteeringProgramBinding{SteeringStatus::invalidInput, {}, {}, 0};
     const auto* input = std::get_if<SteeringProgramInput>(&request);
-    return program && input ? program->bind(input->choices, observed, work)
-                            : SteeringProgramBinding{SteeringStatus::invalidInput, {}, {}, 0};
+    return program && input
+               ? program->bind(input->choices, observed, work, {input->guardTarget, epoch})
+               : SteeringProgramBinding{SteeringStatus::invalidInput, {}, {}, 0};
 }
 } // namespace rgn

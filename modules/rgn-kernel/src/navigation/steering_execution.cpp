@@ -194,7 +194,10 @@ NavigationBuilder::buildSteeringExecution(std::optional<MovementExecution>& outp
     if (configuration_ && configuration_->values().steeringChoice
         && std::holds_alternative<SteeringProgram>(*configuration_->values().steeringChoice))
         return {{MovementStatus::invalidInput}, {}};
-    const auto chosen = selectSteeringBranch(selection, observed.state, work);
+    const auto epoch = selection.guardTarget
+                           ? std::optional{SteeringEpoch{locomotion.steeringFrame(), observed.time}}
+                           : std::nullopt;
+    const auto chosen = selectSteeringBranch(selection, observed.state, work, epoch);
     if (!chosen.branch) {
         SteeringExecutionBuild result{navigation_detail::movementStatus(chosen.status)};
         result.preference.status = chosen.status;
@@ -462,8 +465,11 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
     std::uint64_t bindingWork{};
     std::optional<std::size_t> branch;
     if (values.choice) {
-        auto binding =
-            bindSteeringChoice(*values.choice, requestedComposition, observation.state, work);
+        auto binding = bindSteeringChoice(*values.choice,
+                                          requestedComposition,
+                                          observation.state,
+                                          work,
+                                          SteeringEpoch{frame, observation.time});
         bindingWork = binding.work;
         branch = binding.branch;
         if (!binding.composition) {

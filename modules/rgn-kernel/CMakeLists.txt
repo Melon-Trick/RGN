@@ -319,7 +319,8 @@ if(BUILD_TESTING)
     add_executable(rgn.steering-guard-builder-contracts tests/steering_guard_tests.cpp)
     add_executable(rgn.steering-program-contracts tests/steering_program_tests.cpp)
     target_link_libraries(rgn.steering-program-contracts PRIVATE RGN::Kernel)
-    foreach(category composition conditions ownership resources query-order query-validity query-ownership query-resources)
+    foreach(category composition conditions ownership resources query-order query-validity query-ownership query-resources
+            distance distance-refusals distance-resources)
         add_test(NAME "rgn.steering-program-${category}"
             COMMAND rgn.steering-program-contracts "${category}")
         set_tests_properties("rgn.steering-program-${category}" PROPERTIES TIMEOUT 30)
@@ -354,6 +355,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.steering-execution-contracts PRIVATE RGN::Kernel)
     foreach(category standalone-ground standalone-volume standalone-contracts standalone-resources standalone-continuation
             ground volume sweep authority resources configured-recipe owned-program
+            distance-ground distance-volume distance-stale
             conditional-ground conditional-volume conditional-obstacle conditional-stop guarded-phase
             guided-ground guided-volume guided-sweep guided-junctions guided-observation
             relative-pose-ground relative-pose-volume relative-pose-refusals
