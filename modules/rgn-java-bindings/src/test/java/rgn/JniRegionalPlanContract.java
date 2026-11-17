@@ -34,6 +34,7 @@ import rgn.movement.MovementMetric;
 import rgn.movement.MovementModel;
 import rgn.movement.MovementStatus;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.movement.MovementRefusal;
 import rgn.movement.State;
 import rgn.movement.Observation;
@@ -45,6 +46,7 @@ import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
@@ -579,6 +581,133 @@ public final class JniRegionalPlanContract {
                         "retained source and catalogue preserve the stop and release detail");
             }
         }
+    }
+
+    private static NavigationProfile sourceProfile(String key, Revision model, double distance,
+                                                   double duration, Domain... domains) {
+        var catalogueRevision = new Revision(1920, 1);
+        var choice = new MovementCatalogue.Entry(
+            key, new MovementCatalogue.Declared(model, JniModelOwnersContract.description(false)),
+            new MovementCatalogue.Generation(distance, List.of(duration)));
+        try (var catalogue =
+                 MovementCatalogue
+                     .create(catalogueRevision, List.of(choice),
+                             new MovementCatalogue.Limits(8, 4096, 8, BYTES, BYTES, WORK, BYTES))
+                     .catalogue()
+                     .orElseThrow();
+             var selection =
+                 catalogue.select(new MovementCatalogue.SelectionLimits(8, 4096, 8, BYTES), key);
+             var builder = NavigationProfile.profile(
+                 NavigationContextContract.chainSettings(WORK, BYTES, 0, BYTES))) {
+            if (domains.length != 0)
+                builder.commonRoutingDomains(domains);
+            return builder.movements(selection)
+                .routing(SearchStrategy.A_STAR)
+                .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .25))
+                .limits(new NavigationProfile.Limits(64, 128, BYTES, BYTES, BYTES, 16, BYTES, BYTES,
+                                                     BYTES))
+                .resolve(catalogueRevision);
+        }
+    }
+
+    private record SourceSelectionCase(String key, Revision model, double distance, double duration,
+                                       Status expected) {}
+
+    private static void profiledSourceProvider() {
+        var model = new Revision(4, 1);
+        var window = new Revision(1922, 1);
+        try (var fixture = new Fixture(); var route = localSourceGuide();
+             var plain = fixture.selectedProfile();
+             var selected = sourceProfile("host", model, 1, 1);
+             var narrowDomain = sourceProfile("host", model, 1, 1, Domain.GROUND)) {
+            RegionalRefinement.ProfiledSourceProvider provider = fixture::loadSource;
+            long before = route.report().work();
+            refusedWindow(
+                Status.UNSUPPORTED,
+                ()
+                    -> route.refineSource(0, physicalWindow(fixture, selected, window, BYTES),
+                                          fixture::loadSource, fixture.world));
+            for (var incompatible : List.of(plain, narrowDomain))
+                refusedWindow(Status.UNSUPPORTED,
+                              ()
+                                  -> route.refineSource(
+                                      0, physicalWindow(fixture, incompatible, window, BYTES),
+                                      provider, fixture.world));
+            require(fixture.loads == 0 && route.report().work() == before,
+                    "provider role and routing domain are checked before lookup or loading");
+
+            for (var scenario :
+                 List.of(new SourceSelectionCase("missing", model, 1, 1, Status.UNSUPPORTED),
+                         new SourceSelectionCase("host", new Revision(4, 2), 1, 1, Status.STALE),
+                         new SourceSelectionCase("host", model, .5, 1, Status.UNSUPPORTED),
+                         new SourceSelectionCase("host", model, 1, .5, Status.UNSUPPORTED))) {
+                try (var profile = sourceProfile(scenario.key(), scenario.model(),
+                                                 scenario.distance(), scenario.duration());
+                     var result =
+                         route.refineSource(0, physicalWindow(fixture, profile, window, BYTES),
+                                            provider, fixture.world)) {
+                    var plan = BoundPlan.nativeValue(result.plan());
+                    require(plan.advance(1024).status() == scenario.expected() &&
+                                plan.sequence().isEmpty(),
+                            "profile disallows the requested key, revision or envelope " +
+                                scenario + ": " + plan.report());
+                }
+                require(fixture.world.residentBytes() == 0, "denied source releases its window");
+            }
+
+            try (var result =
+                     route.refineSource(0, physicalWindow(fixture, selected, window, BYTES),
+                                        provider, fixture.world)) {
+                selected.close();
+                fixture.models.close();
+                route.close();
+                var plan = BoundPlan.nativeValue(result.plan());
+                ready(plan);
+                followProfiledSource(fixture, plan);
+            }
+        }
+    }
+
+    private static void profiledSourceRepair() {
+        var window = new Revision(1923, 1);
+        var input =
+            new RegionalRoute.Input(TOPOLOGY, 0, 1, BODY, SearchStrategy.A_STAR, true,
+                                    new RegionalRoute.Limits(WORK, 32, 64, BYTES, 2, 128, BYTES));
+        try (var fixture = new Fixture();
+             var selected = sourceProfile("host", new Revision(4, 1), 1, 1)) {
+            var settings = new RegionalRoute.RepairSettings(
+                new Revision(1924, 1), selected.movementConfiguration().effective(),
+                physicalWindow(fixture, selected, window, BYTES), 2, BYTES);
+            try (var route = RegionalRoute.openRepair(input, new SourceGuideHost(1, 0, 0, 2),
+                                                      settings, fixture.world)) {
+                require(route.advance(32).status() == Status.READY, "selected repair has a guide");
+                long before = route.report().work();
+                refusedWindow(Status.UNSUPPORTED,
+                              () -> route.refineRepairSource(0, window, fixture::loadSource));
+                require(fixture.loads == 0 && route.report().work() == before,
+                        "the repair view also requires a profiled provider before lookup");
+                RegionalRefinement.ProfiledSourceProvider provider = fixture::loadSource;
+                try (var result = route.refineRepairSource(0, window, provider)) {
+                    selected.close();
+                    fixture.models.close();
+                    expect(IllegalStateException.class, route::close);
+                    var plan = BoundPlan.nativeValue(result.plan());
+                    ready(plan);
+                    route.close();
+                    followProfiledSource(fixture, plan);
+                }
+            }
+        }
+    }
+
+    private static void followProfiledSource(Fixture fixture, NativePlan plan) {
+        require(plan.sequence().orElseThrow().phases() == 2,
+                "the retained profile permits the two one-unit transitions");
+        admit(plan);
+        var driver = driver();
+        JniExecutionContract.finish(plan, driver);
+        require(driver.current.state().position().x() == 2 && fixture.world.residentBytes() == 0,
+                "the selected source reaches its real goal and releases detail");
     }
 
     static RegionalRoute sourceGuide(long goal) {
@@ -1351,6 +1480,8 @@ public final class JniRegionalPlanContract {
         declaredProvider();
         geometryProvider();
         sourceProvider();
+        profiledSourceProvider();
+        profiledSourceRepair();
         regionalStopRestart();
         sourceStopRestart();
         JniRegionalRepairContract.run();

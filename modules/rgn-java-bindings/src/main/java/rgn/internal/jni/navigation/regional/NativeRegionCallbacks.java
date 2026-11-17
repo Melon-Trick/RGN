@@ -69,7 +69,7 @@ public final class NativeRegionCallbacks extends NativeCallback {
     }
     static NativeRegionalWorld.Provider borrowSource(RegionalRefinement.SourceProvider provider) {
         Objects.requireNonNull(provider);
-        return (requested, context) -> {
+        NativeRegionalWorld.Provider bridge = (requested, context) -> {
             var value = Objects.requireNonNull(provider.load(requested, context));
             return new NativeRegionalWorld.Load(
                 availability(value.status()), value.region().map(region -> {
@@ -86,6 +86,9 @@ public final class NativeRegionCallbacks extends NativeCallback {
                         region.maximumScratchBytes(), region.callbacks().maximumCallbackBytes());
                 }));
         };
+        if (provider instanceof RegionalRefinement.ProfiledSourceProvider)
+            return (NativeRegionalWorld.ProfiledProvider)bridge::load;
+        return bridge;
     }
     private static RegionalRouteAnchor publicAnchor(PublicRegionalTopology topology, long state,
                                                     long token) {

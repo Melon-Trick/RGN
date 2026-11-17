@@ -80,6 +80,7 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     interface Provider {
         Load load(Revision region, QueryContext context);
     }
+    interface ProfiledProvider extends Provider {}
     /** The same revision covers the abstract graph, goal, body/profile, anchors and links. */
     private NativeRegionalWorld(long handle) { super(handle); }
     public static NativeRegionalWorld open(Revision revision, Vec3 gravity,

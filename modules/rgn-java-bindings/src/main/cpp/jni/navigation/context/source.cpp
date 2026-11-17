@@ -8,8 +8,11 @@
 #include "../../support/query_context.h"
 #include "rgn_internal_jni_navigation_context_NativeContext.h"
 #include "rgn_internal_jni_navigation_context_NativeSourceCallbacks.h"
+#include <rgn/navigation/configuration.h>
+#include <rgn/planning/regional_movement.h>
 #include <rgn/support/quota_resource.h>
 #include <bit>
+#include <cmath>
 
 namespace rgn_java::jni::navigation {
 namespace {
@@ -17,8 +20,11 @@ using Status = rgn::SearchSourceStatus;
 bool finite(const rgn::MovementState& state) noexcept {
     return state.position.finite() && state.velocity.finite();
 }
-std::optional<rgn::MovementTransition>
-transition(JNIEnv& env, jobject input, const rgn::MovementCatalogue& catalogue) {
+rgn::MovementLookup transition(JNIEnv& env,
+                               jobject input,
+                               const rgn::MovementCatalogue& catalogue,
+                               const rgn::NavigationConfiguration* selection,
+                               rgn::WorkBudget& work) {
     const auto type =
         checked(env, env.FindClass("rgn/navigation/source/MovementSource$Transition"));
     requireInstance(env, input, type);
@@ -27,26 +33,49 @@ transition(JNIEnv& env, jobject input, const rgn::MovementCatalogue& catalogue) 
     const auto model = value.wide("model");
     const auto entries = catalogue.entries();
     if (model < 0 || static_cast<std::uint64_t>(model) >= entries.size())
-        return {};
+        return {Status::invalid, {}};
     const auto request =
         movement::readRequest(env, value.object("request", "Lrgn/movement/MovementModel$Request;"));
     if (!finite(request.initial) || !finite(request.terminal))
-        return {};
-    // O(1) real sorted catalogue index / shared model pin. No per-edge clone,
-    // key search, preset generation, graph cache or Java facade retained.
-    return rgn::MovementTransition{{std::bit_cast<std::uint64_t>(value.wide("from"))},
-                                   {std::bit_cast<std::uint64_t>(value.wide("target"))},
-                                   {std::bit_cast<std::uint64_t>(value.wide("action"))},
-                                   entries[static_cast<std::size_t>(model)]->choice().model,
-                                   request};
+        return {Status::invalid, {}};
+    // O(1) index and shared model pin for unprofiled sources. A selected
+    // source uses the bounded native lookup (O(M*K) for M entries and K bytes)
+    // and O(D) duration checks. Neither path retains an edge, key or model copy.
+    const auto* entry = entries[static_cast<std::size_t>(model)].get();
+    if (selection) {
+        const auto choice = selection->findMovement(entry->key(), work);
+        if (!choice.entry)
+            return {choice.status, {}};
+        if (choice.entry->modelRevision() != entry->modelRevision())
+            return {Status::stale, {}};
+        entry = choice.entry;
+        if (!work.consume(1))
+            return {Status::workLimit, {}};
+        const auto distance = (request.terminal.position - request.initial.position).length();
+        if (!std::isfinite(distance))
+            return {Status::numericRange, {}};
+        if (distance > entry->choice().maximumDistance)
+            return {Status::unsupported, {}};
+        const auto admitted = rgn::checkRegionalMovementDuration(*entry, request.duration, work);
+        if (admitted != Status::ready)
+            return {admitted, {}};
+    }
+    return {Status::ready,
+            rgn::MovementTransition{{std::bit_cast<std::uint64_t>(value.wide("from"))},
+                                    {std::bit_cast<std::uint64_t>(value.wide("target"))},
+                                    {std::bit_cast<std::uint64_t>(value.wide("action"))},
+                                    entry->choice().model,
+                                    request}};
 }
 class SourceScope {
 public:
     SourceScope(rgn::WorkContext& context,
                 const rgn::MovementCatalogue& models,
+                const rgn::NavigationConfiguration* selection,
                 std::size_t cap,
                 rgn::MovementTransitionSink* sink)
-        : query(context), models_(models), cap_(cap), sink_(sink), previous_(active) {
+        : query(context), models_(models), selection_(selection), cap_(cap), sink_(sink),
+          previous_(active) {
         active = this;
     }
     ~SourceScope() {
@@ -83,14 +112,17 @@ public:
         used_ += bytes;
         return true;
     }
+    rgn::MovementLookup decode(JNIEnv& env, jobject value) const {
+        return transition(env, value, models_, selection_, query.context().work);
+    }
     bool offer(JNIEnv& env, jobject value) {
         if (stopped_ || outcome(Status::ready) != Status::ready)
             return false;
         if (!query.context().work.consume(1) || !charge(sizeof(rgn::MovementTransition)))
             return false;
-        const auto proposal = transition(env, value, models_);
-        if (!proposal) {
-            failure_ = Status::invalid;
+        const auto proposal = decode(env, value);
+        if (proposal.status != Status::ready) {
+            failure_ = proposal.status;
             return false;
         }
         offering_ = true;
@@ -105,7 +137,7 @@ public:
         // access is suspended. No new source call or budget renewal is allowed.
         SuspendedQueryScope suspended(query);
         try {
-            const bool accepted = sink_->offer(*proposal);
+            const bool accepted = sink_->offer(*proposal.transition);
             stopped_ = !accepted || outcome(Status::ready) != Status::ready;
             return !stopped_;
         } catch (const rgn::QuotaResource::LimitExceeded&) {
@@ -136,6 +168,7 @@ public:
 
 private:
     const rgn::MovementCatalogue& models_;
+    const rgn::NavigationConfiguration* selection_;
     std::size_t cap_, used_{};
     rgn::MovementTransitionSink* sink_;
     SourceScope* previous_;
@@ -144,7 +177,7 @@ private:
     static thread_local SourceScope* active;
 };
 thread_local SourceScope* SourceScope::active{};
-class Source final : public rgn::MovementSource {
+class Source : public rgn::MovementSource {
 public:
     Source(JNIEnv& env,
            jobject callback,
@@ -272,9 +305,9 @@ public:
                 if (status != Status::ready)
                     return proposal ? Status::invalid : status;
                 if (proposal) {
-                    result.transition = transition(env, proposal, catalogue_);
-                    if (!result.transition)
-                        return Status::invalid;
+                    auto decoded = scope.decode(env, proposal);
+                    result.transition = std::move(decoded.transition);
+                    return decoded.status;
                 }
                 return status;
             });
@@ -315,6 +348,9 @@ public:
     }
 
 private:
+    virtual const rgn::NavigationConfiguration* selection() const noexcept {
+        return nullptr;
+    }
     void restoreCause() const noexcept {
         if (metadataCause_)
             dispatch_.call(false, [&](JNIEnv& env, jclass, jobject) {
@@ -345,7 +381,7 @@ private:
         } leave{busy_};
         rgn::QuotaResource memory(scratch_, context.memory);
         rgn::WorkContext local{context.work, memory};
-        SourceScope scope(local, catalogue_, callbackBytes_, sink);
+        SourceScope scope(local, catalogue_, selection(), callbackBytes_, sink);
         if (!scope.charge(fixedBytes))
             return Status::memoryLimit;
         // O(1) retained descriptors/refs; O(E) conversion for E emitted transitions.
@@ -384,16 +420,48 @@ private:
     mutable std::optional<GlobalReference> metadataCause_;
     bool busy_{};
 };
+
+// The optional capability has fixed O(1) storage and shares the resolved
+// table. Ordinary source allocations keep their original size; both variants
+// dispatch through the same callback and quota code.
+class ProfiledSource final : public Source {
+public:
+    ProfiledSource(JNIEnv& env,
+                   jobject callback,
+                   rgn::MovementCatalogue catalogue,
+                   std::size_t scratch,
+                   std::size_t callbackBytes,
+                   const rgn::NavigationConfiguration& selection)
+        : Source(env, callback, std::move(catalogue), scratch, callbackBytes),
+          selection_(selection) {}
+
+private:
+    const rgn::NavigationConfiguration* selection() const noexcept override {
+        return &selection_;
+    }
+    const rgn::NavigationConfiguration selection_;
+};
 }
 std::size_t movementSourceControlBytes() noexcept {
     return sizeof(Source);
 }
-std::shared_ptr<rgn::MovementSource> captureMovementSource(JNIEnv& env,
-                                                           jobject callback,
-                                                           rgn::MovementCatalogue catalogue,
-                                                           std::size_t scratchBytes,
-                                                           std::size_t callbackBytes,
-                                                           std::pmr::memory_resource& memory) {
+std::shared_ptr<rgn::MovementSource>
+captureMovementSource(JNIEnv& env,
+                      jobject callback,
+                      rgn::MovementCatalogue catalogue,
+                      std::size_t scratchBytes,
+                      std::size_t callbackBytes,
+                      std::pmr::memory_resource& memory,
+                      const rgn::NavigationConfiguration* selection) {
+    if (selection)
+        return std::allocate_shared<ProfiledSource>(
+            std::pmr::polymorphic_allocator<ProfiledSource>(&memory),
+            env,
+            callback,
+            std::move(catalogue),
+            scratchBytes,
+            callbackBytes,
+            *selection);
     return std::allocate_shared<Source>(std::pmr::polymorphic_allocator<Source>(&memory),
                                         env,
                                         callback,

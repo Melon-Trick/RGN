@@ -10,11 +10,10 @@
 #include <limits>
 
 namespace rgn_java::jni::navigation::regional {
-bool supportsCatalogueProvider(JNIEnv& env, jobject provider) {
+bool supportsCatalogueProvider(JNIEnv& env, jobject provider, const char* interfaceName) {
     if (!provider)
         return false;
-    const auto type =
-        checked(env, env.FindClass("rgn/navigation/regional/RegionalGeometry$ProfiledProvider"));
+    const auto type = checked(env, env.FindClass(interfaceName));
     const bool supported = env.IsInstanceOf(provider, type);
     env.DeleteLocalRef(type);
     return supported;

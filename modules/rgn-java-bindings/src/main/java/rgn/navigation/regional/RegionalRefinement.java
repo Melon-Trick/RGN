@@ -155,6 +155,11 @@ public record RegionalRefinement(
         SourceLoad load(Revision region, QueryContext context);
     }
 
+    /** Source whose catalogue indices identify keys and expected model revisions.
+     * An explicit profile selection supplies the actual models, distances and durations. */
+    @FunctionalInterface
+    public interface ProfiledSourceProvider extends SourceProvider {}
+
     /** Closing the result releases the ordinary native plan. finalStep describes only the guide.
      * Lookup work counts caching and resolving the selected regional step. For a repair view
      * it is already included in the plan's shared work grant. */

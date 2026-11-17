@@ -4,6 +4,10 @@
 #include <rgn/movement/movement_catalogue.h>
 #include <rgn/planning/movement_search.h>
 
+namespace rgn {
+class NavigationConfiguration;
+}
+
 namespace rgn_java::jni::navigation {
 std::size_t movementSourceControlBytes() noexcept;
 std::shared_ptr<rgn::MovementSource>
@@ -12,5 +16,6 @@ captureMovementSource(JNIEnv&,
                       rgn::MovementCatalogue,
                       std::size_t scratchBytes,
                       std::size_t callbackBytes,
-                      std::pmr::memory_resource& memory = *std::pmr::new_delete_resource());
+                      std::pmr::memory_resource& memory = *std::pmr::new_delete_resource(),
+                      const rgn::NavigationConfiguration* selection = nullptr);
 }

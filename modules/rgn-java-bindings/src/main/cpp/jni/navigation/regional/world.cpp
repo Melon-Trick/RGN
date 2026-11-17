@@ -72,9 +72,19 @@ struct DetailInput {
         const auto domains = configuration.values().routingDomains;
         if (!rgn::validRoutingDomains(domains))
             return false;
-        if (kind != Detail::geometry)
-            return !configuration.hasMovements() && rgn::allowsRegionalDomain(domains, {});
-        return !configuration.hasMovements() || supportsCatalogueProvider(env, callback);
+        if (kind == Detail::geometry)
+            return !configuration.hasMovements()
+                   || supportsCatalogueProvider(
+                       env, callback, "rgn/navigation/regional/RegionalGeometry$ProfiledProvider");
+        if (!rgn::allowsRegionalDomain(domains, {}))
+            return false;
+        if (kind == Detail::declared)
+            return !configuration.hasMovements();
+        const auto profiled = supportsCatalogueProvider(
+            env,
+            callback,
+            "rgn/internal/jni/navigation/regional/NativeRegionalWorld$ProfiledProvider");
+        return profiled == configuration.hasMovements();
     }
 };
 std::optional<DetailInput> pickDetail(jobject declared, jobject geometry, jobject source) {
@@ -124,7 +134,7 @@ public:
                                            const rgn::NavigationConfiguration& configuration,
                                            rgn::WorkBudget& work,
                                            std::pmr::memory_resource& memory) override {
-        if (transfer_.detail != Detail::geometry)
+        if (transfer_.detail == Detail::declared)
             return {Status::unsupported, {}};
         return loadRegion(revision, work, memory, &configuration);
     }
@@ -230,7 +240,8 @@ private:
                         models,
                         size(loaded.wide("maximumScratchBytes")),
                         size(loaded.wide("maximumCallbackBytes")),
-                        memory);
+                        memory,
+                        configuration);
                     return rgn::RegionalMovementLoad{
                         Status::ready,
                         rgn::LoadedMovementRegion{

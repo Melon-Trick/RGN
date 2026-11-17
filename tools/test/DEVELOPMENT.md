@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : source régionale sous sélection de mouvements -->
+
+Cibler les cinq catégories de `JniRegionalPlan`, `testRegionalRoutePackage`,
+les contrats de source locale ressources/ownership et la compatibilité JNI.
+Exercer une source sous sélection explicite avec guide direct et réparable,
+le refus d'un fournisseur
+ordinaire, les clés absentes, les modèles périmés, les durées et distances
+hors limites, ainsi que la réutilisation de la source lors du pilotage.
+Vérifier que les plafonds du guide et du monde restent en vigueur.
+
 <!-- Scope T172 P46 : reprise régionale avec un MovementSource hôte -->
 
 Sur `testJniRegionalPlanConsumersPackage`, exercer le départ direct et

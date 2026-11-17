@@ -126,8 +126,8 @@ public interface RegionalRoute extends AutoCloseable {
     public RegionalRefinement.Result refineInWorld(long index, RegionalRefinementInput input,
         RegionalRefinement.Provider provider, RegionalWorld world);
 
-    /** Capture a host movement source for one step. It supplies its own models and requires
-     * routing that accepts both domains without a configured movement selection. */
+    /** Capture a host source for one step with routing that accepts both domains.
+     * A profiled provider uses the selected models and limits of the routing profile. */
     public RegionalRefinement.Result refineSource(long index, RegionalRefinementInput input,
                                                   RegionalRefinement.SourceProvider provider,
                                                   RegionalWorld world);
