@@ -6,12 +6,12 @@ import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.movement.NativeDeclaredPreparation;
 import rgn.internal.jni.navigation.plan.BoundPlan;
-import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
@@ -21,6 +21,7 @@ import rgn.movement.MovementValidator;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
+import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.movement.preparation.MovementSequenceRequest.Phase;
 import rgn.movement.preparation.PreparationLimits;
@@ -38,6 +39,7 @@ public final class JniDeclaredPreparationContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0), VELOCITY = new Vec3(1, 0, 0);
     private static final PreparationSettings SETTINGS =
         new PreparationSettings(1e-7, 1e-7, 1e-7, 1);
+    private static MovementPreparation preparation;
     private static final MovementValidator VALIDATOR = (body, phase, bounds, available) -> {
         require(body == BODY && bounds.minimum().x() <= phase.initial().position().x() &&
                     bounds.maximum().x() >= phase.terminal().position().x(),
@@ -87,7 +89,7 @@ public final class JniDeclaredPreparationContract {
             Contact.ENDPOINT_SUPPORT, 1, 0, 4096);
     }
     private static NavigationPlan prepare(MovementSequenceRequest request) {
-        return NativeDeclaredPreparation.prepare(request, VALIDATOR);
+        return preparation.prepare(request, VALIDATOR);
     }
     private static void composition() {
         var limits = limits(BYTES, BYTES, BYTES, WORK);
@@ -240,15 +242,35 @@ public final class JniDeclaredPreparationContract {
         refused(Status.MEMORY_LIMIT, () -> prepare(request(limits(BYTES, BYTES, 0, WORK))));
         long mixedBytes = controls.cubicBytes() + controls.sampledBytes() + controls.stepBytes() +
                           2 * controls.phaseBytes() + 4096;
+        var input = trace(0, 20);
+        var priced = new SampledMovement(input.model(), input.initial(), input.steps(),
+                                         input.contact(), 3, input.priority(), input.maximumBytes());
         var phases = List.of(new Phase(1, state(1), 1), new Phase(0, state(2), 1));
-        try (var plan = prepare(request(List.of(cubic()), List.of(trace(0, 20)), phases,
+        var moves = List.of(cubic());
+        var traces = List.of(priced);
+        long exactWork;
+        try (var plan = prepare(request(moves, traces, phases,
                                         limits(mixedBytes, BYTES, BYTES, WORK)))) {
-            require(plan.report().status() == Status.READY, "exact trace allowance plus data");
+            exactWork = plan.report().work();
         }
-        refused(Status.MEMORY_LIMIT,
-                ()
-                    -> prepare(request(List.of(cubic()), List.of(trace(0, 20)), phases,
-                                       limits(mixedBytes - 1, BYTES, BYTES, WORK))));
+        try (var plan = prepare(request(moves, traces, phases,
+                                        limits(mixedBytes, BYTES, BYTES, exactWork)))) {
+            require(plan.report().work() == exactWork && plan.report().cost() == 4 &&
+                        plan.phase(0).orElseThrow().cost() == 3 &&
+                        plan.phase(1).orElseThrow().cost() == 1,
+                    "mixed phase costs retained under the exact input and work caps");
+        }
+        var validations = new AtomicInteger();
+        MovementValidator validator = (body, phase, bounds, available) -> {
+            validations.incrementAndGet();
+            return VALIDATOR.validate(body, phase, bounds, available);
+        };
+        refused(Status.MEMORY_LIMIT, () -> preparation.prepare(
+                    request(moves, traces, phases, limits(mixedBytes - 1, BYTES, BYTES, WORK)),
+                    validator));
+        require(validations.get() == 0, "short trace allowance refused before validation");
+        refused(Status.WORK_LIMIT, () -> prepare(request(moves, traces, phases,
+                                                        limits(mixedBytes, BYTES, BYTES, exactWork - 1))));
         var zeroChoices = new PreparationLimits(WORK, BYTES, 0, 2, BYTES, BYTES, BYTES, BYTES);
         refused(Status.MEMORY_LIMIT, () -> prepare(request(zeroChoices)));
     }
@@ -300,7 +322,7 @@ public final class JniDeclaredPreparationContract {
         }
     }
     public static void main(String[] args) throws Exception {
-        NativeLibrary.load(Path.of(args[0]));
+        preparation = MovementPreparation.load(Path.of(args[0]));
         switch (args[1]) {
         case "composition" -> composition();
         case "contracts" -> contracts();

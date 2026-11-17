@@ -36,6 +36,7 @@ import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -106,7 +107,7 @@ public final class EngagementContract {
             var info = captured.info();
             require(info.observation().equals(basic.driver.current) &&
                         info.receiptSequence() == 1 && info.remaining() == 1 &&
-                        info.nativeBytes() > 0 && info.wireBytes() > 0,
+                        info.nativeBytes() > 0 && info.wireBytes() == 0,
                     "all native snapshot facts");
             var point = captured.bounds(.5, .5, QUERY);
             require(point.status() == Status.READY && point.detail() == MovementStatus.READY &&
@@ -189,19 +190,16 @@ public final class EngagementContract {
             try (var captured = basic.execution.engagement(CAPTURE).orElseThrow()) {
                 var info = captured.info();
                 try (var exact = basic.execution
-                                     .engagement(new MovementEngagement.Limits(info.nativeBytes(),
-                                                                               info.wireBytes()))
+                                     .engagement(new MovementEngagement.Limits(info.nativeBytes(), 0))
                                      .orElseThrow()) {
-                    require(exact.info().wireBytes() == info.wireBytes(), "fixed exact wire cap");
+                    require(exact.info().nativeBytes() == info.nativeBytes() &&
+                                exact.info().wireBytes() == 0,
+                            "exact native cap without FFM storage");
                 }
                 failure(Status.MEMORY_LIMIT,
                         ()
                             -> basic.execution.engagement(new MovementEngagement.Limits(
                                 info.nativeBytes() - 1, info.wireBytes())));
-                failure(Status.MEMORY_LIMIT,
-                        ()
-                            -> basic.execution.engagement(new MovementEngagement.Limits(
-                                info.nativeBytes(), info.wireBytes() - 1)));
                 var used = captured.bounds(0, .5, QUERY);
                 var exact =
                     captured.bounds(0, .5, new MovementEngagement.QueryLimits(used.work(), 0));
@@ -311,6 +309,37 @@ public final class EngagementContract {
         }
     }
     private static void ownership() throws InterruptedException {
+        try (var basic = new Basic()) {
+            basic.step();
+            try (var capture = basic.execution.engagement(CAPTURE).orElseThrow()) {
+                var wrong = new AtomicReference<Throwable>();
+                var thread = Thread.ofVirtual().start(() -> {
+                    try {
+                        try {
+                            basic.execution.engagement(CAPTURE);
+                            throw new AssertionError("Foreign capture succeeded");
+                        } catch (ExecutionException expected) {
+                            require(expected.status() == Status.WRONG_THREAD,
+                                    "typed foreign execution refusal");
+                        }
+                        try {
+                            capture.close();
+                            throw new AssertionError("Foreign retirement succeeded");
+                        } catch (WrongThreadException expected) {
+                            // The copied observation can still be inspected by Java.
+                        }
+                    } catch (Throwable error) {
+                        wrong.set(error);
+                    }
+                });
+                thread.join();
+                basic.finish();
+                if (wrong.get() != null)
+                    throw new AssertionError("Foreign-thread engagement policy", wrong.get());
+                require(capture.bounds(0, 0, QUERY).status() == Status.READY,
+                        "foreign capture and retirement leave the valid snapshot usable");
+            }
+        }
         var callbacks = new Model();
         var model = HostMovementModel.create(MODEL, false, 4096, callbacks);
         var captured = hosted(model);
@@ -392,6 +421,25 @@ public final class EngagementContract {
         }
     }
     private static void consumers() {
+        try (var basic = new Basic()) {
+            basic.step();
+            try (var first = basic.execution.engagement(CAPTURE).orElseThrow()) {
+                basic.step();
+                try (var next = basic.execution.engagement(CAPTURE).orElseThrow()) {
+                    var a = first.bounds(0, 0, QUERY).bounds().orElseThrow();
+                    var b = next.bounds(0, 0, QUERY).bounds().orElseThrow();
+                    double x = basic.driver.current.state().position().x();
+                    require(first.info().receiptSequence() == 1 && first.info().remaining() == 1 &&
+                                next.info().receiptSequence() == 2 && next.info().remaining() == .75 &&
+                                a.minimum().x() <= 0 && a.maximum().x() < b.minimum().x() &&
+                                b.minimum().x() <= x && b.maximum().x() >= x,
+                            "each snapshot bounds time from its own observed receipt");
+                    basic.finish();
+                    require(basic.execution.engagement(CAPTURE).isEmpty(),
+                            "released execution has no new engagement");
+                }
+            }
+        }
         for (boolean flying : new boolean[] {false, true})
             for (boolean repair : new boolean[] {false, true}) {
                 var held = new ArrayList<MovementEngagement>();

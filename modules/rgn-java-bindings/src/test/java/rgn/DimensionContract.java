@@ -64,7 +64,9 @@ public final class DimensionContract {
         var rotated = new Host(Scene.PLANE, new Vec3(128, -32, 64), true, .375);
         journey(planner, rotated, fixture(rotated, START, GOAL, 512), 1);
         anchorCases(planner);
-        excursion(MovementPreparation.load(Path.of(args[0])));
+        var preparation = MovementPreparation.load(Path.of(args[0]));
+        excursion(preparation, new Host(Scene.PLANE, ZERO, false, .375));
+        excursion(preparation, new Host(Scene.PLANE, rotated.origin, true, .375));
         var levels = new Host(Scene.STACKED, ZERO, false, .375);
         reject(planner, levels, fixture(levels, START, new Vec3(2, 3, 4), 512), Status.NO_PATH);
         require(levels.seenSupports == 6,
@@ -228,15 +230,22 @@ public final class DimensionContract {
         }
     }
 
-    private static void excursion(MovementPreparation planner) {
-        var host = new Host(Scene.PLANE, ZERO, false, .375);
+    private static void excursion(MovementPreparation planner, Host host) {
         var terminal = new Vec3(4, 0, 4);
         var start = host.at(START);
         var end = host.at(terminal);
+        var raised = host.world(new Vec3(4, .5, 4));
+        var first = start.position();
+        var swept = new Bounds(
+            new Vec3(Math.min(first.x(), raised.x()), Math.min(first.y(), raised.y()),
+                     Math.min(first.z(), raised.z())),
+            new Vec3(Math.max(first.x(), raised.x()), Math.max(first.y(), raised.y()),
+                     Math.max(first.z(), raised.z())));
         var sampled = new SampledMovement(new Revision(5, 1), start,
-            List.of(new SampledMovementStep(end, new Bounds(START, new Vec3(4, .5, 4)))),
+            List.of(new SampledMovementStep(end, swept)),
             Contact.CONTINUOUS_SUPPORT, 1, 0, 4096);
-        var request = new MovementSequenceRequest(WORLD, REQUEST, BODY, new Vec3(0, -8, 0), start,
+        var planar = fixture(host, START, GOAL, 512);
+        var request = new MovementSequenceRequest(WORLD, REQUEST, BODY, planar.gravity(), start,
             end, List.of(), List.of(sampled), List.of(new MovementSequenceRequest.Phase(0, end, 1)),
             new PreparationSettings(ERROR, ERROR, ERROR, STEP),
             new PreparationLimits(WORK, 8192, 1, 32, 4096, 1 << 18, 1 << 18, 4096));
@@ -246,7 +255,6 @@ public final class DimensionContract {
             require(refusal.report().status() == Status.REFUSED && host.normalRefusals == 1,
                 "off-plane excursion refused with valid endpoints");
         }
-        var planar = fixture(host, START, GOAL, 512);
         var shortcut = new MovementSequenceRequest(WORLD, REQUEST, BODY, planar.gravity(),
             planar.start(), planar.goal(), planar.moves(),
             List.of(new MovementSequenceRequest.Phase(0, planar.goal(), 2)), request.settings(),
@@ -255,7 +263,7 @@ public final class DimensionContract {
             throw new AssertionError(unexpected.report());
         } catch (PlanningException refusal) {
             require(refusal.report().status() == Status.COLLISION && host.collisions == 1,
-                "closed swept collision is preserved across FFM");
+                "closed swept collision is preserved in the host's frame");
         }
     }
 
