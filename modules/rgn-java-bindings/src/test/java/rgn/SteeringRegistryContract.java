@@ -337,24 +337,33 @@ public final class SteeringRegistryContract {
                             Steering.Issue.INCOMPATIBLE_AXIS &&
                         wrong.callbackFailure().isEmpty(),
                     "role check remains native");
-            var incoherent = new AbstractList<Steering.Term>() {
-                @Override
-                public int size() {
-                    return 1;
-                }
-                @Override
-                public Steering.Term get(int index) {
-                    return terms(1).get(index);
-                }
-                @Override
-                public Iterator<Steering.Term> iterator() {
-                    return terms(1).iterator();
-                }
-            };
-            require(registry.evaluate(input(), incoherent).preference().preference().status() ==
-                            Status.INVALID &&
-                        steering.evaluate(input(), incoherent).status() == Status.INVALID,
-                    "shared term encoder rejects an incoherent list before native reads");
+            int calculations = calls[0], validations = calls[1];
+            var provided = terms(1);
+            for (int declared : new int[] {0, 1, 3}) {
+                var incoherent = new AbstractList<Steering.Term>() {
+                    @Override
+                    public int size() {
+                        return declared;
+                    }
+                    @Override
+                    public Steering.Term get(int index) {
+                        throw new AssertionError("expected sequential term conversion");
+                    }
+                    @Override
+                    public Iterator<Steering.Term> iterator() {
+                        return provided.iterator();
+                    }
+                };
+                var registered = registry.evaluate(input(), incoherent);
+                var builtin = steering.evaluate(input(), incoherent);
+                require(registered.preference().preference().status() == Status.INVALID &&
+                            registered.preference().preference().velocity().isEmpty() &&
+                            registered.callbackFailure().isEmpty() &&
+                            builtin.status() == Status.INVALID && builtin.velocity().isEmpty(),
+                        "shared JNI reader rejects a term count mismatch");
+            }
+            require(calls[0] == calculations && calls[1] == validations,
+                    "mismatched lists are refused before registry callbacks");
         }
     }
 
@@ -483,15 +492,18 @@ public final class SteeringRegistryContract {
                 try {
                     registry.close();
                     foreignError.set(new AssertionError("owner closed on foreign thread"));
-                } catch (WrongThreadException expected) {
+                } catch (RegistryException expected) {
+                    if (expected.status() != Status.WRONG_THREAD)
+                        foreignError.set(expected);
                 } catch (Throwable error) {
                     foreignError.set(error);
                 }
             });
             thread.start();
             thread.join();
-            require(foreignError.get() == null && registry.inspect().strategies() == 1,
-                    "refusal preserves owner");
+            if (foreignError.get() != null)
+                throw new AssertionError("foreign registry close", foreignError.get());
+            require(registry.inspect().strategies() == 1, "refusal preserves owner");
         } finally {
             registry.close();
         }

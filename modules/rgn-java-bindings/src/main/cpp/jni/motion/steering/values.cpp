@@ -3,6 +3,7 @@
 #include "fixed_values.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
+#include "../../support/list_cursor.h"
 #include "../../support/sequence.h"
 #include "../../support/text.h"
 #include <array>
@@ -364,17 +365,22 @@ std::span<const rgn::SteeringTerm> Reader::terms(jobject source, std::size_t max
         throw Refusal{Kind::termLimit};
     if (!work_.consume(count))
         throw Refusal{Kind::workLimit};
-    // N terms/K key bytes: O(N+K) conversion work/payload, plus bounded list-node
-    // overhead in the same PMR. Reserve motions before forming any borrowed views;
-    // stable string nodes prevent SSO relocation. VM/allocator costs excluded.
+    // N terms and K key bytes: O(N+K) native conversion work and payload.
+    // One iterator avoids repeated indexed lookup on sequential lists. Compare
+    // its length to the admitted count before the native evaluation. Reserve
+    // motions before forming views; stable string nodes prevent SSO relocation.
+    // Java iterator implementations and VM/allocator costs are separate.
     terms_.reserve(count);
     motions_.resize(count);
     const auto type = checked(env_, env_.FindClass("rgn/motion/steering/Steering$Term"));
+    ListCursor cursor(env_, source);
     for (jint i = 0; i < count; ++i) {
+        if (!cursor.hasNext())
+            throw Refusal{Kind::invalidInput};
         LocalFrame frame(env_, 32);
         if (!frame.valid())
             throw JavaException{};
-        auto value = list.at(source, i);
+        auto value = cursor.next();
         requireInstance(env_, value, type);
         Record v(env_, value);
         const auto mode = v.object("strategy", "Ljava/lang/String;");
@@ -385,6 +391,8 @@ std::span<const rgn::SteeringTerm> Reader::terms(jobject source, std::size_t max
         terms_.push_back({key(mode), t.position, v.number("weight"), t.motion});
     }
     env_.DeleteLocalRef(type);
+    if (cursor.hasNext())
+        throw Refusal{Kind::invalidInput};
     return terms_;
 }
 void Reader::composition(jobject source,
