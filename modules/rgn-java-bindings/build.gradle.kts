@@ -418,7 +418,8 @@ for ((family, categories) in jniContractFamilies) {
         val name = "test${family}${category.replaceFirstChar { it.uppercase() }}"
         bindingTest("${name}Java", "rgn.${family}Contract", category = category)
         if (family in worldContractFamilies || family == "JniGroupStart" || family == "JniGroupStop" ||
-            family == "JniPublicPhase" || family == "JniPublicSession" || family == "JniAvoidingExecution") {
+            family == "JniPublicPhase" || family == "JniPublicSession" || family == "JniAvoidingExecution" ||
+            family == "JniProfileFacade") {
             bindingTest("${name}Package", "rgn.${family}Contract", packaged = true, category = category)
         }
     }

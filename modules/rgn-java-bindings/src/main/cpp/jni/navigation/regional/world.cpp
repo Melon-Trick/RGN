@@ -675,8 +675,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openDeclaredRouteV
     jobject callback,
     jobject limits,
     jlong maximumLookupBytes,
-    jlong maximumTransferBytes,
-    jobject restart) {
+    jlong maximumTransferBytes) {
     return invoke<jobject>(*env, [&] {
         return openQueryRoute(
             env,
@@ -688,8 +687,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openDeclaredRouteV
             callback,
             readCaps(*env, limits),
             navigation::size(maximumLookupBytes),
-            regional::Transfer{navigation::size(maximumTransferBytes), regional::Detail::declared},
-            restart);
+            regional::Transfer{navigation::size(maximumTransferBytes), regional::Detail::declared});
     });
 }
 JNIEXPORT jobject JNICALL
@@ -705,8 +703,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openGeometryRouteV
     jobject callback,
     jobject limits,
     jlong maximumLookupBytes,
-    jlong maximumTransferBytes,
-    jobject restart) {
+    jlong maximumTransferBytes) {
     return invoke<jobject>(*env, [&] {
         return openQueryRoute(
             env,
@@ -718,8 +715,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openGeometryRouteV
             callback,
             readCaps(*env, limits),
             navigation::size(maximumLookupBytes),
-            regional::Transfer{navigation::size(maximumTransferBytes), regional::Detail::geometry},
-            restart);
+            regional::Transfer{navigation::size(maximumTransferBytes), regional::Detail::geometry});
     });
 }
 

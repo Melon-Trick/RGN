@@ -202,23 +202,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
                                         NativeRegionalRouteQuery query, long index, Revision window,
                                         RegionalRefinement.Provider provider, Limits limits,
                                         long maximumLookupBytes, long maximumTransferBytes) {
-        return openDeclaredRoute(profile, search, query, index, window, provider, limits,
-                                 maximumLookupBytes, maximumTransferBytes, null);
-    }
-    /** The first window uses a new guide to the original destination and a confirmed stop. */
-    public RouteBuild openDeclaredFromStop(NativeProfile profile, NativeRegistries search,
-                                          NativeRegionalRouteQuery query, Revision window,
-                                          RegionalRefinement.Provider provider, Limits limits,
-                                          long maximumLookupBytes, long maximumTransferBytes,
-                                          Departure departure) {
-        return openDeclaredRoute(profile, search, query, 0, window, provider, limits,
-                                 maximumLookupBytes, maximumTransferBytes, restart(departure));
-    }
-    private RouteBuild openDeclaredRoute(NativeProfile profile, NativeRegistries search,
-                                         NativeRegionalRouteQuery query, long index, Revision window,
-                                         RegionalRefinement.Provider provider, Limits limits,
-                                         long maximumLookupBytes, long maximumTransferBytes,
-                                         Restart restart) {
         profile.checkOpen();
         search.checkOpen();
         Objects.requireNonNull(query);
@@ -230,7 +213,7 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
         long handle = enter();
         try {
             return openDeclaredRouteValue(handle, profile, search, query, index, window, provider,
-                                          limits, maximumLookupBytes, maximumTransferBytes, restart);
+                                          limits, maximumLookupBytes, maximumTransferBytes);
         } finally {
             leave();
         }
@@ -240,22 +223,6 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
                                         NativeRegionalRouteQuery query, long index, Revision window,
                                         RegionalGeometry.Provider provider, Limits limits,
                                         long maximumLookupBytes, long maximumTransferBytes) {
-        return openGeometryRoute(profile, search, query, index, window, provider, limits,
-                                 maximumLookupBytes, maximumTransferBytes, null);
-    }
-    public RouteBuild openGeometryFromStop(NativeProfile profile, NativeRegistries search,
-                                          NativeRegionalRouteQuery query, Revision window,
-                                          RegionalGeometry.Provider provider, Limits limits,
-                                          long maximumLookupBytes, long maximumTransferBytes,
-                                          Departure departure) {
-        return openGeometryRoute(profile, search, query, 0, window, provider, limits,
-                                 maximumLookupBytes, maximumTransferBytes, restart(departure));
-    }
-    private RouteBuild openGeometryRoute(NativeProfile profile, NativeRegistries search,
-                                         NativeRegionalRouteQuery query, long index, Revision window,
-                                         RegionalGeometry.Provider provider, Limits limits,
-                                         long maximumLookupBytes, long maximumTransferBytes,
-                                         Restart restart) {
         profile.checkOpen();
         search.checkOpen();
         Objects.requireNonNull(query);
@@ -267,7 +234,7 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
         long handle = enter();
         try {
             return openGeometryRouteValue(handle, profile, search, query, index, window, provider,
-                                          limits, maximumLookupBytes, maximumTransferBytes, restart);
+                                          limits, maximumLookupBytes, maximumTransferBytes);
         } finally {
             leave();
         }
@@ -378,16 +345,14 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     openQueryRouteValue(long handle, NativeProfile profile, NativeRegistries search,
                         NativeRegionalRouteQuery query, long index, Revision window,
                         Provider provider, Limits limits, long maximumLookupBytes);
-    private static native RouteBuild
-    openDeclaredRouteValue(long handle, NativeProfile profile, NativeRegistries search,
-                           NativeRegionalRouteQuery query, long index, Revision window,
-                           RegionalRefinement.Provider provider, Limits limits,
-                           long maximumLookupBytes, long maximumTransferBytes, Restart restart);
-    private static native RouteBuild
-    openGeometryRouteValue(long handle, NativeProfile profile, NativeRegistries search,
-                           NativeRegionalRouteQuery query, long index, Revision window,
-                           RegionalGeometry.Provider provider, Limits limits,
-                           long maximumLookupBytes, long maximumTransferBytes, Restart restart);
+    private static native RouteBuild openDeclaredRouteValue(
+        long handle, NativeProfile profile, NativeRegistries search, NativeRegionalRouteQuery query,
+        long index, Revision window, RegionalRefinement.Provider provider, Limits limits,
+        long maximumLookupBytes, long maximumTransferBytes);
+    private static native RouteBuild openGeometryRouteValue(
+        long handle, NativeProfile profile, NativeRegistries search, NativeRegionalRouteQuery query,
+        long index, Revision window, RegionalGeometry.Provider provider, Limits limits,
+        long maximumLookupBytes, long maximumTransferBytes);
     private static native RouteBuild refineRepairValue(long handle, NativeRegionalRouteQuery query,
                                                        long index, Revision window,
                                                        RegionalRefinement.Provider declared,

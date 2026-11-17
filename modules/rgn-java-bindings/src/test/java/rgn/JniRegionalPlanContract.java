@@ -21,6 +21,7 @@ import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.navigation.plan.NativePlan;
+import rgn.internal.jni.navigation.profile.BoundProfile;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.regional.NativeRegionalWorld;
 import rgn.internal.jni.navigation.regional.NativeRegionalRouteQuery;
@@ -57,6 +58,7 @@ import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
@@ -877,21 +879,22 @@ public final class JniRegionalPlanContract {
             }
         }
     }
-    private static NativeRegionalWorld.RouteBuild fromRegionalStop(Fixture f,
-        NativeRegionalRouteQuery route, Departure departure, DetailKind kind, AtomicInteger loads) {
-        var window = new Revision(1902, 1);
+    private static NativeRegionalWorld.RouteBuild
+    fromRegionalStop(Fixture f, NativeRegionalRouteQuery route, NavigationProfile profile,
+                     Departure departure, DetailKind kind, AtomicInteger loads) {
+        var input = new RegionalRefinement.Profiled(
+            f.host.revision, new Revision(1902, 1), RegionalRouteContract.REST, profile,
+            new RegionalRefinement.WindowLimits(WORK, LOOKUP_BYTES, BYTES, BYTES));
         if (kind == DetailKind.DECLARED) {
-            return f.world.openDeclaredFromStop(f.profile, f.registries, route, window,
-                (revision, bytes, work) -> {
-                    loads.incrementAndGet();
-                    return stationaryDeclaredRegion(revision);
-                }, LIMITS, LOOKUP_BYTES, BYTES, departure);
-        }
-        return f.world.openGeometryFromStop(f.profile, f.registries, route, window,
-            (revision, bytes, work) -> {
+            return f.world.refinePhysical(route, 0, input, (revision, bytes, work) -> {
                 loads.incrementAndGet();
-                return RegionalRouteContract.nativeRegion(revision, kind);
-            }, LIMITS, LOOKUP_BYTES, BYTES, departure);
+                return stationaryDeclaredRegion(revision);
+            }, null, departure);
+        }
+        return f.world.refinePhysical(route, 0, input, null, (revision, bytes, work) -> {
+            loads.incrementAndGet();
+            return RegionalRouteContract.nativeRegion(revision, kind);
+        }, departure);
     }
 
     private static RegionalRefinement.Load stationaryDeclaredRegion(Revision revision) {
@@ -917,8 +920,8 @@ public final class JniRegionalPlanContract {
             var loads = new AtomicInteger();
             var topology = new Revision(TOPOLOGY.identity(), TOPOLOGY.revision() + 1);
             try (var f = new Fixture();
-                 var original = restartGuide(TOPOLOGY, 1);
-                 var route = restartGuide(topology, 1);
+                 var physical = BoundProfile.adopt(f.profile.share(BYTES).profile().orElseThrow());
+                 var original = restartGuide(TOPOLOGY, 1); var route = restartGuide(topology, 1);
                  var wrong = restartGuide(topology, 2)) {
                 var firstWindow = new Revision(2000, 1);
                 var first = geometry ? f.world.openGeometryRoute(f.profile, f.registries, original,
@@ -937,8 +940,10 @@ public final class JniRegionalPlanContract {
                         settle(previous, driver, JniExecutionContract.command(previous.propose(driver.current, .25)));
                     previous.requestInterruption();
                     var interruption = JniExecutionContract.command(previous.propose(driver.current, .25));
-                    var pending = fromRegionalStop(f, route,
-                        new Departure(BoundExecution.view(previous), driver.current, Optional.empty()), kind, loads);
+                    var pending = fromRegionalStop(f, route, physical,
+                                                   new Departure(BoundExecution.view(previous),
+                                                                 driver.current, Optional.empty()),
+                                                   kind, loads);
                     require(pending.lookupStatus() == Status.AUTHORITY_UNRESOLVED && loads.get() == 0 &&
                                 pending.lookupWork() == 0,
                             "pending interrupt invokes neither the guide nor the provider");
@@ -948,20 +953,23 @@ public final class JniRegionalPlanContract {
                     require(stopped.equals(driver.current) && previous.regionalResidentBytes() == 0,
                             "actual applied stop retires the old window");
                     var departure = new Departure(previousView, stopped, Optional.empty());
-                    var redirected = fromRegionalStop(f, wrong, departure, kind, loads);
+                    var redirected = fromRegionalStop(f, wrong, physical, departure, kind, loads);
                     require(redirected.lookupStatus() == Status.INVALID && loads.get() == 0,
                             "a stop to one abstract goal cannot authorize changing destination");
 
                     if (geometry) {
                         require(!stopped.state().equals(initial), "use a real off-anchor stop");
-                        var unconnected = fromRegionalStop(f, route, departure, kind, loads);
+                        var unconnected =
+                            fromRegionalStop(f, route, physical, departure, kind, loads);
                         require(unconnected.preparation().orElseThrow().report().status() == Status.UNSUPPORTED,
                                 "the stop state is never snapped to the anchor " + unconnected);
                         loads.set(0);
                         driver.revise();
                         f.host.revision = driver.current.source();
-                        var stale = fromRegionalStop(f, route,
-                            new Departure(previousView, driver.current, Optional.empty()), kind, loads);
+                        var stale = fromRegionalStop(
+                            f, route, physical,
+                            new Departure(previousView, driver.current, Optional.empty()), kind,
+                            loads);
                         require(stale.preparation().orElseThrow().report().status() == Status.STALE &&
                                     loads.get() == 0,
                                 "a world edit requires a connector before the region can load");
@@ -970,8 +978,9 @@ public final class JniRegionalPlanContract {
                     var connection = geometry ? Optional.of(new CubicMovement(model, 20, 100, 100, 10,
                         0, 1, 2, 1, 3, MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT,
                         EndpointSupport.FORBIDDEN)) : Optional.<CubicMovement>empty();
-                    var resumed = fromRegionalStop(f, route,
-                        new Departure(previousView, driver.current, connection), kind, loads);
+                    var resumed = fromRegionalStop(
+                        f, route, physical, new Departure(previousView, driver.current, connection),
+                        kind, loads);
                     var build = resumed.preparation().orElseThrow();
                     try (var next = build.plan().orElseThrow(
                              () -> new AssertionError("restart " + kind + " from " + stopped + ": " + build.report()))) {

@@ -1,3 +1,16 @@
+<!-- Scope T172 P46 : ouvertures de profil et retrait des raccourcis JNI de reprise -->
+
+Exercer le profil publié Ground, Volume et mixte, les refus avant rappel,
+les quotas, la fermeture des captures et le suivi orienté. Rejouer
+`testJniProfileFacade{Composition,Contracts,Ownership,Resources,Consumers}Package`
+et les consommations publiques orientées mixtes et Volume. Les tâches
+`testSearchLayerPublicationPackage` et `testRepairLayerPublicationPackage`
+exercent les factories personnalisées via le contexte capturé. Rejouer
+la reprise déclarée et géométrique du banc par `refinePhysical`, avec
+le but d'origine, le refus précoce et les contrôles physiques préservés.
+Rejouer `testRegionalRoutePackage`, les contrats et ressources du banc
+régional JNI, l'inventaire d'exports et la garde de révision JNI.
+
 <!-- Scope T172 P46 : déclaration commune de réparation dans ProfileRouting -->
 
 Rejouer `testRepairLayer{Composition,Contracts,Resources,Ownership,Publication}Package`

@@ -40,7 +40,7 @@ import rgn.motion.smoothing.PlanSmoothing;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Actual C++ profile. Public DSL/context migration remains a separate coherent cutover. */
+/** Shared C++ profile used by the public DSL and native context openings. */
 public final class NativeProfile extends NativeOwner {
     public static NavigationProfile.Builder builder() { return new BoundProfileBuilder(null); }
     public static NavigationProfile.Builder builder(ProfileComposition.Settings settings) {
