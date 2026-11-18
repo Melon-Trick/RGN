@@ -128,6 +128,66 @@ Ce test est exclu des contrats CTest sans affichage. Il impose un timeout par
 processus et produit seulement dans le dossier demandé. Archiver les images
 utiles puis retirer les sorties temporaires.
 
+<a id="desktop-frame-profile"></a>
+
+## Mesure des frames du desktop
+
+Ajouter `--frame-profile N` à une exécution bornée par `--frames` pour
+mesurer ses `N` dernières frames. Fixer un nombre total plus élevé réserve
+des frames d'échauffement. Par exemple, le desktop suivant mesure 96
+frames après 32 frames d'échauffement.
+
+```powershell
+.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','volume','--width','800','--height','500','--frames','128','--frame-profile','96'
+```
+
+Le relevé imprime la médiane et le p95 de quatre durées en millisecondes.
+
+| Mesure | Périmètre |
+| --- | --- |
+| `cadence` | Intervalle brut entre frames, fourni par Sokol |
+| `update` | Temps écoulé autour de l'avancement du modèle |
+| `render` | Temps écoulé autour de la composition de la vue et de l'encodage du rendu côté CPU |
+| `submit` | Temps écoulé autour de `sg_commit` |
+
+La cadence dépend du backend et de la présentation. Les trois autres
+mesures entourent des appels côté CPU avec une horloge monotone. Elles
+excluent la capture finale. Un chrono autour du processus entier inclurait
+l'ouverture de la fenêtre. Le temps d'exécution GPU nécessite une mesure
+propre au backend. [C++, horloge monotone](https://eel.is/c++draft/time.clock.steady) ·
+[Sokol, cadence brute](../modules/rgn-studio/vendor/sokol/sokol_app.h) ·
+[Microsoft, requêtes de temps GPU D3D11](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_query).
+
+Chaque échantillon prend quatre doubles. Pour `N` échantillons le desktop
+réserve le stockage une fois, écrit en O(1) par frame mesurée et trie les
+quatre colonnes à la fin en O(N log N). Le résumé passe par stdout.
+
+Référence Windows x64 Release, backend D3D11, fenêtre masquée, taille
+demandée de 800 × 500. Un lancement d'échauffement et cinq relevés par
+scène utilisent chacun 96 frames après 32 frames initiales. Le tableau
+donne la médiane des cinq statistiques par colonne, pour la vue au repos.
+
+| Scène | Cadence médiane / p95 (ms) | Mise à jour (ms) | Rendu CPU (ms) | Soumission (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Ground | 6,9419 / 7,1302 | 0,0006 / 0,0013 | 0,1296 / 0,1871 | 0,0004 / 0,0008 |
+| Volume | 6,9391 / 7,2021 | 0,0009 / 0,0014 | 0,1432 / 0,2173 | 0,0005 / 0,0009 |
+| Mixte | 6,9428 / 7,1963 | 0,0006 / 0,0013 | 0,1368 / 0,2176 | 0,0004 / 0,0008 |
+
+Avec `--scenario forward --simulation-delta .05 --frames 600 --frame-profile 576`,
+les trois trajets arrivent et libèrent le corps. Le p95 de la mise à jour
+est de 0,0197 ms en Ground, 0,0616 ms en Volume et 0,0189 ms en mixte.
+Le relevé couvre aussi les frames suivant l'arrivée. Les trois exécutions
+ont respectivement consommé 273 282, 115 365 et 33 302 crédits de navigation.
+
+Le contrat d'options et les six catégories desktop passent sous Windows
+Release et Linux Debug avec Xvfb. Les onze processus par plateforme
+vérifient le nombre d'échantillons, le mode par défaut, les captures
+avec et sans relevé et les refus de limites. Les deux captures par
+plateforme contiennent des pixels de couleurs distinctes. Sous Xvfb,
+un relevé de 32 frames par domaine après 16 frames initiales donne des
+médianes de rendu CPU de 2,18 à 2,21 ms. Ce résultat décrit le backend
+et la compilation du banc Linux.
+
 <a id="desktop-linux-t23b"></a>
 
 ## Qualification desktop Linux — T23b

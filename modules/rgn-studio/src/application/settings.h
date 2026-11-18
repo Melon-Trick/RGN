@@ -49,6 +49,8 @@ struct Settings {
     float inspectorShare{};
     // Zero means an interactive window with no automatic frame termination.
     std::uint64_t maximumFrames{};
+    // Samples from the end of a bounded run. Zero disables diagnostics.
+    std::size_t frameProfileSamples{};
     // Bounds the CPU RGBA capture buffer and output file separately. Graphics
     // driver/staging resources and allocator metadata are outside this quota.
     std::size_t maximumCaptureBytes{};

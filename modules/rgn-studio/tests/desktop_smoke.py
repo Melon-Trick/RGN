@@ -3,7 +3,17 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
+
+
+def check_profile(directory, samples):
+    metrics = re.findall(
+        rf"^RGN Studio frame profile metric=(\w+) samples={samples} median_ms=(\d+\.\d+) p95_ms=(\d+\.\d+)$",
+        (directory / "run.log").read_text(encoding="utf-8"), re.MULTILINE)
+    assert len(metrics) == 4 and {name for name, _, _ in metrics} == {
+        "cadence", "update", "render", "submit"}, metrics
+    assert all(0 <= float(median) <= float(p95) for _, median, p95 in metrics)
 
 
 def main():
@@ -36,13 +46,22 @@ def main():
 
     directory = run("no-persistent-io", ["--frames", "5"], 0)
     assert {p.name for p in directory.iterdir()} == {"run.log"}
+    assert "frame profile" not in (directory / "run.log").read_text(encoding="utf-8")
+    directory = run("frame-profile", ["--frames", "8", "--frame-profile", "5"], 0)
+    check_profile(directory, 5)
+    assert {p.name for p in directory.iterdir()} == {"run.log"}
     for name, width, height, font, share in (("compact", 800, 500, 14, 0.3),
                                            ("large", 1200, 700, 18, 0.27)):
-        directory = run(name, ["--width", str(width), "--height", str(height),
-                              "--font-size", str(font), "--inspector-share", str(share),
-                              "--yaw", str(-.8 if name == "compact" else 1.15),
-                              "--pitch", str(.6 if name == "compact" else .7),
-                              "--frames", "5", "--capture", "frame.ppm"], 0)
+        options = ["--width", str(width), "--height", str(height),
+                   "--font-size", str(font), "--inspector-share", str(share),
+                   "--yaw", str(-.8 if name == "compact" else 1.15),
+                   "--pitch", str(.6 if name == "compact" else .7),
+                   "--frames", "5", "--capture", "frame.ppm"]
+        if name == "compact":
+            options += ["--frame-profile", "3"]
+        directory = run(name, options, 0)
+        if name == "compact":
+            check_profile(directory, 3)
         with (directory / "frame.ppm").open("rb") as capture:
             assert capture.readline() == b"P6\n"
             dimensions = capture.readline().split()
@@ -66,10 +85,10 @@ def main():
     assert not (directory / "absent").exists()
     (output / "summary.json").write_text(json.dumps({
         "executable_sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
-        "cases": results, "categories_passed": 5,
-        "scope": "desktop lifecycle, two 3D layouts/cameras, no implicit IO, capture and viewport limits, honest refusals"
+        "cases": results, "categories_passed": 6,
+        "scope": "desktop lifecycle, frame profiling, two 3D layouts/cameras, no implicit IO, capture and viewport limits, honest refusals"
     }, indent=2) + "\n", encoding="utf-8")
-    print("PASS 5 desktop categories / 10 processes; captures require visual inspection")
+    print("PASS 6 desktop categories / 11 processes; captures require visual inspection")
 
 
 if __name__ == "__main__":

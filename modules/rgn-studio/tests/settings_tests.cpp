@@ -118,13 +118,15 @@ int main() {
                                        "900"sv,
                                        "--frames"sv,
                                        "7"sv,
+                                       "--frame-profile"sv,
+                                       "4"sv,
                                        "--capture"sv,
                                        "chosen.ppm"sv,
                                        "--capture-bytes"sv,
                                        "12345"sv};
     const auto chosen = parseArguments(explicitArguments);
     if (!chosen.settings || chosen.settings->width != 900 || chosen.settings->maximumFrames != 7
-        || chosen.settings->capturePath != "chosen.ppm"
+        || chosen.settings->frameProfileSamples != 4 || chosen.settings->capturePath != "chosen.ppm"
         || chosen.settings->maximumCaptureBytes != 12345)
         return 2;
     if (!refuses({"--width", "-1"}) || !refuses({"--height", "0"})
@@ -132,6 +134,8 @@ int main() {
         || !refuses({"--inspector-share", "0"}) || !refuses({"--inspector-share", "1"}))
         return 3;
     if (!refuses({"--capture", "image.ppm"}) || !refuses({"--capture-bytes", "0"})
+        || !refuses({"--frame-profile", "2"}) || !refuses({"--frames", "7", "--frame-profile", "8"})
+        || !refuses({"--frames", "7", "--frame-profile", "0"})
         || !refuses({"--frames", "18446744073709551616"}))
         return 4;
     if (!refuses({"--width"}) || !refuses({"--unknown", "2"}) || !refuses({"--width", "640junk"})

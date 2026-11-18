@@ -1,3 +1,21 @@
+<!-- Scope T180 : mesures des frames du desktop Studio -->
+
+Cibler `rgn.studio-settings`, qui vérifie la sélection et le plafond du
+relevé. Exécuter `modules/rgn-studio/tests/desktop_smoke.py` avec un dossier
+de sortie temporaire neuf. Vérifier les quatre métriques, le nombre
+de frames, le mode par défaut et la coexistence avec la capture. Tester
+le desktop optimisé sur les scènes Ground, Volume et mixte. Conserver les
+résumés de temps uniquement, en distinguant cadence et intervalles CPU.
+
+<!-- Scope T180 : produit des intervalles de collision -->
+
+Cibler `rgn.movement-{numerics,physical,world-pose}` et les bornes des
+consommateurs ORCA et force. Le contrat numérique compare les bornes,
+les refus et le zéro signé à un oracle à quatre coins. Rejouer les
+parcours régionaux Ground et Volume, la collision courbe et les transitions
+de couverture. Comparer les pilotes Release appariés avant/après en
+alternant l'ordre des deux exécutables sur les mêmes scénarios.
+
 <!-- Scope T180 : projection Java du rapport de plan -->
 
 Cibler `JniPublicPlanContract` (composition, contracts, ownership),

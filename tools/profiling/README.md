@@ -23,6 +23,9 @@ composition CPU réelle de Studio avec smoothing/suivi et physique hôte, sans
 GPU ni oracle de clearance propre aux tests. Les commandes de collecte, trois
 répétitions, ressources et limites des piles sont conservées dans
 [la preuve T16d.4](../../docs/studio.md#profil-du-pipeline-suivi-et-fin-de-t16d4).
+Sur le desktop, `--frames 128 --frame-profile 96` mesure le callback
+réel après 32 frames d'échauffement. La sortie distingue cadence, mise à
+jour, rendu CPU et soumission. [Mesures du desktop](../../docs/studio.md#desktop-frame-profile).
 Les profils Debug sont des diagnostics, sans comparaison de gain Release.
 Les anciennes commandes `run_flamegraphs.*` compilaient le moteur supprimé et
 sont retirées. Le prochain raccord doit accepter les exécutables du nouveau

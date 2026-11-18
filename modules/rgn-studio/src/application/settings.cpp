@@ -73,8 +73,8 @@ bool validSmoothing(const Settings& settings) noexcept {
 bool Settings::valid() const noexcept {
     return width > 0 && height > 0 && std::isfinite(fontSize) && fontSize > 0
            && std::isfinite(inspectorShare) && inspectorShare > 0 && inspectorShare < 1
-           && maximumCaptureBytes > 0 && (capturePath.empty() || maximumFrames > 0)
-           && camera.valid() && viewport.valid()
+           && frameProfileSamples <= maximumFrames && maximumCaptureBytes > 0
+           && (capturePath.empty() || maximumFrames > 0) && camera.valid() && viewport.valid()
            && (domain == SceneDomain::ground || domain == SceneDomain::volume
                || domain == SceneDomain::mixed)
            && (scenario == Scenario::none || maximumFrames > 0) && validCoordination(*this)
@@ -114,6 +114,9 @@ ParsedSettings parseArguments(std::span<const std::string_view> arguments) {
             accepted = parse(value, settings.inspectorShare);
         else if (option == "--frames")
             accepted = parse(value, settings.maximumFrames);
+        else if (option == "--frame-profile")
+            accepted =
+                parse(value, settings.frameProfileSamples) && settings.frameProfileSamples > 0;
         else if (option == "--capture-bytes")
             accepted = parse(value, settings.maximumCaptureBytes);
         else if (option == "--yaw")

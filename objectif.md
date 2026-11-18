@@ -77,46 +77,37 @@ Les commandes réutilisent les arbres natifs Windows Release.
 - `rgn.studio-coordinated mixed-joint-profile`
 - `rgn.navigation-session-contracts <profile|profile-dstar|profile-original> 1`
 
-### Prochaine action
-
 Le profil CPU WSL Debug à 128 fenêtres confirme un coût physique
 commun. En Ground, `prepareMovement` représente environ 62 % du poids
 inclusif et l'encadrement cubique `boundCubic` environ 34 %. En Volume,
 `MovementSearchSpace::inspect` représente environ 54 % et l'énumération
 des voisins environ 41 %. Les poids inclusifs se recouvrent et les piles
-contiennent des ancêtres non résolus. Examiner la fréquence des bornes
-physiques et les coûts Release par domaine avant de modifier une formule.
+contiennent des ancêtres non résolus.
 
-Le [profil JFR U28](docs/navigation.md#partial-navigation-scale) a isolé
-la lecture du diagnostic complet et la reconstruction de la séquence
-pour trois valeurs scalaires dans JNI 119. Projeter les champs publics
-dans un seul appel JNI sur le
-même propriétaire, avec les statuts et le préfixe partagés par les deux
-projections. Conserver seulement les trois scalaires préparés dans le
-binding Java pour la lecture après transfert. L'instantané complet sert
-toujours le diagnostic et les opérations de mutation.
+La [projection JNI 120](docs/navigation.md#java-plan-report-cost) baisse
+la latence et les allocations des deux modes du rapport. Le [produit
+d'intervalles](docs/kernel.md#nonnegative-interval-products) conserve les
+bornes et les compteurs avec un gain apparié sur Ground et Volume.
+Le [relevé desktop](docs/studio.md#desktop-frame-profile) sépare la cadence,
+la mise à jour, le rendu CPU et la soumission sur les trois scènes.
 
-Un cache de rapport complet pourrait masquer un changement de crédit
-partagé ou de séquence. Un tableau d'octets demanderait un nouveau format
-et une conversion supplémentaire pour un petit record typé. Mesurer les
-allocations et la latence sur les mêmes plans complets et partiels.
-Vérifier l'ouverture et l'avancement, les faits conservés après transfert,
-les états refusés, le thread propriétaire et les causes de callback.
-[JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
-[C++ Core Guidelines, mesure avant optimisation](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#per6-dont-make-claims-about-performance-without-measurements) ·
-[Google Benchmark, variabilité des mesures](https://google.github.io/benchmark/user_guide.html#reducing-variance-in-benchmarks).
+### Prochaine action
 
-Les [mesures JNI 120](docs/navigation.md#java-plan-report-cost) montrent
-une baisse de latence et d'allocations pour les deux modes du rapport.
-Le prochain essai natif vise la multiplication d'intervalles dans les
-bornes cubiques. Pour un facteur temporel non négatif, la monotonie à
-chaque extrémité signée sélectionne deux produits sur quatre. Garder
-les arrondis sortants, les contrôles d'entrée et le chemin général si
-la borne basse du facteur temporel est négative. Un prototype séparé
-donne les mêmes bornes que le calcul exhaustif sur 1 050 625 combinaisons,
-dont les sous-normaux, les débordements et les entrées invalides. Comparer
-les parcours régionaux avant d'intégrer ce changement. Une enveloppe
-cubique plus serrée demanderait une preuve et une qualification distinctes.
-[Boost.Interval, sélection des extrémités du produit](https://raw.githubusercontent.com/boostorg/interval/boost-1.88.0/include/boost/numeric/interval/arith.hpp) ·
-[Moore, Kearfott et Cloud, calcul par intervalles](https://epubs.siam.org/doi/10.1137/1.9780898717716.ch2) ·
-[IEEE 1788.1, intervalles binary64](https://standards.ieee.org/ieee/1788.1/6074/).
+Isoler la part du parcours des octants dans le coût de `Volume::visit`
+avant toute modification. Tester la réutilisation du milieu de la boîte
+pour les enfants consécutifs du même parent. Le parcours peut garder
+le milieu du cadre actif et le recalculer à la remontée. Cette variante
+préserve les descripteurs de l'octree, leurs quotas et leur ordre de
+visite. Garder la même arithmétique du milieu et les refus pour les
+boîtes trop minces, les changements de mode numérique et la couverture
+inconnue. Un cache permanent de boîtes ou un index des voisins
+augmenterait la mémoire du monde. Une visite groupée des faces demanderait
+de qualifier l'ordre et les contrats des fournisseurs hôtes.
+[C++, sémantique de `midpoint`](https://eel.is/c++draft/numeric.ops.midpoint) ·
+[Laine et Karras, représentation et parcours d'octrees clairsemés](https://research.nvidia.com/publication/2010-02_efficient-sparse-voxel-octrees) ·
+[Samet, voisinage d'octants de tailles différentes](https://www.cs.umd.edu/users/hjs/pubs/SameCVGIP89.pdf).
+
+Rejouer les catégories Volume, la préparation régionale et le parcours
+long avec vérification des résultats, du travail et de la mémoire.
+Compléter le relevé transversal en distinguant les mesures disponibles
+et les allocations qui restent à isoler côté natif.
