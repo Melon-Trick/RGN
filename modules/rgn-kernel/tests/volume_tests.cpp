@@ -465,7 +465,7 @@ void resources() {
     baseline.volume.reset();
     require(baselineMemory.live == 0, "all retained/query storage reclaimed");
 
-    const auto shallow = build(source, baselineMemory, 1);
+    const auto shallow = build(source, baselineMemory, 2);
     require(shallow.status == VolumeStatus::ready && shallow.volume,
             "shallow visit fixture contains a subdivided root");
     Collect shallowLeaves;
@@ -473,15 +473,26 @@ void resources() {
     const auto visited = shallow.volume->visit(domain(), shallowLeaves, 0, context);
     baselineMemory.refuse = false;
     require(visited.status == VolumeStatus::ready && visited.statistics.peakTemporaryBytes == 0
-                && visited.statistics.offeredCells == 8 && shallowLeaves.cells.size() == 8,
-            "root children are offered in full without any dynamic traversal scratch");
-    for (std::size_t octant = 0; octant < shallowLeaves.cells.size(); ++octant) {
-        const auto& leaf = shallowLeaves.cells[octant];
-        const auto located = shallow.volume->locate(leaf.bounds.center(), context);
-        require(leaf.depth == 1 && leaf.id.value == octant + 1 && located.cell
-                    && leaf.id == located.cell->id && same(leaf.bounds, located.cell->bounds),
-                "fixed root preserves canonical octant order and bounds");
+                && visited.statistics.offeredCells == 64 && shallowLeaves.cells.size() == 64,
+            "two levels of subdivision are visited without dynamic traversal scratch");
+    for (std::size_t index = 0; index < shallowLeaves.cells.size(); ++index) {
+        const auto parent = index / 8;
+        const auto child = index % 8;
+        const auto center = [&](unsigned axis) {
+            return 2. + (parent & axis ? 8. : 0.) + (child & axis ? 4. : 0.);
+        };
+        const auto located = shallow.volume->locate({center(1), center(2), center(4)}, context);
+        const auto& leaf = shallowLeaves.cells[index];
+        require(leaf.depth == 2 && located.cell && leaf.id == located.cell->id
+                    && same(leaf.bounds, located.cell->bounds),
+                "root resumption preserves canonical octant order and bounds");
     }
+    WorkBudget shortVisit(visited.statistics.work - 1);
+    WorkContext shortContext{shortVisit, baselineMemory};
+    const auto unfinished = shallow.volume->classify(domain(), 0, shortContext);
+    require(unfinished.check.status == VolumeStatus::workLimit
+                && unfinished.check.region == VolumeRegion::unknown,
+            "the final root visit credit is required before certifying the envelope");
 }
 void profile(unsigned repetitions) {
     require(repetitions > 0, "positive profile repetitions");

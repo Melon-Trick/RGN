@@ -16902,3 +16902,57 @@ Les contrôles Ground et mixte reproduisent exactement les trois totaux
 de référence (52 898, 8 909 et 2 737 appels). Le premier empilement
 descendant explique encore 75 637 appels dans le régional Volume
 et la collecte des voisins en représente 24 245.
+
+### Garder le cadre actif et le curseur de reprise de la racine
+
+Le parcours conserve un cadre actif local. Lorsqu'il suspend la racine,
+il garde uniquement l'octant de reprise. Ses bornes, sa profondeur et
+son identité sont déjà connues. Le vecteur sous quota ne garde que les
+parents suspendus sous la racine. Une visite à deux niveaux de
+subdivision ne demande aucune allocation de cadre. Plus bas, les
+parents sont remisés à la descente et restitués au retour avec le même
+ordre et les mêmes crédits. Le temps reste O(V) pour V cellules
+inspectées hors rappels hôtes. La mémoire fixe reste O(1) et le scratch
+dynamique O(D) pour une profondeur D.
+
+Cette structure évite le coût d'un cache permanent et donne un rôle à
+chaque état local. Un tampon de plusieurs cadres ajouterait une capacité
+spéculative par visite. La solution garde la représentation du monde
+et le plafond des allocations dynamiques. Elle applique le même
+[contrat mémoire C++](https://eel.is/c++draft/mem.res.private) et le
+même [parcours hiérarchique](https://www.cs.umd.edu/users/hjs/pubs/SameCVGIP89.pdf)
+avec [attribution des allocations](https://github.com/KDE/heaptrack)
+au premier empilement descendant.
+
+Les 27 contrats du parcours Volume et de ses consommateurs passent sur
+Windows Release et Linux Debug. Le test à 64 feuilles confirme l'ordre
+par localisation indépendante des centres, sous quota dynamique nul.
+Le dernier crédit de la racine est nécessaire à la certification, et
+un refus de quota ou d'allocateur à profondeur supérieure donne une
+enveloppe inconnue.
+
+| Cas Heaptrack Linux Debug | Cadre racine local | Cadre actif local | Variation |
+| --- | ---: | ---: | ---: |
+| Suivi Volume, 16 trajets | 51 186 | 33 618 | −34,3 % |
+| Réparation LPA*, un cycle du pilote | 31 707 | 13 286 | −58,1 % |
+| Régional Volume, 128 fenêtres | 122 308 | 80 098 | −34,5 % |
+
+Le pic de tas à 128 fenêtres reste de 101,52 ko. Les contrôles Ground
+et mixte retrouvent leurs totaux, et les crédits, phases et pics PMR
+observés sont identiques aux mesures du cadre racine local. Par rapport
+au relevé avant le compactage de cellule, le régional Volume supprime
+75,6 % des appels d'allocation, le suivi Volume 76,5 % et le cycle
+LPA* 87,6 %. Une partie des allocations restantes sauvegarde les
+parents de branches réellement plus profondes (36 551 appels sur la pile
+principale) ou collecte les voisins avant leur tri canonique (24 245).
+
+| Cas Windows Release, 31 paires | Médiane / p95 avant (ms) | Médiane / p95 après (ms) | Médiane appariée |
+| --- | ---: | ---: | ---: |
+| Régional Volume, 32 fenêtres | 48,42 / 52,78 | 46,54 / 50,61 | −3,48 % |
+| Régional Volume, 128 fenêtres | 163,99 / 170,36 | 159,58 / 185,49 | −1,96 % |
+| Régional Volume, 128 fenêtres, répétition isolée | 167,69 / 177,93 | 162,78 / 170,97 | −2,66 % |
+| Suivi Volume, 16 trajets | 111,69 / 176,70 | 109,62 / 156,79 | −1,51 % |
+
+La seconde série isolée à 128 fenêtres donne un p95 plus bas après
+modification. La médiane appariée baisse dans les deux séries, et la
+queue observée varie selon la série.

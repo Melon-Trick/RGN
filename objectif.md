@@ -111,16 +111,14 @@ La série appariée garde les mêmes crédits et gagne 2,58 % en médiane.
 Le pic PMR physique passe de 12 136 à 11 960 octets. Les 27 contrats
 directs passent sur les deux plateformes.
 
-Le premier empilement descendant représente encore 75 637 appels dans
-ce cas. Évaluer un cadre actif local avec le seul curseur de la racine
-suspendue. Les bornes, l'identité et la profondeur de la racine se
-retrouvent depuis l'arbre. Le vecteur sous quota conserve seulement les
-parents suspendus de profondeur non nulle. Cette variante réduit aussi
-les consultations du vecteur pendant l'inspection des enfants. Comparer
-à la solution déjà mesurée avec cadre racine fixe. Une réserve de taille
-arbitraire par requête augmente l'espace fixe et une réserve persistante
-par arbre ou agent augmente la mémoire retenue. Vérifier la restitution
-de la racine, les refus profonds et les mêmes crédits avant d'intégrer.
+Le [cadre actif et curseur racine](docs/kernel.md#u07-native-heap-profile)
+réduisent le régional Volume de 122 308 à 80 098 appels et préservent le
+pic, les crédits et les phases. Deux séries à 128 fenêtres baissent la
+médiane appariée de 1,96 % et 2,66 %. Le p95 monte sur la première et
+baisse sur la seconde. Le test à 64 feuilles vérifie l'ordre sous quota
+dynamique nul. Les plafonds plus profonds et la dernière unité de
+travail gardent leurs refus explicites. Les alternatives et les
+limites sont reprises dans la preuve.
 [C++, contrat des ressources mémoire](https://eel.is/c++draft/mem.res.private) ·
 [Samet, parcours d'octrees](https://www.cs.umd.edu/users/hjs/pubs/SameCVGIP89.pdf) ·
 [KDE, profils d'allocations](https://github.com/KDE/heaptrack).
