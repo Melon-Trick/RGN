@@ -59,6 +59,10 @@ localement la lecture des noms d'export.
 Le workflow `Refoundation inputs` expose l'entrée facultative
 `native_platforms` pour démarrer les six jobs. Un job doit aller
 jusqu'au chargement et à l'exécution avant de qualifier sa cible.
+[Le run de validation sur `d9539f527`](https://github.com/Melon-Trick/RGN/actions/runs/44273190243)
+a enregistré les six jobs avec zéro étape exécutée. GitHub a refusé
+leur démarrage pour un problème de facturation ou de plafond du compte.
+Les quatre cibles sans preuve locale restent à qualifier.
 [Runners GitHub par architecture](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) ·
 [Configuration MSVC avec Ninja](https://learn.microsoft.com/en-us/cpp/build/cmake-presets-vs) ·
 [JDK natifs de setup-java](https://github.com/actions/setup-java/blob/main/docs/advanced-usage.md#platform-and-architecture-compatibility).

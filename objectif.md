@@ -27,5 +27,7 @@ les reprises. Consigner le statut réel de chaque cible dans
 
 Les trois produits x64 passent leurs contrôles locaux. Les quatre
 exécutions restantes couvrent Windows ARM64, Linux ARM64 et macOS
-sur les deux architectures. Qualifier ces cibles sur leurs runners
-natifs et conserver la preuve par cible.
+sur les deux architectures. Le [run GitHub](https://github.com/Melon-Trick/RGN/actions/runs/44273190243)
+a créé les six jobs, puis la facturation du compte a bloqué leur
+démarrage. Rejouer la matrice dès que des runners natifs sont
+disponibles et conserver la preuve par cible.
