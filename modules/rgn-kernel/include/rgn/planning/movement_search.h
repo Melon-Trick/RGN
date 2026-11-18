@@ -77,6 +77,17 @@ struct MovementLinkVisit {
 // cost/distance is assumed for host models, including free/cheap dash actions.
 // No edge/candidate cache: search retains only its ordinary state/action IDs;
 // chosen proposals can be described and prepared again before command admission.
+struct MovementSearchCoverage {
+    // Unavailable goals keep their request coordinates in the navigation owner
+    // and have no goal predicate in the graph. The composer owns the evidence.
+    enum class Goal {
+        available,
+        blocked,
+        uncovered
+    };
+    Goal goal{Goal::available};
+    bool skipIncompleteExpansions{};
+};
 // Source/world outlive this adapter; it outlives its query. No concurrent/reentrant
 // calls, hidden retry or reuse after source/world changes. Checks configure each
 // preparation scratch quota; it is nested inside the query callback's resource.
@@ -88,7 +99,8 @@ public:
                         SearchState goal,
                         MovementChecks,
                         SourceRevision,
-                        std::optional<MovementRouteSelection> = {}) noexcept;
+                        std::optional<MovementRouteSelection> = {},
+                        MovementSearchCoverage = {}) noexcept;
     SourceRevision revision() const noexcept override;
     SearchEvaluation evaluate(SearchState, WorkContext&) override;
     SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) override;
@@ -101,6 +113,9 @@ public:
     [[nodiscard]] MovementLinkVisit
     inspectLinks(SearchState, MovementLinkSink&, WorkContext&) noexcept;
     SearchSourceStatus exhaustionStatus() const noexcept override;
+    bool skipIncompleteExpansions() const noexcept override {
+        return coverage_.skipIncompleteExpansions;
+    }
     // Proposal only: callers must prepare/revalidate before applying commands.
     // Canonical endpoint consistency is checked without nested source callbacks.
     MovementLookup describe(SearchAction, WorkContext&);
@@ -118,6 +133,7 @@ private:
     MovementChecks checks_;
     SourceRevision sourceRevision_, worldRevision_, attemptRevision_;
     std::optional<MovementRouteSelection> route_;
+    MovementSearchCoverage coverage_;
     MovementSearchStatistics statistics_{};
     mutable bool busy_{};
     mutable SearchSourceStatus fault_{SearchSourceStatus::ready};

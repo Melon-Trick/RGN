@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/joined_movement.h>
+#include "detail/source_frame.h"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -25,46 +26,60 @@ std::uint64_t encode(std::uint64_t slot, std::uint64_t id) noexcept {
     return (slot << idBits) | id;
 }
 
-bool validFrame(const MovementSourceView& view) noexcept {
+}
+bool movement_detail::validSourceFrame(Vec3 translation,
+                                       const RigidRotation& rotation,
+                                       std::optional<double> maximumPositionError,
+                                       std::optional<double> maximumVelocityError) noexcept {
     const auto validLimit = [](std::optional<double> limit) {
         return !limit || (std::isfinite(*limit) && *limit >= 0);
     };
-    return view.translation.finite() && validLimit(view.maximumRoundTripError)
-           && validLimit(view.maximumVelocityRoundTripError)
-           && (view.rotation.isCardinal()
-               || (view.maximumRoundTripError && view.maximumVelocityRoundTripError));
+    return translation.finite() && validLimit(maximumPositionError)
+           && validLimit(maximumVelocityError)
+           && (rotation.isCardinal() || (maximumPositionError && maximumVelocityError));
 }
-
+namespace {
+bool validFrame(const MovementSourceView& view) noexcept {
+    return movement_detail::validSourceFrame(view.translation,
+                                             view.rotation,
+                                             view.maximumRoundTripError,
+                                             view.maximumVelocityRoundTripError);
+}
 bool withinError(Vec3 error, double limit) noexcept {
     return error.finite()
            && std::max({std::abs(error.x), std::abs(error.y), std::abs(error.z)}) <= limit;
 }
 
-Status toWorld(MovementState& state, const MovementSourceView& view) noexcept {
-    const auto point = view.rotation.rotate(state.position);
-    const auto position = point + view.translation;
-    const auto velocity = view.rotation.rotate(state.velocity);
+}
+SearchSourceStatus
+movement_detail::toCommonFrame(MovementState& state,
+                               Vec3 translation,
+                               const RigidRotation& rotation,
+                               std::optional<double> maximumPositionError,
+                               std::optional<double> maximumVelocityError) noexcept {
+    const auto point = rotation.rotate(state.position);
+    const auto position = point + translation;
+    const auto velocity = rotation.rotate(state.velocity);
     if (!position.finite() || !velocity.finite())
         return Status::numericRange;
-    if (view.rotation.isCardinal()) {
+    if (rotation.isCardinal()) {
         // The exact signed permutation preserves the maximum component
         // error. Work and scratch are O(1), excluding child/model callbacks.
-        if (view.maximumRoundTripError
-            && !withinError((position - view.translation) - point, *view.maximumRoundTripError))
+        if (maximumPositionError
+            && !withinError((position - translation) - point, *maximumPositionError))
             return Status::numericRange;
     } else {
-        const auto positionError =
-            view.rotation.unrotate(position - view.translation) - state.position;
-        const auto velocityError = view.rotation.unrotate(velocity) - state.velocity;
-        if (!withinError(positionError, *view.maximumRoundTripError)
-            || !withinError(velocityError, *view.maximumVelocityRoundTripError))
+        const auto positionError = rotation.unrotate(position - translation) - state.position;
+        const auto velocityError = rotation.unrotate(velocity) - state.velocity;
+        if (!withinError(positionError, *maximumPositionError)
+            || !withinError(velocityError, *maximumVelocityError))
             return Status::numericRange;
     }
     state.position = position;
     state.velocity = velocity;
     return Status::ready;
 }
-
+namespace {
 Status remap(MovementTransition& transition,
              std::uint64_t slot,
              const MovementSourceView& view,
@@ -77,9 +92,10 @@ Status remap(MovementTransition& transition,
     transition.from.value = encode(slot, transition.from.value);
     transition.target.value = encode(slot, transition.target.value);
     transition.action.value = encode(slot, transition.action.value);
-    if (const auto status = toWorld(transition.request.initial, view); status != Status::ready)
+    if (const auto status = movement_detail::toCommonFrame(transition.request.initial, view);
+        status != Status::ready)
         return status;
-    return toWorld(transition.request.terminal, view);
+    return movement_detail::toCommonFrame(transition.request.terminal, view);
 }
 
 class RemappingSink final : public MovementTransitionSink {
@@ -257,7 +273,8 @@ MovementNodeResult JoinedMovementSource::state(SearchState id, WorkContext& cont
         return {node.status, {}};
     if (!node.state)
         return {Status::invalid, {}};
-    if (const auto status = toWorld(*node.state, view); status != Status::ready)
+    if (const auto status = movement_detail::toCommonFrame(*node.state, view);
+        status != Status::ready)
         return {status, {}};
     return node;
 }

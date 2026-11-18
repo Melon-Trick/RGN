@@ -1368,7 +1368,8 @@ struct NativeSetup {
     }
     NavigationProfile profile(bool overrideCost = false,
                               std::optional<NavigationRoutingDomains> domains = {},
-                              const SteeringProgram* program = nullptr) {
+                              const SteeringProgram* program = nullptr,
+                              bool partialPermit = false) {
         WorkBudget work(credits);
         const std::array<double, 1> groundTime{1}, airTime{2};
         const std::array<double, 2> transferTime{2, 4};
@@ -1395,7 +1396,8 @@ struct NativeSetup {
         auto configuration =
             NavigationConfigurationBuilder()
                 .common(values, {71, 1})
-                .requestPolicy({.strategy = true, .incremental = true})
+                .requestPolicy(
+                    {.strategy = true, .incremental = true, .partialRoute = partialPermit})
                 .movements(*catalogue.catalogue,
                            selected,
                            {72, overrideCost ? 2U : 1U},
@@ -1606,6 +1608,54 @@ void nativeDestinationFrames() {
                 && selected.plan->report().search.cost == selectedCost
                 && setup.samplers->calls == 1,
             "a selected cross-domain endpoint uses the same source and common-frame projection");
+    }
+}
+void partialTargetFrames() {
+    constexpr auto ground = NavigationSourceDomain::ground;
+    constexpr auto volume = NavigationSourceDomain::volume;
+    constexpr Vec3 origin{1024, -2048, 4096};
+    for (const auto frame : {VolumeFrame::common, VolumeFrame::cardinal, VolumeFrame::oblique}) {
+        NativeSetup setup(origin, {.frame = frame});
+        auto profile = setup.profile(false, {}, nullptr, true);
+        WorkBudget work(credits);
+        const auto selected = profile.configuration.movements();
+        const auto hold = std::find_if(selected.begin(), selected.end(), [&](const auto& value) {
+            return value.entry->key() == "space";
+        });
+        require(hold != selected.end(), "the active profile owns its hold model");
+        NavigationOverrides request;
+        request.partialRoute = NavigationPartialSettings{
+            NavigationPartialMode::missingData, hold->entry->choice().model, 2, .25};
+        auto config = NavigationConfigurationBuilder()
+                          .base(profile.configuration)
+                          .request(request, {99, 1})
+                          .resolve({99, 2}, {256, {8, 1024, 16, 1 << 20}}, work, setup.memory);
+        require(config.configuration.has_value(), "authorized partial request");
+        const Vec3 expected = origin + Vec3{40, 4, 4};
+        const auto local =
+            setup.scene->volumeRotation.unrotate(expected - setup.scene->volume->origin());
+        require(setup.scene->volume->bounds().classify(local) == PointRelation::outside,
+                "test goal lies outside the local Volume");
+        const auto start = setup.scene->floor.front();
+        auto opened = NavigationBuilder()
+                          .body(body, setup.world)
+                          .configuration(*config.configuration)
+                          .search(setup.registry)
+                          .composition(setup.input())
+                          .open(agent(body).from(ground, start).goal(volume, {local, {}, {}, 0}),
+                                {99, 3},
+                                work,
+                                setup.memory);
+        require(bool(opened.plan), "open one composed graph without an unavailable Volume anchor");
+        const auto report = finish(*opened.plan);
+        require(
+            report.partialRoute && report.partialRoute->cause == SearchStatus::missingData
+                && (report.partialRoute->originalGoal.position - expected).length() < 1e-9
+                && !report.partialRoute->stop.support
+                && report.partialRoute->stop.velocity == Vec3{}
+                && opened.plan->prepared()->request().terminal == report.partialRoute->stop
+                && !opened.plan->prepared()->phases().empty(),
+            "trajectory crosses a valid transfer and retains the requested target in common coordinates");
     }
 }
 
@@ -2439,6 +2489,8 @@ int main(int argc, char** argv) {
             nativeChain();
         else if (category == "rank-frames")
             nativeDestinationFrames();
+        else if (category == "partial-frames")
+            partialTargetFrames();
         else if (category == "rank-resources")
             nativeDestinationResources();
         else {

@@ -257,9 +257,10 @@ public:
             report_.search = query_->advance(maximum);
             health();
             require(report_.search.revision == revision_, NavigationIssue::invalidInput);
-            if (report_.search.status == SearchStatus::found)
-                assemble(navigation_detail::completePath(report_.search), goal_, request_);
-            else if (report_.search.status != SearchStatus::inProgress && !assemblePartial()) {
+            if (report_.search.status == SearchStatus::found) {
+                require(goal_.has_value(), NavigationIssue::path);
+                assemble(navigation_detail::completePath(report_.search), *goal_, request_);
+            } else if (report_.search.status != SearchStatus::inProgress && !assemblePartial()) {
                 report_.problem.issue = NavigationIssue::search;
                 report_.phase = NavigationPhase::failed;
             }
@@ -667,7 +668,8 @@ public:
     MovementWorld& world_;
     MovementSequenceRequest request_;
     SourceRevision revision_, worldRevision_, sourceRevision_{};
-    SearchState start_{}, goal_{};
+    SearchState start_{};
+    std::optional<SearchState> goal_;
     WorkBudget& work_;
     std::pmr::memory_resource& upstream_;
     QuotaResource pathMemory_;
@@ -1178,11 +1180,20 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                     && (!source_ || source_->source),
                 NavigationIssue::invalidSettings);
 
-        SearchState start, goal;
+        SearchState start{}, goal{};
         const auto& settings = plan->configuration_.values();
+        using Goal = MovementSearchCoverage::Goal;
+        MovementSearchCoverage coverage{};
+        const bool allowPartial = !regional && !ranked && settings.partialRoute.has_value();
+        coverage.skipIncompleteExpansions =
+            allowPartial
+            && navigation_detail::allowsPartialRoute(settings.partialRoute->mode,
+                                                     SearchStatus::missingData);
         if (ground_ || volume_ || composition_ || ranked) {
-            auto prepared = ranked ? ranked->source
-                                   : prepareSource(initial, terminal, revision, work, upstream);
+            auto prepared =
+                ranked ? ranked->source
+                       : prepareSource(
+                             initial, terminal, revision, work, upstream, nullptr, allowPartial);
             plan->report_.sourceResidentBytes = prepared.residentBytes;
             plan->report_.sourcePeakBytes = prepared.peakBytes;
             plan->report_.sourceControlBytes = prepared.controlBytes;
@@ -1191,6 +1202,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
             plan->smoothingTransfers_ = std::move(prepared.transfers);
             start = prepared.initial;
             goal = ranked ? ranked->goal : prepared.terminal;
+            coverage.goal = prepared.goalCoverage;
             initial = prepared.initialState;
             terminal = prepared.terminalState;
             plan->request_ = {initial, terminal, *body_};
@@ -1221,15 +1233,23 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
         const auto from = plan->source_->state(start, context);
         healthy();
         sourceStatus(from.status);
-        const auto to = plan->source_->state(goal, context);
-        healthy();
-        sourceStatus(to.status);
-        if (ranked && to.state) {
-            terminal = *to.state;
-            plan->request_.terminal = terminal;
+        require(from.state && *from.state == initial, NavigationIssue::invalidInput);
+        if (coverage.goal == Goal::available) {
+            const auto to = plan->source_->state(goal, context);
+            healthy();
+            if (source_ && coverage.skipIncompleteExpansions
+                && to.status == SearchSourceStatus::missingData) {
+                coverage.goal = Goal::uncovered;
+            } else {
+                sourceStatus(to.status);
+                if (ranked && to.state) {
+                    terminal = *to.state;
+                    plan->request_.terminal = terminal;
+                }
+                require(to.state && *to.state == terminal, NavigationIssue::invalidInput);
+                plan->goal_ = goal;
+            }
         }
-        require(from.state && to.state && *from.state == initial && *to.state == terminal,
-                NavigationIssue::invalidInput);
         if (departure) {
             require(departure->observation.source == plan->worldRevision_, NavigationIssue::stale);
             require(!plan->regional_ || !navigation_detail::requiresFollowingPolicy(settings),
@@ -1266,9 +1286,13 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
             plan->report_.controlBytes += sizeof(Plan::StoppedDeparture);
         }
         plan->start_ = start;
-        plan->goal_ = goal;
-        plan->space_.emplace(
-            *plan->source_, *world_, goal, settings.checks, revision, settings.routePreference);
+        plan->space_.emplace(*plan->source_,
+                             *world_,
+                             goal,
+                             settings.checks,
+                             revision,
+                             settings.routePreference,
+                             coverage);
         auto created = search_->create(
             settings.strategy, *plan->space_, start, work, settings.search, upstream);
         plan->health();

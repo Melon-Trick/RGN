@@ -776,7 +776,8 @@ private:
                                  SourceRevision,
                                  WorkBudget&,
                                  std::pmr::memory_resource&,
-                                 const RankedEndpoints* = nullptr) const;
+                                 const RankedEndpoints* = nullptr,
+                                 bool allowPartial = false) const;
     NavigationDestinationBuild rankPrepared(MovementState,
                                             std::span<const NavigationDestination>,
                                             SourceRevision,

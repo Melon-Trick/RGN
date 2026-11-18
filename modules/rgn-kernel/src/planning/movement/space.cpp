@@ -87,10 +87,11 @@ MovementSearchSpace::MovementSearchSpace(MovementSource& source,
                                          SearchState goal,
                                          MovementChecks checks,
                                          SourceRevision revision,
-                                         std::optional<MovementRouteSelection> route) noexcept
+                                         std::optional<MovementRouteSelection> route,
+                                         MovementSearchCoverage coverage) noexcept
     : source_(source), world_(world), goal_(goal), checks_(checks),
       sourceRevision_(source.revision()), worldRevision_(world.revision()),
-      attemptRevision_(revision), route_(std::move(route)) {}
+      attemptRevision_(revision), route_(std::move(route)), coverage_(coverage) {}
 bool MovementSearchSpace::current() const noexcept {
     return source_.revision() == sourceRevision_ && world_.revision() == worldRevision_;
 }
@@ -126,7 +127,15 @@ SearchSourceStatus MovementSearchSpace::exhaustionStatus() const noexcept {
     const auto status = source_.exhaustionStatus();
     if (!current())
         return SearchSourceStatus::stale;
-    return fault_ == SearchSourceStatus::ready ? status : fault_;
+    if (fault_ != SearchSourceStatus::ready)
+        return fault_;
+    if (status != SearchSourceStatus::ready && status != SearchSourceStatus::missingData)
+        return status;
+    if (coverage_.goal == MovementSearchCoverage::Goal::uncovered)
+        return SearchSourceStatus::missingData;
+    if (coverage_.goal == MovementSearchCoverage::Goal::blocked)
+        return SearchSourceStatus::ready;
+    return status;
 }
 SearchEvaluation MovementSearchSpace::evaluate(SearchState state, WorkContext& context) {
     if (busy_) {
@@ -149,6 +158,8 @@ SearchEvaluation MovementSearchSpace::evaluate(SearchState state, WorkContext& c
         return {node.status, false, 0};
     if (!node.state || !finite(*node.state))
         return {SearchSourceStatus::invalid, false, 0};
+    if (coverage_.goal != MovementSearchCoverage::Goal::available)
+        return {SearchSourceStatus::ready, false, 0};
     if (state != goal_) {
         const auto goal = source_.state(goal_, context);
         if (const auto status = health(context); status != SearchSourceStatus::ready)

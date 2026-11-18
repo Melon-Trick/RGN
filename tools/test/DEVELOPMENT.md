@@ -7,6 +7,13 @@ et observé, le résultat sous couverture incomplète, puis les refus de quota,
 de révision et de réentrance. Rejouer les chemins exacts, les préparations
 réparées et les objectifs de corridor qui partagent le même assembleur.
 
+Pour les données manquantes, ajouter
+`rgn.{search,dijkstra}-prefix-coverage-gap` et
+`rgn.navigation-partial-{coverage-gap,volume-coverage,frames}`.
+Exercer le rejet atomique des arcs d'une expansion incomplète, le trajet
+complet sur une branche couverte, le but Volume absent ou bloqué, et
+la projection du but dans un repère mixte oblique.
+
 <!-- Scope T178 : classement de destinations canoniques -->
 
 Cibler `rgn.destination-ranking-{routes,exact,refusals}` et

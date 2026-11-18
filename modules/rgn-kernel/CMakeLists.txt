@@ -593,7 +593,8 @@ if(BUILD_TESTING)
         configuration-incremental-resolution configuration-incremental-permissions configuration-incremental-snapshot
         snapshot-admission snapshot-interruption snapshot-receipts snapshot-isolation snapshot-lifetime
         route-modes route-custom route-refusals route-smoothing route-incremental
-        partial-preparation partial-coverage partial-refusals partial-configuration)
+        partial-preparation partial-coverage partial-refusals partial-configuration
+        partial-coverage-gap partial-volume-coverage)
         add_test(NAME "rgn.navigation-${category}" COMMAND rgn.navigation-contracts "${category}")
         set_tests_properties("rgn.navigation-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -678,6 +679,8 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.navigation-destination-${category}" COMMAND rgn.joined-movement-contracts "rank-${category}")
         set_tests_properties("rgn.navigation-destination-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
+    add_test(NAME rgn.navigation-partial-frames COMMAND rgn.joined-movement-contracts partial-frames)
+    set_tests_properties(rgn.navigation-partial-frames PROPERTIES TIMEOUT 30)
     add_executable(rgn.regional-movement-contracts tests/regional_movement_tests.cpp)
     target_link_libraries(rgn.regional-movement-contracts PRIVATE RGN::Kernel)
     foreach(category passage coverage revisions resources rolling handoff handoff-refusals handoff-budget

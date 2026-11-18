@@ -24,6 +24,7 @@ struct NavigationBuilder::PreparedSource {
     std::optional<NavigationSourceCompositionStatistics> composition;
     std::span<const SearchState> ports;
     std::shared_ptr<const std::pmr::vector<MovementSourceLink>> transfers;
+    MovementSearchCoverage::Goal goalCoverage{MovementSearchCoverage::Goal::available};
 };
 struct NavigationBuilder::RankedEndpoints {
     std::span<const NavigationDestination> input;

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "detail/source_preparation.h"
+#include "detail/partial_route.h"
+#include "../planning/movement/detail/source_frame.h"
 #include "path_preparation.h"
 #include "../planning/search/detail/volume_anchor.h"
 #include <rgn/planning/joined_movement.h>
@@ -185,6 +187,34 @@ bool coveredCandidate(const Volume& volume,
     sourceStatus(presence.status);
     return presence.present;
 }
+MovementSearchCoverage::Goal volumeGoalCoverage(const Volume& volume,
+                                                SourceRevision revision,
+                                                const MovementState& goal,
+                                                const NavigationPartialSettings& partial,
+                                                std::size_t maximumScratch,
+                                                WorkBudget& work,
+                                                std::pmr::memory_resource& upstream) {
+    using Goal = MovementSearchCoverage::Goal;
+    require(!goal.support, NavigationIssue::invalidInput);
+    charge(work);
+    const bool outside = volume.bounds().classify(goal.position) == PointRelation::outside;
+    QuotaResource scratch(maximumScratch, upstream);
+    WorkContext context{work, scratch};
+    const auto presence =
+        outside ? SearchPresence{SearchSourceStatus::missingData, false}
+                : search_detail::volumeAnchorPresence(volume, goal.position, revision, context);
+    require(volume.revision() == revision, NavigationIssue::stale);
+    require(!scratch.exhausted(), NavigationIssue::memoryLimit);
+    require(!scratch.allocationFailed(), NavigationIssue::allocationFailure);
+    if (presence.status == SearchSourceStatus::missingData
+        && navigation_detail::allowsPartialRoute(partial.mode, SearchStatus::missingData))
+        return Goal::uncovered;
+    sourceStatus(presence.status);
+    if (!presence.present
+        && navigation_detail::allowsPartialRoute(partial.mode, SearchStatus::noPath))
+        return Goal::blocked;
+    return Goal::available;
+}
 
 template <class Result, class Health>
 void compose(Result& output,
@@ -198,7 +228,8 @@ void compose(Result& output,
              std::pmr::memory_resource& upstream,
              Health&& healthy,
              std::span<const NavigationDestination> candidates,
-             std::span<DestinationCandidate> canonical) {
+             std::span<DestinationCandidate> canonical,
+             const NavigationPartialSettings* partial) {
     const auto started = work.used();
     const auto domains = profile.values().routingDomains;
     const auto shape = navigation_detail::checkComposition(input, work, domains);
@@ -224,9 +255,23 @@ void compose(Result& output,
             anchors.push_back(state);
             return id;
         };
+        using Goal = MovementSearchCoverage::Goal;
+        std::optional<SourceRevision> volumeRevision;
+        if (volume && (!candidates.empty() || (partial && !isGround(input.terminalDomain))))
+            volumeRevision = input.volume->volume->revision();
+        if (volumeRevision && partial && !isGround(input.terminalDomain)) {
+            output.goalCoverage = volumeGoalCoverage(*input.volume->volume,
+                                                     *volumeRevision,
+                                                     terminal,
+                                                     *partial,
+                                                     input.volume->limits.maximumScratchBytes,
+                                                     work,
+                                                     scratch);
+        }
         const auto initialAnchor = append(input.initialDomain, initial);
-        const auto terminalAnchor =
-            candidates.empty() ? append(input.terminalDomain, terminal) : initialAnchor;
+        const auto terminalAnchor = candidates.empty() && output.goalCoverage == Goal::available
+                                        ? append(input.terminalDomain, terminal)
+                                        : initialAnchor;
         // P declared ports: O(P) charged projection, O(A) retained IDs for A
         // active ports. Preserve order and all ordinals when transfers are active.
         // A single domain uses no cross-domain links, so no remap table is needed.
@@ -238,9 +283,6 @@ void compose(Result& output,
             else
                 charge(work);
         }
-        std::optional<SourceRevision> volumeRevision;
-        if (!candidates.empty() && volume)
-            volumeRevision = input.volume->volume->revision();
         std::size_t candidatePorts{};
         appendCandidates(candidates,
                          canonical,
@@ -426,17 +468,34 @@ void compose(Result& output,
         require(bool(joined.source), NavigationIssue::invalidInput);
         root->joined.emplace(std::move(*joined.source));
         output.initial = tagged(input.initialDomain, initialAnchor);
-        output.terminal = input.initialDomain == input.terminalDomain && initial == terminal
-                              ? output.initial
-                              : tagged(input.terminalDomain, terminalAnchor);
         const auto from = root->joined->state(output.initial, context);
-        const auto to = root->joined->state(output.terminal, context);
         sourceStatus(from.status);
-        sourceStatus(to.status);
-        require(from.state && to.state, NavigationIssue::invalidInput);
+        require(from.state.has_value(), NavigationIssue::invalidInput);
+        if (output.goalCoverage == Goal::available) {
+            output.terminal = input.initialDomain == input.terminalDomain && initial == terminal
+                                  ? output.initial
+                                  : tagged(input.terminalDomain, terminalAnchor);
+            const auto to = root->joined->state(output.terminal, context);
+            sourceStatus(to.status);
+            require(to.state.has_value(), NavigationIssue::invalidInput);
+            output.terminalState = *to.state;
+        } else {
+            const auto& frame = *input.volume;
+            require(movement_detail::validSourceFrame(frame.translation,
+                                                      frame.rotation,
+                                                      frame.maximumPositionRoundTripError,
+                                                      frame.maximumVelocityRoundTripError),
+                    NavigationIssue::invalidSettings);
+            sourceStatus(movement_detail::toCommonFrame(output.terminalState,
+                                                        frame.translation,
+                                                        frame.rotation,
+                                                        frame.maximumPositionRoundTripError,
+                                                        frame.maximumVelocityRoundTripError));
+        }
         modelsCurrent();
         output.initialState = *from.state;
-        output.terminalState = *to.state;
+        require(!volumeRevision || root->volume->revision() == *volumeRevision,
+                NavigationIssue::stale);
         require(!work.exhausted(), NavigationIssue::workLimit);
         require(!scratch.exhausted() && !root->memory.exhausted(), NavigationIssue::memoryLimit);
         output.residentBytes = root->memory.resident();
@@ -552,8 +611,15 @@ NavigationBuilder::prepareSource(MovementState initial,
                                  SourceRevision revision,
                                  WorkBudget& work,
                                  std::pmr::memory_resource& upstream,
-                                 const RankedEndpoints* ranked) const {
+                                 const RankedEndpoints* ranked,
+                                 bool allowPartial) const {
     PreparedSource output{};
+    using Goal = MovementSearchCoverage::Goal;
+    const auto& configured = configuration_->values().partialRoute;
+    const auto* partial =
+        allowPartial && !ranked && configured && configured->mode != NavigationPartialMode::disabled
+            ? &*configured
+            : nullptr;
     output.initialState = initial;
     output.terminalState = terminal;
     if (composition_) {
@@ -573,7 +639,8 @@ NavigationBuilder::prepareSource(MovementState initial,
             upstream,
             [&] { require(!fault_, NavigationIssue::invalidInput); },
             ranked ? ranked->input : std::span<const NavigationDestination>{},
-            ranked ? ranked->canonical : std::span<DestinationCandidate>{});
+            ranked ? ranked->canonical : std::span<DestinationCandidate>{},
+            partial);
         return output;
     }
     const auto domain = ground_ ? NavigationSourceDomain::ground : NavigationSourceDomain::volume;
@@ -637,27 +704,41 @@ NavigationBuilder::prepareSource(MovementState initial,
         output.terminal = initial == terminal ? SearchState{0} : SearchState{1};
     } else {
         require(volume_.has_value(), NavigationIssue::invalidSettings);
-        auto built = ranked ? buildVolumeMovementSource(*volume_->volume,
-                                                        candidateAnchors,
-                                                        {0},
-                                                        {0},
-                                                        volume_->variants,
-                                                        choices,
-                                                        *body_,
-                                                        volume_->limits,
-                                                        revision,
-                                                        work,
-                                                        upstream)
-                            : buildVolumeMovementSource(*volume_->volume,
-                                                        initial,
-                                                        terminal,
-                                                        volume_->variants,
-                                                        choices,
-                                                        *body_,
-                                                        volume_->limits,
-                                                        revision,
-                                                        work,
-                                                        upstream);
+        const auto volumeRevision = partial ? volume_->volume->revision() : SourceRevision{};
+        if (partial)
+            output.goalCoverage = volumeGoalCoverage(*volume_->volume,
+                                                     volumeRevision,
+                                                     terminal,
+                                                     *partial,
+                                                     volume_->limits.maximumScratchBytes,
+                                                     work,
+                                                     upstream);
+        const std::array startOnly{initial};
+        const auto anchors = ranked ? std::span<const MovementState>(candidateAnchors)
+                                    : std::span<const MovementState>(startOnly);
+        auto built = ranked || output.goalCoverage != Goal::available
+                         ? buildVolumeMovementSource(*volume_->volume,
+                                                     anchors,
+                                                     {0},
+                                                     {0},
+                                                     volume_->variants,
+                                                     choices,
+                                                     *body_,
+                                                     volume_->limits,
+                                                     revision,
+                                                     work,
+                                                     upstream)
+                         : buildVolumeMovementSource(*volume_->volume,
+                                                     initial,
+                                                     terminal,
+                                                     volume_->variants,
+                                                     choices,
+                                                     *body_,
+                                                     volume_->limits,
+                                                     revision,
+                                                     work,
+                                                     upstream);
+        require(!partial || volume_->volume->revision() == volumeRevision, NavigationIssue::stale);
         sourceStatus(built.status);
         require(bool(built.source), NavigationIssue::invalidInput);
         output.residentBytes = built.statistics.residentBytes;

@@ -106,6 +106,7 @@ struct Line final : MovementSource {
         MovementBuilder(demo::dashing({20, 40, 20, 10}, {1, 0, 0})).build({11, 1}).model;
     std::function<void(WorkContext&)> callback, stateCallback;
     SearchSourceStatus coverage{SearchSourceStatus::ready};
+    std::optional<SearchState> unavailableExpansion, unavailableState;
     SourceRevision revision() const noexcept override {
         return version;
     }
@@ -117,6 +118,8 @@ struct Line final : MovementSource {
             stateCallback(c);
         if (!c.work.consume(1))
             return {SearchSourceStatus::workLimit, {}};
+        if (unavailableState == id)
+            return {SearchSourceStatus::missingData, {}};
         return id.value < states.size()
                    ? MovementNodeResult{SearchSourceStatus::ready, states[id.value]}
                    : MovementNodeResult{SearchSourceStatus::invalid, {}};
@@ -142,8 +145,10 @@ struct Line final : MovementSource {
         auto edge = describe({id.value}, c);
         if (edge.status != SearchSourceStatus::ready)
             return edge.status;
-        return sink.offer(*edge.transition) ? SearchSourceStatus::ready
-                                            : SearchSourceStatus::invalid;
+        if (!sink.offer(*edge.transition))
+            return SearchSourceStatus::invalid;
+        return unavailableExpansion == id ? SearchSourceStatus::missingData
+                                          : SearchSourceStatus::ready;
     }
     SearchPresence presence(SearchState id, WorkContext&) override {
         return {SearchSourceStatus::ready, id.value < states.size()};
@@ -2059,6 +2064,98 @@ void partialCoverage() {
                     "known prefix keeps the coverage cause and exact stop");
     }
 }
+void partialCoverageGap() {
+    Fixture fixture;
+    fixture.line.unavailableExpansion = SearchState{1};
+    auto values = settings();
+    values.partialRoute =
+        NavigationPartialSettings{NavigationPartialMode::missingData, partialHold(), 1, 0};
+    fixture.config = resolved(values);
+    WorkBudget expansionWork(credits);
+    auto expanded = fixture.build(expansionWork);
+    require(bool(expanded.plan), "covered start and goal opened");
+    const auto gap = finishPlan(*expanded.plan);
+    require(gap.partialRoute && gap.search.incompleteCoverage
+                && gap.partialRoute->cause == SearchStatus::missingData
+                && gap.partialRoute->stop == fixture.line.states[1]
+                && gap.partialRoute->originalGoal == fixture.line.states[2]
+                && expanded.plan->prepared()->phases().size() == 2,
+            "physical prefix uses the proven edge entering an unavailable expansion");
+    expanded.plan.reset();
+    ++fixture.line.version.revision;
+    fixture.line.unavailableState = SearchState{2};
+    WorkBudget missingWork(credits);
+    auto missing = fixture.build(missingWork);
+    require(bool(missing.plan), "borrowed source opens without a canonical goal");
+    const auto goal = finishPlan(*missing.plan);
+    require(goal.partialRoute && goal.partialRoute->originalGoal == fixture.line.states[2]
+                && goal.partialRoute->stop == fixture.line.states[1],
+            "an unavailable custom endpoint remains the original goal");
+}
+void partialVolumeCoverage() {
+    using rgn_tests::box;
+    enum class Coverage {
+        outside,
+        unknown,
+        blocked
+    };
+    for (const auto mode : {Coverage::outside, Coverage::unknown, Coverage::blocked}) {
+        rgn_tests::TrackingResource memory;
+        rgn_tests::BoxVolumeGeometry geometry;
+        if (mode == Coverage::unknown)
+            geometry.missing.push_back(box({6, 0, 0}, {8, 8, 8}));
+        if (mode == Coverage::blocked)
+            geometry.solids.push_back(box({6, 0, 0}, {8, 8, 8}));
+        rgn_tests::BoxWorld world;
+        world.obstacles = geometry.solids;
+        WorkBudget buildWork(credits);
+        const auto volume =
+            SparseVolumeBuilder().build(geometry,
+                                        {box({0, 0, 0}, {8, 8, 8}), {}, geometry.revision()},
+                                        VolumeSettings{3},
+                                        {1 << 20, 1 << 20, 1024},
+                                        buildWork,
+                                        memory);
+        require(bool(volume.volume), "covered fixture volume");
+        auto values = settings();
+        const auto hold = partialHold();
+        values.partialRoute =
+            NavigationPartialSettings{NavigationPartialMode::either, hold, 1, .25};
+        const std::array durations{2.0};
+        const std::array choices{MovementChoice{hold, 8.0, durations}};
+        const std::array variants{VolumeMovementVariant{{}, 0}};
+        const MovementState start{{1, 4, 4}, {}, {}, 0};
+        const MovementState target{{mode == Coverage::outside ? 10.0 : 7.5, 4, 4}, {}, {}, 0};
+        SearchRegistry searches;
+        const auto build = [&](const NavigationSettings& config, WorkBudget& work) {
+            return NavigationBuilder()
+                .body({1}, world)
+                .configuration(resolved(config))
+                .search(searches)
+                .volume(*volume.volume, variants, {1 << 20, 1 << 20, 128})
+                .movements(choices)
+                .build(start, target, {309, 1}, work, memory);
+        };
+        WorkBudget legacyWork(credits);
+        auto strict = values;
+        strict.partialRoute.reset();
+        require(!build(strict, legacyWork).plan,
+                "unavailable or blocked goal still fails ordinary opening");
+        WorkBudget work(credits);
+        auto built = build(values, work);
+        require(bool(built.plan), "covered Volume opens with a goal outside free topology");
+        const auto report = finishPlan(*built.plan);
+        require(report.partialRoute && report.partialRoute->originalGoal == target
+                    && report.partialRoute->cause
+                           == (mode == Coverage::blocked ? SearchStatus::noPath
+                                                         : SearchStatus::missingData)
+                    && report.partialRoute->stop.position.x > start.position.x
+                    && report.partialRoute->stop.position.x
+                           < (mode == Coverage::outside ? 8.0 : 6.0)
+                    && built.plan->prepared()->request().terminal == report.partialRoute->stop,
+                "covered Volume stop preserves the goal and distinguishes blocked from uncovered");
+    }
+}
 void partialRefusals() {
     Fixture fixture;
     separateGoal(fixture);
@@ -2241,6 +2338,10 @@ int main(int argc, char** argv) {
             partialPreparation();
         else if (category == "partial-coverage")
             partialCoverage();
+        else if (category == "partial-coverage-gap")
+            partialCoverageGap();
+        else if (category == "partial-volume-coverage")
+            partialVolumeCoverage();
         else if (category == "partial-refusals")
             partialRefusals();
         else if (category == "partial-configuration")

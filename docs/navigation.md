@@ -1276,11 +1276,41 @@ libération d'autorité. Il refuse aussi une excursion qui revient à une
 position identique. Pour la route complète du banc, l'option active
 conserve les mêmes crédits et le même pic mémoire de recherche.
 
-Ce raccord couvre la préparation statique sur la topologie connue
-épuisée. Le refus du but dès l'ouverture et l'interruption de
-l'exploration sur données manquantes restent ouverts. Le préfixe
-utilise sa séquence exacte, avec refus explicite de lissage et de
-suivi adaptable. La reprise observée et les projections Java et
+### Couverture incomplète avant ou pendant la recherche
+
+Sous option de données manquantes, A* et Dijkstra écartent tous les
+arcs d'une expansion qui retourne `missingData`. Un nouveau successeur
+sans état disponible n'entre pas dans la table des parents. La recherche
+poursuit les branches couvertes sous le même crédit. Leur épuisement
+conserve la cause de couverture manquante. Un trajet complet peut encore
+atteindre le but. Son rapport signale alors `search.incompleteCoverage`,
+et son coût porte sur le sous-graphe découvert.
+
+Le fournisseur Volume contrôle le but avant la construction de la
+source. Selon le mode demandé, un but hors fenêtre ou inconnu ouvre une
+recherche sans ancrage terminal, avec la cause de couverture manquante.
+Une feuille connue bloquée permet la cause de déconnexion. Le même
+volume et les mêmes règles d'admission restent en vigueur. La composition
+mixte transporte le but en conservant ses contrôles de précision, même
+quand le fournisseur ne peut lui attribuer de sommet.
+
+L'option utilise le tampon des voisins existant et un indicateur de
+taille fixe. Le contrôle d'un but Volume inclut au plus une localisation
+sous les quotas du fournisseur. La preuve conserve des arcs issus
+d'expansions complètes et rejoue leur validation physique. Les erreurs
+de révision et de ressources conservent leurs refus. Un départ
+indisponible empêche la construction d'une preuve.
+
+Les 50 contrôles ciblés passent sous Windows Release. Les 25 contrôles
+Linux recompilent les unités concernées à partir de l'arbre configuré.
+La sélection compare un but Volume hors fenêtre, une feuille inconnue
+et une feuille bloquée. Les cas mixtes traversent une jonction et
+vérifient le but dans les repères translaté, cardinal et oblique.
+Les bancs A* et Dijkstra exercent aussi le rejet des arcs provisoires,
+le contournement jusqu'au but et le refus d'un départ sans état.
+
+Le préfixe utilise sa séquence exacte, avec refus explicite de lissage
+et de suivi adaptable. La reprise observée et les projections Java et
 Studio relèvent de la suite de U28.
 
 [Detour, fin partielle d'une recherche de topologie](https://recastnav.com/classdtNavMeshQuery.html) ·

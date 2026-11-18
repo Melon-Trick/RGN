@@ -56,8 +56,28 @@ le préparateur normal. Une boîte conservatrice réduite à la position
 d'arrêt prouve la translation nulle sur tout l'intervalle, avec des états
 identiques aux extrémités et sans impulsion. L'arrêt est une phase de la
 séquence publiée. La preuve est revérifiée sur la phase effectivement
-préparée. Un préfixe issu d'une interruption de la traversée requiert
-une vérification de coût supplémentaire des parents.
+préparée.
+
+Sous option de couverture manquante, la traversée isole une expansion
+incomplète et conserve les coûts définitifs sur le graphe des expansions
+complètes. Les arcs offerts avant le refus sont écartés ensemble. La preuve
+rejoue ainsi des actions que leur fournisseur peut décrire, y compris
+lorsqu'il doit réénumérer leurs voisins. Accepter ces arcs provisoires
+affaiblirait cette garantie. Arrêter toute la recherche masquerait les
+branches couvertes, dont une peut encore atteindre le but. La traversée
+conserve un indicateur de couverture, sans table ni seconde recherche.
+
+En Volume, la disponibilité du but est vérifiée avant la construction
+de la source. Un but inaccessible admissible à l'option est conservé
+dans la demande et n'a aucun sommet dans le graphe. Le départ et les
+jonctions déclarées conservent leur contrôle habituel. La projection du
+but réutilise le transport des états de la composition et ses limites
+de précision. Une projection sur le bord inventerait un état physique.
+Charger une nouvelle zone ou changer de révision relève de la reprise
+sur observation.
+[Detour, chemin sur la topologie visitée](https://recastnav.com/classdtNavMeshQuery.html) ·
+[Nav2, choix explicite sur l'espace inconnu](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/planners_plugins/configuring_navfn/) ·
+[Koenig et Likhachev, adaptation aux nouvelles observations](https://aaai.org/Papers/AAAI/2002/AAAI02-072.pdf).
 
 [Detour, finalisation partielle sur la topologie visitée](https://recastnav.com/classdtNavMeshQuery.html) ·
 [OMPL, statuts distincts pour les résultats approximatifs et exacts](https://ompl.kavrakilab.org/structompl_1_1base_1_1PlannerStatus.html) ·
@@ -81,7 +101,11 @@ utilise le préparateur commun sur le graphe connu épuisé. Les tests
 exercent la configuration et le maintien appliqué par l'hôte. Le plan
 garde la cause du but initial et les compteurs du même budget.
 
-Traiter ensuite le but absent avant la traversée et la couverture
-manquante qui interrompt une expansion. Relier l'arrêt observé à une
-nouvelle demande du but original, puis exposer ce parcours en Java et
-dans Studio et mesurer sa montée en charge.
+Les [cas de couverture](docs/navigation.md#couverture-incomplète-avant-ou-pendant-la-recherche)
+traitent le but Volume absent ou bloqué, les expansions manquantes et
+le transport du but dans une composition mixte. Les tests exercent
+aussi un trajet complet malgré une branche inconnue.
+
+Relier l'arrêt observé à une nouvelle demande du but original. Exposer
+ensuite le parcours et sa reprise en Java et dans Studio et mesurer
+leur montée en charge.
