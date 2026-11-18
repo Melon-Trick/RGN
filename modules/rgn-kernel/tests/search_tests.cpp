@@ -34,8 +34,9 @@ struct Graph final : SearchSpace {
     mutable unsigned exhaustionCalls{};
     std::function<void()> onExhaustion;
     std::optional<std::uint64_t> otherGoal;
+    std::optional<SearchState> incomplete, unavailable;
     std::vector<SearchState> expansionOrder;
-    bool inside{}, ignoreStop{};
+    bool inside{}, ignoreStop{}, skipMissing{};
     explicit Graph(std::size_t states) : edges(states), heuristic(states), goal(states - 1) {}
     void edge(std::uint64_t from, std::uint64_t to, double cost, int priority = 0) {
         edges.at(from).push_back({{to}, {from * 100 + to}, cost, priority});
@@ -49,12 +50,17 @@ struct Graph final : SearchSpace {
             onExhaustion();
         return exhaustedStatus;
     }
+    bool skipIncompleteExpansions() const noexcept override {
+        return skipMissing;
+    }
     SearchEvaluation evaluate(SearchState state, WorkContext& context) override {
         require(!inside, "source callback nested");
         if (onEvaluate)
             onEvaluate(context);
         if (state.value >= edges.size())
             return {SearchSourceStatus::invalid, false, 0};
+        if (unavailable == state)
+            return {SearchSourceStatus::missingData, false, 0};
         return {evaluationStatus,
                 state.value == goal || state.value == otherGoal,
                 heuristic.at(state.value)};
@@ -75,7 +81,7 @@ struct Graph final : SearchSpace {
         for (const auto& edge : edges.at(state.value))
             if (!sink.offer(edge) && !ignoreStop)
                 break;
-        return expansionStatus;
+        return incomplete == state ? SearchSourceStatus::missingData : expansionStatus;
     }
 };
 // Independent implicit source: no stored adjacency or coordinates, one action
@@ -923,6 +929,58 @@ void prefixResources() {
                 && search->copyPrefix(path) == SearchCopyStatus::notReady,
             "reentry invalidates the selection and prior copy");
 }
+void prefixCoverageGap() {
+    Graph graph(5);
+    graph.edge(0, 1, 1);
+    graph.edge(1, 4, 1);
+    graph.edge(0, 2, 2);
+    graph.incomplete = SearchState{1};
+    PrefixPolicy policy;
+    policy.scores = {{}, 1, 2, {}, 0};
+    WorkBudget strictWork(credits);
+    auto strict = query(graph, strictWork);
+    require(finish(*strict).status == SearchStatus::missingData
+                && strict->selectPrefix(policy).status == SearchSourceStatus::unsupported,
+            "ordinary search keeps an early missingData refusal");
+    graph.skipMissing = true;
+    WorkBudget boundedWork(credits);
+    auto bounded = query(graph, boundedWork);
+    const auto stopped = finish(*bounded);
+    require(stopped.status == SearchStatus::missingData && stopped.incompleteCoverage
+                && stopped.statistics.states == 3
+                && bounded->selectPrefix(policy).terminal == SearchState{1},
+            "refused expansion discards its provisional edge and retains its reachable parent");
+
+    graph.edge(2, 3, 1);
+    graph.edge(3, 4, 2);
+    WorkBudget alternativeWork(credits);
+    auto alternative = query(graph, alternativeWork);
+    const auto exactGoal = finish(*alternative);
+    require(exactGoal.status == SearchStatus::found && exactGoal.incompleteCoverage
+                && exactGoal.cost == 5 && exactGoal.pathSize == 4,
+            "complete known detour reaches the goal with the coverage gap reported");
+    graph.incomplete.reset();
+    graph.unavailable = SearchState{1};
+    WorkBudget absentWork(credits);
+    auto absent = query(graph, absentWork);
+    const auto alternate = finish(*absent);
+    require(alternate.status == SearchStatus::found && alternate.incompleteCoverage
+                && alternate.cost == exactGoal.cost && alternate.statistics.states == 4,
+            "unavailable successor creates no state or parent link");
+    graph.unavailable = SearchState{0};
+    WorkBudget rootWork(credits);
+    auto root = query(graph, rootWork);
+    require(finish(*root).status == SearchStatus::missingData
+                && root->selectPrefix(policy).status == SearchSourceStatus::unsupported,
+            "an unavailable origin yields no prefix");
+    graph.unavailable.reset();
+    graph.expansionStatus = SearchSourceStatus::workLimit;
+    WorkBudget refusedWork(credits);
+    auto refused = query(graph, refusedWork);
+    require(finish(*refused).status == SearchStatus::workLimit
+                && refused->selectPrefix(policy).status == SearchSourceStatus::unsupported,
+            "coverage opt-in does not relax a source resource refusal");
+}
 } // namespace
 int main(int argc, char** argv) {
     if (argc == 3 && std::string_view(argv[2]) == "dijkstra")
@@ -936,6 +994,7 @@ int main(int argc, char** argv) {
                            std::pair{"prefix-selection", &prefixSelection},
                            std::pair{"prefix-availability", &prefixAvailability},
                            std::pair{"prefix-resources", &prefixResources},
+                           std::pair{"prefix-coverage-gap", &prefixCoverageGap},
                            std::pair{"composition", &composition}};
     try {
         for (const auto& [name, test] : cases)

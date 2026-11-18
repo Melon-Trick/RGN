@@ -65,8 +65,8 @@ public:
 // direction-dependent rounded prefix/suffix sum or a quantized replacement.
 // Reports/path prefixes round once, nearest/even; equal displayed doubles need
 // not mean equal internal costs. These summaries never become search keys.
-// Dijkstra orders by accumulated cost only, but still validates numeric heuristic
-// metadata and propagates all evaluate/expand refusals; goal h=0 stays common.
+// Dijkstra orders by accumulated cost only and still validates numeric heuristic
+// metadata. Goal h=0 stays common. Default searches propagate callback refusals.
 // Its source revision includes geometry, goal, profile, models and cost semantics.
 class SearchSpace {
 public:
@@ -81,6 +81,13 @@ public:
     // source revision, with no per-query progression stored in a shared world.
     virtual SearchSourceStatus exhaustionStatus() const noexcept {
         return SearchSourceStatus::ready;
+    }
+    // Opt in to static traversal of complete expansions in a partly known
+    // graph. A missingData expansion contributes no arcs, even if it offered
+    // some before refusing. A new successor with unavailable state is omitted.
+    // The origin and all other refusals retain their ordinary meaning.
+    virtual bool skipIncompleteExpansions() const noexcept {
+        return false;
     }
 };
 struct SearchLimits {
@@ -118,6 +125,9 @@ struct SearchReport {
     std::size_t pathSize{};
     double cost{}; // correctly rounded exact objective, not a reusable label
     SearchStatistics statistics;
+    // True when an expansion or a new successor was unavailable in the
+    // explored graph. A found route then uses the available subset.
+    bool incompleteCoverage{};
 };
 // action enters this state; absent at root. cost rounds the exact prefix ONCE;
 // summing these displayed values is not the objective or an exact tie test.

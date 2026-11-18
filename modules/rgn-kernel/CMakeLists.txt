@@ -490,7 +490,7 @@ if(BUILD_TESTING)
     endforeach()
     target_link_libraries(rgn.search-contracts PRIVATE RGN::Kernel)
     foreach(category paths identities resources invalidation composition
-                     prefix-selection prefix-availability prefix-resources)
+                     prefix-selection prefix-availability prefix-resources prefix-coverage-gap)
         add_test(NAME "rgn.search-${category}" COMMAND rgn.search-contracts "${category}")
         add_test(NAME "rgn.dijkstra-${category}" COMMAND rgn.search-contracts "${category}" dijkstra)
     endforeach()

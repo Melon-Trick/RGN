@@ -152,6 +152,17 @@ private:
                 WorkContext context{work_, memory_};
                 const auto status = source_.expand(next.state, *this, context);
                 collecting_ = false;
+                if (status == SearchSourceStatus::missingData
+                    && source_.skipIncompleteExpansions()) {
+                    if (!healthy())
+                        break;
+                    // O(1) retained flag, reuse the existing O(D) adjacency
+                    // buffer. The source did not commit this expansion, so
+                    // no provisional arc or action can reach the parent table.
+                    result_.incompleteCoverage = true;
+                    scratch_.clear();
+                    continue;
+                }
                 if (!accept(status))
                     break;
                 // Collect first, then inspect successors: no nested source
@@ -349,7 +360,7 @@ private:
         ++result_.statistics.sourceCalls;
         const auto status = source_.exhaustionStatus();
         if (accept(status))
-            fail(SearchStatus::noPath);
+            fail(result_.incompleteCoverage ? SearchStatus::missingData : SearchStatus::noPath);
         prefixAllowed_ =
             result_.status == SearchStatus::noPath || result_.status == SearchStatus::missingData;
     }
@@ -432,6 +443,13 @@ private:
         ++result_.statistics.sourceCalls;
         WorkContext context{work_, memory_};
         const auto evaluation = source_.evaluate(state, context);
+        if (evaluation.status == SearchSourceStatus::missingData && parent
+            && previous == records_.end() && source_.skipIncompleteExpansions()) {
+            if (!healthy())
+                return false;
+            result_.incompleteCoverage = true;
+            return true;
+        }
         if (!accept(evaluation.status))
             return false;
         if (!std::isfinite(evaluation.heuristic) || evaluation.heuristic < 0
