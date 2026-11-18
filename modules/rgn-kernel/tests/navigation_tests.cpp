@@ -2038,6 +2038,108 @@ void partialPreparation() {
                 "actual host completes the hold and releases the same authority at the stop");
     }
 }
+void partialResume(bool exerciseRefusals) {
+    Fixture fixture;
+    auto values = settings();
+    const auto hold = partialHold();
+    values.partialRoute =
+        NavigationPartialSettings{NavigationPartialMode::missingData, hold, 1, .5};
+    fixture.config = resolved(values);
+    fixture.line.unavailableExpansion = SearchState{1};
+    WorkBudget firstWork(credits), nextWork(credits), physics(credits);
+    WorkContext physical{physics, fixture.memory};
+    auto first = fixture.build(firstWork);
+    require(first.plan && finishPlan(*first.plan).partialRoute && !first.plan->takeSequence(),
+            "partial preparation requires a transfer that preserves its goal");
+    const auto partial = *first.plan->report().partialRoute;
+    const auto settings = ForceBodySettings{
+        2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::freeSpace, 1e-7};
+    NoContacts contacts;
+    ForceHost host(fixture.world, contacts, {1}, fixture.line.states.front(), settings);
+    constexpr SourceRevision firstOwner{99, 1};
+    auto execution = first.plan->execution(firstOwner);
+    require(execution && !NavigationPartialContinuation::capture(*execution),
+            "preparation and transfer alone cannot certify a stopped observation");
+    first.plan.reset();
+    for (unsigned tick = 0; tick < 100 && execution->report().phase != ExecutionPhase::completed;
+         ++tick) {
+        const auto proposed = execution->propose(host.observe({1}, physical), .125);
+        require(proposed.command && !NavigationPartialContinuation::capture(*execution),
+                "the body can only finish after the receipt");
+        const auto receipt = host.submit(*proposed.command, physical);
+        require(receipt.status == ExecutionReceiptStatus::applied
+                    && !NavigationPartialContinuation::capture(*execution),
+                "a release on the host alone cannot publish the proof");
+        execution->acknowledge(receipt);
+    }
+    require(!execution->arrival() && !NavigationStop::capture(*execution),
+            "the partial terminal proves neither the original arrival nor an interruption");
+    const auto continuation = NavigationPartialContinuation::capture(*execution);
+    const auto previous = host.snapshot();
+    require(
+        continuation && continuation->stop().observation().version == previous.version
+            && continuation->stop().observation().state == partial.stop
+            && continuation->originalGoal() == partial.originalGoal
+            && continuation->stop().executionRevision() == firstOwner && host.canPublishScene(),
+        "the terminal receipt certifies the released, observed state and the exact original target");
+    execution.reset();
+
+    ++fixture.world.version.revision;
+    ++fixture.line.version.revision;
+    fixture.line.unavailableExpansion.reset();
+    host.publishedScene(previous.state.support, settings);
+    const auto fresh = host.snapshot();
+    auto builder = fixture.builder().source(fixture.line, {1}, {2});
+    auto request = agent({1}).resume(continuation, fresh, NavigationStopConnector{hold, 1});
+    require(!fresh.owner && fresh.state == previous.state && fresh.version > previous.version,
+            "a new world observation leaves the stopped body untouched");
+    if (exerciseRefusals) {
+        auto verify = [&](AgentPlanRequest input, NavigationIssue issue) {
+            WorkBudget untouched(credits);
+            const auto made = builder.open(input, {12, 2}, untouched, fixture.memory);
+            require(!made.plan && made.problem.issue == issue && untouched.used() == 0,
+                    "continuation refusal occurs before graph or connector work");
+        };
+        verify(agent({1}).resume({}, fresh), NavigationIssue::invalidInput);
+        verify(agent({1}).resume(continuation, previous), NavigationIssue::stale);
+        verify(agent({1}).resume(continuation, fresh), NavigationIssue::stale);
+        auto outdated = fresh;
+        outdated.version = previous.version;
+        verify(agent({1}).resume(continuation, outdated, NavigationStopConnector{hold, 1}),
+               NavigationIssue::stale);
+        auto moved = fresh;
+        moved.state.position.x += 1;
+        verify(agent({1}).resume(continuation, moved, NavigationStopConnector{hold, 1}),
+               NavigationIssue::stale);
+        auto anotherGoal = request;
+        verify(anotherGoal.goal(partial.stop), NavigationIssue::invalidInput);
+        WorkBudget denied(0);
+        const auto unavailable = builder.open(request, {12, 2}, denied, fixture.memory);
+        require(!unavailable.plan && unavailable.problem.issue == NavigationIssue::workLimit,
+                "no remaining work or grant is inherited");
+        return;
+    }
+    auto next = builder.open(request, {12, 2}, nextWork, fixture.memory);
+    require(next.plan && finishPlan(*next.plan).search.status == SearchStatus::found
+                && !next.plan->report().partialRoute
+                && next.plan->prepared()->request().initial == fresh.state
+                && next.plan->prepared()->request().terminal == partial.originalGoal,
+            "explicit resume plans from the observed stop to the original goal in known coverage");
+    require(!next.plan->execution(firstOwner) && !host.snapshot().owner,
+            "the previous authority cannot be reused and opening has no physical effects");
+    require(next.plan->execution(execution, {100, 1}),
+            "transfer the exact plan to the new authority");
+    for (unsigned tick = 0; tick < 100 && !execution->arrival(); ++tick) {
+        const auto proposed = execution->propose(host.observe({1}, physical), .125);
+        require(bool(proposed.command), "resume uses ordinary execution commands");
+        execution->acknowledge(host.submit(*proposed.command, physical));
+    }
+    require(execution->arrival() && !NavigationPartialContinuation::capture(*execution)
+                && (execution->arrival()->state.position - partial.originalGoal.position).length()
+                       <= values.execution.positionTolerance
+                && !host.snapshot().owner,
+            "only the exact continuation confirms physical arrival at the original goal");
+}
 void partialCoverage() {
     Fixture fixture;
     separateGoal(fixture);
@@ -2336,6 +2438,8 @@ int main(int argc, char** argv) {
             corridorIncremental();
         else if (category == "partial-preparation")
             partialPreparation();
+        else if (category == "partial-resume" || category == "partial-resume-refusals")
+            partialResume(category == "partial-resume-refusals");
         else if (category == "partial-coverage")
             partialCoverage();
         else if (category == "partial-coverage-gap")

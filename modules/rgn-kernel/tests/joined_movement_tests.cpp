@@ -1656,6 +1656,51 @@ void partialTargetFrames() {
                 && opened.plan->prepared()->request().terminal == report.partialRoute->stop
                 && !opened.plan->prepared()->phases().empty(),
             "trajectory crosses a valid transfer and retains the requested target in common coordinates");
+        std::optional<MovementExecution> execution;
+        require(opened.plan->execution(execution, {100, 1}),
+                "the prefix is transferred with its original Volume target");
+        MovementObservation observed{body, setup.world->revision(), 1, 0, start, {}};
+        for (unsigned tick = 0;
+             tick < 256 && execution->report().phase != ExecutionPhase::completed;
+             ++tick) {
+            const auto proposed = execution->propose(observed, step);
+            require(bool(proposed.command), "observed command for a mixed prefix");
+            const auto& command = *proposed.command;
+            if (command.kind() == MovementCommandKind::advance)
+                integrateAdvance(*setup.world, command, observed);
+            else
+                observed.owner = command.execution();
+            ++observed.version;
+            execution->acknowledge({command.execution(),
+                                    command.sequence(),
+                                    ExecutionReceiptStatus::applied,
+                                    {},
+                                    observed});
+        }
+        const auto continuation = NavigationPartialContinuation::capture(*execution);
+        require(continuation && continuation->originalGoal() == report.partialRoute->originalGoal
+                    && !execution->arrival(),
+                "only the observed mixed hold permits a continuation");
+        auto anchor = observed.state;
+        anchor.position =
+            setup.scene->volumeRotation.unrotate(anchor.position - setup.scene->volume->origin());
+        const auto resume = agent(body)
+                                .resume(continuation,
+                                        observed,
+                                        NavigationStopConnector{hold->entry->choice().model, 2})
+                                .from(volume, anchor);
+        auto planner = setup.builder(profile).configuration(*config.configuration);
+        WorkBudget next(credits), untouched(credits);
+        auto unchanged = planner.open(resume, {99, 4}, next, setup.memory);
+        require(bool(unchanged.plan),
+                "opening uses the original local target and the explicit Volume anchor");
+        auto edited = setup.input();
+        edited.volume->translation.x += 1;
+        const auto drifted =
+            planner.composition(edited).open(resume, {99, 5}, untouched, setup.memory);
+        require(!drifted.plan && drifted.problem.issue == NavigationIssue::stale
+                    && untouched.used() == 0,
+                "a changed projection cannot silently move the original goal");
     }
 }
 

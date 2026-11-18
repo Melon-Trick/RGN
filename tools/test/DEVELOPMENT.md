@@ -14,6 +14,15 @@ Exercer le rejet atomique des arcs d'une expansion incomplète, le trajet
 complet sur une branche couverte, le but Volume absent ou bloqué, et
 la projection du but dans un repère mixte oblique.
 
+Pour la reprise observée, cibler `rgn.navigation-partial-resume` et
+`rgn.navigation-partial-resume-refusals`. Rejouer le maintien jusqu'au reçu
+final, publier une nouvelle révision, ouvrir avec un connecteur puis
+confirmer l'arrivée initialement impossible. Vérifier les refus avant
+observation, de révision, de modification du but, de budget et de réemploi
+d'autorité. `rgn.navigation-partial-frames` couvre également la reprise sur
+ancrage Volume local et le refus d'un repère qui déplacerait le but.
+Rejouer les tests directs d'exécution, de séquence et de reprise existante.
+
 <!-- Scope T178 : classement de destinations canoniques -->
 
 Cibler `rgn.destination-ranking-{routes,exact,refusals}` et

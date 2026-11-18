@@ -3,6 +3,7 @@
 #include <rgn/navigation/regional_route.h>
 #include "path_preparation.h"
 #include "detail/source_preparation.h"
+#include "../planning/movement/detail/source_frame.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -237,11 +238,14 @@ public:
         source_ = nullptr;
         std::pmr::vector<SearchPathStep> empty(&pathMemory_);
         path_.swap(empty);
+        if (!report_.partialRoute)
+            partialGoal_.reset();
         if (report_.phase != NavigationPhase::ready) {
             smoothingTransfers_.reset();
             regional_.reset();
             retireDeparture();
         }
+        accountControl();
     }
     NavigationReport advance(std::uint64_t maximum) override {
         if (busy_) {
@@ -279,6 +283,7 @@ public:
         if (cancelled_) {
             report_.phase = NavigationPhase::cancelled;
             report_.problem = {};
+            report_.partialRoute.reset();
             sequence_.reset();
         }
         if (report_.phase != NavigationPhase::planning)
@@ -370,7 +375,8 @@ public:
             fault_ = true;
             return {};
         }
-        if (report_.phase != NavigationPhase::ready || regional_ || !admitPreparedWorld())
+        if (report_.phase != NavigationPhase::ready || regional_ || report_.partialRoute
+            || !admitPreparedWorld())
             return {};
         return std::move(sequence_);
     }
@@ -380,12 +386,14 @@ public:
                    && identity.identity != departure_->previous.identity);
     }
     std::optional<MovementObservation> retireDeparture() noexcept {
-        if (!departure_)
-            return {};
-        const auto observation = departure_->observation;
+        const auto observation = departure_ ? std::optional{departure_->observation} : std::nullopt;
         departure_.reset();
-        report_.controlBytes = sizeof(Plan);
+        accountControl();
         return observation;
+    }
+    void accountControl() noexcept {
+        report_.controlBytes = sizeof(Plan) + (departure_ ? sizeof(StoppedDeparture) : 0)
+                               + (partialGoal_ ? sizeof(PartialGoal) : 0);
     }
     std::optional<MovementExecution> execution(SourceRevision identity) override {
         if (busy_) {
@@ -399,6 +407,8 @@ public:
         Leave leave{busy_};
         if (!admitPreparedWorld())
             return {};
+        auto partialGoal = std::move(partialGoal_);
+        const auto departure = retireDeparture();
         return std::optional<MovementExecution>(std::in_place,
                                                 std::move(sequence_),
                                                 world_,
@@ -410,7 +420,8 @@ public:
                                                 upstream_,
                                                 std::shared_ptr<const MovementPhasePolicy>{},
                                                 std::exchange(regional_, std::nullopt),
-                                                retireDeparture());
+                                                departure,
+                                                std::move(partialGoal));
     }
     bool execution(std::optional<MovementExecution>& destination,
                    SourceRevision identity) override {
@@ -426,6 +437,8 @@ public:
         Leave leave{busy_};
         if (!admitPreparedWorld())
             return false;
+        auto partialGoal = std::move(partialGoal_);
+        const auto departure = retireDeparture();
         destination.emplace(std::move(sequence_),
                             world_,
                             nullptr,
@@ -436,7 +449,8 @@ public:
                             upstream_,
                             std::shared_ptr<const MovementPhasePolicy>{},
                             std::exchange(regional_, std::nullopt),
-                            retireDeparture());
+                            departure,
+                            std::move(partialGoal));
         return true;
     }
     MovementStatus stageRegional(MovementExecution& destination,
@@ -578,7 +592,7 @@ public:
             || !navigation_detail::allowsPartialRoute(settings.partialRoute->mode,
                                                       report_.search.status))
             return false;
-        require(!regional_ && !navigation_detail::requiresFollowingPolicy(settings),
+        require(partialGoal_ && !navigation_detail::requiresFollowingPolicy(settings),
                 NavigationIssue::unsupported);
         const auto& partial = *settings.partialRoute;
         const auto cause = report_.search.status;
@@ -611,6 +625,7 @@ public:
                  &partial);
         report_.partialRoute =
             NavigationPartialRoute{request_.terminal, *stop, cause, selected.cost};
+        partialGoal_->common = request_.terminal;
         return true;
     }
     void assemble(navigation_detail::PathOutline outline,
@@ -681,6 +696,7 @@ public:
     std::unique_ptr<SearchQuery> query_;
     std::unique_ptr<MovementSequence> sequence_;
     std::unique_ptr<StoppedDeparture> departure_;
+    std::shared_ptr<PartialGoal> partialGoal_;
     NavigationReport report_{};
     bool busy_{}, fault_{}, cancelled_{};
 };
@@ -930,6 +946,38 @@ public:
             problem_.issue = selectDomain(*request.goal_->domain, false);
             if (problem_.issue != NavigationIssue::none)
                 return;
+        }
+        if (request.stopped_ && request.stopped_->partialGoal) {
+            const auto& goal = *request.stopped_->partialGoal;
+            if (terminal_ != goal.local || request.goal_->domain != goal.domain) {
+                problem_.issue = NavigationIssue::invalidInput;
+                return;
+            }
+            auto common = terminal_;
+            if (configured_->composition_ && goal.domain == NavigationSourceDomain::volume) {
+                const auto& frame = *configured_->composition_->volume;
+                if (!movement_detail::validSourceFrame(frame.translation,
+                                                       frame.rotation,
+                                                       frame.maximumPositionRoundTripError,
+                                                       frame.maximumVelocityRoundTripError)) {
+                    problem_.issue = NavigationIssue::invalidSettings;
+                    return;
+                }
+                const auto transported =
+                    movement_detail::toCommonFrame(common,
+                                                   frame.translation,
+                                                   frame.rotation,
+                                                   frame.maximumPositionRoundTripError,
+                                                   frame.maximumVelocityRoundTripError);
+                if (transported != SearchSourceStatus::ready) {
+                    problem_ = {NavigationIssue::source, transported};
+                    return;
+                }
+            }
+            if (common != goal.common) {
+                problem_ = {NavigationIssue::stale, SearchSourceStatus::stale};
+                return;
+            }
         }
         if (request.profile_) {
             const auto& profile = *request.profile_;
@@ -1184,7 +1232,19 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
         const auto& settings = plan->configuration_.values();
         using Goal = MovementSearchCoverage::Goal;
         MovementSearchCoverage coverage{};
-        const bool allowPartial = !regional && !ranked && settings.partialRoute.has_value();
+        const bool allowPartial = !regional && !ranked && settings.partialRoute
+                                  && settings.partialRoute->mode != NavigationPartialMode::disabled;
+        if (allowPartial) {
+            const auto domain = composition_ ? std::optional{composition_->terminalDomain}
+                                : ground_    ? std::optional{NavigationSourceDomain::ground}
+                                : volume_    ? std::optional{NavigationSourceDomain::volume}
+                                             : std::nullopt;
+            // O(1) fixed goal, one shared control when enabled. Copy the local
+            // target before source preparation maps it. No graph/world is pinned.
+            plan->partialGoal_ =
+                std::make_shared<MovementExecution::PartialGoal>(terminal, terminal, domain);
+            plan->accountControl();
+        }
         coverage.skipIncompleteExpansions =
             allowPartial
             && navigation_detail::allowsPartialRoute(settings.partialRoute->mode,
@@ -1283,7 +1343,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                                                                  MovementRefusal::endpoint)};
             }
             plan->departure_ = std::make_unique<Plan::StoppedDeparture>(std::move(stopped));
-            plan->report_.controlBytes += sizeof(Plan::StoppedDeparture);
+            plan->accountControl();
         }
         plan->start_ = start;
         plan->space_.emplace(*plan->source_,

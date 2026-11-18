@@ -59,8 +59,8 @@ struct NavigationStopConnector {
     std::shared_ptr<const MovementModel> model;
     double duration;
 };
-// Immutable facts from an applied interruption, not a transferable movement
-// grant. Host state IDs retain their external lifetime/epoch contract.
+// Immutable facts of a confirmed, released stop. Host state IDs retain their
+// external lifetime/epoch contract. capture() observes an applied interruption.
 class NavigationStop {
 public:
     static std::optional<NavigationStop> capture(const MovementExecution&) noexcept;
@@ -72,10 +72,35 @@ public:
     }
 
 private:
+    friend class NavigationPartialContinuation;
     NavigationStop(MovementObservation observation, SourceRevision execution) noexcept
         : observation_(observation), execution_(execution) {}
     MovementObservation observation_;
     SourceRevision execution_;
+};
+// A completed, released hold and its original destination. Copies share only
+// the goal data; they borrow neither the world nor the previous execution.
+class NavigationPartialContinuation {
+public:
+    [[nodiscard]] static std::optional<NavigationPartialContinuation>
+    capture(const MovementExecution&) noexcept;
+    NavigationPartialContinuation(const NavigationPartialContinuation&) noexcept = default;
+    NavigationPartialContinuation&
+    operator=(const NavigationPartialContinuation&) noexcept = default;
+    const NavigationStop& stop() const noexcept {
+        return stop_;
+    }
+    const MovementState& originalGoal() const noexcept {
+        return goal_->common;
+    }
+
+private:
+    friend class AgentPlanRequest;
+    NavigationPartialContinuation(
+        NavigationStop stop, std::shared_ptr<const MovementExecution::PartialGoal> goal) noexcept
+        : stop_(stop), goal_(std::move(goal)) {}
+    NavigationStop stop_;
+    std::shared_ptr<const MovementExecution::PartialGoal> goal_;
 };
 enum class NavigationAdmissionStatus {
     ready,
@@ -165,7 +190,7 @@ public:
     }
     virtual NavigationSmoothing
     smooth(const SmoothingRegistry&, SmoothingPermissions, SourceRevision, WorkBudget&) = 0;
-    // Regional plans keep the sequence and window together through execution.
+    // Regional/partial plans retain their execution-specific facts at transfer.
     virtual std::unique_ptr<MovementSequence> takeSequence() noexcept = 0;
     // One transfer, no new heap/control object. Same authority as direct users.
     virtual std::optional<MovementExecution> execution(SourceRevision) = 0;
@@ -200,6 +225,7 @@ public:
     }
 
 protected:
+    using PartialGoal = MovementExecution::PartialGoal;
     static MovementStatus stageRegionalExecution(MovementExecution&,
                                                  std::unique_ptr<MovementSequence>&,
                                                  std::optional<RegionalMovementWindow>&,
@@ -464,6 +490,11 @@ public:
     AgentPlanRequest& afterStop(std::optional<NavigationStop>,
                                 MovementObservation,
                                 std::optional<NavigationStopConnector> = {}) noexcept;
+    // Reuses the stopped-departure checks and the original domain-local goal.
+    // Open with a fresh grant and, when needed, select a canonical anchor via from().
+    AgentPlanRequest& resume(std::optional<NavigationPartialContinuation>,
+                             MovementObservation,
+                             std::optional<NavigationStopConnector> = {}) noexcept;
     AgentPlanRequest& goal(MovementState state) noexcept {
         goal_ = Endpoint{state, {}};
         return *this;
@@ -502,6 +533,7 @@ private:
         MovementObservation observation;
         SourceRevision previousExecution;
         std::optional<NavigationStopConnector> connector;
+        std::shared_ptr<const MovementExecution::PartialGoal> partialGoal;
     };
     std::optional<StoppedInput> stopped_;
 };

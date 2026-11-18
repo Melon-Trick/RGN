@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/movement/engagement.h>
+#include <rgn/navigation/domain.h>
 #include <rgn/navigation/steering_execution.h>
 #include <rgn/planning/regional_movement.h>
 #include <memory>
@@ -373,6 +374,14 @@ public:
 // only the sequence's final receipt releases control. Prediction/time alone
 // never establish completion. Report elapsed is global, movementElapsed local.
 class MovementExecution {
+    friend class AgentPlanRequest;
+    friend class NavigationPlan;
+    friend class NavigationPartialContinuation;
+    struct PartialGoal {
+        MovementState local, common;
+        std::optional<NavigationSourceDomain> domain;
+    };
+
 public:
     // An optional admission binds the first command to the exact observation
     // version/time used by a local preparation. The candidate still defines
@@ -400,15 +409,16 @@ public:
                       std::pmr::memory_resource&,
                       std::shared_ptr<const MovementPhasePolicy> = {},
                       std::optional<RegionalMovementWindow> = {},
-                      std::optional<MovementObservation> stoppedDeparture = {}) noexcept;
+                      std::optional<MovementObservation> stoppedDeparture = {},
+                      std::shared_ptr<const PartialGoal> partialGoal = {}) noexcept;
     MovementExecution(const MovementExecution&) = delete;
     MovementExecution& operator=(const MovementExecution&) = delete;
     ExecutionReport report() const noexcept;
     SourceRevision executionRevision() const noexcept {
         return execution_;
     }
-    // Actual observation confirmed by a successful completion, including a
-    // zero-phase admission. The next passage still needs a fresh observation.
+    // Actual observation confirmed at the requested destination. A completed
+    // partial prefix supplies a NavigationPartialContinuation instead.
     std::optional<MovementObservation> arrival() const noexcept;
     // Only an applied interruption with a confirmed release proves a stop.
     std::optional<MovementObservation> stopped() const noexcept;
@@ -454,7 +464,6 @@ public:
 
 private:
     friend class NavigationBuilder;
-    friend class NavigationPlan;
     struct Leave {
         MovementExecution& owner;
         ~Leave();
@@ -547,5 +556,6 @@ private:
     };
     std::optional<RegionalSuccessor> successor_;
     double guideBegin_{};
+    std::shared_ptr<const PartialGoal> partialGoal_;
 };
 } // namespace rgn

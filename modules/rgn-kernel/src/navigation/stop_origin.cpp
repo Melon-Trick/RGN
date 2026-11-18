@@ -33,6 +33,18 @@ std::optional<NavigationStop> NavigationStop::capture(const MovementExecution& p
         return {};
     return NavigationStop(*stopped, previous.executionRevision());
 }
+std::optional<NavigationPartialContinuation>
+NavigationPartialContinuation::capture(const MovementExecution& execution) noexcept {
+    // O(1) fixed observation and shared goal, without a host call or new storage.
+    const auto& observed = execution.observed_;
+    if (!execution.partialGoal_ || execution.phase_ != ExecutionPhase::completed
+        || execution.authority_ != ExecutionAuthority::notOwned || execution.pending_ || !observed
+        || observed->owner || !observed->state.velocity.finite()
+        || observed->state.velocity.length() > execution.settings_.velocityTolerance)
+        return {};
+    return NavigationPartialContinuation(NavigationStop(*observed, execution.executionRevision()),
+                                         execution.partialGoal_);
+}
 AgentPlanRequest&
 AgentPlanRequest::afterStop(std::optional<NavigationStop> proof,
                             MovementObservation observation,
@@ -44,7 +56,24 @@ AgentPlanRequest::afterStop(std::optional<NavigationStop> proof,
     stopped_ = StoppedInput{checkedStop(proof, observation, connector, body_),
                             observation,
                             proof ? proof->executionRevision() : SourceRevision{},
-                            std::move(connector)};
+                            std::move(connector),
+                            {}};
+    return *this;
+}
+AgentPlanRequest&
+AgentPlanRequest::resume(std::optional<NavigationPartialContinuation> continuation,
+                         MovementObservation observation,
+                         std::optional<NavigationStopConnector> connector) noexcept {
+    // Preserve the old connector owner until both the goal and stop are published.
+    auto previous = stopped_;
+    if (!continuation) {
+        goal_.reset();
+        return afterStop({}, observation, std::move(connector));
+    }
+    const auto& goal = continuation->goal_;
+    afterStop(continuation->stop(), observation, std::move(connector));
+    goal_ = Endpoint{goal->local, goal->domain};
+    stopped_->partialGoal = goal;
     return *this;
 }
 NavigationProblem NavigationBuilder::checkRegionalStop(const RegionalStopOrigin& departure,

@@ -1310,9 +1310,47 @@ Les bancs A* et Dijkstra exercent aussi le rejet des arcs provisoires,
 le contournement jusqu'au but et le refus d'un départ sans état.
 
 Le préfixe utilise sa séquence exacte, avec refus explicite de lissage
-et de suivi adaptable. La reprise observée et les projections Java et
-Studio relèvent de la suite de U28.
+et de suivi adaptable. `takeSequence()` refuse ce transfert sans les
+métadonnées de reprise. `execution()` transfère la séquence et son but.
 
 [Detour, fin partielle d'une recherche de topologie](https://recastnav.com/classdtNavMeshQuery.html) ·
 [OMPL, distinction des résultats exacts et approchés](https://ompl.kavrakilab.org/structompl_1_1base_1_1PlannerStatus.html) ·
 [Nav2, planification partielle optionnelle et dernier but atteint](https://docs.nav2.org/rolling/configuration_and_development/migration_guides/kilted/Kilted/#partial-paths-from-planner-server).
+
+<a id="partial-navigation-resume"></a>
+
+### Reprendre après l'arrêt observé en C++
+
+`ExecutionPhase::completed` confirme que la séquence du préfixe et du
+maintien a été appliquée. `arrival()` reste vide. Une fois le reçu final
+validé, sans commande en attente ni propriétaire du corps, le noyau
+expose la preuve via `NavigationPartialContinuation::capture(execution)`.
+La vitesse observée doit être dans la tolérance d'arrêt de l'exécution.
+Une preuve ne conserve ni le plan, ni le monde, ni l'ancien crédit.
+
+`context.agent(body).resume(continuation, observation, connector)` prépare
+la demande de reprise. Le DSL utilise `open()` avec le crédit fourni, puis
+`execution()` avec une nouvelle identité d'autorité.
+`from(domain, state)` peut spécifier l'ancrage canonique du départ. Il
+est nécessaire pour reprendre depuis un domaine Volume composé. À
+révision identique, l'observation doit confirmer le même état physique
+sans propriétaire. Une révision plus récente du même monde exige un
+nouvel échantillon et un connecteur préparé sous le nouveau crédit.
+Le but conserve les coordonnées soumises dans son domaine d'origine.
+Le noyau revérifie sa position et son état dans le repère
+commun et refuse une projection qui changerait la destination.
+
+Le plan retient un seul bloc de taille fixe quand la politique partielle
+est active. Ce contrôle figure dans `NavigationReport::controlBytes`.
+Il est libéré pour un résultat complet et partagé lors de la capture
+d'une reprise. L'admission et l'application restent explicites. Les
+projections Java et Studio relèvent de la suite de U28.
+
+Les tests ciblés passent sous Windows Release (41) et sous Linux (15).
+Ils couvrent la reprise physique après publication de la nouvelle
+couverture, les refus avant confirmation et la conservation du but dans
+les repères translaté, cardinal et oblique.
+
+[Nav2, distinction du dernier point d'un résultat partiel](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/bt_plugins/actions/ComputePathThroughPoses/) ·
+[MoveIt, acquisition de l'état actuel et de la scène](https://moveit.picknik.ai/main/doc/concepts/planning_scene_monitor.html) ·
+[ROS REP 105, continuité et conventions des repères](https://reps.openrobotics.org/rep-0105/).

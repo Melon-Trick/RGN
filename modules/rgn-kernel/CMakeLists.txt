@@ -594,7 +594,7 @@ if(BUILD_TESTING)
         snapshot-admission snapshot-interruption snapshot-receipts snapshot-isolation snapshot-lifetime
         route-modes route-custom route-refusals route-smoothing route-incremental
         partial-preparation partial-coverage partial-refusals partial-configuration
-        partial-coverage-gap partial-volume-coverage)
+        partial-coverage-gap partial-volume-coverage partial-resume partial-resume-refusals)
         add_test(NAME "rgn.navigation-${category}" COMMAND rgn.navigation-contracts "${category}")
         set_tests_properties("rgn.navigation-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

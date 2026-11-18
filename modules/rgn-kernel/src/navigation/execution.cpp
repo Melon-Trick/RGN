@@ -111,10 +111,12 @@ MovementExecution::MovementExecution(std::unique_ptr<MovementSequence> movements
                                      std::pmr::memory_resource& upstream,
                                      std::shared_ptr<const MovementPhasePolicy> policy,
                                      std::optional<RegionalMovementWindow> regional,
-                                     std::optional<MovementObservation> stoppedDeparture) noexcept
+                                     std::optional<MovementObservation> stoppedDeparture,
+                                     std::shared_ptr<const PartialGoal> partialGoal) noexcept
     : movements_(std::move(movements)), queries_(queries), junctionChecks_(checks), world_(world),
       settings_(settings), execution_(execution), work_(work), upstream_(upstream),
-      observed_(stoppedDeparture), policy_(std::move(policy)), regional_(std::move(regional)) {
+      observed_(stoppedDeparture), policy_(std::move(policy)), regional_(std::move(regional)),
+      partialGoal_(std::move(partialGoal)) {
     if (policy_ && policy_.use_count() > 0)
         policyRevision_ = policy_->revision();
     if (movements_ && !movements_->phases().empty()) {
@@ -162,7 +164,8 @@ ExecutionReport MovementExecution::report() const noexcept {
                 : std::nullopt};
 }
 std::optional<MovementObservation> MovementExecution::arrival() const noexcept {
-    return phase_ == ExecutionPhase::completed && authority_ == ExecutionAuthority::notOwned
+    return !partialGoal_ && phase_ == ExecutionPhase::completed
+                   && authority_ == ExecutionAuthority::notOwned
                ? observed_
                : std::nullopt;
 }

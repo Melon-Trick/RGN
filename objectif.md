@@ -83,6 +83,26 @@ sur observation.
 [OMPL, statuts distincts pour les résultats approximatifs et exacts](https://ompl.kavrakilab.org/structompl_1_1base_1_1PlannerStatus.html) ·
 [Nav2, activation de la planification partielle et dernier but atteint](https://docs.nav2.org/rolling/configuration_and_development/migration_guides/kilted/Kilted/#partial-paths-from-planner-server).
 
+La reprise native utilise le même arrêt observé et le même connecteur
+physique que les redémarrages existants. Une fin de maintien confirmée
+libère l'autorité et permet de capturer une preuve de reprise, distincte
+de l'arrivée au but et d'une interruption appliquée. Le transfert du
+plan emporte le but local et le but projeté sans retenir le graphe ou
+l'ancien propriétaire. Le DSL vérifie la fraîcheur du nouvel échantillon
+et la projection du but avant de créer une nouvelle recherche sous le
+crédit fourni. Après un changement de révision, le connecteur reste
+obligatoire. Un changement de repère qui déplacerait le but est refusé.
+
+Déduire la reprise de la fin d'une séquence nue perdrait le motif de
+l'arrêt et le but d'origine. Une relance automatique pourrait reprendre
+sur des données toujours absentes ou sur une observation périmée.
+La reprise reste une demande de l'application, avec un départ canonique
+explicite si la composition le requiert. Les résultats partiels restent
+statiques. Cette reprise n'ajoute aucune session de réparation implicite.
+[Nav2, distinction du dernier point d'un résultat partiel](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/bt_plugins/actions/ComputePathThroughPoses/) ·
+[MoveIt, acquisition de l'état actuel et de la scène](https://moveit.picknik.ai/main/doc/concepts/planning_scene_monitor.html) ·
+[ROS REP 105, continuité et conventions des repères](https://reps.openrobotics.org/rep-0105/).
+
 ### Validation et prochaine action
 
 - Comparer l'absence de politique et la priorité du trajet complet sur
@@ -106,6 +126,11 @@ traitent le but Volume absent ou bloqué, les expansions manquantes et
 le transport du but dans une composition mixte. Les tests exercent
 aussi un trajet complet malgré une branche inconnue.
 
-Relier l'arrêt observé à une nouvelle demande du but original. Exposer
-ensuite le parcours et sa reprise en Java et dans Studio et mesurer
-leur montée en charge.
+La [reprise native](docs/navigation.md#partial-navigation-resume)
+atteint le but initial après publication d'une nouvelle révision. Les
+contrats couvrent l'absence de preuve avant le reçu, le nouveau crédit,
+le changement d'autorité et la conservation du but en repère mixte.
+
+Exposer la politique, le résultat et la reprise explicite dans les
+bindings Java et dans Studio. Mesurer ensuite la montée en charge de
+la préparation et de l'exécution avec et sans résultat partiel.
