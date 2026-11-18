@@ -189,6 +189,44 @@ VolumeSearchSpace::Resolved VolumeSearchSpace::anchor(std::uint64_t index, WorkC
     require(bool(cell), Status::invalid);
     return {*cell, point};
 }
+SearchSourceStatus VolumeSearchSpace::indexPorts(std::pmr::memory_resource& retained,
+                                                 WorkContext& context) {
+    return attempt(context, [&] {
+        prepare(context);
+        require(ports_.has_value(), Status::invalid);
+        if (portIndex_)
+            return;
+        // A anchors, provider locate/cell costs L and C. O(A*(L+C+log A))
+        // charged setup and one retained O(A) vector with a fixed shared owner.
+        // Sort scratch is O(log A)
+        // stack on the supported libraries, plus the provider's bounded scratch.
+        // Compare two views of each leaf before caching its opaque identity.
+        // No dense cell range, stored adjacency or allocator fees included.
+        require(context.work.consume(ports_->size()), Status::workLimit);
+        auto entries =
+            std::allocate_shared<PortIndex>(std::pmr::polymorphic_allocator<PortIndex>(&retained));
+        require(ports_->size() <= entries->max_size(), Status::memoryLimit);
+        entries->reserve(ports_->size());
+        for (std::size_t ordinal = 0; ordinal < ports_->size(); ++ordinal) {
+            const auto located = anchor(ordinal, context);
+            const auto canonical = volume_.cell(located.cell.id, maximumScratch_, context);
+            guard(context);
+            require(canonical.status == VolumeStatus::ready, mapped(canonical.status));
+            require(canonical.cell && canonical.cell->id == located.cell.id && canonical.cell->leaf
+                        && canonical.cell->region == VolumeRegion::free
+                        && same(canonical.cell->bounds, located.cell.bounds),
+                    Status::invalid);
+            entries->push_back({located.cell.id, ordinal});
+        }
+        std::sort(entries->begin(), entries->end(), [&](const auto& left, const auto& right) {
+            require(context.work.consume(1), Status::workLimit);
+            return left.leaf == right.leaf ? left.ordinal < right.ordinal
+                                           : left.leaf.value < right.leaf.value;
+        });
+        guard(context);
+        portIndex_ = std::move(entries);
+    });
+}
 VolumeSearchSpace::Resolved VolumeSearchSpace::resolve(SearchState identity, WorkContext& context) {
     prepare(context);
     const auto count = anchorCount();
@@ -207,7 +245,11 @@ VolumeSearchSpace::Resolved VolumeSearchSpace::resolve(SearchState identity, Wor
 VolumeSearchPosition VolumeSearchSpace::position(SearchState identity, WorkContext& context) {
     std::optional<Vec3> result;
     const auto status = attempt(context, [&] {
-        result = resolve(identity, context).position;
+        if (portIndex_ && identity.value < anchorCount()) {
+            prepare(context);
+            result = (*ports_)[static_cast<std::size_t>(identity.value)];
+        } else
+            result = resolve(identity, context).position;
         guard(context);
     });
     return {status, status == Status::ready ? result : std::nullopt};
@@ -218,7 +260,8 @@ SearchPresence VolumeSearchSpace::presence(SearchState identity, WorkContext& co
         prepare(context);
         const auto count = anchorCount();
         if (identity.value < count) {
-            static_cast<void>(anchor(identity.value, context));
+            if (!portIndex_)
+                static_cast<void>(anchor(identity.value, context));
             present = true;
             return;
         }
@@ -327,6 +370,47 @@ void VolumeSearchSpace::emit(SearchState target,
     guard(context);
     require(accepted, Status::invalid);
 }
+void VolumeSearchSpace::emitPorts(SearchState identity,
+                                  const Resolved& current,
+                                  SearchTransitionSink& output,
+                                  WorkContext& context) {
+    const auto offer = [&](std::size_t ordinal) {
+        emit({ordinal}, (*ports_)[ordinal], current.position, output, context);
+    };
+    if (portIndex_) {
+        // A anchors, Q in this leaf: O(log A + Q) charged discovery, O(1)
+        // query scratch. Retain original ordinals inside the leaf. Body/model
+        // checks, provider access to the current leaf, faces and sinks are separate.
+        const auto leaf = current.cell.id;
+        auto port = std::lower_bound(
+            portIndex_->begin(), portIndex_->end(), leaf, [&](const auto& entry, VolumeCellId key) {
+                require(context.work.consume(1), Status::workLimit);
+                return entry.leaf.value < key.value;
+            });
+        for (; port != portIndex_->end() && port->leaf == leaf; ++port) {
+            require(context.work.consume(1), Status::workLimit);
+            if (identity.value != port->ordinal)
+                offer(port->ordinal);
+        }
+        return;
+    }
+    // The externally borrowed view needs no retained index. Match the opaque
+    // leaf after locate so a point on a closed face belongs to one leaf only.
+    // O(A + Q*L) work for Q bound matches and provider locate cost L.
+    for (std::size_t ordinal = 0; ordinal < ports_->size(); ++ordinal) {
+        require(context.work.consume(1), Status::workLimit);
+        const auto point = (*ports_)[ordinal];
+        require(point.finite(), Status::invalid);
+        if (identity.value == ordinal
+            || current.cell.bounds.classify(point) != PointRelation::inside)
+            continue;
+        const auto other = anchor(ordinal, context);
+        if (other.cell.id == current.cell.id) {
+            require(same(other.cell.bounds, current.cell.bounds), Status::invalid);
+            offer(ordinal);
+        }
+    }
+}
 SearchSourceStatus VolumeSearchSpace::expand(SearchState identity,
                                              SearchTransitionSink& output,
                                              WorkContext& context) {
@@ -344,23 +428,7 @@ SearchSourceStatus VolumeSearchSpace::enumerate(SearchState identity,
     return attempt(context, [&] {
         const auto current = resolve(identity, context);
         if (ports_) {
-            // A ports, Q ports in this closed leaf, provider locate depth D:
-            // O(A+Q*D) work and O(D) provider scratch, O(1) extra local storage.
-            // No A² adjacency table or per-cell directory. Geometry/state/model
-            // ownership, face traversal and sink/allocator costs are separate.
-            for (std::size_t index = 0; index < ports_->size(); ++index) {
-                require(context.work.consume(1), Status::workLimit);
-                const auto point = (*ports_)[index];
-                require(point.finite(), Status::invalid);
-                if (identity.value == index
-                    || current.cell.bounds.classify(point) != PointRelation::inside)
-                    continue;
-                const auto other = anchor(index, context);
-                if (other.cell.id == current.cell.id) {
-                    require(same(other.cell.bounds, current.cell.bounds), Status::invalid);
-                    emit({index}, point, current.position, output, context);
-                }
-            }
+            emitPorts(identity, current, output, context);
             if (identity.value < anchorCount()) {
                 emit(state(current.cell.id, anchorCount()),
                      current.cell.bounds.center(),

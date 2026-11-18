@@ -430,6 +430,54 @@ struct View final : Volume {
         return base.classify(region, bytes, context);
     }
 };
+void portIndex() {
+    OpaqueVolume volume;
+    View view(volume);
+    Memory retained, scratch;
+    const std::array<Vec3, 4> points{{{1, 2, 2}, {3, 4, 5}, {1, 2, 2}, {16, 8, 8}}};
+    constexpr auto revision = SourceRevision{72, 1};
+    const auto space = [&] {
+        return VolumeSearchSpace(view, VolumeSearchPorts{points, {3}}, scratchBytes, revision);
+    };
+    WorkBudget work(credits);
+    WorkContext context{work, scratch};
+    auto indexed = space();
+    WorkBudget shortGrant(points.size() + 2);
+    WorkContext limited{shortGrant, scratch};
+    require(indexed.indexPorts(retained, limited) == SearchSourceStatus::workLimit
+                && shortGrant.exhausted() && retained.live == 0,
+            "an interrupted index releases its partially prepared storage");
+    view.wrongId = true;
+    require(indexed.indexPorts(retained, context) == SearchSourceStatus::invalid
+                && retained.live == 0,
+            "a malformed canonical cell cannot publish a partial index");
+    view.wrongId = false;
+    retained.refuse = true;
+    require(indexed.indexPorts(retained, context) == SearchSourceStatus::allocationFailure
+                && retained.live == 0,
+            "allocation failure leaves the borrowed topology intact");
+    retained.refuse = false;
+    view.onCell = [&](WorkContext&) { ++view.version.revision; };
+    auto stale = space();
+    require(stale.indexPorts(retained, context) == SearchSourceStatus::stale && retained.live == 0,
+            "revision change during indexing publishes no retention");
+    view.onCell = {};
+
+    auto published = space();
+    require(published.indexPorts(retained, context) == SearchSourceStatus::ready
+                && retained.live > 0 && scratch.live == 0,
+            "index retention and provider scratch have distinct owners");
+    const auto allocations = retained.allocations;
+    auto copied = published;
+    view.onLocate = [](WorkContext&) { throw std::runtime_error("unneeded anchor lookup"); };
+    const auto point = copied.position({2}, context);
+    require(point.status == SearchSourceStatus::ready && point.position == points[2]
+                && copied.presence({3}, context).present && retained.allocations == allocations,
+            "an immutable anchor proof survives copy and does not query or allocate again");
+    ++view.version.revision;
+    require(copied.position({2}, context).status == SearchSourceStatus::stale,
+            "an indexed exact point cannot outlive its volume revision");
+}
 void validity() {
     Boxes geometry;
     geometry.solids.push_back(box({6, 6, 6}, {10, 10, 10}));
@@ -669,6 +717,8 @@ int main(int argc, char** argv) {
             validity();
         else if (category == "resources")
             resources();
+        else if (category == "port-index")
+            portIndex();
         else
             throw std::runtime_error("unknown volume search category");
         std::printf("volume search %s: passed\n", argv[1]);

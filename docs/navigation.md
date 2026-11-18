@@ -1083,8 +1083,9 @@ Le plan possède la source après l'ouverture. Les lignes du classement
 restent lisibles sur leur révision et la file de Dijkstra est déjà libérée.
 Sans destination accessible, le résultat retient seulement ses lignes.
 
-La préparation des C candidats ajoute O(C) entrées et visites de table,
-plus une recherche de feuille par point Volume admis. La composition
+La préparation des C candidats ajoute O(C) entrées et visites de table
+pour vérifier leur couverture. L'index des ancrages Volume est décrit
+dans la section suivante. La composition
 plafonne les nouveaux ancrages avec les ports déclarés. La table canonique,
 la traversée de classement et la sortie partagent le plafond d'octets
 de recherche. La génération garde ses propres plafonds, et l'ouverture
@@ -1108,6 +1109,82 @@ canonique malgré la nouvelle information d'ancrage. Le pic reste de
 [Detour, parcours dans la topologie explorée](https://recastnav.com/classdtNavMeshQuery.html) ·
 [OMPL, identités et propriété du graphe](https://ompl.kavrakilab.org/classompl_1_1base_1_1PlannerData.html) ·
 [C++ Core Guidelines, propriété partagée](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptr).
+
+<a id="volume-destination-ranking-scale"></a>
+
+### Montée en charge des destinations Volume
+
+La source multi-port localise chaque ancrage et confirme ses bornes auprès
+du fournisseur de feuilles sous la même révision. Elle publie un tableau
+trié par identifiant opaque de feuille et ordinal de port. Les doublons
+conservent leurs identités. Une position sur une face commune est liée à
+la feuille choisie par le fournisseur. L'incidence sortante, l'incidence
+entrante et les identifiants d'action gardent leur ordre. Le coût des
+modèles et la validation physique restent ceux du graphe d'origine.
+
+Pour A ancrages et Q ancrages dans une feuille, la découverte passe d'un
+balayage de A positions suivi de localisations à O(log A + Q). La
+construction utilise O(A) mémoire retenue sous le quota de la source
+et O(A × (L + C + log A)) travail, où L et C sont les coûts d'accès par
+point et par identifiant. Une preuve d'ancrage exacte est réutilisable
+pendant la révision. Les entrées et sorties d'une feuille très peuplée
+peuvent toujours produire O(Q²) arcs au cours d'une traversée complète.
+Le modèle peut attribuer à ces arcs des coûts et des faisabilités
+distincts. Les supprimer changerait les résultats.
+
+Un tableau proportionnel aux cellules supposerait des identifiants denses.
+Une table de hachage ajouterait un stockage creux et une borne de
+recherche dépendante de la distribution. Le tableau trié traite les
+identifiants opaques avec une borne déterministe. La vue géométrique
+bas niveau conserve son usage emprunté sans allocation d'index. La
+source de mouvements multi-port prépare son index dans son propre quota.
+[Kalojanov et al., regroupement trié par identifiant de cellule](https://javor.me/data/two_level_grids.pdf) ·
+[CGAL, localisation dans une feuille d'Orthtree](https://doc.cgal.org/6.1.2/Orthtree/classCGAL_1_1Orthtree.html) ·
+[Boost.Container, stockage ordonné contigu](https://www.boost.org/doc/libs/develop/doc/html/container/non_standard_containers.html).
+
+Le pilote Release `rgn.movement-graph-contracts profile-volume-ranking
+<clustered|spread> <8|32|64> 3` compare chaque coût à celui d'un Dijkstra
+direct sur le même graphe. Le volume a des feuilles de tailles inégales.
+Les mouvements, le corps, les états, les horizons et les quotas sont
+identiques. Le jeu groupé place toutes les cibles dans une feuille. Le
+jeu réparti les distribue dans le volume. La référence est `0bfb6d67a`,
+avec les deux unités de Volume antérieures reliées au même pilote.
+
+Sur Windows x64, Ryzen 7 7735HS et GCC 13.1 MinGW Release, quatre blocs
+alternent l'ordre référence/index. Chaque bloc écarte un échauffement
+puis mesure trois répétitions. Le temps de construction est mesuré
+séparément. Chaque case donne médiane et p95 empirique du classement,
+en microsecondes. Les quotas et les coûts obtenus sont identiques.
+
+| Distribution | Cibles | Temps réf. | Temps index | Crédits réf. | Crédits index | Pic du classement |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Groupées | 8 | 226 / 279 | 210 / 516 | 2 341 | 2 035 | 3 848 o |
+| Groupées | 32 | 2 714 / 3 104 | 2 442 / 3 830 | 32 260 | 28 034 | 14 968 o |
+| Groupées | 64 | 10 090 / 12 922 | 9 495 / 11 403 | 130 927 | 114 349 | 29 848 o |
+| Réparties | 8 | 866 / 1 393 | 839 / 918 | 14 542 | 14 129 | 7 816 o |
+| Réparties | 32 | 1 506 / 2 137 | 1 456 / 1 858 | 23 523 | 20 753 | 12 392 o |
+| Réparties | 64 | 2 226 / 2 731 | 2 009 / 2 458 | 34 615 | 27 015 | 19 992 o |
+
+À 64 cibles, l'index ajoute 1 096 octets retenus à la source et sa
+construction prend une médiane de 15 à 20 µs. Le pic de recherche et
+le nombre d'allocations de recherche restent identiques pour chaque
+entrée. Le p95 des petits lots groupés varie. Avec l'index, les 64
+recherches indépendantes coûtent 3 669 824 crédits et 297,3 ms en
+médiane pour le lot groupé, puis 976 620 crédits et 83,2 ms pour le lot
+réparti. Le classement garde un pic de recherche plus élevé que leur
+exécution en série, qui culmine à 24 216 et 14 360 octets respectivement.
+Les allocations PMR du classement et des recherches indépendantes
+valent respectivement 664 et 24 288 pour le lot groupé, puis 1 609 et
+58 170 pour le lot réparti. Les chiffres excluent la géométrie commune,
+le transport et les contrôles de taille fixe.
+
+Les 29 contrôles natifs ciblés passent sous Windows Release. Les 26
+contrôles Linux réemploient les archives de l'arbre Debug et relient
+les unités recompilées. Les sept contrôles Studio Release exercent
+la sélection Ground, Volume et mixte ainsi que les régressions
+directes de ressources, de corridor et de couverture. Les cinq
+contrôles Java sur le noyau Release relié passent avec `-Xcheck:jni`,
+dont la sélection mixte, les quotas et la réentrance.
 
 <a id="ranked-destinations-java"></a>
 

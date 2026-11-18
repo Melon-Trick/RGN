@@ -15,6 +15,16 @@ les repères mixtes, le transfert unique de source et le refus après
 changement de révision. Rejouer `rgn.navigation-source-*` et
 `rgn.volume-search-*` pour la composition et les ancrages existants.
 
+Pour l'index Volume, cibler `rgn.volume-search-port-index` et
+`rgn.volume-movement-ports-{values,incidence,routes,resources,epochs}`.
+Vérifier les identifiants opaques, les doublons, les limites exactes,
+les refus de publication et l'égalité des arcs dans les deux sens.
+Le pilote Release `rgn.movement-graph-contracts profile-volume-ranking
+<clustered|spread> <cibles> <répétitions>` compare les coûts indépendants
+sur la même source. Mesurer avec 8, 32 et 64 cibles. La sortie standard
+inclut les microsecondes, les crédits, les expansions, le pic PMR et
+les allocations par méthode puis les octets retenus par la source.
+
 Pour U27 en Java, cibler
 `:rgn-java-bindings:testSourceCompositionRanked{Journey,Ownership,Resources,Callbacks}Java`
 et rejouer `:rgn-java-bindings:testSourceCompositionFramesJava`,

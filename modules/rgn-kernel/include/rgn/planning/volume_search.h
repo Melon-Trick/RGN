@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/planning/search_graph.h>
 #include <rgn/world/volume.h>
+#include <vector>
 
 namespace rgn {
 struct VolumeSearchPosition {
@@ -44,6 +45,11 @@ public:
                       SourceRevision revision) noexcept
         : volume_(volume), maximumScratch_(maximumScratchBytes), revision_(revision),
           volumeRevision_(volume.revision()), ports_(ports.positions), terminal_(ports.terminal) {}
+    // Optional immutable index for a borrowed multi-port table. Validate every
+    // anchor and publish the complete index atomically under the same revision.
+    // The retained resource outlives this space; context memory is scratch only.
+    // Without an index the allocation-free geometric view still borrows ports.
+    SearchSourceStatus indexPorts(std::pmr::memory_resource& retained, WorkContext&);
     // Convenience IDs for the start/goal constructor only.
     static constexpr SearchState initialState() noexcept {
         return {0};
@@ -76,12 +82,18 @@ private:
         VolumeCell cell;
         Vec3 position;
     };
+    struct IndexedPort {
+        VolumeCellId leaf;
+        std::size_t ordinal;
+    };
+    using PortIndex = std::pmr::vector<IndexedPort>;
     std::uint64_t anchorCount() const noexcept;
     Resolved anchor(std::uint64_t, WorkContext&);
     void guard(WorkContext&) const;
     void prepare(WorkContext&);
     Resolved resolve(SearchState, WorkContext&);
     void emit(SearchState, Vec3 target, Vec3 from, SearchTransitionSink&, WorkContext&);
+    void emitPorts(SearchState, const Resolved&, SearchTransitionSink&, WorkContext&);
     SearchSourceStatus
     enumerate(SearchState, SearchTransitionSink&, WorkContext&, bool directShortcut);
     const Volume& volume_;
@@ -90,6 +102,7 @@ private:
     SourceRevision revision_, volumeRevision_;
     std::optional<Anchors> anchors_;
     std::optional<std::span<const Vec3>> ports_;
+    std::shared_ptr<const PortIndex> portIndex_;
     SearchState terminal_{1};
 };
 } // namespace rgn

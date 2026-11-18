@@ -12,6 +12,8 @@
 #include "simulation/force_host.h"
 #include <algorithm>
 #include <array>
+#include <charconv>
+#include <chrono>
 #include <cstdio>
 #include <limits>
 #include <map>
@@ -873,9 +875,140 @@ void rankVolumeCoverage() {
     require(!incomplete.ranking && incomplete.problem.source == SearchSourceStatus::missingData,
             "unknown Volume coverage refuses the whole ranking");
 }
+struct RankingSample {
+    std::uint64_t microseconds{}, work{}, expansions{};
+    std::size_t peak{}, allocations{};
+};
+void profileVolumeRanking(std::string_view layout, unsigned count, unsigned repetitions) {
+    require((layout == "clustered" || layout == "spread") && count >= 1 && count <= 64
+                && repetitions >= 1 && repetitions <= 30,
+            "Volume ranking pilot: clustered|spread, 1..64 targets, 1..30 repetitions");
+    using Clock = std::chrono::steady_clock;
+    const auto elapsed = [](auto start) {
+        return static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count());
+    };
+    VolumeFixture fixture;
+    std::vector<MovementState> ports{fixture.initial};
+    std::vector<DestinationCandidate> candidates;
+    for (unsigned i = 0; i < count; ++i) {
+        const Vec3 position =
+            layout == "clustered"
+                ? Vec3{.5 + i / 32.0, 1.5, 1.5}
+                : Vec3{2 * (i % 4) + .75, 2 * ((i / 4) % 4) + .75, 2 * (i / 16) + .75};
+        ports.push_back({position, {}, {}, 0});
+        candidates.emplace_back(i + 1, SearchState{i + 1}, true, 0);
+    }
+    const std::array times{2.0};
+    const std::array variants{VolumeMovementVariant{{}, 0}};
+    const std::array<MovementChoice, 1> choices{{{model(true), 100, times}}};
+    const auto host = world(1, false);
+    const SearchLimits caps{1024, 1024, 1 << 22};
+    const VolumeMovementLimits sourceLimits{1 << 20, 1 << 20, 1024};
+    const MovementRoutePreference preference{MovementRouteMode::fastest};
+    SearchRegistry search;
+    constexpr auto fullSlice = std::numeric_limits<std::uint64_t>::max();
+    const auto print = [](const char* name, RankingSample sample) {
+        std::printf("%s=%llu,%llu,%llu,%zu,%zu ",
+                    name,
+                    static_cast<unsigned long long>(sample.microseconds),
+                    static_cast<unsigned long long>(sample.work),
+                    static_cast<unsigned long long>(sample.expansions),
+                    sample.peak,
+                    sample.allocations);
+    };
+    for (unsigned run = 0; run <= repetitions; ++run) {
+        Memory sourceMemory;
+        WorkBudget sourceWork(credits);
+        const SourceRevision revision{87, run + 1};
+        const auto begin = Clock::now();
+        auto owned = buildVolumeMovementSource(*fixture.volume,
+                                               ports,
+                                               {0},
+                                               {count},
+                                               variants,
+                                               choices,
+                                               {1},
+                                               sourceLimits,
+                                               revision,
+                                               sourceWork,
+                                               sourceMemory);
+        const auto buildTime = elapsed(begin);
+        require(bool(owned.source), "benchmark source built");
+        std::shared_ptr<MovementSource> source(std::move(owned.source));
+        const MovementSearchGraph graph(source, host, checks, revision, preference);
+        std::vector<DestinationRank> rows(count);
+        std::vector<double> costs(count);
+        const auto shared = [&] {
+            Memory memory;
+            WorkBudget work(credits);
+            const auto started = Clock::now();
+            const auto report =
+                rankDestinations(graph, revision, {0}, candidates, rows, caps, work, memory);
+            const auto time = elapsed(started);
+            require(report.status == SearchStatus::found && memory.live == 0,
+                    "benchmark ranking completed without retaining scratch");
+            return RankingSample{
+                time, work.used(), report.traversal.expansions, memory.peak, memory.allocations};
+        };
+        const auto independent = [&] {
+            Memory memory;
+            WorkBudget work(credits);
+            const auto started = Clock::now();
+            std::uint64_t expansions{};
+            for (std::size_t i = 0; i < candidates.size(); ++i) {
+                MovementSearchSpace single(
+                    *source, *host, candidates[i].state, checks, revision, preference);
+                auto query =
+                    search.create(searchAlgorithms::dijkstra, single, {0}, work, caps, memory);
+                require(bool(query.query), "benchmark independent search created");
+                const auto result = query.query->advance(fullSlice);
+                require(result.status == SearchStatus::found, "benchmark target is reachable");
+                expansions += result.statistics.expansions;
+                costs[i] = result.cost;
+            }
+            return RankingSample{
+                elapsed(started), work.used(), expansions, memory.peak, memory.allocations};
+        };
+        RankingSample together, separately;
+        if (run % 2) {
+            together = shared();
+            separately = independent();
+        } else {
+            separately = independent();
+            together = shared();
+        }
+        for (const auto& row : rows)
+            require(row.costs && row.costs->route == costs.at(row.candidate.id - 1),
+                    "every benchmark route retains its exact independent cost");
+        if (run == 0)
+            continue;
+        std::printf("layout=%.*s targets=%u run=%u ",
+                    static_cast<int>(layout.size()),
+                    layout.data(),
+                    count,
+                    run);
+        print("build",
+              {buildTime, sourceWork.used(), 0, sourceMemory.peak, sourceMemory.allocations});
+        print("shared", together);
+        print("independent", separately);
+        std::printf("retained=%zu\n", sourceMemory.live);
+    }
+}
+unsigned rankingPilotNumber(std::string_view value) {
+    unsigned number{};
+    const auto converted = std::from_chars(value.data(), value.data() + value.size(), number);
+    require(converted.ec == std::errc{} && converted.ptr == value.data() + value.size(),
+            "ranking pilot expects a complete unsigned number");
+    return number;
+}
 }
 int main(int argc, char** argv) {
     try {
+        if (argc == 5 && std::string_view(argv[1]) == "profile-volume-ranking") {
+            profileVolumeRanking(argv[2], rankingPilotNumber(argv[3]), rankingPilotNumber(argv[4]));
+            return 0;
+        }
         if (argc != 2)
             return 2;
         const std::string_view category = argv[1];

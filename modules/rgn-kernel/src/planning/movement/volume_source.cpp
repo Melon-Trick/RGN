@@ -37,15 +37,14 @@ public:
            VolumeMovementLimits limits,
            SourceRevision revision,
            std::pmr::memory_resource& upstream)
-        : geometry(std::in_place,
-                   volume,
-                   initial.position,
-                   terminal.position,
-                   limits.maximumScratchBytes,
-                   revision),
-          initial(initial), terminal(terminal), body(body), limits(limits), identity(revision),
+        : initial(initial), terminal(terminal), body(body), limits(limits), identity(revision),
           memory(limits.maximumRetainedBytes, upstream), variants(&memory), choices(&memory),
-          ports(&memory), positions(&memory) {}
+          ports(&memory), positions(&memory), geometry(std::in_place,
+                                                       volume,
+                                                       initial.position,
+                                                       terminal.position,
+                                                       limits.maximumScratchBytes,
+                                                       revision) {}
     SourceRevision revision() const noexcept override {
         return fault == Status::ready && geometry->revision() == identity
                    ? identity
@@ -224,7 +223,7 @@ public:
         // for cell resolution/proposals, plus face traversal and O(K log K)
         // sorting; O(K+D) scratch. Retained
         // O(A+V+C) config ONLY (A anchors), no per-cell state or edge cache.
-        // Geometric neighbor discovery also scans A ports in multi-port mode.
+        // Multi-port discovery adds O(log A + Q) for Q same-leaf anchors.
         // Physics, sink and allocator costs excluded; every option has a
         // cumulative work credit.
         for (const auto geometric : targets) {
@@ -333,7 +332,6 @@ public:
                 memory.peak(),
                 sizeof(Source)};
     }
-    std::optional<VolumeSearchSpace> geometry;
     MovementState initial, terminal;
     MovementBody body;
     VolumeMovementLimits limits;
@@ -343,6 +341,7 @@ public:
     std::pmr::vector<Choice> choices;
     std::pmr::vector<MovementState> ports;
     std::pmr::vector<Vec3> positions;
+    std::optional<VolumeSearchSpace> geometry;
     bool multiplePorts{};
     mutable bool busy{};
     mutable Status fault{Status::ready};
@@ -391,6 +390,12 @@ VolumeMovementBuild buildSource(const Volume& volume,
                                      VolumeSearchPorts{source->positions, terminalId},
                                      limits.maximumScratchBytes,
                                      revision);
+            QuotaResource scratch(limits.maximumScratchBytes, upstream);
+            WorkContext indexing{work, scratch};
+            const auto status = source->geometry->indexPorts(source->memory, indexing);
+            require(!scratch.exhausted() && !source->memory.exhausted(), Status::memoryLimit);
+            require(!scratch.allocationFailed(), Status::allocationFailure);
+            require(status == Status::ready, status);
         }
         for (const auto variant : variants) {
             require(work.consume(1), Status::workLimit);

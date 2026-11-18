@@ -52,8 +52,9 @@ VolumeMovementBuild buildVolumeMovementSource(const Volume&,
                                               SourceRevision,
                                               WorkBudget&,
                                               std::pmr::memory_resource&);
-// Multi-port overload: copies complete exact LOCAL anchor states under the
-// retained cap. All anchors have incoming AND outgoing edges; even equal full
+// Multi-port overload: copies complete exact LOCAL anchor states and indexes
+// their free leaves under the retained cap before publishing. All anchors have
+// incoming AND outgoing edges; even equal full
 // states retain their supplied distinct IDs. Endpoints must be anchor IDs in
 // [0,A); centers use A+cellId*V+variant. Order/data/model/body/frame changes need
 // a new source revision. The graph proposes every same-leaf anchor connection
