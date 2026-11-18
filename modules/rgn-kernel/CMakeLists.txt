@@ -122,54 +122,15 @@ write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVer
 install(TARGETS rgn_kernel EXPORT RGNKernelTargets)
 install(EXPORT RGNKernelTargets NAMESPACE RGN:: DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/include/rgn/version.h" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn")
-install(FILES include/rgn/world/geometry.h include/rgn/world/cardinal_rotation.h include/rgn/world/rigid_rotation.h
-    include/rgn/world/planar_controls.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
-install(FILES include/rgn/world/ground.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
-install(FILES include/rgn/world/volume.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/world")
-install(FILES include/rgn/planning/ground_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
-install(FILES include/rgn/planning/volume_search.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
-install(FILES include/rgn/planning/destination_field.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
-install(FILES include/rgn/planning/destination_ranking.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
-install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h include/rgn/planning/search_graph.h include/rgn/planning/incremental_search.h
-    include/rgn/planning/coordination_schedule.h
-    include/rgn/planning/declared_movement_source.h
-    include/rgn/planning/cubic_movement_source.h
-    include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h include/rgn/planning/joined_movement.h
-    include/rgn/planning/movement_route.h
-    include/rgn/planning/regional_movement.h include/rgn/planning/regional_route.h
-    include/rgn/planning/regional_geometry.h
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
-install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
-    include/rgn/support/quota_resource.h
-    include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
-install(FILES include/rgn/support/shared_resource_allocator.h
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rgn/support)
-install(FILES include/rgn/movement/movement.h include/rgn/movement/endpoint_trajectory.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h include/rgn/movement/sampled_movement.h
-    include/rgn/movement/movement_catalogue.h include/rgn/movement/engagement.h
-    include/rgn/movement/anchor_boundary.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
-install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h include/rgn/motion/flock.h
-    include/rgn/motion/formation.h
-    include/rgn/motion/queue.h
-    include/rgn/motion/yield.h
-    include/rgn/motion/passing_side.h
-    include/rgn/motion/steering_section.h
-    include/rgn/motion/traffic_steering.h
-    include/rgn/motion/steering_field.h
-    include/rgn/motion/surface_steering.h
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
-install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/neighbor_validation.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
-install(FILES include/rgn/navigation/coordination.h include/rgn/navigation/execution.h include/rgn/navigation/execution_release.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h include/rgn/navigation/coordination_replay.h include/rgn/navigation/coordination_permit.h include/rgn/navigation/waypoint_cursor.h
-    include/rgn/navigation/path_following.h include/rgn/navigation/steering_execution.h
-    include/rgn/navigation/steering_configuration.h
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
-install(FILES include/rgn/navigation/detail/smoothing_permissions.h
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation/detail")
+# The public include tree is the SDK inventory, including transitive headers.
+install(DIRECTORY include/rgn DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+    FILES_MATCHING PATTERN "*.h")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVersion.cmake"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE" DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn")
-install(FILES src/world/ground/recast/License.txt DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn/recast")
+install(FILES src/world/ground/recast/License.txt src/world/ground/recast/manifest.json
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn/recast")
 export(EXPORT RGNKernelTargets NAMESPACE RGN::
     FILE "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelTargets.cmake")
 

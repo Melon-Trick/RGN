@@ -28,7 +28,8 @@ public:
             || component(x) == component(y) || component(x) == component(z)
             || component(y) == component(z))
             return std::nullopt;
-        const CardinalRotation rotation({x, y, z});
+        CardinalRotation rotation;
+        rotation.axes_ = {x, y, z};
         if (cross(rotation.rotate({1, 0, 0}), rotation.rotate({0, 1, 0}))
             != rotation.rotate({0, 0, 1}))
             return std::nullopt;
@@ -53,8 +54,6 @@ public:
     }
 
 private:
-    constexpr explicit CardinalRotation(std::array<CardinalAxis, 3> axes) noexcept : axes_(axes) {}
-
     // The enum lists positive/negative pairs in coordinate order.
     static constexpr std::size_t component(CardinalAxis axis) noexcept {
         return static_cast<std::uint8_t>(axis) / 2;
