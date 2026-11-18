@@ -9,6 +9,7 @@
 #include <rgn/navigation/navigation.h>
 #include <array>
 #include <string>
+#include <variant>
 
 namespace rgn::studio {
 struct VolumeJourneySettings {
@@ -247,6 +248,22 @@ struct JourneyLinkInspection {
     std::optional<Vec3> firstRefusedAt;
     MovementRefusal firstRefusal{MovementRefusal::none};
 };
+// Editable Studio positions use scene-local coordinates in both domains.
+// A slot is an application candidate ID, independent of native graph IDs.
+struct JourneyDestination {
+    Vec3 position;
+    NavigationSourceDomain domain;
+    bool allowed{true};
+    double terminalCost{};
+};
+using JourneyDestinations = std::array<JourneyDestination, 3>;
+struct JourneyDestinationView {
+    std::span<const DestinationRank> entries;
+    const JourneyDestinations& candidates;
+    NavigationDestinationReport report;
+    NavigationProblem problem;
+    bool selectable;
+};
 struct JourneyReport {
     JourneyPhase phase;
     bool playing, pending;
@@ -282,6 +299,18 @@ public:
     virtual bool requestLinkInspection() noexcept {
         return false;
     }
+    virtual bool supportsDestinationRanking() const noexcept {
+        return false;
+    }
+    virtual bool requestDestinations(const JourneyDestinations&) noexcept {
+        return false;
+    }
+    virtual bool requestDestination(std::uint64_t) noexcept {
+        return false;
+    }
+    virtual std::optional<JourneyDestinationView> destinationRanking() const noexcept {
+        return {};
+    }
     virtual JourneyReport report() const noexcept = 0;
     virtual JourneyView view() const noexcept = 0;
     virtual bool requestEdit(const PreviewDefinition&, const JourneySettings&) = 0;
@@ -315,6 +344,10 @@ public:
     JourneyView view() const noexcept override;
     bool request(JourneyAction) noexcept override;
     bool requestLinkInspection() noexcept override;
+    bool supportsDestinationRanking() const noexcept override;
+    bool requestDestinations(const JourneyDestinations&) noexcept override;
+    bool requestDestination(std::uint64_t) noexcept override;
+    std::optional<JourneyDestinationView> destinationRanking() const noexcept override;
     JourneyReport report() const noexcept override;
     bool requestEdit(const PreviewDefinition&, const JourneySettings&) override;
     EditReport editReport() const noexcept override {
@@ -394,6 +427,10 @@ private:
         JourneyRecoveryInspection inspection{};
     };
     bool planAttempt(bool reverse, bool restarting);
+    bool beginAttempt(std::optional<bool> direction, bool restarting);
+    NavigationBuilder planBuilder(MovementWorld&);
+    void rankDestinations(const JourneyDestinations&);
+    void openDestination(std::uint64_t);
     void retirePlanner() noexcept;
     void stageEdit();
     void publishEdit();
@@ -415,12 +452,20 @@ private:
     MovementBody body_;
     std::pmr::memory_resource& memory_;
     NavigationConfiguration configured_;
+    SearchRegistry searches_;
     std::shared_ptr<const SteeringRegistry> steering_;
     simulation::SceneWorld world_;
     std::optional<simulation::LinearNeighbor> neighbor_;
     std::optional<MovementObservation> lastNeighbor_;
     simulation::ForceHost host_;
     std::optional<WorkBudget> navigation_, physical_;
+    struct RankedDestinations {
+        NavigationDestinationBuild build;
+        JourneyDestinations candidates;
+        MovementObservation origin;
+        bool selectable;
+    };
+    std::optional<RankedDestinations> ranked_;
     std::optional<navigation_detail::RefusedDeparture> externalDeparture_;
     std::unique_ptr<NavigationPlan> plan_;
     std::vector<PredictionSegment> prediction_;
@@ -445,6 +490,10 @@ private:
     std::string problem_;
     std::string_view modelName_;
     JourneyAction queued_{JourneyAction::none};
+    struct DestinationChoice {
+        std::uint64_t id;
+    };
+    std::variant<std::monostate, JourneyDestinations, DestinationChoice> destinationCommand_;
     bool inspectNextPlan_{};
     std::optional<EditRequest> requestedEdit_;
     std::unique_ptr<EditCandidate> pendingEdit_;

@@ -91,6 +91,7 @@ set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp 
     src/navigation/detail/passage_regions.cpp
     src/navigation/coordinated_journey.cpp src/navigation/coordinated_control.cpp
     src/navigation/detail/mixed_route.cpp src/navigation/detail/guide_preparation.cpp
+    src/navigation/detail/destination_ranking.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/generated/defaults.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/preview.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/journey.cpp" "${CMAKE_CURRENT_BINARY_DIR}/generated/volume.cpp"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/mixed.cpp"
@@ -123,7 +124,7 @@ else()
     message(FATAL_ERROR "This first Studio slice supports Windows/Linux desktop only")
 endif()
 
-add_executable(rgn.studio src/main.cpp src/application/view.cpp
+add_executable(rgn.studio src/main.cpp src/application/view.cpp src/application/destination_panel.cpp
     src/graphics/window.cpp src/graphics/capture.cpp src/graphics/viewport.cpp)
 target_link_libraries(rgn.studio PRIVATE rgn_studio_model rgn_studio_graphics)
 endif() # RGN_STUDIO_BUILD_DESKTOP
@@ -246,7 +247,8 @@ if(BUILD_TESTING)
         set_tests_properties("rgn.studio-force-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")
     endforeach()
     foreach(category journeys controls clock profiles resources compound-body links
-                     corridor-geometry corridor-journeys corridor-edit)
+                     corridor-geometry corridor-journeys corridor-edit
+                     rank-ground rank-volume rank-mixed rank-resources)
         add_test(NAME "rgn.studio-journey-${category}" COMMAND rgn.studio-journey "${category}")
     endforeach()
     foreach(category journeys refusals publication)

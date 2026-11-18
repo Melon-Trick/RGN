@@ -54,6 +54,12 @@ struct MixedSource {
 };
 }
 
+MovementState
+mixedGroundPort(const simulation::SceneWorld& world, Vec3 origin, const MixedPort& port) {
+    const auto position = origin + port.supported;
+    return {position, {}, world.contact(position, {}), 0};
+}
+
 NavigationBuild planMixedRoute(NavigationBuilder& composer,
                                const PreviewScene& scene,
                                const JourneySettings& settings,
@@ -119,14 +125,10 @@ NavigationBuild planMixedRoute(NavigationBuilder& composer,
         start = add(initial);
     const auto goal = add(terminal);
     SearchState launch;
-    const auto portState = [&](const MixedPort& port) {
-        const auto position = origin + port.supported;
-        return MovementState{position, {}, world.contact(position, {}), 0};
-    };
     if (!context.work.consume(world.platforms.size())
         || (initial.support && !context.work.consume(world.platforms.size())))
         return {{NavigationIssue::source, SearchSourceStatus::workLimit}, {}};
-    const auto landingState = portState(arrival);
+    const auto landingState = mixedGroundPort(world, origin, arrival);
     if (!landingState.support)
         return {{NavigationIssue::movement,
                  SearchSourceStatus::ready,
@@ -135,7 +137,7 @@ NavigationBuild planMixedRoute(NavigationBuilder& composer,
                  MovementRefusal::support},
                 {}};
     if (initial.support) {
-        const auto launchState = portState(departure);
+        const auto launchState = mixedGroundPort(world, origin, departure);
         if (!launchState.support)
             return {{NavigationIssue::movement,
                      SearchSourceStatus::ready,

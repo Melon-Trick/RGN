@@ -84,12 +84,15 @@ PreviewScene::PreviewScene(PreviewDefinition definition,
     if (navigation == PreviewNavigation::regional)
         return;
     if (ground) {
-        ground_ = builders.ground.build(
+        auto built = builders.ground.build(
             {triangles_, {d.origin, GroundUpAxis::positiveY}, d.localBounds, revision},
             d.ground,
             d.groundLimits,
             work,
             memory);
+        // One owner/control for immutable geometry, O(1) transfer with no
+        // mesh copy. The existing builder accounts for the mesh payload.
+        ground_ = {built.status, std::move(built.mesh), built.statistics};
         if (ground_.status != GroundBuildStatus::built || !ground_.mesh
             || ground_.mesh->revision() != revision)
             throw std::runtime_error("Ground preview build refused: "
@@ -101,12 +104,13 @@ PreviewScene::PreviewScene(PreviewDefinition definition,
             || d.localBounds.classify(volumeBounds.maximum()) != PointRelation::inside)
             throw std::invalid_argument("Volume outside preview bounds");
         BoxVolumeGeometry geometry(d.platforms, d.obstacles, revision);
-        volume_ = builders.volume.build(geometry,
-                                        {volumeBounds, d.origin, revision},
-                                        d.volume->settings,
-                                        d.volume->limits,
-                                        work,
-                                        memory);
+        auto built = builders.volume.build(geometry,
+                                           {volumeBounds, d.origin, revision},
+                                           d.volume->settings,
+                                           d.volume->limits,
+                                           work,
+                                           memory);
+        volume_ = {built.status, std::move(built.volume), built.statistics};
         if (volume_.status != VolumeStatus::ready || !volume_.volume
             || volume_.volume->revision() != revision)
             throw std::runtime_error("Volume preview build refused: "

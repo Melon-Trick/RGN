@@ -5381,3 +5381,47 @@ Le dégagement réduit le nombre de frames de recherche sur cette paire
 de scènes et augmente le p95 de leur traitement. Le pic de recherche
 est de 22 632 octets dans les deux modes. Les six tests ciblés incluent
 géométrie, parcours, édition, corps composés et liens physiques.
+
+<a id="studio-ranked-destinations"></a>
+
+## Comparer des destinations
+
+Dans une scène libre Ground, Volume ou mixte, ouvrir **Inspection →
+Destinations**. Le panneau propose trois positions modifiables dans le
+repère de la scène. Chaque ligne indique si l'hôte inclut la cible et
+permet de saisir un coût terminal. En mode mixte, elle choisit aussi le
+domaine. Le coût terminal s'additionne au score du trajet dans la même
+unité. Les lignes affichent le coût du trajet et le coût total ainsi que
+le statut retourné par le noyau.
+
+**Classer les destinations** lance une seule recherche native, sous le
+budget de navigation existant. Le résultat conserve la géométrie
+immuable de la scène et les ancrages du classement. **Préparer** ouvre
+le trajet sélectionné sur cette source avec le crédit restant. La
+lecture utilise l'admission et l'exécution habituelles. Une édition
+publiée invalide le classement. L'interruption annule une sélection
+encore disponible. Les liens au sol et en vol conservent leurs états
+d'entrée et de sortie, notamment les vitesses aux jonctions.
+
+Le panneau effectue la comparaison pendant la frame de la demande.
+L'adaptateur présente des cibles à vitesse nulle et propose au plus trois
+lignes éditables. Les requêtes C++ et Java acceptent des listes selon
+leurs quotas. La reprise des trajets Studio prédéfinis utilise leurs
+propres intentions. Une destination choisie dans le classement peut
+faire l'objet d'une nouvelle demande explicite après un arrêt.
+
+Répéter une recherche par ligne revaliderait les mêmes arcs. Calculer
+le score dans l'interface perdrait l'identité du graphe au moment de
+préparer le trajet. Le panneau présente les données du modèle, qui
+transfère la sélection au plan natif et partage les fournisseurs de
+géométrie avec la scène. [Detour, recherche partagée sur le graphe](https://recastnav.com/classdtNavMeshQuery.html) ·
+[Dear ImGui, exemple de tableau et d'actions par ligne](https://github.com/ocornut/imgui/blob/master/imgui_demo.cpp) ·
+[C++ Core Guidelines, propriété partagée explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptr).
+
+Sous Windows Debug, les quatre catégories du classement et treize régressions
+directes passent. Les parcours sélectionnés arrivent sur les scènes Ground,
+Volume et mixtes avec une origine translatée. La scène mixte compare aussi
+une cible aérienne à deux cibles au sol. Le modèle vérifie le filtre, le
+coût terminal, la couverture, le quota et l'invalidation après édition.
+Le binaire desktop démarre sur la scène mixte et exécute cinq frames.
+L'interaction du panneau est testée au niveau des commandes du modèle.

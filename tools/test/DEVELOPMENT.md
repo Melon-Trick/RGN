@@ -24,6 +24,12 @@ et l'ordre natif, le transfert du plan et du budget malgré la fermeture des
 poignées, les refus d'entrée, de PMR et de publication, la cause hôte et
 la réentrance. Rejouer le tampon de 1 024 lignes sous `-Xcheck:jni`.
 
+Pour le consommateur Studio, cibler `rgn.studio-journey-rank-{ground,volume,mixed,resources}`.
+Comparer le coût de trajet et le coût terminal, suivre le trajet sélectionné,
+vérifier les repères déplacés, les refus de crédit et l'invalidation après
+édition. Rejouer les trajets ordinaires, mixtes, et les contrôles de corridor
+qui emploient la même préparation. Construire `rgn.studio` pour le panneau.
+
 <!-- Scope T177 : inspection des franchissements -->
 
 Cibler `rgn.planar-movement-{links-geometry,links-stop,links-limits,route,plane}`.

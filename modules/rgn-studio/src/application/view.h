@@ -37,6 +37,7 @@ public:
     ViewCommand draw(const Frame& frame) override;
 
 private:
+    void drawDestinations(const JourneyReport&);
     const Settings& settings_;
     const PreviewScene& scene_;
     Camera camera_;
@@ -47,6 +48,8 @@ private:
     PreviewDefinition draft_;
     JourneySettings draftSettings_;
     SourceRevision draftRevision_;
+    std::optional<SourceRevision> destinationDraftRevision_;
+    JourneyDestinations destinationDraft_{};
     bool invalidBox_{};
     GazeAngles freeLook_, playerLook_;
     bool playerView_{};

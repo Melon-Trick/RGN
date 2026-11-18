@@ -70,6 +70,139 @@ void finish(SceneJourney& journey, Step step) {
 void finish(SceneJourney& journey) {
     finish(journey, [&] { journey.step(); });
 }
+void rankedDestinations(SceneDomain domain) {
+    const bool mixed = domain == SceneDomain::mixed;
+    const bool volume = domain == SceneDomain::volume;
+    auto definition = mixed    ? defaultMixedPreview()
+                      : volume ? defaultVolumePreview()
+                               : defaultPreview();
+    definition.origin = {1000, 0, -1000};
+    auto settings = mixed    ? defaultMixedJourneySettings()
+                    : volume ? defaultVolumeJourneySettings()
+                             : defaultJourneySettings();
+    auto geometry = scene(definition);
+    SceneJourney journey(
+        geometry, {builder, volumeBuilder}, settings, {1}, *std::pmr::new_delete_resource());
+    const auto before = journey.view().observation;
+    const auto source = volume ? NavigationSourceDomain::volume : NavigationSourceDomain::ground;
+    JourneyDestinations inputs{{
+        {definition.goal, source},
+        {definition.spawn, source, true, 1.25},
+        {volume ? definition.localBounds.maximum() + Vec3{1, 0, 0} : definition.goal,
+         source,
+         volume},
+    }};
+    if (mixed)
+        inputs.back() = {settings.mixed->ports.back().airborne, NavigationSourceDomain::volume};
+    require(journey.supportsDestinationRanking() && journey.requestDestinations(inputs)
+                && !journey.request(JourneyAction::planForward),
+            "a ranking command exclusively occupies the next frame");
+    journey.frame(0);
+    const auto ranking = journey.destinationRanking();
+    if (ranking && !ranking->selectable)
+        std::fprintf(stderr,
+                     "rank issue=%d navigation credits=%llu\n",
+                     int(ranking->problem.issue),
+                     static_cast<unsigned long long>(journey.report().navigationWork));
+    require(ranking && ranking->selectable && ranking->entries.size() == inputs.size()
+                && ranking->problem.issue == NavigationIssue::none,
+            "native ranking publishes the complete candidate list");
+    const auto goal = std::ranges::find_if(
+        ranking->entries, [](const auto& entry) { return entry.candidate.id == 1; });
+    const auto spawn = std::ranges::find_if(
+        ranking->entries, [](const auto& entry) { return entry.candidate.id == 2; });
+    require(goal != ranking->entries.end() && spawn != ranking->entries.end() && goal->costs
+                && goal->costs->route > 0 && goal->costs->route == goal->costs->total
+                && spawn->costs && spawn->costs->route == 0 && spawn->costs->total == 1.25
+                && ranking->entries.front().costs->total <= ranking->entries[1].costs->total,
+            "rank reflects native path cost and independent terminal adjustment");
+    const auto third = std::ranges::find_if(
+        ranking->entries, [](const auto& entry) { return entry.candidate.id == 3; });
+    require(third != ranking->entries.end(), "the third application ID is preserved");
+    if (mixed)
+        require(third->eligibility == DestinationEligibility::reachable && third->costs
+                    && third->costs->route > 0,
+                "mixed ranking compares an airborne target with the ground targets");
+    else
+        require(
+            third->eligibility
+                    == (volume ? DestinationEligibility::absent : DestinationEligibility::excluded)
+                && !journey.requestDestination(3),
+            "unavailable rows cannot be selected");
+    const auto classified = journey.view().observation;
+    require(classified.state == before.state && classified.time == before.time
+                && classified.source == before.source && !classified.owner
+                && !journey.report().playing,
+            "ranking neither acts nor advances physics");
+    const auto rankWork = journey.report().navigationWork;
+    require(journey.requestDestination(1) && !journey.requestDestination(2),
+            "an explicit candidate choice is queued once");
+    journey.frame(0);
+    ready(journey);
+    const auto prepared = journey.view().observation;
+    require(journey.report().navigationWork > rankWork && prepared.state == before.state
+                && prepared.time == before.time && !prepared.owner
+                && !journey.destinationRanking()->selectable
+                && journey.destinationRanking()->entries.size() == inputs.size(),
+            "selection keeps the ranking visible and prepares under its original work grant");
+    require(journey.request(JourneyAction::play), "play of selected destination is explicit");
+    journey.frame(0);
+    finish(journey);
+    const auto arrived = journey.view().observation;
+    const auto error = (arrived.state.position - definition.origin - definition.goal).length();
+    if (journey.phase() != JourneyPhase::arrived || error > settings.execution.positionTolerance)
+        std::fprintf(stderr, "arrival phase=%d, position error=%g\n", int(journey.phase()), error);
+    require(journey.phase() == JourneyPhase::arrived && arrived.time > before.time
+                && error <= settings.execution.positionTolerance && !arrived.owner,
+            "the host actually reaches the selected destination");
+}
+void rankedDestinationResources() {
+    const auto definition = defaultPreview();
+    const auto source = NavigationSourceDomain::ground;
+    const JourneyDestinations inputs{{
+        {definition.goal, source},
+        {definition.spawn, source},
+        {definition.goal, source, false},
+    }};
+    auto geometry = scene(definition);
+    auto config = defaultJourneySettings();
+    auto limited = config;
+    limited.navigationWork = 0;
+    SceneJourney starved(
+        geometry, {builder, volumeBuilder}, limited, {1}, *std::pmr::new_delete_resource());
+    require(starved.requestDestinations(inputs), "limited ranking request queues");
+    starved.frame(0);
+    const auto refused = starved.destinationRanking();
+    require(refused && refused->problem.issue == NavigationIssue::workLimit
+                && refused->entries.empty() && !starved.requestDestination(1)
+                && !starved.view().observation.owner,
+            "missing credit publishes a refusal without a selectable route");
+
+    SceneJourney journey(
+        geometry, {builder, volumeBuilder}, config, {1}, *std::pmr::new_delete_resource());
+    auto invalid = inputs;
+    invalid.front().terminalCost = -1;
+    require(journey.requestDestinations(invalid),
+            "invalid terminal cost reaches native validation");
+    journey.frame(0);
+    require(journey.destinationRanking()->problem.issue == NavigationIssue::invalidInput
+                && !journey.requestDestination(1),
+            "native validation refuses negative terminal cost");
+    require(journey.requestDestinations(inputs), "a valid ranking follows an explicit new request");
+    journey.frame(0);
+    require(journey.destinationRanking()->selectable && journey.request(JourneyAction::interrupt),
+            "a completed ranking can be cancelled");
+    journey.frame(0);
+    require(!journey.requestDestination(1), "cancelled ranking cannot open a plan");
+    require(journey.requestDestinations(inputs), "ranking can be replaced on request");
+    journey.frame(0);
+    require(journey.destinationRanking()->selectable && journey.requestEdit(definition, config)
+                && !journey.requestDestination(1),
+            "geometry editing takes precedence over old candidates");
+    journey.frame(0);
+    require(journey.editReport().phase == EditPhase::published && !journey.destinationRanking(),
+            "publication retires the prior scene ranking");
+}
 void journeys() {
     for (bool reordered : {false, true}) {
         auto d = defaultPreview();
@@ -1556,6 +1689,14 @@ int main(int argc, char** argv) {
             corridorJourneys();
         else if (category == "corridor-edit")
             corridorEdit();
+        else if (category == "rank-ground")
+            rankedDestinations(SceneDomain::ground);
+        else if (category == "rank-volume")
+            rankedDestinations(SceneDomain::volume);
+        else if (category == "rank-mixed")
+            rankedDestinations(SceneDomain::mixed);
+        else if (category == "rank-resources")
+            rankedDestinationResources();
         else if (category == "controls")
             controls();
         else if (category == "clock")

@@ -57,6 +57,16 @@ PreviewDefinition defaultMixedPreview();
 PreviewDefinition defaultExternalPreview(ExternalNeighborScene);
 // Bound the retained draft before copying its geometry.
 bool fitsSceneGeometry(const PreviewDefinition&) noexcept;
+struct PreviewGround {
+    GroundBuildStatus status;
+    std::shared_ptr<const GroundMesh> mesh;
+    GroundBuildStatistics statistics;
+};
+struct PreviewVolume {
+    VolumeStatus status;
+    std::shared_ptr<const Volume> volume;
+    VolumeBuildStatistics statistics;
+};
 // Development scene; geometry is owned once, never per render frame/agent.
 // Geometry cap covers vector payload, excluding allocator metadata/control.
 class PreviewScene {
@@ -66,13 +76,15 @@ public:
                  SourceRevision,
                  std::pmr::memory_resource&,
                  PreviewNavigation = PreviewNavigation::wholeScene);
+    PreviewScene(PreviewScene&&) noexcept = default;
+    PreviewScene& operator=(PreviewScene&&) noexcept = default;
     const PreviewDefinition& definition() const noexcept {
         return definition_;
     }
-    const GroundBuildResult& ground() const noexcept {
+    const PreviewGround& ground() const noexcept {
         return ground_;
     }
-    const VolumeBuildResult& volume() const noexcept {
+    const PreviewVolume& volume() const noexcept {
         return volume_;
     }
     SourceRevision revision() const noexcept {
@@ -90,7 +102,7 @@ private:
     std::vector<Triangle> triangles_;
     Aabb bounds_;
     SourceRevision revision_;
-    GroundBuildResult ground_;
-    VolumeBuildResult volume_;
+    PreviewGround ground_;
+    PreviewVolume volume_;
 };
 } // namespace rgn::studio

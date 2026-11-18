@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "journey.h"
+#include "detail/destination_ranking.h"
 #include "detail/guide_preparation.h"
 #include "detail/mixed_route.h"
 #include "frame_clock.h"
@@ -414,6 +415,7 @@ void SceneJourney::retireRoute() noexcept {
     // NavigationPlan retires its own search/source on completion. No refund.
     execution_.reset();
     retirePlanner();
+    ranked_.reset();
     prediction_.clear();
     gaze_.reset();
     gazeUnavailable_ = false;
@@ -427,7 +429,8 @@ bool SceneJourney::requestEdit(const PreviewDefinition& definition,
                                const JourneySettings& settings) {
     if (neighbor_)
         return false;
-    if (queued_ != JourneyAction::none || requestedEdit_ || pendingEdit_)
+    if (queued_ != JourneyAction::none || destinationCommand_.index() != 0 || requestedEdit_
+        || pendingEdit_)
         return false;
     if (!validStages(settings) || definition.domain != scene_.definition().domain
         || bool(settings.volume) != (definition.domain != SceneDomain::ground)
@@ -605,8 +608,7 @@ void SceneJourney::fail(const char* message) {
 bool SceneJourney::plan(bool reverse) {
     return planAttempt(reverse, false);
 }
-bool SceneJourney::planAttempt(bool reverse, bool restarting) {
-    const auto inspect = std::exchange(inspectNextPlan_, false);
+bool SceneJourney::beginAttempt(std::optional<bool> direction, bool restarting) {
     if (requestedEdit_ || pendingEdit_ || host_.snapshot().owner
         || (execution_ && execution_->pending()))
         return false;
@@ -617,16 +619,15 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
     // Explicit plans open their grants. A recovery replaces only the plan
     // and execution identity, with the same cumulative grants. Retiring the
     // old route releases its search/preview payload before another is built.
-    const auto initial = host_.snapshot().state;
-    const bool resume = settings_.mixed && !initial.support;
+    const bool resume = settings_.mixed && !host_.snapshot().state.support;
     retireRoute();
     if (!restarting) {
         externalDeparture_.reset();
-        externalReverse_ = reverse;
+        externalReverse_ = direction.value_or(false);
         externalRerouteAllowed_ = settings_.rerouteAfterExternalRefusal;
         recovery_.reset();
-        if (settings_.resumeAfterDeviation)
-            recovery_.emplace(RecoveryIntent{scene_.revision(), reverse});
+        if (settings_.resumeAfterDeviation && direction)
+            recovery_.emplace(RecoveryIntent{scene_.revision(), *direction});
         navigation_.emplace(settings_.navigationWork);
         if (!resume)
             physical_.emplace(settings_.physicalWork);
@@ -641,7 +642,26 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
     next_ = 1;
     modelName_ = {};
     ++attempt_;
+    return true;
+}
+NavigationBuilder SceneJourney::planBuilder(MovementWorld& planningWorld) {
+    NavigationBuilder composer;
+    composer.body(body_, planningWorld).configuration(configured_).search(searches_);
+    if (settings_.volume && !settings_.mixed) {
+        const auto& volume = *settings_.volume;
+        composer.volume(*scene_.volume().volume, volume.variants, volume.source);
+    } else if (!settings_.mixed) {
+        composer.ground(
+            *scene_.ground().mesh, world_, settings_.generation, settings_.sourceLimits);
+    }
+    return composer;
+}
+bool SceneJourney::planAttempt(bool reverse, bool restarting) {
+    const auto inspect = std::exchange(inspectNextPlan_, false);
+    if (!beginAttempt(reverse, restarting))
+        return false;
     try {
+        const auto initial = host_.snapshot().state;
         const auto destination =
             (reverse ? scene_.definition().spawn : scene_.definition().goal)
             + (scene_.definition().domain == SceneDomain::volume ? Vec3{}
@@ -649,17 +669,9 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
         const auto& yaw = settings_.orientation;
         const auto terminal =
             supported(world_, destination, yaw ? (reverse ? yaw->spawn : yaw->goal) : 0);
-        SearchRegistry search;
-        NavigationBuilder composer;
         auto& planningWorld =
             externalDeparture_ ? static_cast<MovementWorld&>(*externalDeparture_) : world_;
-        composer.body(body_, planningWorld).configuration(configured_).search(search);
-        if (settings_.volume && !settings_.mixed) {
-            const auto& volume = *settings_.volume;
-            composer.volume(*scene_.volume().volume, volume.variants, volume.source);
-        } else if (!settings_.mixed)
-            composer.ground(
-                *scene_.ground().mesh, world_, settings_.generation, settings_.sourceLimits);
+        auto composer = planBuilder(planningWorld);
         const SourceRevision revision{attempt_, 1};
         WorkContext context{*navigation_, memory_};
         auto built =
@@ -708,6 +720,118 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
         fail(e.what());
         return false;
     }
+}
+
+bool SceneJourney::supportsDestinationRanking() const noexcept {
+    return !neighbor_;
+}
+bool SceneJourney::requestDestinations(const JourneyDestinations& candidates) noexcept {
+    if (!supportsDestinationRanking() || queued_ != JourneyAction::none
+        || destinationCommand_.index() != 0 || requestedEdit_ || pendingEdit_
+        || host_.snapshot().owner || (execution_ && execution_->pending()))
+        return false;
+    destinationCommand_ = candidates;
+    return true;
+}
+std::optional<JourneyDestinationView> SceneJourney::destinationRanking() const noexcept {
+    if (!ranked_)
+        return {};
+    const auto& build = ranked_->build;
+    return JourneyDestinationView{build.ranking ? build.ranking->entries()
+                                                : std::span<const DestinationRank>{},
+                                  ranked_->candidates,
+                                  build.report,
+                                  build.problem,
+                                  ranked_->selectable};
+}
+bool SceneJourney::requestDestination(std::uint64_t id) noexcept {
+    if (!ranked_ || !ranked_->selectable || queued_ != JourneyAction::none
+        || destinationCommand_.index() != 0 || requestedEdit_ || pendingEdit_
+        || !std::ranges::any_of(ranked_->build.ranking->entries(), [id](const auto& rank) {
+               return rank.candidate.id == id
+                      && rank.eligibility == DestinationEligibility::reachable;
+           }))
+        return false;
+    destinationCommand_ = DestinationChoice{id};
+    return true;
+}
+void SceneJourney::rankDestinations(const JourneyDestinations& inputs) {
+    if (!beginAttempt({}, false))
+        return;
+    phase_ = JourneyPhase::idle;
+    const auto origin = host_.snapshot();
+    ranked_.emplace(RankedDestinations{{}, inputs, origin, false});
+    try {
+        constexpr auto ground = NavigationSourceDomain::ground;
+        constexpr auto volume = NavigationSourceDomain::volume;
+        const auto defaultDomain = settings_.volume ? volume : ground;
+        std::array<NavigationDestination, std::tuple_size_v<JourneyDestinations>> candidates{};
+        for (std::size_t index = 0; index < candidates.size(); ++index) {
+            const auto& input = inputs[index];
+            if ((input.domain != ground && input.domain != volume)
+                || (!settings_.mixed && input.domain != defaultDomain)) {
+                ranked_->build.problem.issue = NavigationIssue::invalidInput;
+                return;
+            }
+            MovementState state{
+                input.position, {}, {}, settings_.orientation ? settings_.orientation->goal : 0};
+            if (input.domain == ground) {
+                state.position = state.position + scene_.definition().origin;
+                if (input.allowed) {
+                    if (!navigation_->consume(world_.platforms.size())) {
+                        ranked_->build.problem.issue = NavigationIssue::workLimit;
+                        return;
+                    }
+                    state.support = world_.contact(state.position, {});
+                }
+            }
+            candidates[index] = {
+                index + 1, {input.domain, state}, input.allowed, input.terminalCost};
+        }
+        auto composer = planBuilder(world_);
+        const SourceRevision revision{attempt_, 1};
+        WorkContext context{*navigation_, memory_};
+        ranked_->build = settings_.mixed
+                             ? navigation_detail::rankMixedDestinations(composer,
+                                                                        scene_,
+                                                                        world_,
+                                                                        settings_,
+                                                                        body_,
+                                                                        origin.state,
+                                                                        candidates,
+                                                                        revision,
+                                                                        context)
+                             : composer.rank(agent(body_).from(defaultDomain, origin.state),
+                                             candidates,
+                                             revision,
+                                             context.work,
+                                             context.memory);
+        const auto& result = ranked_->build.ranking;
+        ranked_->selectable =
+            result && result->entries().front().eligibility == DestinationEligibility::reachable;
+    } catch (const std::bad_alloc&) {
+        ranked_->build.problem.issue = NavigationIssue::allocationFailure;
+    } catch (...) {
+        ranked_->build.problem.issue = NavigationIssue::callbackFailure;
+    }
+}
+void SceneJourney::openDestination(std::uint64_t id) {
+    if (!ranked_ || !ranked_->selectable)
+        return;
+    ranked_->selectable = false;
+    // The host may have moved without a geometry edit. Retain the diagnostic
+    // rows, but allow no proposal from an older physical observation.
+    if (!sameStop(ranked_->origin, host_.snapshot())) {
+        ranked_->build.problem.issue = NavigationIssue::stale;
+        return;
+    }
+    auto built = ranked_->build.ranking->open(id, {attempt_, 1});
+    ranked_->build.problem = built.problem;
+    if (!built.plan)
+        return;
+    plan_ = std::move(built.plan);
+    navigationReport_ = plan_->report();
+    phase_ = JourneyPhase::planning;
 }
 const CatalogueMovement& SceneJourney::modelEntry(const MovementModel& model) const {
     for (const auto& selected : configured_.movements())
@@ -1065,6 +1189,8 @@ void SceneJourney::play() noexcept {
 }
 void SceneJourney::interrupt() noexcept {
     externalRerouteAllowed_ = false;
+    if (ranked_ && ranked_->selectable)
+        ranked_.reset();
     if (recovery_ && (plan_ || execution_))
         recovery_->inspection.phase = JourneyRecoveryPhase::cancelled;
     if (plan_) {
@@ -1106,6 +1232,11 @@ bool SceneJourney::disturb(Vec3 impulse) {
 void SceneJourney::frame(double elapsed) {
     if (requestedEdit_)
         stageEdit();
+    auto destination = std::exchange(destinationCommand_, {});
+    if (const auto* inputs = std::get_if<JourneyDestinations>(&destination))
+        rankDestinations(*inputs);
+    else if (const auto* choice = std::get_if<DestinationChoice>(&destination))
+        openDestination(choice->id);
     const auto action = queued_;
     queued_ = JourneyAction::none;
     switch (action) {
@@ -1148,7 +1279,7 @@ void SceneJourney::frame(double elapsed) {
 }
 bool SceneJourney::request(JourneyAction action) noexcept {
     if (action == JourneyAction::none || queued_ != JourneyAction::none || requestedEdit_
-        || pendingEdit_)
+        || pendingEdit_ || destinationCommand_.index() != 0)
         return false;
     queued_ = action;
     return true;
@@ -1169,7 +1300,8 @@ JourneyReport SceneJourney::report() const noexcept {
                               : std::nullopt;
     return {phase_,
             running(),
-            queued_ != JourneyAction::none || bool(requestedEdit_) || bool(pendingEdit_),
+            queued_ != JourneyAction::none || destinationCommand_.index() != 0
+                || bool(requestedEdit_) || bool(pendingEdit_),
             navigationUsed(),
             physicalUsed(),
             accumulated_,

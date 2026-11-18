@@ -121,6 +121,11 @@ candidat sert d'étape intermédiaire. Les tests ciblés valident les
 ancrages directs et mixtes, la couverture, les révisions et les quotas.
 La [projection Java](docs/navigation.md#ranked-destinations-java)
 rend les lignes et transfère le plan natif en gardant son quota.
-Poursuivre avec le consommateur Studio. Mesurer aussi le coût croissant
-des ancrages de Volume avec plusieurs destinations par feuille avant
-de qualifier U27.
+Le [consommateur Studio](docs/studio.md#studio-ranked-destinations)
+présente trois cibles locales et prépare la sélection au moyen du plan
+partagé. Il reprend la géométrie immuable de la scène et emploie les
+jonctions mixtes dans les deux sens. Les quatre catégories ciblées et
+les treize régressions directes passent sous Windows Debug.
+
+Mesurer le coût croissant des ancrages de Volume avec plusieurs
+destinations par feuille avant de qualifier U27.

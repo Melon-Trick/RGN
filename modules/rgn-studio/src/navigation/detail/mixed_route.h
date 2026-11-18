@@ -10,6 +10,7 @@ struct MixedRouteRequest {
     SourceRevision revision;
     std::span<const MixedPort, 2> ports;
 };
+MovementState mixedGroundPort(const simulation::SceneWorld&, Vec3 origin, const MixedPort&);
 
 // The returned plan owns its joined source and children. The scene, world,
 // planning grant and resource still outlive the plan as for any native route.

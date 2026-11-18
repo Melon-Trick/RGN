@@ -438,6 +438,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
     ImGui::End();
     ImGui::Begin("Inspection");
     ImGui::Text("Noyau %s", rgn::version::text);
+    if (settings_.scenario == Scenario::none && journey_.supportsDestinationRanking())
+        drawDestinations(report);
     const auto& observed = motion.observation;
     ImGui::TextWrapped(
         "%s",
