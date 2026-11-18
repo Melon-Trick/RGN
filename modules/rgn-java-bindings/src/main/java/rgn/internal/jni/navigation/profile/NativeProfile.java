@@ -13,6 +13,8 @@ import rgn.internal.jni.movement.catalogue.BoundSelection;
 import rgn.internal.jni.motion.steering.NativeChoice;
 import rgn.internal.jni.motion.steering.BoundChoices;
 import rgn.internal.jni.navigation.steering.BoundPhase;
+import rgn.internal.jni.movement.BoundModel;
+import rgn.internal.jni.movement.NativeModel;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringPhase;
 import rgn.movement.MovementModel;
@@ -32,6 +34,7 @@ import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.navigation.configuration.NavigationSections.Following;
 import rgn.navigation.configuration.NavigationSections.Avoidance;
 import rgn.navigation.configuration.NavigationSections.Section;
+import rgn.navigation.configuration.PartialRoutePolicy;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.profile.NavigationProfile.ModelCaptureLimits;
 import rgn.navigation.profile.NavigationProfile;
@@ -84,13 +87,32 @@ public final class NativeProfile extends NativeOwner {
     public record Policy(boolean strategy, boolean search, boolean checks, boolean sequence,
                          boolean execution, boolean path, boolean incremental, boolean steering,
                          boolean smoothing, boolean following, boolean steeringAvoidance,
-                         boolean steeringChoice, boolean routePreference) {
+                         boolean steeringChoice, boolean routePreference, boolean partialRoute) {
+        public Policy(boolean strategy, boolean search, boolean checks, boolean sequence,
+                      boolean execution, boolean path, boolean incremental, boolean steering,
+                      boolean smoothing, boolean following, boolean steeringAvoidance,
+                      boolean steeringChoice, boolean routePreference) {
+            this(strategy, search, checks, sequence, execution, path, incremental, steering,
+                 smoothing, following, steeringAvoidance, steeringChoice, routePreference, false);
+        }
         public Policy(boolean strategy, boolean search, boolean checks, boolean sequence,
                       boolean execution, boolean path, boolean incremental, boolean steering,
                       boolean smoothing, boolean following, boolean steeringAvoidance,
                       boolean steeringChoice) {
             this(strategy, search, checks, sequence, execution, path, incremental, steering,
                  smoothing, following, steeringAvoidance, steeringChoice, false);
+        }
+    }
+    record PartialPolicy(PartialRoutePolicy.Mode mode, Optional<NativeModel> hold,
+                         double holdDuration, double minimumProgress) {
+        static PartialPolicy of(PartialRoutePolicy policy) {
+            var hold = policy.hold().map(model -> {
+                if (!(model instanceof BoundModel bound))
+                    throw ProfileInputs.failed(Status.INVALID);
+                return bound.nativeValue();
+            });
+            return new PartialPolicy(policy.mode(), hold, policy.holdDuration(),
+                                     policy.minimumProgress());
         }
     }
     public record
@@ -134,7 +156,19 @@ public final class NativeProfile extends NativeOwner {
                   Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
                   Optional<SmoothingSelection> smoothing, Optional<Following> following,
                   Optional<Avoidance> steeringAvoidance, Optional<NativeChoice> steeringChoice,
-                  Optional<Domains> domains, Optional<CorridorSelection> routePreference) {
+                  Optional<Domains> domains, Optional<CorridorSelection> routePreference,
+                  Optional<PartialPolicy> partialRoute) {
+        public Overrides(Optional<AlgorithmKey> strategy, Optional<NavigationRequest.Search> search,
+                         Optional<Checks> checks, Optional<Sequence> sequence,
+                         Optional<Execution> execution, OptionalLong maximumPathBytes,
+                         Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
+                         Optional<SmoothingSelection> smoothing, Optional<Following> following,
+                         Optional<Avoidance> steeringAvoidance, Optional<NativeChoice> steeringChoice,
+                         Optional<Domains> domains, Optional<CorridorSelection> routePreference) {
+            this(strategy, search, checks, sequence, execution, maximumPathBytes, incremental,
+                 steering, smoothing, following, steeringAvoidance, steeringChoice, domains,
+                 routePreference, Optional.empty());
+        }
         public Overrides(Optional<AlgorithmKey> strategy, Optional<NavigationRequest.Search> search,
                          Optional<Checks> checks, Optional<Sequence> sequence,
                          Optional<Execution> execution, OptionalLong maximumPathBytes,
@@ -161,6 +195,7 @@ public final class NativeProfile extends NativeOwner {
             Objects.requireNonNull(steeringChoice);
             Objects.requireNonNull(domains);
             Objects.requireNonNull(routePreference);
+            Objects.requireNonNull(partialRoute);
             maximumPathBytes.ifPresent(NativeProfile::nonnegative);
         }
         public static Overrides none() {
@@ -323,7 +358,8 @@ public final class NativeProfile extends NativeOwner {
                Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
                Optional<PlanSmoothing.Configuration> smoothing, Optional<Following> following,
                Optional<Avoidance> steeringAvoidance, Optional<NativeChoice.Kind> steeringChoice,
-               Domains domains, Optional<CorridorSelection> routePreference) {}
+               Domains domains, Optional<CorridorSelection> routePreference,
+               Optional<PartialRoutePolicy.Selection> partialRoute) {}
     public record SectionOrigin(Section section, Origin origin) {}
     public record Lineage(Revision effective, Revision common, Optional<Revision> profile,
                           Optional<Revision> request) {}

@@ -275,7 +275,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringProgramContract.java", "rgn/SteeringProgramPhaseContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
     "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java",
-    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java")
+    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/PartialNavigationContract.java")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -719,6 +719,10 @@ val sourceSelectionContracts = listOf("selection", "selectionRefusals", "selecti
     bindingTest("testSourceComposition${category.replaceFirstChar { it.uppercase() }}Package",
         "rgn.SourceCompositionContract", packaged = true, category = category)
 }
+val partialNavigationContracts = listOf("policy", "journey", "refusals").map { category ->
+    bindingTest("testPartialNavigation${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.PartialNavigationContract", category = category)
+}
 val contextContracts = listOf("values", "ownership", "journeys", "resources", "epochs", "programSource").map { category ->
     bindingTest("testNavigationContext${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.NavigationContextContract", category = category)
@@ -872,7 +876,7 @@ tasks.named("check") {
     dependsOn(destinationTableContracts)
     dependsOn(smoothingRegistryContracts, repairLayerContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
     dependsOn(steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
-    dependsOn(sourceCompositionContracts, sourceSelectionContracts, publicNeighborContracts, hostNeighborContracts, coordinationScheduleContracts, coordinationReplayContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts)
+    dependsOn(sourceCompositionContracts, sourceSelectionContracts, partialNavigationContracts, publicNeighborContracts, hostNeighborContracts, coordinationScheduleContracts, coordinationReplayContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testJniRegionalRouteQueryJava,
         testSteeringJava, testDestinationFieldJava,

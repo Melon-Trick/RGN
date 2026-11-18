@@ -44,7 +44,8 @@ final class ProfileSections {
             sections.execution(), request.pathBytes(), Optional.empty(), sections.steering(),
             sections.smoothing().map(SmoothingSelection::builtin), sections.following(),
             sections.steeringAvoidance(), sections.steeringChoice().map(NativeChoice::nativeValue),
-            Optional.empty(), sections.routePreference());
+            Optional.empty(), sections.routePreference(),
+            sections.partialRoute().map(NativeProfile.PartialPolicy::of));
         return new NativeProfile.Request(
             overrides, request.revision(),
             request.repairRevision().map(v -> new NativeProfile.RepairRequest(v, settings)),
@@ -138,7 +139,8 @@ final class ProfileSections {
             return new NavigationSections.Configuration(
                 new NavigationSections.Origins(present, requested, profile), v.strategy(),
                 v.checks(), v.sequence(), v.execution(), v.incremental(), v.steering(),
-                v.smoothing(), v.following(), v.steeringAvoidance(), choice, v.routePreference());
+                v.smoothing(), v.following(), v.steeringAvoidance(), choice, v.routePreference(),
+                v.partialRoute());
         }
     }
 }

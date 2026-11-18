@@ -81,9 +81,12 @@ public final class NativeExecution {
             return engagementValue(this, maximumHandleBytes);
         }
         default NativeStop.Build stopped(long maximumHandleBytes) {
+            return stopped(maximumHandleBytes, false);
+        }
+        default NativeStop.Build stopped(long maximumHandleBytes, boolean partial) {
             if (maximumHandleBytes < 0)
                 throw new IllegalArgumentException("Negative stop cap");
-            return stoppedValue(this, maximumHandleBytes);
+            return stoppedValue(this, maximumHandleBytes, partial);
         }
         default Optional<MovementEngagement> engagement(MovementEngagement.Limits limits) {
             return BoundEngagement.capture(this, limits);
@@ -132,7 +135,8 @@ public final class NativeExecution {
                                                      SamplingLimits limits);
     private static native NativeEngagement.Build engagementValue(Owner source,
                                                                  long maximumHandleBytes);
-    private static native NativeStop.Build stoppedValue(Owner source, long maximumHandleBytes);
+    private static native NativeStop.Build stoppedValue(Owner source, long maximumHandleBytes,
+                                                        boolean partial);
     private static native long samplingBytesValue(Owner source);
     private static native long regionalBytesValue(Owner source);
     private static native Optional<RegionalFrontier> regionalFrontierValue(Owner source);

@@ -163,6 +163,10 @@ public interface MovementExecution {
     Optional<MovementEngagement> engagement(MovementEngagement.Limits limits);
     /** ABSENT until an applied interruption has settled the native authority. */
     public Optional<NavigationStop> stopped(NavigationStop.Limits limits);
+    /** Available after the final receipt of an authorized partial hold. */
+    public default Optional<NavigationStop> partialStop(NavigationStop.Limits limits) {
+        return Optional.empty();
+    }
     public Proposal propose(Observation current, double step);
     /**
      * Borrow a population for phase preparation. The self envelope must cover the

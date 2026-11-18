@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.navigation.search;
 
+import rgn.navigation.configuration.PartialRoutePolicy;
+
 import rgn.navigation.configuration.NavigationRequest.Search;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.profile.NavigationProfile;
@@ -12,6 +14,7 @@ public interface ProfileRouting {
     /** Restrict the route to the selected providers. The common policy is an upper bound. */
     ProfileRouting domains(Domain... domains);
     ProfileRouting preference(CorridorSelection preference);
+    ProfileRouting partialRoute(PartialRoutePolicy policy);
     ProfileRouting search(String key, Search limits);
     ProfileRouting search(SearchStrategy strategy, Search limits);
     /** Common repair declaration inherited when the profile does not select its own. */

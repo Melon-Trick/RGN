@@ -9,7 +9,8 @@ namespace rgn_java::jni::profile {
 namespace {
 std::size_t sectionWork(const rgn::NavigationSettings& values) noexcept {
     // Preserve the fixed inspection cost when the added section is absent.
-    return 12 + std::size_t(values.routePreference.has_value());
+    return 12 + std::size_t(values.routePreference.has_value())
+           + std::size_t(values.partialRoute.has_value());
 }
 }
 SectionReportUsage inspectSections(const rgn::NavigationProfile& profile,
@@ -329,7 +330,7 @@ jobject origin(JNIEnv& env, rgn::ConfigurationOrigin value) {
 jobject policy(JNIEnv& env, rgn::NavigationOverridePolicy v) {
     return construct(env,
                      "rgn/internal/jni/navigation/profile/NativeProfile$Policy",
-                     "(ZZZZZZZZZZZZZ)V",
+                     "(ZZZZZZZZZZZZZZ)V",
                      jboolean(v.strategy),
                      jboolean(v.search),
                      jboolean(v.checks),
@@ -342,7 +343,8 @@ jobject policy(JNIEnv& env, rgn::NavigationOverridePolicy v) {
                      jboolean(v.following),
                      jboolean(v.steeringAvoidance),
                      jboolean(v.steeringChoice),
-                     jboolean(v.routePreference));
+                     jboolean(v.routePreference),
+                     jboolean(v.partialRoute));
 }
 void inspectLimits(const rgn::NavigationSettings& v, ConversionCaps caps, rgn::WorkBudget& work) {
     // K copied bytes, P pass keys, W weights: O(K+P+W) result construction and
@@ -402,7 +404,7 @@ jobject settingsValue(JNIEnv& env, const rgn::NavigationSettings& v) {
     return construct(
         env,
         "rgn/internal/jni/navigation/profile/NativeProfile$Values",
-        "(Ljava/lang/String;Lrgn/navigation/configuration/NavigationRequest$Search;Lrgn/navigation/configuration/NavigationSections$Checks;Lrgn/navigation/configuration/NavigationSections$Sequence;Lrgn/navigation/configuration/NavigationSections$Execution;JLjava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Lrgn/internal/jni/navigation/profile/NativeProfile$Domains;Ljava/util/Optional;)V",
+        "(Ljava/lang/String;Lrgn/navigation/configuration/NavigationRequest$Search;Lrgn/navigation/configuration/NavigationSections$Checks;Lrgn/navigation/configuration/NavigationSections$Sequence;Lrgn/navigation/configuration/NavigationSections$Execution;JLjava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Lrgn/internal/jni/navigation/profile/NativeProfile$Domains;Ljava/util/Optional;Ljava/util/Optional;)V",
         textValue(env, v.strategy),
         construct(env,
                   "rgn/navigation/configuration/NavigationRequest$Search",
@@ -450,6 +452,7 @@ jobject settingsValue(JNIEnv& env, const rgn::NavigationSettings& v) {
                   "rgn/internal/jni/navigation/profile/NativeProfile$Domains",
                   domain,
                   "Lrgn/internal/jni/navigation/profile/NativeProfile$Domains;"),
-        optional(env, v.routePreference ? routePreferenceValue(env, *v.routePreference) : nullptr));
+        optional(env, v.routePreference ? routePreferenceValue(env, *v.routePreference) : nullptr),
+        optional(env, v.partialRoute ? partialRouteValue(env, *v.partialRoute) : nullptr));
 }
 }

@@ -4,12 +4,14 @@ package rgn.internal.jni.navigation.execution;
 import java.util.Optional;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.Observation;
+import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Native sealed interruption facts, never reconstructed from a Java observation. */
+/** Native sealed stop facts with an optional original goal. */
 public final class NativeStop extends NativeOwner {
-    public record Info(Observation observation, Revision execution, long handleBytes) {}
+    public record Info(Observation observation, Revision execution, long handleBytes,
+                       Optional<State> originalGoal) {}
     public record Build(Status status, long handleBytes, Optional<NativeStop> stop) {}
     private NativeStop(long handle) { super(handle); }
     public Info inspect() {

@@ -9,6 +9,12 @@ QUERY_SIGNATURES = {
     "cancel": "void () noexcept",
     "copyPath": "SearchCopyStatus (std::span<SearchPathStep>) noexcept",
 }
+# Prefix selection is composed inside the native navigation plan. Its selector
+# borrows the physical preparer and the same grant, outside the raw query API.
+NATIVE_PREFIX_SIGNATURES = {
+    "selectPrefix": "SearchPrefixPath (SearchPrefixSelector &)",
+    "copyPrefix": "SearchCopyStatus (std::span<SearchPathStep>) noexcept",
+}
 
 
 def query_operations(frontend, query_header=QUERY_HEADER, registry_header=REGISTRY_HEADER):
@@ -26,7 +32,8 @@ def query_operations(frontend, query_header=QUERY_HEADER, registry_header=REGIST
 
     query = surface(frontend, "rgn::SearchQuery", query_header)
     methods = [method for method in query.methods if not method.deleted]
-    if len(methods) != len(QUERY_SIGNATURES) or {m.name for m in methods} != QUERY_SIGNATURES.keys():
+    signatures = QUERY_SIGNATURES | NATIVE_PREFIX_SIGNATURES
+    if len(methods) != len(signatures) or {m.name for m in methods} != signatures.keys():
         raise RuntimeError("Unclassified query operation")
     if (
         not query.destructor
@@ -37,11 +44,11 @@ def query_operations(frontend, query_header=QUERY_HEADER, registry_header=REGIST
         or any(
             method.static
             or method.access != "public"
-            or method.type != QUERY_SIGNATURES[method.name]
+            or method.type != signatures[method.name]
             or any(parameter.defaulted for parameter in method.parameters)
             for method in methods
         )
         or not query.method("advance").parameters[0].name
     ):
         raise RuntimeError("Unclassified query signature/exception policy")
-    return {method.name: method for method in methods}
+    return {method.name: method for method in methods if method.name in QUERY_SIGNATURES}

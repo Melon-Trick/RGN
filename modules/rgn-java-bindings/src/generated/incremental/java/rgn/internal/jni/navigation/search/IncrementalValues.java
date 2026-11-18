@@ -7,8 +7,9 @@ import rgn.navigation.search.SearchQuery;
 import rgn.navigation.search.IncrementalQuery;
 public final class IncrementalValues {
     private IncrementalValues() {}
-    public record NativeSearch(Revision revision, SearchQuery.Phase status, long pathSize,
-                               double cost, SearchQuery.Statistics statistics) {
+    public record
+        NativeSearch(Revision revision, SearchQuery.Phase status, long pathSize, double cost,
+                     SearchQuery.Statistics statistics, boolean incompleteCoverage) {
         public NativeSearch {
             Objects.requireNonNull(revision);
             Objects.requireNonNull(status);

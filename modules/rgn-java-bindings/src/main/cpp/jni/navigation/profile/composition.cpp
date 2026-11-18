@@ -36,6 +36,8 @@ void completeCommon(rgn::NavigationSettings& values, rgn::NavigationOverrides in
         values.routingDomains = *input.routingDomains;
     if (input.routePreference)
         values.routePreference = std::move(input.routePreference);
+    if (input.partialRoute)
+        values.partialRoute = std::move(input.partialRoute);
 }
 void compose(rgn::NavigationProfileBuilder& builder, rgn::NavigationOverrides input) {
     // P pass keys/K bytes/W weights: O(P+K+W) native subchain capture, with its
@@ -51,6 +53,8 @@ void compose(rgn::NavigationProfileBuilder& builder, rgn::NavigationOverrides in
         builder.routing().domains(*input.routingDomains);
     if (input.routePreference)
         builder.routing().preference(std::move(*input.routePreference));
+    if (input.partialRoute)
+        builder.routing().partialRoute(std::move(*input.partialRoute));
     if (input.strategy)
         builder.routing().search(*input.strategy, *input.search);
     if (input.smoothing) {

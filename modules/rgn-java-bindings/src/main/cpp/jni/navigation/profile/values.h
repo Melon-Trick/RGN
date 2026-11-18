@@ -19,6 +19,7 @@ rgn::NavigationResolutionLimits resolution(JNIEnv&, jobject);
 jobject origin(JNIEnv&, rgn::ConfigurationOrigin);
 rgn::MovementRouteSelection routePreference(JNIEnv&, jobject, std::size_t& remainingControlBytes);
 jobject routePreferenceValue(JNIEnv&, const rgn::MovementRouteSelection&);
+jobject partialRouteValue(JNIEnv&, const rgn::NavigationPartialSettings&);
 enum class AlgorithmRole {
     search,
     repair,

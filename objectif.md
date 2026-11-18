@@ -103,6 +103,21 @@ statiques. Cette reprise n'ajoute aucune session de réparation implicite.
 [MoveIt, acquisition de l'état actuel et de la scène](https://moveit.picknik.ai/main/doc/concepts/planning_scene_monitor.html) ·
 [ROS REP 105, continuité et conventions des repères](https://reps.openrobotics.org/rep-0105/).
 
+La projection Java de la politique passe par les sections du DSL. Elle
+emprunte un modèle natif déjà capturé. Le résolveur conserve le partage
+du modèle et la permission atomique de requête. Le rapport copie le but,
+l'arrêt et la cause depuis le résultat natif. `partialStop()` capture
+la preuve dans le propriétaire JNI qui sert déjà les arrêts, en
+distinguant le maintien terminé de l'interruption. Copier seulement les
+faits Java dans la requête permettrait d'inventer une observation validée.
+`resume()` emprunte donc la preuve native et applique les mêmes contrôles
+de modèle, de savoir-faire physique, de repère et de révision que le DSL
+C++. La mémoire partagée du modèle et les objets JVM sont distincts du
+bloc fixe du propriétaire JNI.
+[Spécification JNI, références et exceptions](https://docs.oracle.com/en/java/javase/24/docs/specs/jni/design.html) ·
+[C++ Core Guidelines, propriété des références partagées](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptrparam-owner) ·
+[Nav2, métadonnées du résultat partiel](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/bt_plugins/actions/ComputePathThroughPoses/).
+
 ### Validation et prochaine action
 
 - Comparer l'absence de politique et la priorité du trajet complet sur
@@ -131,6 +146,12 @@ atteint le but initial après publication d'une nouvelle révision. Les
 contrats couvrent l'absence de preuve avant le reçu, le nouveau crédit,
 le changement d'autorité et la conservation du but en repère mixte.
 
-Exposer la politique, le résultat et la reprise explicite dans les
-bindings Java et dans Studio. Mesurer ensuite la montée en charge de
-la préparation et de l'exécution avec et sans résultat partiel.
+Le [DSL Java](docs/navigation.md#partial-navigation-java) expose la
+politique et sa provenance, le résultat et la reprise depuis une
+preuve observée. Trois scénarios et les régressions ciblées passent
+sous Windows et Linux avec `-Xcheck:jni`.
+
+Exposer le résultat et la reprise explicite dans Studio. Faire parcourir
+un préfixe, publier la couverture manquante après l'arrêt et reprendre au
+but d'origine par une action de l'interface. Mesurer ensuite la montée en
+charge de la préparation et de l'exécution avec et sans résultat partiel.

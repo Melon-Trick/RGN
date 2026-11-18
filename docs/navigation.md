@@ -1343,8 +1343,7 @@ commun et refuse une projection qui changerait la destination.
 Le plan retient un seul bloc de taille fixe quand la politique partielle
 est active. Ce contrôle figure dans `NavigationReport::controlBytes`.
 Il est libéré pour un résultat complet et partagé lors de la capture
-d'une reprise. L'admission et l'application restent explicites. Les
-projections Java et Studio relèvent de la suite de U28.
+d'une reprise. L'admission et l'application restent explicites.
 
 Les tests ciblés passent sous Windows Release (41) et sous Linux (15).
 Ils couvrent la reprise physique après publication de la nouvelle
@@ -1354,3 +1353,43 @@ les repères translaté, cardinal et oblique.
 [Nav2, distinction du dernier point d'un résultat partiel](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/bt_plugins/actions/ComputePathThroughPoses/) ·
 [MoveIt, acquisition de l'état actuel et de la scène](https://moveit.picknik.ai/main/doc/concepts/planning_scene_monitor.html) ·
 [ROS REP 105, continuité et conventions des repères](https://reps.openrobotics.org/rep-0105/).
+
+<a id="partial-navigation-java"></a>
+
+### Trajet partiel et reprise dans le DSL Java
+
+JNI 119 expose `PartialRoutePolicy` dans `profile.routing().partialRoute()`
+et `NavigationSections`. L'application fournit un modèle de maintien
+capturé depuis son catalogue et choisit le mode, la durée et le progrès
+minimal. Le modèle reste ouvert jusqu'à la résolution. Le profil partage
+ensuite le modèle natif. Une requête doit disposer de `PARTIAL_ROUTE` pour
+remplacer la politique. L'inspection indique l'origine et la révision du
+modèle capturé.
+
+`NavigationPlan.report().partialRoute()` copie le but initial, l'arrêt
+proposé, la cause et le coût du préfixe en repère commun. Le rapport
+projette aussi le diagnostic natif `incompleteCoverage()`. Après le reçu
+final du maintien, `MovementExecution.partialStop(limits)` publie une
+preuve fermable. La copie `info()` reste lisible après fermeture. Le
+constructeur de ces faits n'ouvre aucune autorité.
+
+`AgentPlanRequest.resume(proof, observation, connector, limits)` capture
+la preuve pour le but initial. Le plan suivant consomme le crédit fourni
+à `open()`. Le connecteur et les contrôles de fraîcheur empruntent le
+même chemin que `afterStop()`. Le propriétaire JNI de preuve alloue un
+contrôle de taille fixe et partage le but en O(1), hors copies JVM.
+Le contrôle natif commun aux deux preuves occupe 176 octets dans le
+banc Windows x64. Ce chiffre exclut le but partagé et les objets JVM.
+
+Les requêtes brutes conservent les règles d'épuisement de leur
+fournisseur Java. Les deux opérations C++ de préfixe et l'option d'expansion
+incomplète sont classifiées par les générateurs comme des mécanismes du
+planificateur natif. Les cinq manifestes de projection sont régénérés.
+
+Les trois contrats U28 et leurs régressions passent sous `-Xcheck:jni`,
+15 sous Windows Release et 10 sous Linux. Le trajet Volume atteint le
+but initial après extension de la couverture et fermeture de l'ancien
+plan. Les tests vérifient aussi la priorité de la politique, la propriété
+du modèle, les limites de preuve et de reprise et la compatibilité JNI.
+Le banc Linux relie les unités modifiées aux objets configurés réutilisables
+dans un répertoire temporaire, avec les en-têtes javac 119 vérifiés.

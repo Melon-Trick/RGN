@@ -207,12 +207,13 @@ jobject searchSnapshot(JNIEnv& env, const rgn::SearchReport& search) {
     return construct(
         env,
         "rgn/internal/jni/navigation/plan/NativePlan$Search",
-        "(Lrgn/support/Revision;Lrgn/navigation/search/SearchQuery$Phase;JDLrgn/navigation/search/SearchQuery$Statistics;)V",
+        "(Lrgn/support/Revision;Lrgn/navigation/search/SearchQuery$Phase;JDLrgn/navigation/search/SearchQuery$Statistics;Z)V",
         movement::revision(env, search.revision),
         searchPhaseValue(env, search.status),
         static_cast<jlong>(search.pathSize),
         search.cost,
-        searchStatistics(env, search.statistics));
+        searchStatistics(env, search.statistics),
+        jboolean(search.incompleteCoverage));
 }
 jobject sequenceStatistics(JNIEnv& env, const rgn::MovementSequenceStatistics& sequence) {
     return construct(env,
@@ -229,10 +230,20 @@ jobject snapshot(JNIEnv& env, const rgn::NavigationReport& value) {
     constexpr std::array phases{"PLANNING", "READY", "FAILED", "CANCELLED"};
     const auto searchValue = searchSnapshot(env, value.search);
     const auto sequenceValue = sequenceStatistics(env, value.sequence);
+    const auto partial =
+        value.partialRoute
+            ? construct(env,
+                        "rgn/navigation/NavigationPlan$PartialRoute",
+                        "(Lrgn/movement/State;Lrgn/movement/State;Lrgn/support/Status;D)V",
+                        movement::state(env, value.partialRoute->originalGoal),
+                        movement::state(env, value.partialRoute->stop),
+                        searchStatusValue(env, value.partialRoute->cause),
+                        value.partialRoute->routeCost)
+            : nullptr;
     return construct(
         env,
         "rgn/internal/jni/navigation/plan/NativePlan$Snapshot",
-        "(Lrgn/internal/jni/navigation/plan/NativePlan$Phase;Lrgn/internal/jni/navigation/plan/NativePlan$Search;Lrgn/internal/jni/navigation/plan/NativePlan$SequenceStatistics;JJJJJJ)V",
+        "(Lrgn/internal/jni/navigation/plan/NativePlan$Phase;Lrgn/internal/jni/navigation/plan/NativePlan$Search;Lrgn/internal/jni/navigation/plan/NativePlan$SequenceStatistics;JJJJJJLjava/util/Optional;)V",
         enumValue(env,
                   "rgn/internal/jni/navigation/plan/NativePlan$Phase",
                   phases.at(static_cast<std::size_t>(value.phase)),
@@ -244,7 +255,8 @@ jobject snapshot(JNIEnv& env, const rgn::NavigationReport& value) {
         static_cast<jlong>(value.sourceResidentBytes),
         static_cast<jlong>(value.sourcePeakBytes),
         static_cast<jlong>(value.sourceControlBytes),
-        static_cast<jlong>(value.controlBytes));
+        static_cast<jlong>(value.controlBytes),
+        optional(env, partial));
 }
 jobject preparedSequence(JNIEnv& env, const rgn::MovementSequence* value) {
     if (!value)

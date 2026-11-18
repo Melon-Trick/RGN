@@ -88,7 +88,9 @@ class Projection(search.Projection):
  def __init__(self,frontend):
   self.graph=ValueGraph(frontend,{name:HEADER for name in TARGETS},(*search.SCALARS,'jobject')).load()
   expected={
-   'rgn::SearchSpace':{'revision':'SourceRevision () const noexcept','exhaustionStatus':'SearchSourceStatus () const noexcept','evaluate':'SearchEvaluation (SearchState, WorkContext &)','expand':'SearchSourceStatus (SearchState, SearchTransitionSink &, WorkContext &)'},
+   # Partial navigation opts in through MovementSearchSpace. Java raw query
+   # sources keep the native false default for skipping incomplete expansions.
+   'rgn::SearchSpace':{'revision':'SourceRevision () const noexcept','exhaustionStatus':'SearchSourceStatus () const noexcept','skipIncompleteExpansions':'bool () const noexcept','evaluate':'SearchEvaluation (SearchState, WorkContext &)','expand':'SearchSourceStatus (SearchState, SearchTransitionSink &, WorkContext &)'},
    'rgn::RevisableSearchGraph':{'revision':'SourceRevision () const noexcept','exhaustionStatus':'SearchSourceStatus () const noexcept','presence':'SearchPresence (SearchState, WorkContext &) const','estimate':'SearchBound (SearchState, SearchState, WorkContext &) const','arcs':'SearchSourceStatus (SearchState, SearchAdjacency, SearchArcSink &, WorkContext &) const'}
   }
   for name,methods in expected.items():

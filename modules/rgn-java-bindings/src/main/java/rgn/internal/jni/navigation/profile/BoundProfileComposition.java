@@ -33,6 +33,7 @@ import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.ProfileComposition.Settings;
 import rgn.navigation.search.CorridorSelection;
+import rgn.navigation.configuration.PartialRoutePolicy;
 import rgn.navigation.search.ProfileRouting;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
@@ -47,6 +48,7 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
     private AlgorithmKey search, repair;
     private NativeProfile.Domains commonDomains, routingDomains;
     private CorridorSelection routePreference;
+    private PartialRoutePolicy partialRoute;
     private Search searchLimits;
     private long repairScratch, repairChanged, literalBytes;
     private Revision repairRevision;
@@ -126,6 +128,7 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
         search = repair = null;
         commonDomains = routingDomains = null;
         routePreference = null;
+        partialRoute = null;
         searchLimits = null;
         repairRevision = null;
         smoothing = null;
@@ -198,6 +201,11 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
     @Override
     public ProfileRouting preference(CorridorSelection value) {
         mutate(() -> routePreference = Objects.requireNonNull(value));
+        return this;
+    }
+    @Override
+    public ProfileRouting partialRoute(PartialRoutePolicy value) {
+        mutate(() -> partialRoute = Objects.requireNonNull(value));
         return this;
     }
     NavigationProfile.ConfigurationLimits commonLimits() { return commonLimits; }
@@ -510,7 +518,8 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
                               : Optional.of(new SmoothingSelection(smoothing, passes)),
             values == null ? Optional.empty() : values.following(), Optional.ofNullable(avoidance),
             Optional.ofNullable(steeringChoice), Optional.ofNullable(routingDomains),
-            Optional.ofNullable(routePreference));
+            Optional.ofNullable(routePreference),
+            Optional.ofNullable(partialRoute).map(NativeProfile.PartialPolicy::of));
     }
     NativeProfile.RepairSelection repairSelection() {
         return repair == null ? null

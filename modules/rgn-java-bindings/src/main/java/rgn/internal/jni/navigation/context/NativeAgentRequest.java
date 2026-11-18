@@ -53,7 +53,7 @@ public final class NativeAgentRequest extends NativeOwner {
                                                     Observation observed,
                                                     Optional<ProfileConnector> connector,
                                                     NavigationStop.SetupLimits limits,
-                                                    long maximumInputBytes) {
+                                                    long maximumInputBytes, boolean resume) {
         Objects.requireNonNull(proof);
         Objects.requireNonNull(observed);
         Objects.requireNonNull(connector);
@@ -63,7 +63,7 @@ public final class NativeAgentRequest extends NativeOwner {
         long handle = enter();
         try {
             return configureStopValue(handle, proof, observed, connector, limits,
-                                      maximumInputBytes);
+                                      maximumInputBytes, resume);
         } finally {
             leave();
         }
@@ -175,7 +175,7 @@ public final class NativeAgentRequest extends NativeOwner {
     private static native NavigationStop.SetupReport
     configureStopValue(long handle, Optional<NativeStop> proof, Observation observed,
                        Optional<ProfileConnector> connector, NavigationStop.SetupLimits limits,
-                       long maximumInputBytes);
+                       long maximumInputBytes, boolean resume);
     private static native void worldValue(long handle, MovementWorld world);
     private static native void planningValue(long handle, MovementWorld snapshot);
     private static native void afterStopValue(long handle, Optional<NativeStop> proof,

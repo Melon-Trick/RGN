@@ -3,6 +3,7 @@
 #include "../../support/sequence.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
+#include "../../movement/model.h"
 #include "../../motion/steering/choice.h"
 #include <limits>
 #include <algorithm>
@@ -12,6 +13,43 @@
 #include <type_traits>
 
 namespace rgn_java::jni::profile {
+namespace {
+constexpr auto partialModeClass = "rgn/navigation/configuration/PartialRoutePolicy$Mode";
+constexpr auto partialModeType = "Lrgn/navigation/configuration/PartialRoutePolicy$Mode;";
+constexpr std::array partialModes{"DISABLED", "DISCONNECTED", "MISSING_DATA", "EITHER"};
+
+rgn::NavigationPartialSettings partialRoute(JNIEnv& env, jobject source) {
+    Record value(env, source);
+    const auto mode = value.object("mode", partialModeType);
+    for (std::size_t index = 0; index < partialModes.size(); ++index)
+        if (enumMatches(env, mode, partialModeClass, partialModes[index], partialModeType)) {
+            const auto model = optionalValue(env, value.object("hold", "Ljava/util/Optional;"));
+            // O(1) fixed control and shared model; no copy of model data or JNI global reference.
+            auto hold = model ? readPeer<movement::ModelPeer>(
+                                    env, model, "rgn/internal/jni/movement/NativeModel")
+                                    .model
+                              : nullptr;
+            return {static_cast<rgn::NavigationPartialMode>(index),
+                    std::move(hold),
+                    value.number("holdDuration"),
+                    value.number("minimumProgress")};
+        }
+    throw Refusal{Issue::invalidSettings};
+}
+}
+jobject partialRouteValue(JNIEnv& env, const rgn::NavigationPartialSettings& value) {
+    return construct(
+        env,
+        "rgn/navigation/configuration/PartialRoutePolicy$Selection",
+        "(Lrgn/navigation/configuration/PartialRoutePolicy$Mode;Ljava/util/Optional;DD)V",
+        enumValue(env,
+                  partialModeClass,
+                  partialModes.at(static_cast<std::size_t>(value.mode)),
+                  partialModeType),
+        optional(env, value.hold ? movement::revision(env, value.hold->revision()) : nullptr),
+        value.holdDuration,
+        value.minimumProgress);
+}
 void require(bool accepted, Issue issue) {
     if (!accepted)
         throw Refusal{issue};
@@ -212,7 +250,8 @@ rgn::NavigationOverridePolicy policy(JNIEnv& env, jobject source) {
             v.flag("following"),
             v.flag("steeringAvoidance"),
             v.flag("steeringChoice"),
-            v.flag("routePreference")};
+            v.flag("routePreference"),
+            v.flag("partialRoute")};
 }
 rgn::NavigationResolutionLimits resolution(JNIEnv& env, jobject source) {
     Record v(env, source);
@@ -555,6 +594,10 @@ rgn::NavigationOverrides ValuesReader::overrides(jobject source) {
     if (auto value = option(env_, v, "routePreference")) {
         charge(work_, 1);
         result.routePreference = routePreference(env_, value, caps_.corridorControlBytes);
+    }
+    if (auto value = option(env_, v, "partialRoute")) {
+        charge(work_, 1);
+        result.partialRoute = partialRoute(env_, value);
     }
     return result;
 }

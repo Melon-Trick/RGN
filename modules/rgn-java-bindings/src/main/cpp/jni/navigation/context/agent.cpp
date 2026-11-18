@@ -75,7 +75,8 @@ Java_rgn_internal_jni_navigation_context_NativeAgentRequest_configureStopValue(
     jobject observed,
     jobject connector,
     jobject configuredLimits,
-    jlong maximumInputBytes) {
+    jlong maximumInputBytes,
+    jboolean resume) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         auto& request = navigation::requestPeer(handle);
@@ -97,10 +98,19 @@ Java_rgn_internal_jni_navigation_context_NativeAgentRequest_configureStopValue(
                 return finish({Issue::memoryLimit});
             inputBytes = fixed;
             std::optional<rgn::NavigationStop> captured;
-            if (const auto value = optionalValue(*env, proof))
-                captured = readPeer<navigation::execution::StopPeer>(
-                               *env, value, "rgn/internal/jni/navigation/execution/NativeStop")
-                               .value;
+            std::optional<rgn::NavigationPartialContinuation> continuation;
+            if (const auto value = optionalValue(*env, proof)) {
+                const auto& peer = readPeer<navigation::execution::StopPeer>(
+                    *env, value, "rgn/internal/jni/navigation/execution/NativeStop");
+                if (resume) {
+                    const auto* partial =
+                        std::get_if<rgn::NavigationPartialContinuation>(&peer.value);
+                    if (!partial)
+                        return finish({Issue::invalidInput});
+                    continuation = *partial;
+                } else
+                    captured = peer.stop();
+            }
             const auto observation = movement::readObservation(*env, observed);
             std::optional<rgn::NavigationStopConnector> model;
             if (selected) {
@@ -134,7 +144,10 @@ Java_rgn_internal_jni_navigation_context_NativeAgentRequest_configureStopValue(
             // O(1) publication after ALL conversions/lookup succeed. Capture the
             // sealed proof/model, not Java/profile owners. Terminal physics and
             // host effects stay with the existing request; no new authority/grant.
-            request.value.afterStop(std::move(captured), observation, std::move(model));
+            if (resume)
+                request.value.resume(std::move(continuation), observation, std::move(model));
+            else
+                request.value.afterStop(std::move(captured), observation, std::move(model));
             return finish({});
         } catch (const TextError& failure) {
             return finish({failure.failure == TextFailure::workLimit     ? Issue::workLimit
@@ -184,7 +197,7 @@ JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentReque
         if (const auto value = optionalValue(*env, proof))
             captured = readPeer<navigation::execution::StopPeer>(
                            *env, value, "rgn/internal/jni/navigation/execution/NativeStop")
-                           .value;
+                           .stop();
         std::optional<rgn::NavigationStopConnector> selected;
         if (const auto value = optionalValue(*env, connector)) {
             const auto type = checked(

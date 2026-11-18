@@ -7,6 +7,7 @@ import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.movement.MovementPhase;
+import rgn.movement.State;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
@@ -18,7 +19,14 @@ import rgn.movement.preparation.MovementPreparation;
 
 /** Owner-thread prepared plan, with one observed execution authority at most. */
 public interface NavigationPlan extends AutoCloseable {
-    public record Report(Status status, long work, long phases, double cost, double duration) {}
+    /** All states use the common planning frame. Cause is NO_PATH or MISSING_DATA. */
+    public record PartialRoute(State originalGoal, State stop, Status cause, double routeCost) {}
+    public record Report(Status status, long work, long phases, double cost, double duration,
+                         Optional<PartialRoute> partialRoute, boolean incompleteCoverage) {
+        public Report(Status status, long work, long phases, double cost, double duration) {
+            this(status, work, phases, cost, duration, Optional.empty(), false);
+        }
+    }
 
     public static final class PlanningException extends IllegalStateException {
         private final Report report;

@@ -158,13 +158,18 @@ public final class BoundAgentRequest implements AgentPlanRequest {
     afterStopWithProfile(Optional<NavigationStop> proof, Observation observed,
                          Optional<NativeAgentRequest.ProfileConnector> connector,
                          NavigationStop.SetupLimits setup) {
+        return configureStop(proof, observed, connector, setup, false);
+    }
+    private BoundAgentRequest configureStop(Optional<NavigationStop> proof, Observation observed,
+                                            Optional<NativeAgentRequest.ProfileConnector> connector,
+                                            NavigationStop.SetupLimits setup, boolean resume) {
         Objects.requireNonNull(proof);
         Objects.requireNonNull(observed);
         Objects.requireNonNull(connector);
         Objects.requireNonNull(setup);
         return call(() -> {
             var report = peer.configureStop(proof.map(BoundStop::nativeProof), observed, connector,
-                                            setup, limits.maximumWireBytes());
+                                            setup, limits.maximumWireBytes(), resume);
             if (report.status() != Status.READY)
                 throw failure(report.status(), report.work(), null);
             return this;
@@ -174,14 +179,18 @@ public final class BoundAgentRequest implements AgentPlanRequest {
     public BoundAgentRequest afterStop(Optional<NavigationStop> proof, Observation observed,
                                        Optional<NavigationStop.Connector> connector,
                                        NavigationStop.SetupLimits setup) {
-        return call(()
-                        -> afterStopWithProfile(proof, observed,
-                                                Objects.requireNonNull(connector).map(
-                                                    v
-                                                    -> new NativeAgentRequest.ProfileConnector(
-                                                        NativeProfile.nativeValue(v.profile()),
-                                                        v.movement(), v.duration())),
-                                                setup));
+        return call(() -> configureStop(proof, observed, profileConnector(connector), setup, false));
+    }
+    @Override
+    public BoundAgentRequest resume(Optional<NavigationStop> proof, Observation observed,
+                                    Optional<NavigationStop.Connector> connector,
+                                    NavigationStop.SetupLimits setup) {
+        return call(() -> configureStop(proof, observed, profileConnector(connector), setup, true));
+    }
+    private static Optional<NativeAgentRequest.ProfileConnector>
+    profileConnector(Optional<NavigationStop.Connector> connector) {
+        return Objects.requireNonNull(connector).map(value -> new NativeAgentRequest.ProfileConnector(
+            NativeProfile.nativeValue(value.profile()), value.movement(), value.duration()));
     }
     @Override
     public Optional<NavigationStop.SetupReport> stopSetupReport() {

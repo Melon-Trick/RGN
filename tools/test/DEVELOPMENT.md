@@ -23,6 +23,17 @@ d'autorité. `rgn.navigation-partial-frames` couvre également la reprise sur
 ancrage Volume local et le refus d'un repère qui déplacerait le but.
 Rejouer les tests directs d'exécution, de séquence et de reprise existante.
 
+Pour JNI 119, cibler `:rgn-java-bindings:testPartialNavigationPolicyJava`,
+`testPartialNavigationJourneyJava` et `testPartialNavigationRefusalsJava`.
+Exercer la sélection de politique et la propriété du modèle capturé, le
+maintien observé en Volume suivi d'une nouvelle couverture, puis les
+refus de budget et d'observation. Rejouer
+`testStopRestart{Proof,Ownership,Journeys,Resources,Epochs}Java`,
+`testSectionRequestJava`, `testSourceComposition{Frames,RankedJourney}Java`
+et `testJniCompatibilityJava` sous `-Xcheck:jni`.
+Exercer aussi `testJniRawQuery{Composition,Resources,Failures}Java`
+pour les projections de recherche régénérées.
+
 <!-- Scope T178 : classement de destinations canoniques -->
 
 Cibler `rgn.destination-ranking-{routes,exact,refusals}` et

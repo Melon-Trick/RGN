@@ -56,6 +56,10 @@ public final class BoundExecution implements MovementExecution {
         return call(() -> owner.stopped(limits));
     }
     @Override
+    public Optional<NavigationStop> partialStop(NavigationStop.Limits limits) {
+        return call(() -> BoundStop.capture(owner, limits, true));
+    }
+    @Override
     public Proposal propose(Observation current, double step) {
         return call(() -> ExecutionValues.proposal(owner.propose(current, step)));
     }

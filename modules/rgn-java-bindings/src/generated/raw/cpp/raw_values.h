@@ -773,7 +773,8 @@ struct Codec<rgn::SearchReport> {
             countValue<std::size_t>(input.wide("pathSize")),
             input.number("cost"),
             readValue<rgn::SearchStatistics>(
-                env, input.object("statistics", "Lrgn/navigation/search/SearchQuery$Statistics;"))};
+                env, input.object("statistics", "Lrgn/navigation/search/SearchQuery$Statistics;")),
+            input.flag("incompleteCoverage")};
     }
     static jobject copy(JNIEnv& env, const rgn::SearchReport& value) {
         LocalFrame frame(env, 64);
@@ -783,15 +784,17 @@ struct Codec<rgn::SearchReport> {
         auto field2 = countValue(value.pathSize);
         auto field3 = value.cost;
         auto field4 = copyValue(env, value.statistics);
+        auto field5 = static_cast<jboolean>(value.incompleteCoverage ? JNI_TRUE : JNI_FALSE);
         return frame.pop(construct(
             env,
             "rgn/internal/jni/navigation/search/RawValues$Search",
-            "(Lrgn/support/Revision;Lrgn/navigation/search/SearchQuery$Phase;JDLrgn/navigation/search/SearchQuery$Statistics;)V",
+            "(Lrgn/support/Revision;Lrgn/navigation/search/SearchQuery$Phase;JDLrgn/navigation/search/SearchQuery$Statistics;Z)V",
             field0,
             field1,
             field2,
             field3,
-            field4));
+            field4,
+            field5));
     }
 };
 template <>

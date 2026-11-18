@@ -8,7 +8,7 @@ import rgn.navigation.search.SearchQuery;
 public final class RawValues {
     private RawValues() {}
     public record Search(Revision revision, SearchQuery.Phase status, long pathSize, double cost,
-                         SearchQuery.Statistics statistics) {
+                         SearchQuery.Statistics statistics, boolean incompleteCoverage) {
         public Search {
             Objects.requireNonNull(revision);
             Objects.requireNonNull(status);

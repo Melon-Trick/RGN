@@ -105,7 +105,9 @@ public final class BoundPlan implements NavigationPlan {
         return new Report(status, value.work(),
                           sequence.map(NativePlan.Sequence::phases).orElse(0L),
                           sequence.map(NativePlan.Sequence::cost).orElse(0.0),
-                          sequence.map(NativePlan.Sequence::duration).orElse(0.0));
+                          sequence.map(NativePlan.Sequence::duration).orElse(0.0),
+                          value.snapshot().flatMap(NativePlan.Snapshot::partialRoute),
+                          value.snapshot().map(v -> v.search().incompleteCoverage()).orElse(false));
     }
     private void prepared() {
         var current = peer.sequence();

@@ -14,17 +14,22 @@ public final class BoundStop implements NavigationStop {
     private final Info info;
     private BoundStop(NativeStop value, NativeStop.Info facts) {
         this.value = value;
-        info = new Info(facts.observation(), facts.execution(), facts.handleBytes(), 0);
+        info = new Info(facts.observation(), facts.execution(), facts.handleBytes(), 0,
+                        facts.originalGoal());
     }
     private static void reentrant() {
         if (NativeRawQuery.ownerCallActive())
             throw new ExecutionException(Status.REENTRANT, null);
     }
     public static Optional<NavigationStop> capture(NativeExecution.Owner source, Limits limits) {
+        return capture(source, limits, false);
+    }
+    static Optional<NavigationStop> capture(NativeExecution.Owner source, Limits limits,
+                                            boolean partial) {
         Objects.requireNonNull(source);
         Objects.requireNonNull(limits);
         reentrant();
-        var built = source.stopped(limits.maximumNativeBytes());
+        var built = source.stopped(limits.maximumNativeBytes(), partial);
         var value = built.stop().orElse(null);
         boolean published = false;
         try {

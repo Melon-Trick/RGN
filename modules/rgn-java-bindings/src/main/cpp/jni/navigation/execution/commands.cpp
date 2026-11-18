@@ -133,9 +133,17 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_engagementValue(JNIEn
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_execution_NativeExecution_stoppedValue(
-    JNIEnv* env, jclass, jobject source, jlong bytes) {
+    JNIEnv* env, jclass, jobject source, jlong bytes, jboolean partial) {
     return invoke<jobject>(*env, [&] {
         return owner_access::withOwner(*env, source, [&](auto& owner) {
+            if (partial) {
+                const auto* authority = owner_access::currentAuthority(owner);
+                return execution::captureStop(
+                    *env,
+                    authority ? rgn::NavigationPartialContinuation::capture(*authority)
+                              : std::nullopt,
+                    navigation::size(bytes));
+            }
             return execution::captureStop(
                 *env, owner_access::stopped(owner), navigation::size(bytes));
         });

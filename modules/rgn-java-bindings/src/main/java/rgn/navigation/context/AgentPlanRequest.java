@@ -73,6 +73,10 @@ public interface AgentPlanRequest extends AutoCloseable {
     AgentPlanRequest afterStop(Optional<NavigationStop> proof, Observation observed,
                                Optional<NavigationStop.Connector> connector,
                                NavigationStop.SetupLimits limits);
+    /** Continues towards the original goal recorded by MovementExecution.partialStop(). */
+    AgentPlanRequest resume(Optional<NavigationStop> proof, Observation observed,
+                            Optional<NavigationStop.Connector> connector,
+                            NavigationStop.SetupLimits limits);
     /** Last native setup result; a Java preflight refusal leaves it unchanged. */
     Optional<NavigationStop.SetupReport> stopSetupReport();
     NavigationPlan open(Revision request, long maximumWork);

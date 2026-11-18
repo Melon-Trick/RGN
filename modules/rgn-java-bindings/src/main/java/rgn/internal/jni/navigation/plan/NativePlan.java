@@ -39,13 +39,14 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
         }
     }
     public record Search(Revision revision, SearchQuery.Phase phase, long pathSize, double cost,
-                         SearchQuery.Statistics statistics) {}
+                         SearchQuery.Statistics statistics, boolean incompleteCoverage) {}
     public record
         SequenceStatistics(long work, long phases, long peakTemporaryBytes, long retainedBytes,
                            long peakRetainedBytes, long controlBytes) {}
     public record Snapshot(Phase phase, Search search, SequenceStatistics sequence,
                            long peakPathBytes, long peakAssemblyBytes, long sourceResidentBytes,
-                           long sourcePeakBytes, long sourceControlBytes, long controlBytes) {}
+                           long sourcePeakBytes, long sourceControlBytes, long controlBytes,
+                           Optional<NavigationPlan.PartialRoute> partialRoute) {}
     public record
         Report(Status status, Problem problem, long work, long handleBytes, long residentBytes,
                long peakBytes, Optional<Snapshot> snapshot, Optional<Throwable> failure) {}
