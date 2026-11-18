@@ -453,13 +453,35 @@ void resources() {
     require(indexed.status == VolumeStatus::ready && indexed.statistics.peakTemporaryBytes == 0
                 && same(first.cell->bounds, indexed.cell->bounds),
             "short identity ancestry needs no allocator or dynamic scratch");
+    const auto unavailable = baseline.volume->classify(domain(), scratchBytes, context);
     baselineMemory.refuse = false;
+    require(unavailable.check.status == VolumeStatus::allocationFailure
+                && unavailable.check.region == VolumeRegion::unknown,
+            "refused descendant allocation cannot certify a partial envelope");
     const auto capped = baseline.volume->classify(domain(), 0, context);
     require(capped.check.status == VolumeStatus::temporaryMemoryLimit
                 && capped.check.region == VolumeRegion::unknown,
             "failed envelope query never returns partial free certificate");
     baseline.volume.reset();
     require(baselineMemory.live == 0, "all retained/query storage reclaimed");
+
+    const auto shallow = build(source, baselineMemory, 1);
+    require(shallow.status == VolumeStatus::ready && shallow.volume,
+            "shallow visit fixture contains a subdivided root");
+    Collect shallowLeaves;
+    baselineMemory.refuse = true;
+    const auto visited = shallow.volume->visit(domain(), shallowLeaves, 0, context);
+    baselineMemory.refuse = false;
+    require(visited.status == VolumeStatus::ready && visited.statistics.peakTemporaryBytes == 0
+                && visited.statistics.offeredCells == 8 && shallowLeaves.cells.size() == 8,
+            "root children are offered in full without any dynamic traversal scratch");
+    for (std::size_t octant = 0; octant < shallowLeaves.cells.size(); ++octant) {
+        const auto& leaf = shallowLeaves.cells[octant];
+        const auto located = shallow.volume->locate(leaf.bounds.center(), context);
+        require(leaf.depth == 1 && leaf.id.value == octant + 1 && located.cell
+                    && leaf.id == located.cell->id && same(leaf.bounds, located.cell->bounds),
+                "fixed root preserves canonical octant order and bounds");
+    }
 }
 void profile(unsigned repetitions) {
     require(repetitions > 0, "positive profile repetitions");

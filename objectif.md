@@ -105,15 +105,22 @@ de `Tree::cell` supprime près de la moitié des allocations du régional
 Volume et plus de la moitié de celles du suivi Volume et du pilote LPA*.
 Les profondeurs atypiques conservent leur scratch dynamique sous quota.
 
-Les deux piles principales de `Tree::visit` comptent 75 637 et 39 594
-appels sur le régional Volume optimisé. Évaluer un seul cadre racine
-local et un vecteur de descendants sous quota. Cette variante utilise
-un espace de contrôle fixe et conserve le plafond sur les allocations
-dynamiques nécessaires à la descente. Un tampon arbitraire de plusieurs
-cadres demanderait de justifier sa taille. Une réserve persistante par
-arbre ou par agent augmenterait la mémoire du monde ou des propriétaires.
-Vérifier les refus lors d'une vraie descente, l'ordre des feuilles et les
-mêmes résultats sous budgets avant de retenir un gain.
+Le [cadre racine local](docs/kernel.md#u07-native-heap-profile) enlève
+encore 26 % des appels d'allocation du régional Volume à 128 fenêtres.
+La série appariée garde les mêmes crédits et gagne 2,58 % en médiane.
+Le pic PMR physique passe de 12 136 à 11 960 octets. Les 27 contrats
+directs passent sur les deux plateformes.
+
+Le premier empilement descendant représente encore 75 637 appels dans
+ce cas. Évaluer un cadre actif local avec le seul curseur de la racine
+suspendue. Les bornes, l'identité et la profondeur de la racine se
+retrouvent depuis l'arbre. Le vecteur sous quota conserve seulement les
+parents suspendus de profondeur non nulle. Cette variante réduit aussi
+les consultations du vecteur pendant l'inspection des enfants. Comparer
+à la solution déjà mesurée avec cadre racine fixe. Une réserve de taille
+arbitraire par requête augmente l'espace fixe et une réserve persistante
+par arbre ou agent augmente la mémoire retenue. Vérifier la restitution
+de la racine, les refus profonds et les mêmes crédits avant d'intégrer.
 [C++, contrat des ressources mémoire](https://eel.is/c++draft/mem.res.private) ·
 [Samet, parcours d'octrees](https://www.cs.umd.edu/users/hjs/pubs/SameCVGIP89.pdf) ·
 [KDE, profils d'allocations](https://github.com/KDE/heaptrack).

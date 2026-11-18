@@ -1,3 +1,11 @@
+<!-- Scope T180 : cadre racine du parcours Volume -->
+
+Rejouer les contrats du parcours Volume ci-dessous. Vérifier que les huit
+feuilles d'une racine subdivisée sont visitées dans l'ordre canonique sous
+quota dynamique nul et que le refus d'une allocation de descendant ne
+certifie aucune enveloppe partielle. Reprofiler les allocations du suivi
+Volume, du régional Volume et de la réparation qui l'utilise.
+
 <!-- Scope T180 : ascendance compacte d'une cellule Volume -->
 
 Rejouer `rgn.volume-{queries,precision,resources}` avec localisation et

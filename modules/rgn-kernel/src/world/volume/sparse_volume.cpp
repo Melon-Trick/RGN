@@ -277,23 +277,26 @@ VolumeVisitResult Tree::visit(const Aabb& query,
         if (nodes.empty())
             offer({{0}, bounds(), root, 0, true});
         else {
-            std::pmr::vector<Frame> pending(&scratch);
-            pending.push_back({0, bounds(), 0});
-            auto midpoint = pending.back().bounds.center();
-            // V inspected cells, depth D: O(V) time + sink costs, O(D) scratch
-            // under an explicit cap. Prune nonintersecting branches; no O(N)
-            // cell list per query and no recursion on the C++ call stack.
+            Frame rootFrame{0, bounds(), 0};
+            std::pmr::vector<Frame> descendants(&scratch);
+            auto midpoint = rootFrame.bounds.center();
+            // V inspected cells, depth D: O(V) time + sink costs, O(1) fixed
+            // storage for the root and O(D) quota-backed scratch for descendants.
+            // Queries confined to the root's children allocate no stack storage.
+            // Prune nonintersecting branches without recursion.
             // Reuse the exact midpoint for siblings. Compute one on descent
             // and one on resumption, using one O(1) local Vec3. No larger
             // frames or persistent index. Visit order, rounding checks and
             // public credits stay the same. Host callback cost is separate.
-            while (!pending.empty()) {
+            for (;;) {
                 charge(context.work);
-                auto& frame = pending.back();
+                auto& frame = descendants.empty() ? rootFrame : descendants.back();
                 if (frame.next == children) {
-                    pending.pop_back();
-                    if (!pending.empty())
-                        midpoint = pending.back().bounds.center();
+                    if (descendants.empty())
+                        break;
+                    descendants.pop_back();
+                    const auto& parent = descendants.empty() ? rootFrame : descendants.back();
+                    midpoint = parent.bounds.center();
                     continue;
                 }
                 const auto octant = frame.next++;
@@ -304,7 +307,7 @@ VolumeVisitResult Tree::visit(const Aabb& query,
                 const auto descriptor = nodes[frame.node];
                 const auto depth = frame.depth + 1;
                 if (branch(descriptor, octant)) {
-                    pending.push_back({child(descriptor, octant), box, depth});
+                    descendants.push_back({child(descriptor, octant), box, depth});
                     midpoint = box.center();
                 } else
                     offer({{id(frame.node, octant)}, box, region(descriptor, octant), depth, true});

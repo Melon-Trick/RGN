@@ -16864,3 +16864,41 @@ Dans le régional Volume optimisé, les deux piles d'allocation les plus
 fréquentes proviennent de l'empilement de cadres dans `Tree::visit`.
 Elles comptent 75 637 et 39 594 appels. Une autre pile compte 24 245
 appels lors de la collecte des voisins dans `Source::neighbors`.
+
+### Garder le cadre racine du parcours dans la pile locale
+
+`Tree::visit` garde le cadre racine dans une variable locale. Le vecteur
+sous quota contient les seuls cadres des descendants. Pour V cellules
+inspectées et une profondeur D, le temps reste O(V) hors rappels hôtes,
+avec O(1) contrôle local et O(D) scratch dynamique. On évite une réserve
+persistante par arbre ou par agent. Les huit feuilles d'une profondeur
+1 sortent dans l'ordre canonique avec zéro scratch dynamique, même si
+l'allocateur refuse toute demande. Un refus plus bas termine le parcours
+sur un statut d'échec. `classify` rend alors la région inconnue.
+[Samet, parcours d'octrees](https://www.cs.umd.edu/users/hjs/pubs/SameCVGIP89.pdf) ·
+[C++, contrat des ressources mémoire](https://eel.is/c++draft/mem.res.private) ·
+[KDE, Heaptrack](https://github.com/KDE/heaptrack).
+
+Les 27 contrats ciblés passent sur Windows Release et Linux Debug. Les
+31 paires Windows Release par cas alternent l'ordre des deux binaires
+après une paire d'échauffement. Les sorties attestent les mêmes phases,
+crédits et résultats. Seul le pic PMR physique baisse dans les sorties.
+Le nombre de paires gagnantes est de 26 sur 31 dans chacun des cas
+régionaux et de 27 sur 31 pour le suivi.
+
+| Cas | Médiane / p95 avant (ms) | Médiane / p95 après (ms) | Médiane appariée | Pic PMR physique (octets) |
+| --- | ---: | ---: | ---: | ---: |
+| Régional Volume, 32 fenêtres | 49,12 / 52,70 | 46,81 / 50,00 | −3,67 % | 12 136 → 11 960 |
+| Régional Volume, 128 fenêtres | 166,39 / 174,10 | 162,65 / 173,36 | −2,58 % | 12 136 → 11 960 |
+| Suivi Volume, 16 trajets | 112,75 / 122,75 | 109,92 / 117,92 | −2,20 % | 26 304 → 26 272 |
+
+| Cas Heaptrack Linux Debug | Appels avant | Appels après | Pic de tas avant → après (ko) |
+| --- | ---: | ---: | ---: |
+| Suivi Volume, 16 trajets | 68 754 | 51 186 | 109,28 → 109,25 |
+| Réparation LPA*, un cycle du pilote | 50 128 | 31 707 | 120,14 → 120,14 |
+| Régional Volume, 128 fenêtres | 165 286 | 122 308 | 101,70 → 101,52 |
+
+Les contrôles Ground et mixte reproduisent exactement les trois totaux
+de référence (52 898, 8 909 et 2 737 appels). Le premier empilement
+descendant explique encore 75 637 appels dans le régional Volume
+et la collecte des voisins en représente 24 245.
