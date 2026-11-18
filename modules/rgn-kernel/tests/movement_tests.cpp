@@ -1,12 +1,15 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_catalogue.h>
+#include <rgn/support/interval_arithmetic.h>
 #include "support/tracking_resource.h"
 #include "support/box_world.h"
 #include "simulation/movement_descriptions.h"
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <functional>
 #include <limits>
@@ -533,7 +536,72 @@ void physical() {
             }
 }
 
+void intervalProducts() {
+    using interval_detail::Interval;
+    const auto oracle = [](Interval a, Interval b) -> Interval {
+        const auto nan = std::numeric_limits<double>::quiet_NaN();
+        if (!a.valid() || !b.valid())
+            return {nan, nan};
+        if ((a.lo == 0 && a.hi == 0) || (b.lo == 0 && b.hi == 0))
+            return {0, 0};
+        const std::array corners{a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi};
+        const auto [low, high] = std::ranges::minmax(corners);
+        if (!std::isfinite(low) || !std::isfinite(high))
+            return {nan, nan};
+        const auto infinity = std::numeric_limits<double>::infinity();
+        return {std::nextafter(low, -infinity), std::nextafter(high, infinity)};
+    };
+    const auto same = [](double expected, double actual) {
+        return std::bit_cast<std::uint64_t>(expected) == std::bit_cast<std::uint64_t>(actual)
+               || (std::isnan(expected) && std::isnan(actual));
+    };
+    const auto check = [&](Interval a, Interval b) {
+        const auto expected = oracle(a, b);
+        const auto result = interval_detail::mul(a, b);
+        require(same(expected.lo, result.lo) && same(expected.hi, result.hi),
+                "interval product matches the exhaustive corner enclosure");
+    };
+    constexpr auto infinity = std::numeric_limits<double>::infinity();
+    constexpr auto largest = std::numeric_limits<double>::max();
+    constexpr auto normal = std::numeric_limits<double>::min();
+    constexpr auto subnormal = std::numeric_limits<double>::denorm_min();
+    constexpr std::array edges{-infinity,
+                               -largest,
+                               -16.,
+                               -normal,
+                               -subnormal,
+                               -0.,
+                               0.,
+                               subnormal,
+                               normal,
+                               .5,
+                               1.,
+                               16.,
+                               largest,
+                               infinity,
+                               std::numeric_limits<double>::quiet_NaN()};
+    for (double a : edges)
+        for (double b : edges)
+            for (double c : edges)
+                for (double d : edges)
+                    check({a, b}, {c, d});
+
+    std::mt19937_64 random{0x72676e};
+    const auto sample = [&] {
+        double lo = std::bit_cast<double>(static_cast<std::uint64_t>(random()));
+        double hi = std::bit_cast<double>(static_cast<std::uint64_t>(random()));
+        if (lo > hi)
+            std::swap(lo, hi);
+        return Interval{lo, hi};
+    };
+    for (unsigned trial = 0; trial < 100'000; ++trial) {
+        const auto first = sample();
+        check(first, sample());
+    }
+}
+
 void numerics() {
+    intervalProducts();
     BoxWorld world;
     auto flying = flightRequest();
     const auto flyer = flight();

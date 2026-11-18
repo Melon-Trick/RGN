@@ -7422,6 +7422,48 @@ La médiane baisse de 10,3 % sur ce banc end-to-end de référence. Les
 deux variantes ont été relancées dans cette même série pour comparer
 la charge de la machine.
 
+<a id="nonnegative-interval-products"></a>
+
+### Produit d'intervalles avec un facteur non négatif
+
+Dans `interval_detail::mul`, si le second intervalle est non négatif,
+le produit est monotone dans le premier. Le signe de chaque extrémité
+choisit la borne du second qui réalise l'extrême correspondant. Deux
+produits et deux contrôles de finitude suffisent. Les autres produits
+sont entre ces extrêmes. Le calcul conserve les deux arrondis sortants,
+les zéros exacts et les refus hors plage. Si la borne basse du second
+intervalle est négative, le calcul examine les quatre coins. Les deux
+chemins utilisent O(1) travail et scratch, sans allocation ni mémoire
+retenue. Une formule d'encadrement différente demanderait de qualifier
+de nouveau les marges de collision. [Boost.Interval, sélection des extrêmes](https://raw.githubusercontent.com/boostorg/interval/boost-1.88.0/include/boost/numeric/interval/arith.hpp) ·
+[Moore, Kearfott et Cloud, produit d'intervalles](https://epubs.siam.org/doi/10.1137/1.9780898717716.ch2) ·
+[IEEE 1788.1, intervalles binary64](https://standards.ieee.org/ieee/1788.1/6074/).
+
+Le test `rgn.movement-numerics` compare le résultat bit à bit à un oracle
+à quatre coins sur 150 625 combinaisons, y compris débordements, sous-normaux,
+zéros signés et valeurs invalides. Les NaN sont comparés par classe.
+Les 19 contrats noyau passent sous Windows Release et Linux Debug.
+Les 12 contrats Studio ciblés passent sous Windows Release.
+
+Les pilotes Release `rgn.native-regional-contracts profile <ground|volume> <12|128>`
+et `rgn.studio-following profile <ground|volume> 16` alternent les deux
+exécutables d'une paire à l'autre. Chaque scénario comprend un échauffement
+par version et 21 paires mesurées. Le chrono couvre le processus entier.
+Les arrivées vérifiées et tous les compteurs émis par les deux exécutables,
+dont le travail et les pics PMR, coïncident à chaque répétition.
+
+| Scénario | Référence médiane / p95 (ms) | Après médiane / p95 (ms) | Variation médiane appariée | Paires plus rapides |
+| --- | ---: | ---: | ---: | ---: |
+| Ground, 12 fenêtres | 196,44 / 207,78 | 187,24 / 200,67 | −4,0 % | 20 / 21 |
+| Ground, 128 fenêtres | 1 996,13 / 2 157,69 | 1 865,31 / 1 988,93 | −5,4 % | 21 / 21 |
+| Suivi Ground, 16 trajets | 697,55 / 725,92 | 618,01 / 647,01 | −12,1 % | 21 / 21 |
+| Volume, 12 fenêtres | 27,17 / 30,53 | 25,80 / 29,98 | −4,9 % | 16 / 21 |
+| Volume, 128 fenêtres | 186,75 / 231,69 | 182,73 / 205,33 | −3,8 % | 17 / 21 |
+| Suivi Volume, 16 trajets | 123,60 / 126,04 | 116,63 / 122,80 | −6,0 % | 19 / 21 |
+
+La variation appariée est la médiane des rapports après/avant de chaque
+paire, diminuée de un. Elle peut différer du rapport des deux médianes.
+
 <a id="direct-steering-avoidance"></a>
 
 ## Approche directe avec évitement — T24f

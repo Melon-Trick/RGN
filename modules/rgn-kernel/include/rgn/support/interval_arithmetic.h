@@ -43,6 +43,19 @@ inline Interval mul(Interval a, Interval b) {
         return invalid();
     if (zero(a) || zero(b))
         return {0, 0};
+    if (b.lo >= 0) {
+        // With a nonnegative factor, the product is monotone in a. At each
+        // endpoint of a, its sign selects the extremizing endpoint of b.
+        // Two products and two finite checks replace four of each. The
+        // discarded corners lie between the extrema, so overflow detection
+        // and the same two outward steps are preserved. O(1) time and
+        // scratch, no allocation, retained state, or change to work credits.
+        const double low = a.lo * (a.lo < 0 ? b.hi : b.lo);
+        const double high = a.hi * (a.hi < 0 ? b.lo : b.hi);
+        if (!std::isfinite(low) || !std::isfinite(high))
+            return invalid();
+        return {down(low), up(high)};
+    }
     const std::array values{a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi};
     if (!std::all_of(values.begin(), values.end(), [](double v) { return std::isfinite(v); }))
         return invalid();
