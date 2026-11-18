@@ -1,3 +1,12 @@
+<!-- Scope T180 : parcours de l'octree Volume -->
+
+Cibler `rgn.volume-{construction,queries,precision,validity,resources}`,
+`rgn.volume-search-*` et les chemins Volume de préparation et d'exécution
+régionales. Vérifier les ID et les boîtes des enfants, la précision aux
+extrêmes, les changements de mode d'arrondi, la couverture inconnue et les
+refus en cours de visite. Comparer `rgn.native-regional-contracts profile
+volume <32|128>` en Release avec budgets et sorties identiques.
+
 <!-- Scope T180 : mesures des frames du desktop Studio -->
 
 Cibler `rgn.studio-settings`, qui vérifie la sélection et le plafond du

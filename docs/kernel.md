@@ -1148,6 +1148,49 @@ inconnu, graphes conservatifs et impossibilité physique. Le modèle/exécution 
 vol et leur scène Studio restent ouverts ; les exigences multi-agent, très longue
 distance et bindings restent intactes.
 
+<a id="volume-traversal-midpoint"></a>
+
+### Réutiliser le milieu des octants voisins d'un même parent
+
+Quatre parcours `profile volume 128` du banc régional sous WSL Debug
+ont produit 791 échantillons à 199 Hz avec `perf` 6.8.12 et
+`cpu-clock:u`. Le poids inclusif de `Tree::visit` est de 37,0 %, celui
+de `subregion` de 11,5 % et celui de `Aabb::center` de 2,4 %. Ces poids
+peuvent se recouvrir. La trace DWARF temporaire est limitée à 16 Mio.
+Les scripts FlameGraph épinglés conservent les poids de période.
+[Profil Volume](evidence/u07-volume-traversal-cpu.svg).
+
+La visite réutilise le milieu du parent courant en conservant un seul
+`Vec3` local. Elle le recalcule à la descente et à la reprise d'un parent.
+La localisation réutilise le milieu qui sélectionne l'octant. Pendant la
+construction, les huit enfants d'un parent partagent le même milieu.
+Pour `V` enfants examinés et `D` ancêtres, la visite reste en O(V) avec
+une pile O(D) sous quota, plus un `Vec3` fixe et les coûts du visiteur.
+Les descripteurs, l'ordre des rappels, les crédits, le mode d'arrondi et
+les refus des boîtes trop minces sont conservés. Mémoriser toutes les boîtes
+augmenterait le stockage durable. Une seule traversée fusionnant six faces
+demanderait de qualifier l'ordre et la couverture des fournisseurs hôtes.
+[C++, sémantique de `midpoint`](https://eel.is/c++draft/numeric.ops.midpoint) ·
+[Laine et Karras, représentation clairsemée](https://research.nvidia.com/publication/2010-02_efficient-sparse-voxel-octrees) ·
+[Samet, voisinage des octants](https://www.cs.umd.edu/users/hjs/pubs/SameCVGIP89.pdf).
+
+Sous Windows Release, le banc `rgn.native-regional-contracts profile volume`
+alterne les exécutables de référence et optimisé sur les mêmes tailles.
+Il compare la sortie exacte, les compteurs et l'arrivée à chaque paire.
+Chaque série commence par une paire d'échauffement.
+
+| Fenêtres | Paires | Référence médiane / p95 (ms) | Après médiane / p95 (ms) | Variation médiane appariée |
+| ---: | ---: | ---: | ---: | ---: |
+| 32 | 31 | 52,33 / 55,91 | 51,15 / 55,02 | −3,40 % |
+| 128 | 31 | 188,51 / 206,94 | 183,76 / 211,19 | −3,06 % |
+| 128 | 41 | 177,01 / 194,56 | 171,75 / 176,54 | −3,40 % |
+
+Le p95 de la première série longue augmente de 2,1 % et celui de la seconde
+baisse de 9,3 %. Le gain médian se retrouve sur les deux séries longues.
+Le banc teste le processus entier. Les 25 contrats directs, dont précision,
+ressources, disponibilité et réparation, passent sur Windows Release et
+Linux Debug.
+
 ### Épuisement d'une source partielle — recherche commune de T11
 
 `SearchSpace::exhaustionStatus()` est un contrôle de problème constant et sans

@@ -52,14 +52,17 @@ bool contained(const Aabb& region, const Aabb& domain) {
     return domain.classify(region.minimum()) == PointRelation::inside
            && domain.classify(region.maximum()) == PointRelation::inside;
 }
-Aabb subregion(const Aabb& bounds, unsigned octant) {
-    const auto low = bounds.minimum(), high = bounds.maximum(), mid = bounds.center();
+Aabb subregion(const Aabb& bounds, Vec3 mid, unsigned octant) {
+    const auto low = bounds.minimum(), high = bounds.maximum();
     require(mid.x > low.x && mid.x < high.x && mid.y > low.y && mid.y < high.y && mid.z > low.z
                 && mid.z < high.z,
             Status::numericRange);
     return *Aabb::fromCorners(
         {octant & 1 ? mid.x : low.x, octant & 2 ? mid.y : low.y, octant & 4 ? mid.z : low.z},
         {octant & 1 ? high.x : mid.x, octant & 2 ? high.y : mid.y, octant & 4 ? high.z : mid.z});
+}
+Aabb subregion(const Aabb& bounds, unsigned octant) {
+    return subregion(bounds, bounds.center(), octant);
 }
 struct Frame {
     std::uint32_t node;
@@ -166,7 +169,7 @@ VolumeCellResult Tree::locate(Vec3 point, WorkContext& context) const {
                 const auto& descriptor = nodes[node];
                 current = id(node, octant);
                 kind = region(descriptor, octant);
-                box = subregion(box, octant);
+                box = subregion(box, mid, octant);
                 ++depth;
                 internal = branch(descriptor, octant);
                 if (internal)
@@ -260,26 +263,34 @@ VolumeVisitResult Tree::visit(const Aabb& query,
         else {
             std::pmr::vector<Frame> pending(&scratch);
             pending.push_back({0, bounds(), 0});
+            auto midpoint = pending.back().bounds.center();
             // V inspected cells, depth D: O(V) time + sink costs, O(D) scratch
             // under an explicit cap. Prune nonintersecting branches; no O(N)
             // cell list per query and no recursion on the C++ call stack.
+            // Reuse the exact midpoint for siblings. Compute one on descent
+            // and one on resumption, using one O(1) local Vec3. No larger
+            // frames or persistent index. Visit order, rounding checks and
+            // public credits stay the same. Host callback cost is separate.
             while (!pending.empty()) {
                 charge(context.work);
                 auto& frame = pending.back();
                 if (frame.next == children) {
                     pending.pop_back();
+                    if (!pending.empty())
+                        midpoint = pending.back().bounds.center();
                     continue;
                 }
                 const auto octant = frame.next++;
-                const auto box = subregion(frame.bounds, octant);
+                const auto box = subregion(frame.bounds, midpoint, octant);
                 ++result.statistics.visitedCells;
                 if (!box.overlaps(query))
                     continue;
                 const auto descriptor = nodes[frame.node];
                 const auto depth = frame.depth + 1;
-                if (branch(descriptor, octant))
+                if (branch(descriptor, octant)) {
                     pending.push_back({child(descriptor, octant), box, depth});
-                else
+                    midpoint = box.center();
+                } else
                     offer({{id(frame.node, octant)}, box, region(descriptor, octant), depth, true});
             }
         }
@@ -383,8 +394,11 @@ VolumeBuildResult SparseVolumeBuilder::build(VolumeGeometry& geometry,
                     std::uint32_t flags{};
                     unsigned mask{};
                     const auto depth = frame.depth + 1;
+                    // Eight children share this exact midpoint. O(1) scratch
+                    // without changing callback order, grants or bounds.
+                    const auto midpoint = frame.bounds.center();
                     for (unsigned octant = 0; octant < children; ++octant) {
-                        const auto box = subregion(frame.bounds, octant);
+                        const auto box = subregion(frame.bounds, midpoint, octant);
                         const auto kind = leafKind(classify(box), depth);
                         flags |= static_cast<std::uint32_t>(kind) << (classBits * octant);
                         if (mixed(kind) && depth < settings.maximumDepth)

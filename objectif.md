@@ -93,21 +93,13 @@ la mise à jour, le rendu CPU et la soumission sur les trois scènes.
 
 ### Prochaine action
 
-Isoler la part du parcours des octants dans le coût de `Volume::visit`
-avant toute modification. Tester la réutilisation du milieu de la boîte
-pour les enfants consécutifs du même parent. Le parcours peut garder
-le milieu du cadre actif et le recalculer à la remontée. Cette variante
-préserve les descripteurs de l'octree, leurs quotas et leur ordre de
-visite. Garder la même arithmétique du milieu et les refus pour les
-boîtes trop minces, les changements de mode numérique et la couverture
-inconnue. Un cache permanent de boîtes ou un index des voisins
-augmenterait la mémoire du monde. Une visite groupée des faces demanderait
-de qualifier l'ordre et les contrats des fournisseurs hôtes.
-[C++, sémantique de `midpoint`](https://eel.is/c++draft/numeric.ops.midpoint) ·
-[Laine et Karras, représentation et parcours d'octrees clairsemés](https://research.nvidia.com/publication/2010-02_efficient-sparse-voxel-octrees) ·
-[Samet, voisinage d'octants de tailles différentes](https://www.cs.umd.edu/users/hjs/pubs/SameCVGIP89.pdf).
+Le [parcours Volume](docs/kernel.md#volume-traversal-midpoint) réutilise
+les milieux de l'octree après un profil CPU ciblé. Il conserve la
+géométrie, les crédits et les pics PMR. Les deux séries Release
+de 128 fenêtres reproduisent un gain médian d'environ 3 %.
 
-Rejouer les catégories Volume, la préparation régionale et le parcours
-long avec vérification des résultats, du travail et de la mémoire.
-Compléter le relevé transversal en distinguant les mesures disponibles
-et les allocations qui restent à isoler côté natif.
+Compléter le relevé transversal avec un profil séparé des allocations
+natives sur le suivi, la réparation, la longue distance et la coordination.
+Associer les mesures de tas par processus aux compteurs PMR de chaque
+pilote. Vérifier les périmètres et les résultats du corpus actuel avant
+de fermer la qualification U07.

@@ -1,0 +1,2677 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1100" height="582" onload="init(evt)" viewBox="0 0 1100 582" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1100.0" height="582.0" fill="url(#background)"  />
+<text id="title" x="550.00" y="24" >RGN U07 - Volume, 128 windows</text>
+<text id="details" x="10.00" y="565" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="990.00" y="24" >Search</text>
+<text id="ignorecase" x="1074.00" y="24" >ic</text>
+<text id="matched" x="990.00" y="565" > </text>
+<g id="frames">
+<g >
+<title>rgn::JoinedMovementSource::expand (1,467,336,500 CPU clock period (ns), 36.92%)</title><rect x="38.7" y="389" width="398.7" height="15.0" fill="rgb(227,217,12)" rx="2" ry="2" />
+<text  x="41.67" y="399.5" >rgn::JoinedMovementSource::expand</text>
+</g>
+<g >
+<title>rgn::prepareMovement (231,155,750 CPU clock period (ns), 5.82%)</title><rect x="657.2" y="357" width="62.8" height="15.0" fill="rgb(232,150,40)" rx="2" ry="2" />
+<text  x="660.18" y="367.5" >rgn::p..</text>
+</g>
+<g >
+<title>decltype (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="568.4" y="277" width="6.9" height="15.0" fill="rgb(214,176,25)" rx="2" ry="2" />
+<text  x="571.43" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::BestFirst::charge (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="538.4" y="421" width="5.5" height="15.0" fill="rgb(226,168,18)" rx="2" ry="2" />
+<text  x="541.39" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="933.0" y="389" width="23.2" height="15.0" fill="rgb(233,47,20)" rx="2" ry="2" />
+<text  x="935.98" y="399.5" >r..</text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt;::construct&lt;rgn::(anonymous namespace)::Frame, rgn::(anonymous namespace)::Frame&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="300.8" y="149" width="4.1" height="15.0" fill="rgb(218,97,40)" rx="2" ry="2" />
+<text  x="303.82" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::velocityBound (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="635.3" y="341" width="4.1" height="15.0" fill="rgb(248,207,30)" rx="2" ry="2" />
+<text  x="638.34" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Attempt::status (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="819.7" y="245" width="4.1" height="15.0" fill="rgb(216,211,5)" rx="2" ry="2" />
+<text  x="822.66" y="255.5" ></text>
+</g>
+<g >
+<title>unsigned char* std::__uninitialized_copy_a&lt;std::move_iterator&lt;unsigned char*&gt;, unsigned char*, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="389.6" y="133" width="4.1" height="15.0" fill="rgb(210,15,21)" rx="2" ry="2" />
+<text  x="392.57" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="739.1" y="261" width="6.8" height="15.0" fill="rgb(226,153,52)" rx="2" ry="2" />
+<text  x="742.10" y="271.5" ></text>
+</g>
+<g >
+<title>void std::__detail::__variant::__raw_idx_visit&lt;std::__detail::__variant::_Move_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::operator= (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="579.4" y="309" width="4.1" height="15.0" fill="rgb(242,90,8)" rx="2" ry="2" />
+<text  x="582.36" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Frame* std::uninitialized_construct_using_allocator&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt;, rgn::(anonymous namespace)::Frame&gt; (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="915.2" y="149" width="6.9" height="15.0" fill="rgb(214,171,39)" rx="2" ry="2" />
+<text  x="918.23" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sampleInWorld (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="653.1" y="293" width="4.1" height="15.0" fill="rgb(224,118,16)" rx="2" ry="2" />
+<text  x="656.08" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (437,185,875 CPU clock period (ns), 11.00%)</title><rect x="814.2" y="389" width="118.8" height="15.0" fill="rgb(220,0,8)" rx="2" ry="2" />
+<text  x="817.20" y="399.5" >rgn::(anonymou..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sampleInWorld (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="703.6" y="309" width="16.4" height="15.0" fill="rgb(218,57,2)" rx="2" ry="2" />
+<text  x="706.60" y="319.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::_M_realloc_insert&lt;unsigned char&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="928.9" y="197" width="4.1" height="15.0" fill="rgb(239,91,3)" rx="2" ry="2" />
+<text  x="931.89" y="207.5" ></text>
+</g>
+<g >
+<title>std::pmr::polymorphic_allocator&lt;unsigned char&gt;::allocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="362.3" y="117" width="5.4" height="15.0" fill="rgb(222,17,26)" rx="2" ry="2" />
+<text  x="365.26" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="453" width="20.5" height="15.0" fill="rgb(253,98,16)" rx="2" ry="2" />
+<text  x="611.03" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="736.4" y="277" width="9.5" height="15.0" fill="rgb(216,112,19)" rx="2" ry="2" />
+<text  x="739.37" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::inspect (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="736.4" y="453" width="15.0" height="15.0" fill="rgb(218,6,29)" rx="2" ry="2" />
+<text  x="739.37" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (231,155,750 CPU clock period (ns), 5.82%)</title><rect x="657.2" y="405" width="62.8" height="15.0" fill="rgb(216,213,44)" rx="2" ry="2" />
+<text  x="660.18" y="415.5" >rgn::(..</text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::expand (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="46.9" y="229" width="12.3" height="15.0" fill="rgb(229,212,49)" rx="2" ry="2" />
+<text  x="49.86" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="325" width="20.5" height="15.0" fill="rgb(209,116,21)" rx="2" ry="2" />
+<text  x="611.03" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (135,678,375 CPU clock period (ns), 3.41%)</title><rect x="751.4" y="341" width="36.9" height="15.0" fill="rgb(213,143,15)" rx="2" ry="2" />
+<text  x="754.39" y="351.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::neighbors (95,477,375 CPU clock period (ns), 2.40%)</title><rect x="956.2" y="373" width="25.9" height="15.0" fill="rgb(247,225,48)" rx="2" ry="2" />
+<text  x="959.19" y="383.5" >r..</text>
+</g>
+<g >
+<title>__GI___fegetround (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="112.4" y="165" width="6.8" height="15.0" fill="rgb(243,208,24)" rx="2" ry="2" />
+<text  x="115.40" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::state (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="437.4" y="357" width="19.1" height="15.0" fill="rgb(215,35,53)" rx="2" ry="2" />
+<text  x="440.36" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="814.2" y="325" width="16.4" height="15.0" fill="rgb(245,164,51)" rx="2" ry="2" />
+<text  x="817.20" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="437" width="15.0" height="15.0" fill="rgb(216,153,2)" rx="2" ry="2" />
+<text  x="645.16" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::position (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="928.9" y="309" width="4.1" height="15.0" fill="rgb(239,98,39)" rx="2" ry="2" />
+<text  x="931.89" y="319.5" ></text>
+</g>
+<g >
+<title>std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::allocate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="1023.1" y="149" width="4.1" height="15.0" fill="rgb(240,75,38)" rx="2" ry="2" />
+<text  x="1026.10" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::controls (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="715.9" y="277" width="4.1" height="15.0" fill="rgb(235,21,32)" rx="2" ry="2" />
+<text  x="718.89" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="730.9" y="245" width="4.1" height="15.0" fill="rgb(206,122,50)" rx="2" ry="2" />
+<text  x="733.91" y="255.5" ></text>
+</g>
+<g >
+<title>std::pmr::memory_resource::allocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="362.3" y="101" width="5.4" height="15.0" fill="rgb(208,40,4)" rx="2" ry="2" />
+<text  x="365.26" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::velocities (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="707.7" y="277" width="8.2" height="15.0" fill="rgb(208,79,23)" rx="2" ry="2" />
+<text  x="710.70" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Frame&amp; std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::emplace_back&lt;rgn::(anonymous namespace)::Frame&gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="973.9" y="261" width="5.5" height="15.0" fill="rgb(234,198,30)" rx="2" ry="2" />
+<text  x="976.94" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="293" width="4.1" height="15.0" fill="rgb(233,104,37)" rx="2" ry="2" />
+<text  x="791.26" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="722.7" y="389" width="8.2" height="15.0" fill="rgb(222,59,34)" rx="2" ry="2" />
+<text  x="725.72" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::compare (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="531.6" y="405" width="6.8" height="15.0" fill="rgb(230,154,36)" rx="2" ry="2" />
+<text  x="534.57" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::classify (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="847.0" y="149" width="12.3" height="15.0" fill="rgb(215,85,25)" rx="2" ry="2" />
+<text  x="849.97" y="159.5" ></text>
+</g>
+<g >
+<title>std::isfinite (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="866.1" y="181" width="16.4" height="15.0" fill="rgb(216,51,9)" rx="2" ry="2" />
+<text  x="869.08" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predict (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="657.2" y="325" width="9.5" height="15.0" fill="rgb(228,9,25)" rx="2" ry="2" />
+<text  x="660.18" y="335.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::Aabb&gt;::optional&lt;rgn::Aabb, true&gt; (100,502,500 CPU clock period (ns), 2.53%)</title><rect x="882.5" y="197" width="27.3" height="15.0" fill="rgb(250,132,22)" rx="2" ry="2" />
+<text  x="885.47" y="207.5" >s..</text>
+</g>
+<g >
+<title>rgn::prepareMovement (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="933.0" y="373" width="23.2" height="15.0" fill="rgb(244,8,21)" rx="2" ry="2" />
+<text  x="935.98" y="383.5" >r..</text>
+</g>
+<g >
+<title>unsigned char&amp; std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::emplace_back&lt;unsigned char&gt; (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="507.0" y="229" width="8.2" height="15.0" fill="rgb(240,18,3)" rx="2" ry="2" />
+<text  x="509.99" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::accelerationBound (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="933.0" y="325" width="6.8" height="15.0" fill="rgb(250,105,54)" rx="2" ry="2" />
+<text  x="935.98" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::controls (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="950.7" y="309" width="5.5" height="15.0" fill="rgb(207,42,6)" rx="2" ry="2" />
+<text  x="953.73" y="319.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Descriptor, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Descriptor&gt; &gt;::operator[] (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="216.2" y="197" width="4.1" height="15.0" fill="rgb(252,115,37)" rx="2" ry="2" />
+<text  x="219.17" y="207.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_base&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_Variant_base (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="568.4" y="357" width="6.9" height="15.0" fill="rgb(218,214,8)" rx="2" ry="2" />
+<text  x="571.43" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="991.7" y="389" width="4.1" height="15.0" fill="rgb(227,41,54)" rx="2" ry="2" />
+<text  x="994.69" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::BestFirst::advance (2,110,552,500 CPU clock period (ns), 53.10%)</title><rect x="31.8" y="469" width="573.5" height="15.0" fill="rgb(250,102,2)" rx="2" ry="2" />
+<text  x="34.85" y="479.5" >rgn::search_detail::(anonymous namespace)::BestFirst::advance</text>
+</g>
+<g >
+<title>native-regional (3,974,873,875 CPU clock period (ns), 100.00%)</title><rect x="10.0" y="517" width="1080.0" height="15.0" fill="rgb(231,225,0)" rx="2" ry="2" />
+<text  x="13.00" y="527.5" >native-regional</text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::arcs (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="437" width="34.1" height="15.0" fill="rgb(228,59,13)" rx="2" ry="2" />
+<text  x="1000.16" y="447.5" >rg..</text>
+</g>
+<g >
+<title>std::__invoke_result&lt;std::uninitialized_construct_using_allocator&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt;, unsigned char&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="397.8" y="69" width="4.1" height="15.0" fill="rgb(227,166,12)" rx="2" ry="2" />
+<text  x="400.76" y="79.5" ></text>
+</g>
+<g >
+<title>rgn::RigidRotation::rotate (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="71.4" y="213" width="6.9" height="15.0" fill="rgb(241,50,50)" rx="2" ry="2" />
+<text  x="74.44" y="223.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::connections (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="745.9" y="325" width="5.5" height="15.0" fill="rgb(206,57,18)" rx="2" ry="2" />
+<text  x="748.93" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::CardinalRotation::rotate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="71.4" y="197" width="5.5" height="15.0" fill="rgb(217,203,7)" rx="2" ry="2" />
+<text  x="74.44" y="207.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::push_back (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="507.0" y="245" width="8.2" height="15.0" fill="rgb(238,129,45)" rx="2" ry="2" />
+<text  x="509.99" y="255.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::position (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="928.9" y="277" width="4.1" height="15.0" fill="rgb(219,17,11)" rx="2" ry="2" />
+<text  x="931.89" y="287.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::describe (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="405" width="5.5" height="15.0" fill="rgb(227,185,48)" rx="2" ry="2" />
+<text  x="733.91" y="415.5" ></text>
+</g>
+<g >
+<title>unsigned char&amp; std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::emplace_back&lt;unsigned char&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="928.9" y="213" width="4.1" height="15.0" fill="rgb(210,75,10)" rx="2" ry="2" />
+<text  x="931.89" y="223.5" ></text>
+</g>
+<g >
+<title>void std::__insertion_sort&lt;__gnu_cxx::__normal_iterator&lt;rgn::SearchState*, std::vector&lt;rgn::SearchState, std::pmr::polymorphic_allocator&lt;rgn::SearchState&gt; &gt; &gt;, __gnu_cxx::__ops::_Iter_comp_iter&lt;rgn::(anonymous namespace)::Source::neighbors (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="332.2" y="229" width="4.1" height="15.0" fill="rgb(233,220,16)" rx="2" ry="2" />
+<text  x="335.23" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predictReference (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="1034.0" y="373" width="6.8" height="15.0" fill="rgb(247,36,35)" rx="2" ry="2" />
+<text  x="1037.02" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::position (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="928.9" y="293" width="4.1" height="15.0" fill="rgb(210,50,28)" rx="2" ry="2" />
+<text  x="931.89" y="303.5" ></text>
+</g>
+<g >
+<title>std::pmr::memory_resource::allocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="362.3" y="37" width="5.4" height="15.0" fill="rgb(252,95,25)" rx="2" ry="2" />
+<text  x="365.26" y="47.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::connections (361,809,000 CPU clock period (ns), 9.10%)</title><rect x="830.6" y="309" width="98.3" height="15.0" fill="rgb(241,218,52)" rx="2" ry="2" />
+<text  x="833.58" y="319.5" >rgn::Volume..</text>
+</g>
+<g >
+<title>rgn::prepareMovement (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="357" width="20.5" height="15.0" fill="rgb(228,42,28)" rx="2" ry="2" />
+<text  x="611.03" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="341" width="4.1" height="15.0" fill="rgb(250,80,32)" rx="2" ry="2" />
+<text  x="791.26" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predictReference (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="657.2" y="309" width="9.5" height="15.0" fill="rgb(214,151,30)" rx="2" ry="2" />
+<text  x="660.18" y="319.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::Aabb, true, true, true&gt;::_Optional_payload_base&lt;rgn::Aabb&gt; (65,326,625 CPU clock period (ns), 1.64%)</title><rect x="892.0" y="165" width="17.8" height="15.0" fill="rgb(229,103,54)" rx="2" ry="2" />
+<text  x="895.02" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="745.9" y="309" width="5.5" height="15.0" fill="rgb(221,176,30)" rx="2" ry="2" />
+<text  x="748.93" y="319.5" ></text>
+</g>
+<g >
+<title>std::pmr::polymorphic_allocator&lt;unsigned char&gt;::deallocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="367.7" y="117" width="5.5" height="15.0" fill="rgb(252,83,23)" rx="2" ry="2" />
+<text  x="370.72" y="127.5" ></text>
+</g>
+<g >
+<title>std::_Vector_base&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::_M_allocate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="1023.1" y="165" width="4.1" height="15.0" fill="rgb(215,201,36)" rx="2" ry="2" />
+<text  x="1026.10" y="175.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt;::construct&lt;rgn::(anonymous namespace)::Frame, rgn::(anonymous namespace)::Frame&gt; (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="915.2" y="165" width="6.9" height="15.0" fill="rgb(222,223,22)" rx="2" ry="2" />
+<text  x="918.23" y="175.5" ></text>
+</g>
+<g >
+<title>void std::pop_heap&lt;__gnu_cxx::__normal_iterator&lt;rgn::search_detail::(anonymous namespace)::Entry*, std::vector&lt;rgn::search_detail::(anonymous namespace)::Entry, std::pmr::polymorphic_allocator&lt;rgn::search_detail::(anonymous namespace)::Entry&gt; &gt; &gt;, rgn::search_detail::(anonymous namespace)::Later&gt; (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="591.6" y="437" width="13.7" height="15.0" fill="rgb(207,44,16)" rx="2" ry="2" />
+<text  x="594.64" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Frame* std::__uninitialized_move_if_noexcept_a&lt;rgn::(anonymous namespace)::Frame*, rgn::(anonymous namespace)::Frame*, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt; (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="306.3" y="149" width="8.2" height="15.0" fill="rgb(207,98,30)" rx="2" ry="2" />
+<text  x="309.28" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="722.7" y="309" width="5.5" height="15.0" fill="rgb(226,148,43)" rx="2" ry="2" />
+<text  x="725.72" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::subregion (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="344.5" y="197" width="4.1" height="15.0" fill="rgb(237,220,41)" rx="2" ry="2" />
+<text  x="347.51" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::describe (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="485" width="5.5" height="15.0" fill="rgb(224,38,51)" rx="2" ry="2" />
+<text  x="733.91" y="495.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::construct&lt;rgn::(anonymous namespace)::Frame, rgn::(anonymous namespace)::Frame&gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="909.8" y="149" width="5.4" height="15.0" fill="rgb(214,21,43)" rx="2" ry="2" />
+<text  x="912.77" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::emit (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="213" width="4.1" height="15.0" fill="rgb(233,115,13)" rx="2" ry="2" />
+<text  x="791.26" y="223.5" ></text>
+</g>
+<g >
+<title>std::move_iterator&lt;rgn::(anonymous namespace)::Frame*&gt; std::__make_move_if_noexcept_iterator&lt;rgn::(anonymous namespace)::Frame, std::move_iterator&lt;rgn::(anonymous namespace)::Frame*&gt; &gt; (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="307.6" y="133" width="6.9" height="15.0" fill="rgb(242,167,54)" rx="2" ry="2" />
+<text  x="310.65" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="341" width="5.5" height="15.0" fill="rgb(239,54,43)" rx="2" ry="2" />
+<text  x="733.91" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (80,402,000 CPU clock period (ns), 2.02%)</title><rect x="751.4" y="293" width="21.8" height="15.0" fill="rgb(214,92,16)" rx="2" ry="2" />
+<text  x="754.39" y="303.5" >r..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predict (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="1034.0" y="389" width="6.8" height="15.0" fill="rgb(224,194,13)" rx="2" ry="2" />
+<text  x="1037.02" y="399.5" ></text>
+</g>
+<g >
+<title>unsigned char* std::__uninitialized_move_if_noexcept_a&lt;unsigned char*, unsigned char*, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="511.1" y="197" width="4.1" height="15.0" fill="rgb(209,9,7)" rx="2" ry="2" />
+<text  x="514.09" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::SparseVolumeBuilder::build (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="799.2" y="437" width="8.2" height="15.0" fill="rgb(236,5,31)" rx="2" ry="2" />
+<text  x="802.18" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="229" width="4.1" height="15.0" fill="rgb(245,127,21)" rx="2" ry="2" />
+<text  x="791.26" y="239.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::SearchState, std::pmr::polymorphic_allocator&lt;rgn::SearchState&gt; &gt;::push_back (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="165" width="4.1" height="15.0" fill="rgb(254,79,14)" rx="2" ry="2" />
+<text  x="791.26" y="175.5" ></text>
+</g>
+<g >
+<title>std::tuple&lt;rgn::(anonymous namespace)::Frame&amp;&amp;&gt;::tuple&lt;rgn::(anonymous namespace)::Frame, true, true&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="915.2" y="117" width="4.1" height="15.0" fill="rgb(220,124,13)" rx="2" ry="2" />
+<text  x="918.23" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (135,678,375 CPU clock period (ns), 3.41%)</title><rect x="666.7" y="309" width="36.9" height="15.0" fill="rgb(229,137,49)" rx="2" ry="2" />
+<text  x="669.74" y="319.5" >rgn..</text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::Aabb, true, true&gt;::_Optional_base&lt;rgn::Aabb, false&gt; (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="886.6" y="181" width="23.2" height="15.0" fill="rgb(208,81,35)" rx="2" ry="2" />
+<text  x="889.56" y="191.5" >s..</text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="437" width="20.5" height="15.0" fill="rgb(244,77,21)" rx="2" ry="2" />
+<text  x="611.03" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::describe (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="469" width="5.5" height="15.0" fill="rgb(243,207,40)" rx="2" ry="2" />
+<text  x="733.91" y="479.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::_M_realloc_insert&lt;rgn::(anonymous namespace)::Frame&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="1023.1" y="181" width="4.1" height="15.0" fill="rgb(249,104,43)" rx="2" ry="2" />
+<text  x="1026.10" y="191.5" ></text>
+</g>
+<g >
+<title>std::_Hashtable&lt;unsigned long, std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::_Scoped_node::_Scoped_node&lt;std::piecewise_construct_t const&amp;, std::tuple&lt;unsigned long const&amp;&gt;, std::tuple&lt;rgn::search_detail::(anonymous namespace)::Record&amp;&amp;&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="550.7" y="389" width="4.1" height="15.0" fill="rgb(210,212,14)" rx="2" ry="2" />
+<text  x="553.68" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::BestFirst::healthy (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="538.4" y="405" width="5.5" height="15.0" fill="rgb(211,17,10)" rx="2" ry="2" />
+<text  x="541.39" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="773.2" y="293" width="15.1" height="15.0" fill="rgb(207,41,0)" rx="2" ry="2" />
+<text  x="776.24" y="303.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;std::__detail::_Node_iterator&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, false, false&gt;, bool&gt; std::__detail::_Insert_base&lt;unsigned long, std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::try_emplace&lt;unsigned long const&amp;, rgn::search_detail::(anonymous namespace)::Record&gt; (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="548.0" y="405" width="8.1" height="15.0" fill="rgb(225,116,8)" rx="2" ry="2" />
+<text  x="550.95" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::adjacent (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="730.9" y="229" width="4.1" height="15.0" fill="rgb(247,153,11)" rx="2" ry="2" />
+<text  x="733.91" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::describe (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="421" width="5.5" height="15.0" fill="rgb(242,95,27)" rx="2" ry="2" />
+<text  x="733.91" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="293" width="20.5" height="15.0" fill="rgb(222,83,24)" rx="2" ry="2" />
+<text  x="611.03" y="303.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::describe (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="956.2" y="389" width="34.1" height="15.0" fill="rgb(254,215,16)" rx="2" ry="2" />
+<text  x="959.19" y="399.5" >vo..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::cell (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="501.5" y="261" width="15.0" height="15.0" fill="rgb(254,145,43)" rx="2" ry="2" />
+<text  x="504.53" y="271.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::back (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="968.5" y="277" width="4.1" height="15.0" fill="rgb(249,103,40)" rx="2" ry="2" />
+<text  x="971.48" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (115,577,875 CPU clock period (ns), 2.91%)</title><rect x="997.2" y="277" width="31.4" height="15.0" fill="rgb(231,196,41)" rx="2" ry="2" />
+<text  x="1000.16" y="287.5" >rg..</text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::Entry&amp; std::vector&lt;rgn::search_detail::(anonymous namespace)::Entry, std::pmr::polymorphic_allocator&lt;rgn::search_detail::(anonymous namespace)::Entry&gt; &gt;::emplace_back&lt;rgn::search_detail::(anonymous namespace)::Entry&gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="563.0" y="405" width="5.4" height="15.0" fill="rgb(227,181,4)" rx="2" ry="2" />
+<text  x="565.97" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::resolve (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="982.1" y="309" width="8.2" height="15.0" fill="rgb(219,13,2)" rx="2" ry="2" />
+<text  x="985.14" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::position (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="982.1" y="325" width="8.2" height="15.0" fill="rgb(250,179,16)" rx="2" ry="2" />
+<text  x="985.14" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::subregion (165,829,125 CPU clock period (ns), 4.17%)</title><rect x="864.7" y="229" width="45.1" height="15.0" fill="rgb(245,154,16)" rx="2" ry="2" />
+<text  x="867.72" y="239.5" >rgn:..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="389" width="15.0" height="15.0" fill="rgb(223,117,48)" rx="2" ry="2" />
+<text  x="645.16" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Frame&amp; std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::emplace_back&lt;rgn::(anonymous namespace)::Frame&gt; (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="909.8" y="213" width="12.3" height="15.0" fill="rgb(251,91,23)" rx="2" ry="2" />
+<text  x="912.77" y="223.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="991.7" y="405" width="4.1" height="15.0" fill="rgb(248,54,14)" rx="2" ry="2" />
+<text  x="994.69" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="933.0" y="469" width="23.2" height="15.0" fill="rgb(219,223,17)" rx="2" ry="2" />
+<text  x="935.98" y="479.5" >r..</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::position (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="437.4" y="277" width="19.1" height="15.0" fill="rgb(243,59,32)" rx="2" ry="2" />
+<text  x="440.36" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="722.7" y="421" width="8.2" height="15.0" fill="rgb(230,147,7)" rx="2" ry="2" />
+<text  x="725.72" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::resolve (311,557,750 CPU clock period (ns), 7.84%)</title><rect x="340.4" y="229" width="84.7" height="15.0" fill="rgb(212,192,10)" rx="2" ry="2" />
+<text  x="343.42" y="239.5" >rgn::Volu..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Frame&amp; std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::emplace_back&lt;rgn::(anonymous namespace)::Frame&gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="1021.7" y="197" width="5.5" height="15.0" fill="rgb(230,68,6)" rx="2" ry="2" />
+<text  x="1024.73" y="207.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::end (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="442.8" y="197" width="4.1" height="15.0" fill="rgb(246,38,19)" rx="2" ry="2" />
+<text  x="445.82" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::inspect (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="722.7" y="469" width="8.2" height="15.0" fill="rgb(207,154,12)" rx="2" ry="2" />
+<text  x="725.72" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::QuotaResource::do_deallocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="367.7" y="85" width="5.5" height="15.0" fill="rgb(226,180,49)" rx="2" ry="2" />
+<text  x="370.72" y="95.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::toCommonFrame (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="459.2" y="373" width="4.1" height="15.0" fill="rgb(207,221,20)" rx="2" ry="2" />
+<text  x="462.20" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::RegionalMovementWindow::build (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="792.4" y="485" width="20.4" height="15.0" fill="rgb(218,56,18)" rx="2" ry="2" />
+<text  x="795.35" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::inspect (437,185,875 CPU clock period (ns), 11.00%)</title><rect x="814.2" y="437" width="118.8" height="15.0" fill="rgb(248,72,45)" rx="2" ry="2" />
+<text  x="817.20" y="447.5" >rgn::MovementS..</text>
+</g>
+<g >
+<title>std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;* std::uninitialized_construct_using_allocator&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, std::pmr::polymorphic_allocator&lt;std::__detail::_Hash_node&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, false&gt; &gt;, std::piecewise_construct_t const&amp;, std::tuple&lt;unsigned long const&amp;&gt;, std::tuple&lt;rgn::search_detail::(anonymous namespace)::Record&amp;&amp;&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="550.7" y="325" width="4.1" height="15.0" fill="rgb(239,20,28)" rx="2" ry="2" />
+<text  x="553.68" y="335.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::end (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="270.8" y="181" width="19.1" height="15.0" fill="rgb(222,71,25)" rx="2" ry="2" />
+<text  x="273.78" y="191.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt;::_Optional_payload_base&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="952.1" y="245" width="4.1" height="15.0" fill="rgb(234,71,37)" rx="2" ry="2" />
+<text  x="955.10" y="255.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="730.9" y="293" width="4.1" height="15.0" fill="rgb(233,195,43)" rx="2" ry="2" />
+<text  x="733.91" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="373" width="15.0" height="15.0" fill="rgb(247,222,34)" rx="2" ry="2" />
+<text  x="645.16" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (231,155,750 CPU clock period (ns), 5.82%)</title><rect x="657.2" y="341" width="62.8" height="15.0" fill="rgb(226,64,11)" rx="2" ry="2" />
+<text  x="660.18" y="351.5" >rgn::p..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::numericalMode (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="112.4" y="181" width="6.8" height="15.0" fill="rgb(253,196,7)" rx="2" ry="2" />
+<text  x="115.40" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::size (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="485.1" y="373" width="4.1" height="15.0" fill="rgb(241,6,9)" rx="2" ry="2" />
+<text  x="488.15" y="383.5" ></text>
+</g>
+<g >
+<title>double rgn::movement_detail::(anonymous namespace)::boxNorm&lt;2ul&gt; (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="1034.0" y="341" width="6.8" height="15.0" fill="rgb(250,155,30)" rx="2" ry="2" />
+<text  x="1037.02" y="351.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::empty (110,552,750 CPU clock period (ns), 2.78%)</title><rect x="259.9" y="197" width="30.0" height="15.0" fill="rgb(252,101,34)" rx="2" ry="2" />
+<text  x="262.86" y="207.5" >st..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::cell (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="928.9" y="245" width="4.1" height="15.0" fill="rgb(244,165,42)" rx="2" ry="2" />
+<text  x="931.89" y="255.5" ></text>
+</g>
+<g >
+<title>void std::sort&lt;__gnu_cxx::__normal_iterator&lt;rgn::SearchState*, std::vector&lt;rgn::SearchState, std::pmr::polymorphic_allocator&lt;rgn::SearchState&gt; &gt; &gt;, rgn::(anonymous namespace)::Source::neighbors (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="332.2" y="277" width="4.1" height="15.0" fill="rgb(212,210,9)" rx="2" ry="2" />
+<text  x="335.23" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="997.2" y="213" width="10.9" height="15.0" fill="rgb(254,4,40)" rx="2" ry="2" />
+<text  x="1000.16" y="223.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (135,678,375 CPU clock period (ns), 3.41%)</title><rect x="751.4" y="309" width="36.9" height="15.0" fill="rgb(217,58,39)" rx="2" ry="2" />
+<text  x="754.39" y="319.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::prepareMovement (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="325" width="15.0" height="15.0" fill="rgb(208,45,6)" rx="2" ry="2" />
+<text  x="645.16" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::resolve (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="982.1" y="373" width="8.2" height="15.0" fill="rgb(245,1,19)" rx="2" ry="2" />
+<text  x="985.14" y="383.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::SearchTransition, std::pmr::polymorphic_allocator&lt;rgn::SearchTransition&gt; &gt;::push_back (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="55.1" y="197" width="4.1" height="15.0" fill="rgb(224,191,30)" rx="2" ry="2" />
+<text  x="58.06" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::subregion (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="961.7" y="277" width="4.1" height="15.0" fill="rgb(230,132,49)" rx="2" ry="2" />
+<text  x="964.66" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="745.9" y="261" width="4.1" height="15.0" fill="rgb(254,74,47)" rx="2" ry="2" />
+<text  x="748.93" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::current (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="46.9" y="149" width="8.2" height="15.0" fill="rgb(227,145,29)" rx="2" ry="2" />
+<text  x="49.86" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::fromCorners (165,829,125 CPU clock period (ns), 4.17%)</title><rect x="864.7" y="213" width="45.1" height="15.0" fill="rgb(254,162,17)" rx="2" ry="2" />
+<text  x="867.72" y="223.5" >rgn:..</text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="325" width="4.1" height="15.0" fill="rgb(219,88,30)" rx="2" ry="2" />
+<text  x="791.26" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="941.2" y="341" width="9.5" height="15.0" fill="rgb(237,192,23)" rx="2" ry="2" />
+<text  x="944.18" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="341" width="34.1" height="15.0" fill="rgb(238,170,17)" rx="2" ry="2" />
+<text  x="1000.16" y="351.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="814.2" y="309" width="16.4" height="15.0" fill="rgb(230,110,49)" rx="2" ry="2" />
+<text  x="817.20" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::resolve (336,683,375 CPU clock period (ns), 8.47%)</title><rect x="336.3" y="293" width="91.5" height="15.0" fill="rgb(241,35,26)" rx="2" ry="2" />
+<text  x="339.32" y="303.5" >rgn::(anon..</text>
+</g>
+<g >
+<title>std::optional&lt;rgn::Aabb&gt;::operator* (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="193.0" y="181" width="13.6" height="15.0" fill="rgb(223,160,2)" rx="2" ry="2" />
+<text  x="195.96" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::evaluate (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="496.1" y="421" width="34.1" height="15.0" fill="rgb(210,98,42)" rx="2" ry="2" />
+<text  x="499.07" y="431.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="722.7" y="357" width="5.5" height="15.0" fill="rgb(250,132,54)" rx="2" ry="2" />
+<text  x="725.72" y="367.5" ></text>
+</g>
+<g >
+<title>[unknown] (3,804,019,625 CPU clock period (ns), 95.70%)</title><rect x="10.0" y="501" width="1033.6" height="15.0" fill="rgb(252,99,32)" rx="2" ry="2" />
+<text  x="13.00" y="511.5" >[unknown]</text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::Entry::operator= (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="579.4" y="389" width="4.1" height="15.0" fill="rgb(249,65,6)" rx="2" ry="2" />
+<text  x="582.36" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::position (326,633,125 CPU clock period (ns), 8.22%)</title><rect x="339.1" y="245" width="88.7" height="15.0" fill="rgb(239,228,41)" rx="2" ry="2" />
+<text  x="342.05" y="255.5" >rgn::Volum..</text>
+</g>
+<g >
+<title>double rgn::movement_detail::(anonymous namespace)::boxNorm&lt;2ul&gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="628.5" y="325" width="5.5" height="15.0" fill="rgb(212,103,32)" rx="2" ry="2" />
+<text  x="631.51" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (361,809,000 CPU clock period (ns), 9.10%)</title><rect x="830.6" y="277" width="98.3" height="15.0" fill="rgb(248,183,6)" rx="2" ry="2" />
+<text  x="833.58" y="287.5" >rgn::Search..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predict (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="628.5" y="373" width="10.9" height="15.0" fill="rgb(217,196,54)" rx="2" ry="2" />
+<text  x="631.51" y="383.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;std::__detail::_Node_iterator&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, false, false&gt;, bool&gt; std::unordered_map&lt;unsigned long, rgn::search_detail::(anonymous namespace)::Record, std::hash&lt;unsigned long&gt;, std::equal_to&lt;unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt; &gt; &gt;::insert_or_assign&lt;rgn::search_detail::(anonymous namespace)::Record&gt; (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="548.0" y="421" width="8.1" height="15.0" fill="rgb(247,62,38)" rx="2" ry="2" />
+<text  x="550.95" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::state (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="437.4" y="341" width="19.1" height="15.0" fill="rgb(237,87,47)" rx="2" ry="2" />
+<text  x="440.36" y="351.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::back (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="354.1" y="165" width="5.4" height="15.0" fill="rgb(217,204,35)" rx="2" ry="2" />
+<text  x="357.07" y="175.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::begin (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="262.6" y="181" width="8.2" height="15.0" fill="rgb(206,81,22)" rx="2" ry="2" />
+<text  x="265.59" y="191.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::push_back (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="924.8" y="213" width="4.1" height="15.0" fill="rgb(250,71,28)" rx="2" ry="2" />
+<text  x="927.79" y="223.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (864,321,500 CPU clock period (ns), 21.74%)</title><rect x="83.7" y="213" width="234.9" height="15.0" fill="rgb(240,149,15)" rx="2" ry="2" />
+<text  x="86.73" y="223.5" >rgn::(anonymous namespace)::Tre..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::require (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="135.6" y="181" width="5.5" height="15.0" fill="rgb(220,83,45)" rx="2" ry="2" />
+<text  x="138.61" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="642.2" y="277" width="10.9" height="15.0" fill="rgb(241,121,26)" rx="2" ry="2" />
+<text  x="645.16" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (231,155,750 CPU clock period (ns), 5.82%)</title><rect x="657.2" y="373" width="62.8" height="15.0" fill="rgb(246,121,30)" rx="2" ry="2" />
+<text  x="660.18" y="383.5" >rgn::(..</text>
+</g>
+<g >
+<title>unsigned char* std::__uninitialized_copy_a&lt;std::move_iterator&lt;unsigned char*&gt;, unsigned char*, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="511.1" y="181" width="4.1" height="15.0" fill="rgb(225,95,19)" rx="2" ry="2" />
+<text  x="514.09" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::state (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="496.1" y="405" width="34.1" height="15.0" fill="rgb(243,32,17)" rx="2" ry="2" />
+<text  x="499.07" y="415.5" >rg..</text>
+</g>
+<g >
+<title>rgn::prepareMovement (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="814.2" y="277" width="16.4" height="15.0" fill="rgb(205,171,45)" rx="2" ry="2" />
+<text  x="817.20" y="287.5" ></text>
+</g>
+<g >
+<title>auto std::uses_allocator_construction_args&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt;, rgn::(anonymous namespace)::Frame&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="915.2" y="133" width="4.1" height="15.0" fill="rgb(234,177,36)" rx="2" ry="2" />
+<text  x="918.23" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (95,477,375 CPU clock period (ns), 2.40%)</title><rect x="956.2" y="309" width="25.9" height="15.0" fill="rgb(244,44,4)" rx="2" ry="2" />
+<text  x="959.19" y="319.5" >r..</text>
+</g>
+<g >
+<title>void std::vector&lt;rgn::SearchState, std::pmr::polymorphic_allocator&lt;rgn::SearchState&gt; &gt;::_M_realloc_insert&lt;rgn::SearchState const&amp;&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="149" width="4.1" height="15.0" fill="rgb(211,148,32)" rx="2" ry="2" />
+<text  x="791.26" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::current (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="46.9" y="117" width="8.2" height="15.0" fill="rgb(221,172,45)" rx="2" ry="2" />
+<text  x="49.86" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="309" width="4.1" height="15.0" fill="rgb(254,135,18)" rx="2" ry="2" />
+<text  x="791.26" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Frame* std::uninitialized_construct_using_allocator&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt;, rgn::(anonymous namespace)::Frame&gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="909.8" y="117" width="5.4" height="15.0" fill="rgb(248,114,39)" rx="2" ry="2" />
+<text  x="912.77" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::incident (231,155,750 CPU clock period (ns), 5.82%)</title><rect x="657.2" y="485" width="62.8" height="15.0" fill="rgb(229,61,12)" rx="2" ry="2" />
+<text  x="660.18" y="495.5" >rgn::J..</text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::health (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="517.9" y="389" width="4.1" height="15.0" fill="rgb(225,14,41)" rx="2" ry="2" />
+<text  x="520.91" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predictReference (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="628.5" y="357" width="10.9" height="15.0" fill="rgb(252,131,43)" rx="2" ry="2" />
+<text  x="631.51" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="736.4" y="325" width="9.5" height="15.0" fill="rgb(217,176,5)" rx="2" ry="2" />
+<text  x="739.37" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::resolve (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="324.0" y="213" width="8.2" height="15.0" fill="rgb(242,10,43)" rx="2" ry="2" />
+<text  x="327.03" y="223.5" ></text>
+</g>
+<g >
+<title>std::pmr::memory_resource::allocate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="1023.1" y="117" width="4.1" height="15.0" fill="rgb(219,24,17)" rx="2" ry="2" />
+<text  x="1026.10" y="127.5" ></text>
+</g>
+<g >
+<title>std::move_iterator&lt;rgn::(anonymous namespace)::Frame*&gt;::move_iterator (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="309.0" y="117" width="5.5" height="15.0" fill="rgb(226,122,48)" rx="2" ry="2" />
+<text  x="312.01" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predictReference (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="933.0" y="341" width="8.2" height="15.0" fill="rgb(234,39,12)" rx="2" ry="2" />
+<text  x="935.98" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="421" width="20.5" height="15.0" fill="rgb(240,41,52)" rx="2" ry="2" />
+<text  x="611.03" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="722.7" y="325" width="5.5" height="15.0" fill="rgb(211,222,38)" rx="2" ry="2" />
+<text  x="725.72" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::describe (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="19.6" y="421" width="4.1" height="15.0" fill="rgb(221,224,40)" rx="2" ry="2" />
+<text  x="22.56" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::neighbors (939,698,375 CPU clock period (ns), 23.64%)</title><rect x="81.0" y="293" width="255.3" height="15.0" fill="rgb(209,171,1)" rx="2" ry="2" />
+<text  x="84.00" y="303.5" >rgn::(anonymous namespace)::Source..</text>
+</g>
+<g >
+<title>rgn::movement_detail::accelerationBound (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="628.5" y="341" width="5.5" height="15.0" fill="rgb(215,177,19)" rx="2" ry="2" />
+<text  x="631.51" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::arcs (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="45.5" y="245" width="13.7" height="15.0" fill="rgb(242,111,9)" rx="2" ry="2" />
+<text  x="48.50" y="255.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (231,155,750 CPU clock period (ns), 5.82%)</title><rect x="657.2" y="421" width="62.8" height="15.0" fill="rgb(219,112,4)" rx="2" ry="2" />
+<text  x="660.18" y="431.5" >void r..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (110,552,750 CPU clock period (ns), 2.78%)</title><rect x="997.2" y="229" width="30.0" height="15.0" fill="rgb(213,60,37)" rx="2" ry="2" />
+<text  x="1000.16" y="239.5" >rg..</text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::revision (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="46.9" y="165" width="8.2" height="15.0" fill="rgb(220,168,11)" rx="2" ry="2" />
+<text  x="49.86" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="453" width="15.0" height="15.0" fill="rgb(248,14,34)" rx="2" ry="2" />
+<text  x="645.16" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (135,678,375 CPU clock period (ns), 3.41%)</title><rect x="751.4" y="357" width="36.9" height="15.0" fill="rgb(220,179,16)" rx="2" ry="2" />
+<text  x="754.39" y="367.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::resolve (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="928.9" y="325" width="4.1" height="15.0" fill="rgb(216,21,4)" rx="2" ry="2" />
+<text  x="931.89" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::expand (1,587,939,500 CPU clock period (ns), 39.95%)</title><rect x="34.6" y="437" width="431.4" height="15.0" fill="rgb(217,74,45)" rx="2" ry="2" />
+<text  x="37.58" y="447.5" >rgn::MovementSearchSpace::expand</text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="405" width="15.0" height="15.0" fill="rgb(240,169,15)" rx="2" ry="2" />
+<text  x="645.16" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::mul (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="942.5" y="293" width="5.5" height="15.0" fill="rgb(226,121,14)" rx="2" ry="2" />
+<text  x="945.54" y="303.5" ></text>
+</g>
+<g >
+<title>void std::__push_heap&lt;__gnu_cxx::__normal_iterator&lt;rgn::search_detail::(anonymous namespace)::Entry*, std::vector&lt;rgn::search_detail::(anonymous namespace)::Entry, std::pmr::polymorphic_allocator&lt;rgn::search_detail::(anonymous namespace)::Entry&gt; &gt; &gt;, long, rgn::search_detail::(anonymous namespace)::Entry, __gnu_cxx::__ops::_Iter_comp_val&lt;rgn::search_detail::(anonymous namespace)::Later&gt; &gt; (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="576.6" y="405" width="6.9" height="15.0" fill="rgb(218,62,39)" rx="2" ry="2" />
+<text  x="579.62" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::expand (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="933.0" y="485" width="23.2" height="15.0" fill="rgb(206,76,40)" rx="2" ry="2" />
+<text  x="935.98" y="495.5" >r..</text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_Move_assign_base (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="568.4" y="341" width="6.9" height="15.0" fill="rgb(221,98,53)" rx="2" ry="2" />
+<text  x="571.43" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::describe (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="956.2" y="437" width="34.1" height="15.0" fill="rgb(236,220,10)" rx="2" ry="2" />
+<text  x="959.19" y="447.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::describe (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="453" width="5.5" height="15.0" fill="rgb(210,203,10)" rx="2" ry="2" />
+<text  x="733.91" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSequenceBuilder::prepare (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="991.7" y="469" width="4.1" height="15.0" fill="rgb(205,112,31)" rx="2" ry="2" />
+<text  x="994.69" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="261" width="4.1" height="15.0" fill="rgb(235,28,39)" rx="2" ry="2" />
+<text  x="791.26" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::position (326,633,125 CPU clock period (ns), 8.22%)</title><rect x="339.1" y="277" width="88.7" height="15.0" fill="rgb(214,35,50)" rx="2" ry="2" />
+<text  x="342.05" y="287.5" >rgn::Volum..</text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::BestFirst::healthy (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="46.9" y="181" width="8.2" height="15.0" fill="rgb(207,203,1)" rx="2" ry="2" />
+<text  x="49.86" y="191.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="933.0" y="453" width="23.2" height="15.0" fill="rgb(241,147,32)" rx="2" ry="2" />
+<text  x="935.98" y="463.5" >v..</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="956.2" y="229" width="4.1" height="15.0" fill="rgb(218,116,36)" rx="2" ry="2" />
+<text  x="959.19" y="239.5" ></text>
+</g>
+<g >
+<title>unsigned char* std::uninitialized_construct_using_allocator&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt;, unsigned char&gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="396.4" y="117" width="5.5" height="15.0" fill="rgb(232,124,41)" rx="2" ry="2" />
+<text  x="399.40" y="127.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::_M_realloc_insert&lt;rgn::(anonymous namespace)::Frame&gt; (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="909.8" y="197" width="12.3" height="15.0" fill="rgb(205,63,4)" rx="2" ry="2" />
+<text  x="912.77" y="207.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::pop_back (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="289.9" y="197" width="4.1" height="15.0" fill="rgb(218,124,9)" rx="2" ry="2" />
+<text  x="292.90" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="773.2" y="261" width="15.1" height="15.0" fill="rgb(246,175,36)" rx="2" ry="2" />
+<text  x="776.24" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="373" width="34.1" height="15.0" fill="rgb(235,9,17)" rx="2" ry="2" />
+<text  x="1000.16" y="383.5" >rg..</text>
+</g>
+<g >
+<title>rgn::detail::operator&lt;=&gt; (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="531.6" y="421" width="6.8" height="15.0" fill="rgb(229,192,3)" rx="2" ry="2" />
+<text  x="534.57" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="642.2" y="293" width="10.9" height="15.0" fill="rgb(236,48,33)" rx="2" ry="2" />
+<text  x="645.16" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::detail::operator&lt;=&gt; (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="482.4" y="421" width="9.6" height="15.0" fill="rgb(210,111,45)" rx="2" ry="2" />
+<text  x="485.41" y="431.5" ></text>
+</g>
+<g >
+<title>unsigned char&amp; std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::emplace_back&lt;unsigned char&gt; (175,879,375 CPU clock period (ns), 4.42%)</title><rect x="354.1" y="181" width="47.8" height="15.0" fill="rgb(252,222,19)" rx="2" ry="2" />
+<text  x="357.07" y="191.5" >unsi..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::adjacent (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="830.6" y="165" width="15.0" height="15.0" fill="rgb(206,183,13)" rx="2" ry="2" />
+<text  x="833.58" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::expand (437,185,875 CPU clock period (ns), 11.00%)</title><rect x="814.2" y="373" width="118.8" height="15.0" fill="rgb(229,196,39)" rx="2" ry="2" />
+<text  x="817.20" y="383.5" >rgn::SearchSou..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="722.7" y="341" width="5.5" height="15.0" fill="rgb(233,181,12)" rx="2" ry="2" />
+<text  x="725.72" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::remap (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="64.6" y="261" width="15.0" height="15.0" fill="rgb(218,185,30)" rx="2" ry="2" />
+<text  x="67.61" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="941.2" y="357" width="9.5" height="15.0" fill="rgb(210,126,48)" rx="2" ry="2" />
+<text  x="944.18" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::resolve (80,402,000 CPU clock period (ns), 2.02%)</title><rect x="496.1" y="341" width="21.8" height="15.0" fill="rgb(210,211,28)" rx="2" ry="2" />
+<text  x="499.07" y="351.5" >r..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (1,437,185,750 CPU clock period (ns), 36.16%)</title><rect x="41.4" y="325" width="390.5" height="15.0" fill="rgb(241,204,19)" rx="2" ry="2" />
+<text  x="44.40" y="335.5" >rgn::(anonymous namespace)::Source::expand</text>
+</g>
+<g >
+<title>void std::__sort&lt;__gnu_cxx::__normal_iterator&lt;rgn::SearchState*, std::vector&lt;rgn::SearchState, std::pmr::polymorphic_allocator&lt;rgn::SearchState&gt; &gt; &gt;, __gnu_cxx::__ops::_Iter_comp_iter&lt;rgn::(anonymous namespace)::Source::neighbors (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="332.2" y="261" width="4.1" height="15.0" fill="rgb(207,41,5)" rx="2" ry="2" />
+<text  x="335.23" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::valid (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="845.6" y="165" width="16.4" height="15.0" fill="rgb(222,118,30)" rx="2" ry="2" />
+<text  x="848.60" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::QuotaResource::do_allocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="362.3" y="53" width="5.4" height="15.0" fill="rgb(235,193,34)" rx="2" ry="2" />
+<text  x="365.26" y="63.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="325" width="34.1" height="15.0" fill="rgb(219,71,52)" rx="2" ry="2" />
+<text  x="1000.16" y="335.5" >vo..</text>
+</g>
+<g >
+<title>rgn::prepareMovement (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="628.5" y="405" width="13.7" height="15.0" fill="rgb(233,203,38)" rx="2" ry="2" />
+<text  x="631.51" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="722.7" y="293" width="5.5" height="15.0" fill="rgb(251,81,52)" rx="2" ry="2" />
+<text  x="725.72" y="303.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::push_back (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="294.0" y="197" width="23.2" height="15.0" fill="rgb(236,164,38)" rx="2" ry="2" />
+<text  x="296.99" y="207.5" >s..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::cell (251,256,250 CPU clock period (ns), 6.32%)</title><rect x="340.4" y="213" width="68.3" height="15.0" fill="rgb(244,112,35)" rx="2" ry="2" />
+<text  x="343.42" y="223.5" >rgn::(a..</text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::BestFirst::charge (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="46.9" y="197" width="8.2" height="15.0" fill="rgb(246,156,14)" rx="2" ry="2" />
+<text  x="49.86" y="207.5" ></text>
+</g>
+<g >
+<title>std::isfinite (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="613.5" y="245" width="5.5" height="15.0" fill="rgb(247,214,24)" rx="2" ry="2" />
+<text  x="616.49" y="255.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="628.5" y="469" width="13.7" height="15.0" fill="rgb(253,211,4)" rx="2" ry="2" />
+<text  x="631.51" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::center (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="172.5" y="181" width="16.4" height="15.0" fill="rgb(246,115,24)" rx="2" ry="2" />
+<text  x="175.48" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="325" width="5.5" height="15.0" fill="rgb(253,51,20)" rx="2" ry="2" />
+<text  x="733.91" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (231,155,750 CPU clock period (ns), 5.82%)</title><rect x="657.2" y="389" width="62.8" height="15.0" fill="rgb(207,156,0)" rx="2" ry="2" />
+<text  x="660.18" y="399.5" >rgn::(..</text>
+</g>
+<g >
+<title>std::_Optional_base&lt;std::array&lt;rgn::Vec3, 4ul&gt;, true, true&gt;::_Optional_base&lt;std::array&lt;rgn::Vec3, 4ul&gt;, false&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="952.1" y="277" width="4.1" height="15.0" fill="rgb(212,61,31)" rx="2" ry="2" />
+<text  x="955.10" y="287.5" ></text>
+</g>
+<g >
+<title>std::__detail::_Hash_node&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, false&gt;* std::__detail::_Hashtable_alloc&lt;std::pmr::polymorphic_allocator&lt;std::__detail::_Hash_node&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, false&gt; &gt; &gt;::_M_allocate_node&lt;std::piecewise_construct_t const&amp;, std::tuple&lt;unsigned long const&amp;&gt;, std::tuple&lt;rgn::search_detail::(anonymous namespace)::Record&amp;&amp;&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="550.7" y="373" width="4.1" height="15.0" fill="rgb(215,53,16)" rx="2" ry="2" />
+<text  x="553.68" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::describe (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="956.2" y="405" width="34.1" height="15.0" fill="rgb(244,100,34)" rx="2" ry="2" />
+<text  x="959.19" y="415.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="405" width="20.5" height="15.0" fill="rgb(250,146,53)" rx="2" ry="2" />
+<text  x="611.03" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::BestFirst::advance (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="485" width="34.1" height="15.0" fill="rgb(238,1,4)" rx="2" ry="2" />
+<text  x="1000.16" y="495.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="1034.0" y="437" width="9.6" height="15.0" fill="rgb(233,132,43)" rx="2" ry="2" />
+<text  x="1037.02" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="357" width="15.0" height="15.0" fill="rgb(254,137,11)" rx="2" ry="2" />
+<text  x="645.16" y="367.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt;::construct&lt;rgn::(anonymous namespace)::Frame, rgn::(anonymous namespace)::Frame&gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="909.8" y="133" width="5.4" height="15.0" fill="rgb(229,122,12)" rx="2" ry="2" />
+<text  x="912.77" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="814.2" y="261" width="16.4" height="15.0" fill="rgb(246,220,7)" rx="2" ry="2" />
+<text  x="817.20" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="389" width="20.5" height="15.0" fill="rgb(206,28,27)" rx="2" ry="2" />
+<text  x="611.03" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::SparseVolumeBuilder::build (65,326,625 CPU clock period (ns), 1.64%)</title><rect x="793.7" y="453" width="17.8" height="15.0" fill="rgb(212,28,15)" rx="2" ry="2" />
+<text  x="796.72" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::expand (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="469" width="20.5" height="15.0" fill="rgb(244,117,20)" rx="2" ry="2" />
+<text  x="611.03" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::expand (1,442,210,875 CPU clock period (ns), 36.28%)</title><rect x="40.0" y="341" width="391.9" height="15.0" fill="rgb(236,224,34)" rx="2" ry="2" />
+<text  x="43.04" y="351.5" >rgn::SearchSourceStatus rgn::(anonymous namespace)::S..</text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="956.2" y="245" width="4.1" height="15.0" fill="rgb(245,139,9)" rx="2" ry="2" />
+<text  x="959.19" y="255.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="119.2" y="165" width="12.3" height="15.0" fill="rgb(250,173,38)" rx="2" ry="2" />
+<text  x="122.23" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::expand (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="453" width="34.1" height="15.0" fill="rgb(205,109,16)" rx="2" ry="2" />
+<text  x="1000.16" y="463.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (130,653,250 CPU clock period (ns), 3.29%)</title><rect x="44.1" y="277" width="35.5" height="15.0" fill="rgb(223,13,38)" rx="2" ry="2" />
+<text  x="47.13" y="287.5" >rgn..</text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::construct&lt;unsigned char, unsigned char&gt; (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="393.7" y="149" width="8.2" height="15.0" fill="rgb(210,136,0)" rx="2" ry="2" />
+<text  x="396.67" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (110,552,750 CPU clock period (ns), 2.78%)</title><rect x="673.6" y="277" width="30.0" height="15.0" fill="rgb(223,152,3)" rx="2" ry="2" />
+<text  x="676.57" y="287.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="814.2" y="293" width="16.4" height="15.0" fill="rgb(224,197,5)" rx="2" ry="2" />
+<text  x="817.20" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="1034.0" y="421" width="9.6" height="15.0" fill="rgb(217,152,15)" rx="2" ry="2" />
+<text  x="1037.02" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sampleInWorld (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="773.2" y="277" width="15.1" height="15.0" fill="rgb(227,100,39)" rx="2" ry="2" />
+<text  x="776.24" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="956.2" y="277" width="4.1" height="15.0" fill="rgb(219,39,20)" rx="2" ry="2" />
+<text  x="959.19" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::arcs (1,587,939,500 CPU clock period (ns), 39.95%)</title><rect x="34.6" y="421" width="431.4" height="15.0" fill="rgb(248,186,53)" rx="2" ry="2" />
+<text  x="37.58" y="431.5" >rgn::MovementSearchSpace::arcs</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="119.2" y="149" width="12.3" height="15.0" fill="rgb(222,169,32)" rx="2" ry="2" />
+<text  x="122.23" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::up (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="635.3" y="309" width="4.1" height="15.0" fill="rgb(219,7,41)" rx="2" ry="2" />
+<text  x="638.34" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::neighbors (361,809,000 CPU clock period (ns), 9.10%)</title><rect x="830.6" y="325" width="98.3" height="15.0" fill="rgb(233,45,40)" rx="2" ry="2" />
+<text  x="833.58" y="335.5" >rgn::(anony..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Frame* std::uninitialized_construct_using_allocator&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt;, rgn::(anonymous namespace)::Frame&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="300.8" y="133" width="4.1" height="15.0" fill="rgb(208,11,51)" rx="2" ry="2" />
+<text  x="303.82" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::expand (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="405" width="34.1" height="15.0" fill="rgb(212,227,33)" rx="2" ry="2" />
+<text  x="1000.16" y="415.5" >rg..</text>
+</g>
+<g >
+<title>std::vector&lt;rgn::search_detail::(anonymous namespace)::Entry, std::pmr::polymorphic_allocator&lt;rgn::search_detail::(anonymous namespace)::Entry&gt; &gt;::push_back (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="563.0" y="421" width="5.4" height="15.0" fill="rgb(210,27,23)" rx="2" ry="2" />
+<text  x="565.97" y="431.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::_M_realloc_insert&lt;unsigned char&gt; (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="446.9" y="197" width="9.6" height="15.0" fill="rgb(234,118,19)" rx="2" ry="2" />
+<text  x="449.92" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (231,155,750 CPU clock period (ns), 5.82%)</title><rect x="657.2" y="437" width="62.8" height="15.0" fill="rgb(223,200,10)" rx="2" ry="2" />
+<text  x="660.18" y="447.5" >rgn::(..</text>
+</g>
+<g >
+<title>unsigned char&amp; std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::emplace_back&lt;unsigned char&gt; (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="442.8" y="213" width="13.7" height="15.0" fill="rgb(225,62,13)" rx="2" ry="2" />
+<text  x="445.82" y="223.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::_M_realloc_insert&lt;unsigned char&gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="509.7" y="213" width="5.5" height="15.0" fill="rgb(240,152,51)" rx="2" ry="2" />
+<text  x="512.72" y="223.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;std::__detail::_Hash_node&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, false&gt; &gt;::construct&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, std::piecewise_construct_t const&amp;, std::tuple&lt;unsigned long const&amp;&gt;, std::tuple&lt;rgn::search_detail::(anonymous namespace)::Record&amp;&amp;&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="550.7" y="341" width="4.1" height="15.0" fill="rgb(253,192,51)" rx="2" ry="2" />
+<text  x="553.68" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::describe (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="19.6" y="389" width="4.1" height="15.0" fill="rgb(252,56,12)" rx="2" ry="2" />
+<text  x="22.56" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::inspect (150,753,750 CPU clock period (ns), 3.79%)</title><rect x="751.4" y="485" width="41.0" height="15.0" fill="rgb(243,21,8)" rx="2" ry="2" />
+<text  x="754.39" y="495.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="628.5" y="421" width="13.7" height="15.0" fill="rgb(238,112,45)" rx="2" ry="2" />
+<text  x="631.51" y="431.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::_M_realloc_insert&lt;rgn::(anonymous namespace)::Frame&gt; (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="304.9" y="165" width="10.9" height="15.0" fill="rgb(208,1,30)" rx="2" ry="2" />
+<text  x="307.92" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::current (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="538.4" y="341" width="5.5" height="15.0" fill="rgb(246,86,5)" rx="2" ry="2" />
+<text  x="541.39" y="351.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::_M_realloc_insert&lt;unsigned char&gt; (150,753,750 CPU clock period (ns), 3.79%)</title><rect x="360.9" y="165" width="41.0" height="15.0" fill="rgb(232,220,16)" rx="2" ry="2" />
+<text  x="363.90" y="175.5" >voi..</text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::operator= (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="579.4" y="373" width="4.1" height="15.0" fill="rgb(248,26,7)" rx="2" ry="2" />
+<text  x="582.36" y="383.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;rgn::Aabb, std::_Optional_base&lt;rgn::Aabb, true, true&gt; &gt;::_M_get (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="1062.7" y="501" width="12.3" height="15.0" fill="rgb(212,85,54)" rx="2" ry="2" />
+<text  x="1065.69" y="511.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::push_back (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="973.9" y="277" width="5.5" height="15.0" fill="rgb(240,121,26)" rx="2" ry="2" />
+<text  x="976.94" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb&amp;&amp; std::forward&lt;rgn::Aabb&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="905.7" y="117" width="4.1" height="15.0" fill="rgb(253,157,23)" rx="2" ry="2" />
+<text  x="908.68" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::resolve (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="437.4" y="261" width="19.1" height="15.0" fill="rgb(248,164,52)" rx="2" ry="2" />
+<text  x="440.36" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::toCommonFrame (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="66.0" y="245" width="13.6" height="15.0" fill="rgb(212,211,19)" rx="2" ry="2" />
+<text  x="68.98" y="255.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::position (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="437.4" y="293" width="19.1" height="15.0" fill="rgb(221,86,10)" rx="2" ry="2" />
+<text  x="440.36" y="303.5" ></text>
+</g>
+<g >
+<title>decltype (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="579.4" y="293" width="4.1" height="15.0" fill="rgb(217,182,19)" rx="2" ry="2" />
+<text  x="582.36" y="303.5" ></text>
+</g>
+<g >
+<title>double rgn::movement_detail::(anonymous namespace)::boxNorm&lt;3ul&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="635.3" y="325" width="4.1" height="15.0" fill="rgb(206,87,20)" rx="2" ry="2" />
+<text  x="638.34" y="335.5" ></text>
+</g>
+<g >
+<title>decltype (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="397.8" y="85" width="4.1" height="15.0" fill="rgb(253,20,38)" rx="2" ry="2" />
+<text  x="400.76" y="95.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="1034.0" y="453" width="9.6" height="15.0" fill="rgb(246,13,33)" rx="2" ry="2" />
+<text  x="1037.02" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="736.4" y="437" width="15.0" height="15.0" fill="rgb(247,48,26)" rx="2" ry="2" />
+<text  x="739.37" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::describe (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="19.6" y="373" width="4.1" height="15.0" fill="rgb(248,156,29)" rx="2" ry="2" />
+<text  x="22.56" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::QuotaResource::do_allocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="362.3" y="85" width="5.4" height="15.0" fill="rgb(218,77,47)" rx="2" ry="2" />
+<text  x="365.26" y="95.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::state (80,402,000 CPU clock period (ns), 2.02%)</title><rect x="496.1" y="389" width="21.8" height="15.0" fill="rgb(232,174,40)" rx="2" ry="2" />
+<text  x="499.07" y="399.5" >r..</text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="736.4" y="357" width="15.0" height="15.0" fill="rgb(250,137,40)" rx="2" ry="2" />
+<text  x="739.37" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::position (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="982.1" y="341" width="8.2" height="15.0" fill="rgb(207,4,5)" rx="2" ry="2" />
+<text  x="985.14" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::compare (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="482.4" y="405" width="9.6" height="15.0" fill="rgb(250,61,4)" rx="2" ry="2" />
+<text  x="485.41" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="730.9" y="261" width="4.1" height="15.0" fill="rgb(226,22,48)" rx="2" ry="2" />
+<text  x="733.91" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="653.1" y="277" width="4.1" height="15.0" fill="rgb(246,208,30)" rx="2" ry="2" />
+<text  x="656.08" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::QuotaResource::do_allocate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="1023.1" y="101" width="4.1" height="15.0" fill="rgb(237,46,4)" rx="2" ry="2" />
+<text  x="1026.10" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::incident (1,467,336,500 CPU clock period (ns), 36.92%)</title><rect x="38.7" y="373" width="398.7" height="15.0" fill="rgb(210,192,13)" rx="2" ry="2" />
+<text  x="41.67" y="383.5" >rgn::JoinedMovementSource::incident</text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="745.9" y="293" width="5.5" height="15.0" fill="rgb(231,107,11)" rx="2" ry="2" />
+<text  x="748.93" y="303.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::construct&lt;rgn::(anonymous namespace)::Frame, rgn::(anonymous namespace)::Frame&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="300.8" y="165" width="4.1" height="15.0" fill="rgb(228,219,14)" rx="2" ry="2" />
+<text  x="303.82" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::current (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="538.4" y="373" width="5.5" height="15.0" fill="rgb(229,178,8)" rx="2" ry="2" />
+<text  x="541.39" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::neighbors (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="373" width="4.1" height="15.0" fill="rgb(230,144,54)" rx="2" ry="2" />
+<text  x="791.26" y="383.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_Copy_assign_base (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="568.4" y="325" width="6.9" height="15.0" fill="rgb(209,132,41)" rx="2" ry="2" />
+<text  x="571.43" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="736.4" y="485" width="15.0" height="15.0" fill="rgb(239,122,28)" rx="2" ry="2" />
+<text  x="739.37" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="642.2" y="309" width="10.9" height="15.0" fill="rgb(215,40,52)" rx="2" ry="2" />
+<text  x="645.16" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::position (326,633,125 CPU clock period (ns), 8.22%)</title><rect x="339.1" y="261" width="88.7" height="15.0" fill="rgb(231,120,20)" rx="2" ry="2" />
+<text  x="342.05" y="271.5" >rgn::Searc..</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="956.2" y="261" width="4.1" height="15.0" fill="rgb(218,55,16)" rx="2" ry="2" />
+<text  x="959.19" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::describe (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="437" width="5.5" height="15.0" fill="rgb(238,2,42)" rx="2" ry="2" />
+<text  x="733.91" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::expand (231,155,750 CPU clock period (ns), 5.82%)</title><rect x="657.2" y="453" width="62.8" height="15.0" fill="rgb(212,167,15)" rx="2" ry="2" />
+<text  x="660.18" y="463.5" >rgn::S..</text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::incident (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="736.4" y="421" width="15.0" height="15.0" fill="rgb(235,39,14)" rx="2" ry="2" />
+<text  x="739.37" y="431.5" ></text>
+</g>
+<g >
+<title>void std::__adjust_heap&lt;__gnu_cxx::__normal_iterator&lt;rgn::search_detail::(anonymous namespace)::Entry*, std::vector&lt;rgn::search_detail::(anonymous namespace)::Entry, std::pmr::polymorphic_allocator&lt;rgn::search_detail::(anonymous namespace)::Entry&gt; &gt; &gt;, long, rgn::search_detail::(anonymous namespace)::Entry, __gnu_cxx::__ops::_Iter_comp_iter&lt;rgn::search_detail::(anonymous namespace)::Later&gt; &gt; (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="594.4" y="405" width="10.9" height="15.0" fill="rgb(234,91,47)" rx="2" ry="2" />
+<text  x="597.37" y="415.5" ></text>
+</g>
+<g >
+<title>std::variant&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::variant (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="568.4" y="373" width="6.9" height="15.0" fill="rgb(225,32,37)" rx="2" ry="2" />
+<text  x="571.43" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="991.7" y="437" width="4.1" height="15.0" fill="rgb(227,155,54)" rx="2" ry="2" />
+<text  x="994.69" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="866.1" y="197" width="16.4" height="15.0" fill="rgb(240,219,30)" rx="2" ry="2" />
+<text  x="869.08" y="207.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::(anonymous namespace)::Frame*, std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt; &gt;::__normal_iterator (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="240.7" y="165" width="6.9" height="15.0" fill="rgb(215,106,6)" rx="2" ry="2" />
+<text  x="243.75" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::WorkBudget::consume (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="141.1" y="181" width="10.9" height="15.0" fill="rgb(207,46,26)" rx="2" ry="2" />
+<text  x="144.07" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::incident (437,185,875 CPU clock period (ns), 11.00%)</title><rect x="814.2" y="405" width="118.8" height="15.0" fill="rgb(209,129,3)" rx="2" ry="2" />
+<text  x="817.20" y="415.5" >rgn::JoinedMov..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="44.1" y="261" width="20.5" height="15.0" fill="rgb(216,32,13)" rx="2" ry="2" />
+<text  x="47.13" y="271.5" ></text>
+</g>
+<g >
+<title>std::pmr::memory_resource::deallocate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="369.1" y="69" width="4.1" height="15.0" fill="rgb(247,8,21)" rx="2" ry="2" />
+<text  x="372.09" y="79.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;std::array&lt;rgn::Vec3, 4ul&gt;, true, true, true&gt;::_Optional_payload_base&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="952.1" y="261" width="4.1" height="15.0" fill="rgb(225,24,22)" rx="2" ry="2" />
+<text  x="955.10" y="271.5" ></text>
+</g>
+<g >
+<title>double const* std::__find_if_not&lt;double const*, __gnu_cxx::__ops::_Iter_pred&lt;rgn::interval_detail::mul (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="942.5" y="245" width="5.5" height="15.0" fill="rgb(222,35,25)" rx="2" ry="2" />
+<text  x="945.54" y="255.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::neighbors (115,577,875 CPU clock period (ns), 2.91%)</title><rect x="997.2" y="309" width="31.4" height="15.0" fill="rgb(247,219,4)" rx="2" ry="2" />
+<text  x="1000.16" y="319.5" >rg..</text>
+</g>
+<g >
+<title>__GI___fegetround (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="997.2" y="133" width="4.1" height="15.0" fill="rgb(252,172,38)" rx="2" ry="2" />
+<text  x="1000.16" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="942.5" y="309" width="5.5" height="15.0" fill="rgb(222,176,23)" rx="2" ry="2" />
+<text  x="945.54" y="319.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::push_back (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="441.5" y="229" width="15.0" height="15.0" fill="rgb(226,64,52)" rx="2" ry="2" />
+<text  x="444.45" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="997.2" y="165" width="10.9" height="15.0" fill="rgb(223,165,46)" rx="2" ry="2" />
+<text  x="1000.16" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::cell (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="437.4" y="245" width="19.1" height="15.0" fill="rgb(205,206,51)" rx="2" ry="2" />
+<text  x="440.36" y="255.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="357" width="5.5" height="15.0" fill="rgb(224,109,6)" rx="2" ry="2" />
+<text  x="733.91" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::overlaps (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="206.6" y="197" width="6.8" height="15.0" fill="rgb(231,165,43)" rx="2" ry="2" />
+<text  x="209.61" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::width (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="485.1" y="389" width="6.9" height="15.0" fill="rgb(211,45,24)" rx="2" ry="2" />
+<text  x="488.15" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::guard (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="414.1" y="197" width="8.2" height="15.0" fill="rgb(232,21,47)" rx="2" ry="2" />
+<text  x="417.15" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::arcs (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="736.4" y="469" width="15.0" height="15.0" fill="rgb(223,36,54)" rx="2" ry="2" />
+<text  x="739.37" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::resolve (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="928.9" y="261" width="4.1" height="15.0" fill="rgb(234,24,49)" rx="2" ry="2" />
+<text  x="931.89" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::state (80,402,000 CPU clock period (ns), 2.02%)</title><rect x="496.1" y="357" width="21.8" height="15.0" fill="rgb(246,30,33)" rx="2" ry="2" />
+<text  x="499.07" y="367.5" >r..</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="745.9" y="277" width="5.5" height="15.0" fill="rgb(249,172,7)" rx="2" ry="2" />
+<text  x="748.93" y="287.5" ></text>
+</g>
+<g >
+<title>std::pmr::memory_resource::deallocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="367.7" y="101" width="5.5" height="15.0" fill="rgb(232,177,53)" rx="2" ry="2" />
+<text  x="370.72" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::connections (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="357" width="4.1" height="15.0" fill="rgb(227,130,45)" rx="2" ry="2" />
+<text  x="791.26" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="277" width="4.1" height="15.0" fill="rgb(211,110,0)" rx="2" ry="2" />
+<text  x="791.26" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::propose (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="15.5" y="469" width="4.1" height="15.0" fill="rgb(249,216,19)" rx="2" ry="2" />
+<text  x="18.46" y="479.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::construct&lt;unsigned char, unsigned char&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="389.6" y="117" width="4.1" height="15.0" fill="rgb(224,77,13)" rx="2" ry="2" />
+<text  x="392.57" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::position (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="437.4" y="309" width="19.1" height="15.0" fill="rgb(240,7,11)" rx="2" ry="2" />
+<text  x="440.36" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="373" width="20.5" height="15.0" fill="rgb(235,63,20)" rx="2" ry="2" />
+<text  x="611.03" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::mul (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="277" width="20.5" height="15.0" fill="rgb(205,195,43)" rx="2" ry="2" />
+<text  x="611.03" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::neighbors (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="745.9" y="341" width="5.5" height="15.0" fill="rgb(248,65,22)" rx="2" ry="2" />
+<text  x="748.93" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::Interval::valid (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="610.8" y="261" width="8.2" height="15.0" fill="rgb(208,76,50)" rx="2" ry="2" />
+<text  x="613.76" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::state (80,402,000 CPU clock period (ns), 2.02%)</title><rect x="496.1" y="373" width="21.8" height="15.0" fill="rgb(220,53,13)" rx="2" ry="2" />
+<text  x="499.07" y="383.5" >r..</text>
+</g>
+<g >
+<title>void std::__detail::__variant::__raw_idx_visit&lt;std::__detail::__variant::_Move_ctor_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_Move_ctor_base (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="568.4" y="293" width="6.9" height="15.0" fill="rgb(235,28,13)" rx="2" ry="2" />
+<text  x="571.43" y="303.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::(anonymous namespace)::Frame*, std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt; &gt;::operator* (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="225.7" y="181" width="6.9" height="15.0" fill="rgb(228,130,34)" rx="2" ry="2" />
+<text  x="228.73" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (80,402,000 CPU clock period (ns), 2.02%)</title><rect x="751.4" y="261" width="21.8" height="15.0" fill="rgb(226,188,16)" rx="2" ry="2" />
+<text  x="754.39" y="271.5" >r..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (80,402,000 CPU clock period (ns), 2.02%)</title><rect x="109.7" y="197" width="21.8" height="15.0" fill="rgb(216,184,37)" rx="2" ry="2" />
+<text  x="112.67" y="207.5" >r..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="736.4" y="373" width="15.0" height="15.0" fill="rgb(250,149,9)" rx="2" ry="2" />
+<text  x="739.37" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::SearchReport rgn::search_detail::(anonymous namespace)::BestFirst::advanceWith&lt;decltype (437,185,875 CPU clock period (ns), 11.00%)</title><rect x="814.2" y="485" width="118.8" height="15.0" fill="rgb(221,58,19)" rx="2" ry="2" />
+<text  x="817.20" y="495.5" >rgn::SearchRep..</text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="941.2" y="325" width="9.5" height="15.0" fill="rgb(240,51,32)" rx="2" ry="2" />
+<text  x="944.18" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Frame&amp; std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::emplace_back&lt;rgn::(anonymous namespace)::Frame&gt; (80,402,000 CPU clock period (ns), 2.02%)</title><rect x="294.0" y="181" width="21.8" height="15.0" fill="rgb(209,131,15)" rx="2" ry="2" />
+<text  x="296.99" y="191.5" >r..</text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="736.4" y="389" width="15.0" height="15.0" fill="rgb(221,134,46)" rx="2" ry="2" />
+<text  x="739.37" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::revision (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="538.4" y="389" width="5.5" height="15.0" fill="rgb(234,45,0)" rx="2" ry="2" />
+<text  x="541.39" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::charge (65,326,625 CPU clock period (ns), 1.64%)</title><rect x="134.2" y="197" width="17.8" height="15.0" fill="rgb(241,217,22)" rx="2" ry="2" />
+<text  x="137.25" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (1,442,210,875 CPU clock period (ns), 36.28%)</title><rect x="40.0" y="357" width="391.9" height="15.0" fill="rgb(230,175,42)" rx="2" ry="2" />
+<text  x="43.04" y="367.5" >rgn::(anonymous namespace)::Source::expand</text>
+</g>
+<g >
+<title>std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::push_back (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="983.5" y="277" width="5.5" height="15.0" fill="rgb(205,179,45)" rx="2" ry="2" />
+<text  x="986.50" y="287.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (150,753,750 CPU clock period (ns), 3.79%)</title><rect x="751.4" y="389" width="41.0" height="15.0" fill="rgb(224,95,34)" rx="2" ry="2" />
+<text  x="754.39" y="399.5" >voi..</text>
+</g>
+<g >
+<title>void std::__pop_heap&lt;__gnu_cxx::__normal_iterator&lt;rgn::search_detail::(anonymous namespace)::Entry*, std::vector&lt;rgn::search_detail::(anonymous namespace)::Entry, std::pmr::polymorphic_allocator&lt;rgn::search_detail::(anonymous namespace)::Entry&gt; &gt; &gt;, __gnu_cxx::__ops::_Iter_comp_iter&lt;rgn::search_detail::(anonymous namespace)::Later&gt; &gt; (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="591.6" y="421" width="13.7" height="15.0" fill="rgb(250,110,50)" rx="2" ry="2" />
+<text  x="594.64" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::toCommonFrame (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="522.0" y="389" width="8.2" height="15.0" fill="rgb(247,92,32)" rx="2" ry="2" />
+<text  x="525.01" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::expand (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="722.7" y="453" width="8.2" height="15.0" fill="rgb(229,191,49)" rx="2" ry="2" />
+<text  x="725.72" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::cell (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="982.1" y="293" width="8.2" height="15.0" fill="rgb(231,187,32)" rx="2" ry="2" />
+<text  x="985.14" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::toCommonFrame (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="66.0" y="229" width="13.6" height="15.0" fill="rgb(224,30,32)" rx="2" ry="2" />
+<text  x="68.98" y="239.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::(anonymous namespace)::Frame const*, std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt; &gt;::__normal_iterator (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="276.2" y="165" width="13.7" height="15.0" fill="rgb(234,73,32)" rx="2" ry="2" />
+<text  x="279.25" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="703.6" y="293" width="16.4" height="15.0" fill="rgb(212,161,34)" rx="2" ry="2" />
+<text  x="706.60" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="830.6" y="181" width="34.1" height="15.0" fill="rgb(220,203,47)" rx="2" ry="2" />
+<text  x="833.58" y="191.5" >rg..</text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="722.7" y="373" width="8.2" height="15.0" fill="rgb(220,135,31)" rx="2" ry="2" />
+<text  x="725.72" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::inspect (1,587,939,500 CPU clock period (ns), 39.95%)</title><rect x="34.6" y="405" width="431.4" height="15.0" fill="rgb(251,157,47)" rx="2" ry="2" />
+<text  x="37.58" y="415.5" >rgn::MovementSearchSpace::inspect</text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="653.1" y="309" width="4.1" height="15.0" fill="rgb(236,128,24)" rx="2" ry="2" />
+<text  x="656.08" y="319.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;unsigned char*, std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt; &gt;::__normal_iterator (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="380.0" y="133" width="4.1" height="15.0" fill="rgb(254,63,24)" rx="2" ry="2" />
+<text  x="383.01" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="1034.0" y="469" width="9.6" height="15.0" fill="rgb(216,203,19)" rx="2" ry="2" />
+<text  x="1037.02" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Frame* std::__uninitialized_copy_a&lt;std::move_iterator&lt;rgn::(anonymous namespace)::Frame*&gt;, rgn::(anonymous namespace)::Frame*, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="909.8" y="165" width="5.4" height="15.0" fill="rgb(211,219,6)" rx="2" ry="2" />
+<text  x="912.77" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::subregion (175,879,375 CPU clock period (ns), 4.42%)</title><rect x="158.8" y="197" width="47.8" height="15.0" fill="rgb(227,128,22)" rx="2" ry="2" />
+<text  x="161.82" y="207.5" >rgn:..</text>
+</g>
+<g >
+<title>auto (anonymous namespace)::measureWork&lt;(anonymous namespace)::movingRoute (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="11.4" y="485" width="8.2" height="15.0" fill="rgb(206,165,33)" rx="2" ry="2" />
+<text  x="14.37" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::resolve (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="437.4" y="325" width="19.1" height="15.0" fill="rgb(248,95,14)" rx="2" ry="2" />
+<text  x="440.36" y="335.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;unsigned char&gt;::construct&lt;unsigned char, unsigned char&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="389.6" y="101" width="4.1" height="15.0" fill="rgb(238,159,31)" rx="2" ry="2" />
+<text  x="392.57" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (361,809,000 CPU clock period (ns), 9.10%)</title><rect x="830.6" y="293" width="98.3" height="15.0" fill="rgb(211,37,15)" rx="2" ry="2" />
+<text  x="833.58" y="303.5" >rgn::Volume..</text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::back (145,728,625 CPU clock period (ns), 3.67%)</title><rect x="220.3" y="197" width="39.6" height="15.0" fill="rgb(222,12,40)" rx="2" ry="2" />
+<text  x="223.27" y="207.5" >std..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (135,678,375 CPU clock period (ns), 3.41%)</title><rect x="751.4" y="373" width="36.9" height="15.0" fill="rgb(231,123,40)" rx="2" ry="2" />
+<text  x="754.39" y="383.5" >rgn..</text>
+</g>
+<g >
+<title>double const* std::find_if_not&lt;double const*, rgn::interval_detail::mul (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="942.5" y="261" width="5.5" height="15.0" fill="rgb(226,160,24)" rx="2" ry="2" />
+<text  x="945.54" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::cell (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="924.8" y="229" width="4.1" height="15.0" fill="rgb(215,5,20)" rx="2" ry="2" />
+<text  x="927.79" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::accelerationBound (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="657.2" y="293" width="5.4" height="15.0" fill="rgb(231,2,30)" rx="2" ry="2" />
+<text  x="660.18" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::operator- (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="781.4" y="245" width="5.5" height="15.0" fill="rgb(245,50,9)" rx="2" ry="2" />
+<text  x="784.43" y="255.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::BinaryCost (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="466.0" y="437" width="4.1" height="15.0" fill="rgb(246,119,30)" rx="2" ry="2" />
+<text  x="469.03" y="447.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::SearchTransition&gt; &gt;::construct&lt;rgn::SearchTransition, rgn::SearchTransition const&amp;&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="55.1" y="181" width="4.1" height="15.0" fill="rgb(229,227,41)" rx="2" ry="2" />
+<text  x="58.06" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="830.6" y="197" width="34.1" height="15.0" fill="rgb(235,185,40)" rx="2" ry="2" />
+<text  x="833.58" y="207.5" >rg..</text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::state (100,502,500 CPU clock period (ns), 2.53%)</title><rect x="437.4" y="389" width="27.3" height="15.0" fill="rgb(225,195,53)" rx="2" ry="2" />
+<text  x="440.36" y="399.5" >r..</text>
+</g>
+<g >
+<title>std::optional&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt;::optional&lt;std::array&lt;rgn::Vec3, 4ul&gt;, true&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="952.1" y="293" width="4.1" height="15.0" fill="rgb(242,114,16)" rx="2" ry="2" />
+<text  x="955.10" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::arcs (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="722.7" y="485" width="8.2" height="15.0" fill="rgb(208,112,44)" rx="2" ry="2" />
+<text  x="725.72" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (80,402,000 CPU clock period (ns), 2.02%)</title><rect x="751.4" y="277" width="21.8" height="15.0" fill="rgb(241,32,13)" rx="2" ry="2" />
+<text  x="754.39" y="287.5" >r..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="608.0" y="485" width="34.2" height="15.0" fill="rgb(217,38,18)" rx="2" ry="2" />
+<text  x="611.03" y="495.5" >rg..</text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (135,678,375 CPU clock period (ns), 3.41%)</title><rect x="666.7" y="325" width="36.9" height="15.0" fill="rgb(231,113,39)" rx="2" ry="2" />
+<text  x="669.74" y="335.5" >rgn..</text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;unsigned char*, std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt; &gt;::__normal_iterator (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="442.8" y="181" width="4.1" height="15.0" fill="rgb(230,183,27)" rx="2" ry="2" />
+<text  x="445.82" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::navigation_detail::PathPreparation rgn::navigation_detail::preparePath&lt;rgn::MovementSearchSpace, rgn::(anonymous namespace)::Plan::assemble (145,728,625 CPU clock period (ns), 3.67%)</title><rect x="956.2" y="485" width="39.6" height="15.0" fill="rgb(212,25,38)" rx="2" ry="2" />
+<text  x="959.19" y="495.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::velocities (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="933.0" y="309" width="6.8" height="15.0" fill="rgb(242,99,47)" rx="2" ry="2" />
+<text  x="935.98" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::position (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="982.1" y="357" width="8.2" height="15.0" fill="rgb(228,138,13)" rx="2" ry="2" />
+<text  x="985.14" y="367.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::construct&lt;rgn::(anonymous namespace)::Frame, rgn::(anonymous namespace)::Frame&gt; (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="915.2" y="181" width="6.9" height="15.0" fill="rgb(252,133,13)" rx="2" ry="2" />
+<text  x="918.23" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::state (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="437.4" y="373" width="19.1" height="15.0" fill="rgb(225,80,43)" rx="2" ry="2" />
+<text  x="440.36" y="383.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::end (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="247.6" y="181" width="12.3" height="15.0" fill="rgb(239,167,19)" rx="2" ry="2" />
+<text  x="250.57" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::neighbors (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="389" width="5.5" height="15.0" fill="rgb(234,20,16)" rx="2" ry="2" />
+<text  x="733.91" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="997.2" y="197" width="10.9" height="15.0" fill="rgb(218,85,11)" rx="2" ry="2" />
+<text  x="1000.16" y="207.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::_M_check_len (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="373.2" y="149" width="4.1" height="15.0" fill="rgb(249,216,34)" rx="2" ry="2" />
+<text  x="376.19" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="341" width="20.5" height="15.0" fill="rgb(213,145,32)" rx="2" ry="2" />
+<text  x="611.03" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (150,753,750 CPU clock period (ns), 3.79%)</title><rect x="751.4" y="405" width="41.0" height="15.0" fill="rgb(248,41,30)" rx="2" ry="2" />
+<text  x="754.39" y="415.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (361,809,000 CPU clock period (ns), 9.10%)</title><rect x="830.6" y="261" width="98.3" height="15.0" fill="rgb(239,1,5)" rx="2" ry="2" />
+<text  x="833.58" y="271.5" >rgn::Volume..</text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::BestFirst::relax (326,633,125 CPU clock period (ns), 8.22%)</title><rect x="494.7" y="437" width="88.8" height="15.0" fill="rgb(228,176,39)" rx="2" ry="2" />
+<text  x="497.70" y="447.5" >rgn::searc..</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::connections (919,597,875 CPU clock period (ns), 23.14%)</title><rect x="82.4" y="277" width="249.8" height="15.0" fill="rgb(253,196,10)" rx="2" ry="2" />
+<text  x="85.36" y="287.5" >rgn::VolumeSearchSpace::connections</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (437,185,875 CPU clock period (ns), 11.00%)</title><rect x="814.2" y="357" width="118.8" height="15.0" fill="rgb(248,69,2)" rx="2" ry="2" />
+<text  x="817.20" y="367.5" >rgn::(anonymou..</text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::(anonymous namespace)::Frame*, std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt; &gt;::operator- (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="232.6" y="181" width="15.0" height="15.0" fill="rgb(215,131,33)" rx="2" ry="2" />
+<text  x="235.55" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::incident (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="722.7" y="437" width="8.2" height="15.0" fill="rgb(209,167,29)" rx="2" ry="2" />
+<text  x="725.72" y="447.5" ></text>
+</g>
+<g >
+<title>std::__is_constant_evaluated (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="1062.7" y="485" width="12.3" height="15.0" fill="rgb(250,159,41)" rx="2" ry="2" />
+<text  x="1065.69" y="495.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::push_back (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="1021.7" y="213" width="5.5" height="15.0" fill="rgb(209,172,40)" rx="2" ry="2" />
+<text  x="1024.73" y="223.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="933.0" y="421" width="23.2" height="15.0" fill="rgb(217,194,19)" rx="2" ry="2" />
+<text  x="935.98" y="431.5" >r..</text>
+</g>
+<g >
+<title>std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::allocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="362.3" y="133" width="5.4" height="15.0" fill="rgb(250,205,37)" rx="2" ry="2" />
+<text  x="365.26" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::revision (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="538.4" y="357" width="5.5" height="15.0" fill="rgb(206,154,24)" rx="2" ry="2" />
+<text  x="541.39" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::boxNorm&lt;2ul&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="1036.8" y="325" width="4.0" height="15.0" fill="rgb(226,193,53)" rx="2" ry="2" />
+<text  x="1039.75" y="335.5" ></text>
+</g>
+<g >
+<title>std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt;::allocate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="1023.1" y="133" width="4.1" height="15.0" fill="rgb(223,157,18)" rx="2" ry="2" />
+<text  x="1026.10" y="143.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;std::__detail::_Hash_node&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, false&gt; &gt; &gt;::construct&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, std::piecewise_construct_t const&amp;, std::tuple&lt;unsigned long const&amp;&gt;, std::tuple&lt;rgn::search_detail::(anonymous namespace)::Record&amp;&amp;&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="550.7" y="357" width="4.1" height="15.0" fill="rgb(249,169,41)" rx="2" ry="2" />
+<text  x="553.68" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::expand (437,185,875 CPU clock period (ns), 11.00%)</title><rect x="814.2" y="421" width="118.8" height="15.0" fill="rgb(223,88,3)" rx="2" ry="2" />
+<text  x="817.20" y="431.5" >rgn::JoinedMov..</text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="991.7" y="421" width="4.1" height="15.0" fill="rgb(223,39,39)" rx="2" ry="2" />
+<text  x="994.69" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::resolve (65,326,625 CPU clock period (ns), 1.64%)</title><rect x="500.2" y="277" width="17.7" height="15.0" fill="rgb(247,195,18)" rx="2" ry="2" />
+<text  x="503.16" y="287.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::_M_realloc_insert&lt;rgn::(anonymous namespace)::Frame&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="975.3" y="245" width="4.1" height="15.0" fill="rgb(243,114,2)" rx="2" ry="2" />
+<text  x="978.31" y="255.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::cell (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="324.0" y="197" width="5.5" height="15.0" fill="rgb(246,170,52)" rx="2" ry="2" />
+<text  x="327.03" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="730.9" y="277" width="4.1" height="15.0" fill="rgb(209,145,17)" rx="2" ry="2" />
+<text  x="733.91" y="287.5" ></text>
+</g>
+<g >
+<title>decltype (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="397.8" y="101" width="4.1" height="15.0" fill="rgb(250,212,25)" rx="2" ry="2" />
+<text  x="400.76" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="628.5" y="453" width="13.7" height="15.0" fill="rgb(209,177,5)" rx="2" ry="2" />
+<text  x="631.51" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::RegionalMovementWindow::build (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="792.4" y="469" width="20.4" height="15.0" fill="rgb(222,51,41)" rx="2" ry="2" />
+<text  x="795.35" y="479.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (437,185,875 CPU clock period (ns), 11.00%)</title><rect x="814.2" y="341" width="118.8" height="15.0" fill="rgb(226,178,33)" rx="2" ry="2" />
+<text  x="817.20" y="351.5" >void rgn::(ano..</text>
+</g>
+<g >
+<title>std::enable_if&lt;__and_v&lt;std::is_arithmetic&lt;double&gt;, std::is_same&lt;std::remove_cv&lt;double&gt;::type, double&gt;, std::__not_&lt;std::is_same&lt;double, bool&gt; &gt; &gt;, double&gt;::type std::midpoint&lt;double&gt; (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="175.2" y="165" width="13.7" height="15.0" fill="rgb(236,182,27)" rx="2" ry="2" />
+<text  x="178.21" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="1034.0" y="405" width="9.6" height="15.0" fill="rgb(233,20,49)" rx="2" ry="2" />
+<text  x="1037.02" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::connections (115,577,875 CPU clock period (ns), 2.91%)</title><rect x="997.2" y="293" width="31.4" height="15.0" fill="rgb(209,186,35)" rx="2" ry="2" />
+<text  x="1000.16" y="303.5" >rg..</text>
+</g>
+<g >
+<title>std::move_iterator&lt;unsigned char*&gt; std::__make_move_if_noexcept_iterator&lt;unsigned char, std::move_iterator&lt;unsigned char*&gt; &gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="385.5" y="133" width="4.1" height="15.0" fill="rgb(211,61,6)" rx="2" ry="2" />
+<text  x="388.47" y="143.5" ></text>
+</g>
+<g >
+<title>unsigned char&amp; std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::emplace_back&lt;unsigned char&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="924.8" y="197" width="4.1" height="15.0" fill="rgb(221,205,42)" rx="2" ry="2" />
+<text  x="927.79" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::expand (150,753,750 CPU clock period (ns), 3.79%)</title><rect x="751.4" y="469" width="41.0" height="15.0" fill="rgb(239,93,54)" rx="2" ry="2" />
+<text  x="754.39" y="479.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::movement_detail::accelerationBound (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="1034.0" y="357" width="6.8" height="15.0" fill="rgb(214,227,13)" rx="2" ry="2" />
+<text  x="1037.02" y="367.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_base&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::operator= (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="579.4" y="341" width="4.1" height="15.0" fill="rgb(229,71,29)" rx="2" ry="2" />
+<text  x="582.36" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="933.0" y="437" width="23.2" height="15.0" fill="rgb(217,199,46)" rx="2" ry="2" />
+<text  x="935.98" y="447.5" >r..</text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::expand (437,185,875 CPU clock period (ns), 11.00%)</title><rect x="814.2" y="469" width="118.8" height="15.0" fill="rgb(218,57,21)" rx="2" ry="2" />
+<text  x="817.20" y="479.5" >rgn::MovementS..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Plan::advance (2,155,778,625 CPU clock period (ns), 54.24%)</title><rect x="19.6" y="485" width="585.7" height="15.0" fill="rgb(216,38,6)" rx="2" ry="2" />
+<text  x="22.56" y="495.5" >rgn::(anonymous namespace)::Plan::advance</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::connections (95,477,375 CPU clock period (ns), 2.40%)</title><rect x="956.2" y="357" width="25.9" height="15.0" fill="rgb(234,167,14)" rx="2" ry="2" />
+<text  x="959.19" y="367.5" >r..</text>
+</g>
+<g >
+<title>rgn::movement_detail::toCommonFrame (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="522.0" y="373" width="8.2" height="15.0" fill="rgb(250,60,12)" rx="2" ry="2" />
+<text  x="525.01" y="383.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_ctor_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_Move_ctor_base (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="568.4" y="309" width="6.9" height="15.0" fill="rgb(220,112,25)" rx="2" ry="2" />
+<text  x="571.43" y="319.5" ></text>
+</g>
+<g >
+<title>std::variant&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::operator= (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="579.4" y="357" width="4.1" height="15.0" fill="rgb(234,206,32)" rx="2" ry="2" />
+<text  x="582.36" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::maximum (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="837.4" y="149" width="4.1" height="15.0" fill="rgb(234,165,23)" rx="2" ry="2" />
+<text  x="840.41" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::fromCorners (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="1008.1" y="197" width="13.6" height="15.0" fill="rgb(214,14,5)" rx="2" ry="2" />
+<text  x="1011.08" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="309" width="5.5" height="15.0" fill="rgb(245,86,40)" rx="2" ry="2" />
+<text  x="733.91" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::position (65,326,625 CPU clock period (ns), 1.64%)</title><rect x="500.2" y="309" width="17.7" height="15.0" fill="rgb(248,127,22)" rx="2" ry="2" />
+<text  x="503.16" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::neighbors (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="197" width="4.1" height="15.0" fill="rgb(248,155,14)" rx="2" ry="2" />
+<text  x="791.26" y="207.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;unsigned char&gt;::construct&lt;unsigned char, unsigned char&gt; (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="395.0" y="133" width="6.9" height="15.0" fill="rgb(209,63,35)" rx="2" ry="2" />
+<text  x="398.03" y="143.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (1,437,185,750 CPU clock period (ns), 36.16%)</title><rect x="41.4" y="309" width="390.5" height="15.0" fill="rgb(223,194,41)" rx="2" ry="2" />
+<text  x="44.40" y="319.5" >void rgn::(anonymous namespace)::Source::enumerate&lt;rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="421" width="15.0" height="15.0" fill="rgb(240,73,43)" rx="2" ry="2" />
+<text  x="645.16" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::expand (150,753,750 CPU clock period (ns), 3.79%)</title><rect x="751.4" y="421" width="41.0" height="15.0" fill="rgb(235,146,39)" rx="2" ry="2" />
+<text  x="754.39" y="431.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="997.2" y="181" width="10.9" height="15.0" fill="rgb(249,175,29)" rx="2" ry="2" />
+<text  x="1000.16" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::revision (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="46.9" y="133" width="8.2" height="15.0" fill="rgb(249,209,14)" rx="2" ry="2" />
+<text  x="49.86" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (150,753,750 CPU clock period (ns), 3.79%)</title><rect x="751.4" y="437" width="41.0" height="15.0" fill="rgb(221,172,38)" rx="2" ry="2" />
+<text  x="754.39" y="447.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (135,678,375 CPU clock period (ns), 3.41%)</title><rect x="666.7" y="293" width="36.9" height="15.0" fill="rgb(213,207,29)" rx="2" ry="2" />
+<text  x="669.74" y="303.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::interval_detail::add (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="695.4" y="261" width="6.8" height="15.0" fill="rgb(245,123,12)" rx="2" ry="2" />
+<text  x="698.41" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::SearchReport rgn::search_detail::(anonymous namespace)::BestFirst::advanceWith&lt;decltype (2,110,552,500 CPU clock period (ns), 53.10%)</title><rect x="31.8" y="453" width="573.5" height="15.0" fill="rgb(245,224,1)" rx="2" ry="2" />
+<text  x="34.85" y="463.5" >rgn::SearchReport rgn::search_detail::(anonymous namespace)::BestFirst::advanc..</text>
+</g>
+<g >
+<title>rgn::Vec3::finite (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="1014.9" y="181" width="6.8" height="15.0" fill="rgb(209,161,15)" rx="2" ry="2" />
+<text  x="1017.91" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (130,653,250 CPU clock period (ns), 3.29%)</title><rect x="44.1" y="293" width="35.5" height="15.0" fill="rgb(232,116,43)" rx="2" ry="2" />
+<text  x="47.13" y="303.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::subregion (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="1008.1" y="213" width="13.6" height="15.0" fill="rgb(220,54,16)" rx="2" ry="2" />
+<text  x="1011.08" y="223.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::Aabb&gt;::_Optional_payload_base&lt;rgn::Aabb&gt; (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="896.1" y="149" width="13.7" height="15.0" fill="rgb(218,86,1)" rx="2" ry="2" />
+<text  x="899.12" y="159.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt;::push_back (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="909.8" y="229" width="12.3" height="15.0" fill="rgb(207,139,10)" rx="2" ry="2" />
+<text  x="912.77" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::expand (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="722.7" y="405" width="8.2" height="15.0" fill="rgb(231,33,5)" rx="2" ry="2" />
+<text  x="725.72" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="991.7" y="453" width="4.1" height="15.0" fill="rgb(222,119,38)" rx="2" ry="2" />
+<text  x="994.69" y="463.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::describe (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="19.6" y="357" width="4.1" height="15.0" fill="rgb(235,208,25)" rx="2" ry="2" />
+<text  x="22.56" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="950.7" y="325" width="5.5" height="15.0" fill="rgb(207,154,0)" rx="2" ry="2" />
+<text  x="953.73" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::inspect (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="421" width="34.1" height="15.0" fill="rgb(211,166,7)" rx="2" ry="2" />
+<text  x="1000.16" y="431.5" >rg..</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::position (65,326,625 CPU clock period (ns), 1.64%)</title><rect x="500.2" y="293" width="17.7" height="15.0" fill="rgb(249,106,13)" rx="2" ry="2" />
+<text  x="503.16" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::expand (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="357" width="34.1" height="15.0" fill="rgb(235,90,7)" rx="2" ry="2" />
+<text  x="1000.16" y="367.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sampleInWorld (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="950.7" y="341" width="5.5" height="15.0" fill="rgb(224,125,27)" rx="2" ry="2" />
+<text  x="953.73" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="830.6" y="213" width="34.1" height="15.0" fill="rgb(229,140,25)" rx="2" ry="2" />
+<text  x="833.58" y="223.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="933.0" y="405" width="23.2" height="15.0" fill="rgb(213,69,46)" rx="2" ry="2" />
+<text  x="935.98" y="415.5" >r..</text>
+</g>
+<g >
+<title>rgn_tests::contains (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="800.5" y="421" width="5.5" height="15.0" fill="rgb(230,80,6)" rx="2" ry="2" />
+<text  x="803.54" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Frame* std::__uninitialized_move_if_noexcept_a&lt;rgn::(anonymous namespace)::Frame*, rgn::(anonymous namespace)::Frame*, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="909.8" y="181" width="5.4" height="15.0" fill="rgb(236,215,54)" rx="2" ry="2" />
+<text  x="912.77" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::navigation_detail::PathPreparation rgn::navigation_detail::preparePath&lt;rgn::MovementSearchSpace, rgn::(anonymous namespace)::Plan::assemble (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="19.6" y="453" width="10.9" height="15.0" fill="rgb(222,12,43)" rx="2" ry="2" />
+<text  x="22.56" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::position (70,351,750 CPU clock period (ns), 1.77%)</title><rect x="498.8" y="325" width="19.1" height="15.0" fill="rgb(216,117,41)" rx="2" ry="2" />
+<text  x="501.80" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::incident (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="469" width="15.0" height="15.0" fill="rgb(208,55,27)" rx="2" ry="2" />
+<text  x="645.16" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::operator- (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="710.4" y="261" width="5.5" height="15.0" fill="rgb(208,18,21)" rx="2" ry="2" />
+<text  x="713.43" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::BinaryCost (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="568.4" y="389" width="6.9" height="15.0" fill="rgb(219,169,8)" rx="2" ry="2" />
+<text  x="571.43" y="399.5" ></text>
+</g>
+<g >
+<title>std::isfinite (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="852.4" y="117" width="6.9" height="15.0" fill="rgb(219,120,16)" rx="2" ry="2" />
+<text  x="855.43" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (115,577,875 CPU clock period (ns), 2.91%)</title><rect x="997.2" y="261" width="31.4" height="15.0" fill="rgb(240,215,46)" rx="2" ry="2" />
+<text  x="1000.16" y="271.5" >rg..</text>
+</g>
+<g >
+<title>rgn::prepareMovement (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="59.2" y="245" width="4.0" height="15.0" fill="rgb(222,16,27)" rx="2" ry="2" />
+<text  x="62.15" y="255.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::begin (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="377.3" y="149" width="6.8" height="15.0" fill="rgb(244,126,35)" rx="2" ry="2" />
+<text  x="380.28" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="341" width="15.0" height="15.0" fill="rgb(247,223,1)" rx="2" ry="2" />
+<text  x="645.16" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (919,597,875 CPU clock period (ns), 23.14%)</title><rect x="82.4" y="229" width="249.8" height="15.0" fill="rgb(241,114,18)" rx="2" ry="2" />
+<text  x="85.36" y="239.5" >rgn::VolumeSearchSpace::enumerate</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (919,597,875 CPU clock period (ns), 23.14%)</title><rect x="82.4" y="261" width="249.8" height="15.0" fill="rgb(240,5,29)" rx="2" ry="2" />
+<text  x="85.36" y="271.5" >rgn::VolumeSearchSpace::enumerate</text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::arcs (437,185,875 CPU clock period (ns), 11.00%)</title><rect x="814.2" y="453" width="118.8" height="15.0" fill="rgb(230,113,3)" rx="2" ry="2" />
+<text  x="817.20" y="463.5" >rgn::MovementS..</text>
+</g>
+<g >
+<title>rgn::movement_detail::toCommonFrame (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="459.2" y="357" width="4.1" height="15.0" fill="rgb(236,29,25)" rx="2" ry="2" />
+<text  x="462.20" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="950.7" y="357" width="5.5" height="15.0" fill="rgb(243,93,24)" rx="2" ry="2" />
+<text  x="953.73" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="119.2" y="181" width="12.3" height="15.0" fill="rgb(235,170,25)" rx="2" ry="2" />
+<text  x="122.23" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="736.4" y="293" width="9.5" height="15.0" fill="rgb(218,213,52)" rx="2" ry="2" />
+<text  x="739.37" y="303.5" ></text>
+</g>
+<g >
+<title>void std::__final_insertion_sort&lt;__gnu_cxx::__normal_iterator&lt;rgn::SearchState*, std::vector&lt;rgn::SearchState, std::pmr::polymorphic_allocator&lt;rgn::SearchState&gt; &gt; &gt;, __gnu_cxx::__ops::_Iter_comp_iter&lt;rgn::(anonymous namespace)::Source::neighbors (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="332.2" y="245" width="4.1" height="15.0" fill="rgb(216,48,33)" rx="2" ry="2" />
+<text  x="335.23" y="255.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::Source::enumerate&lt;rgn::(anonymous namespace)::Source::expand (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="1034.0" y="485" width="9.6" height="15.0" fill="rgb(235,4,27)" rx="2" ry="2" />
+<text  x="1037.02" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="736.4" y="341" width="9.5" height="15.0" fill="rgb(246,149,17)" rx="2" ry="2" />
+<text  x="739.37" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="830.6" y="229" width="34.1" height="15.0" fill="rgb(243,129,8)" rx="2" ry="2" />
+<text  x="833.58" y="239.5" >rg..</text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::BestFirst::offer (45,226,125 CPU clock period (ns), 1.14%)</title><rect x="46.9" y="213" width="12.3" height="15.0" fill="rgb(253,70,12)" rx="2" ry="2" />
+<text  x="49.86" y="223.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::describe (130,653,250 CPU clock period (ns), 3.29%)</title><rect x="956.2" y="469" width="35.5" height="15.0" fill="rgb(243,114,25)" rx="2" ry="2" />
+<text  x="959.19" y="479.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="736.4" y="405" width="15.0" height="15.0" fill="rgb(211,41,30)" rx="2" ry="2" />
+<text  x="739.37" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::SearchReport rgn::search_detail::(anonymous namespace)::BestFirst::advanceWith&lt;decltype (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="469" width="34.1" height="15.0" fill="rgb(228,214,26)" rx="2" ry="2" />
+<text  x="1000.16" y="479.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Plan::assemble (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="19.6" y="469" width="10.9" height="15.0" fill="rgb(210,174,23)" rx="2" ry="2" />
+<text  x="22.56" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (95,477,375 CPU clock period (ns), 2.40%)</title><rect x="956.2" y="325" width="25.9" height="15.0" fill="rgb(217,116,18)" rx="2" ry="2" />
+<text  x="959.19" y="335.5" >r..</text>
+</g>
+<g >
+<title>void std::push_heap&lt;__gnu_cxx::__normal_iterator&lt;rgn::search_detail::(anonymous namespace)::Entry*, std::vector&lt;rgn::search_detail::(anonymous namespace)::Entry, std::pmr::polymorphic_allocator&lt;rgn::search_detail::(anonymous namespace)::Entry&gt; &gt; &gt;, rgn::search_detail::(anonymous namespace)::Later&gt; (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="568.4" y="421" width="15.1" height="15.0" fill="rgb(235,13,27)" rx="2" ry="2" />
+<text  x="571.43" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::sum (80,402,000 CPU clock period (ns), 2.02%)</title><rect x="470.1" y="437" width="21.9" height="15.0" fill="rgb(235,15,36)" rx="2" ry="2" />
+<text  x="473.13" y="447.5" >r..</text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::describe (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="19.6" y="437" width="5.4" height="15.0" fill="rgb(239,28,38)" rx="2" ry="2" />
+<text  x="22.56" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::expand (231,155,750 CPU clock period (ns), 5.82%)</title><rect x="657.2" y="469" width="62.8" height="15.0" fill="rgb(239,144,18)" rx="2" ry="2" />
+<text  x="660.18" y="479.5" >rgn::(..</text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::(anonymous namespace)::Frame*, std::vector&lt;rgn::(anonymous namespace)::Frame, std::pmr::polymorphic_allocator&lt;rgn::(anonymous namespace)::Frame&gt; &gt; &gt;::__normal_iterator (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="254.4" y="165" width="5.5" height="15.0" fill="rgb(218,102,39)" rx="2" ry="2" />
+<text  x="257.40" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (346,733,625 CPU clock period (ns), 8.72%)</title><rect x="830.6" y="245" width="94.2" height="15.0" fill="rgb(234,141,36)" rx="2" ry="2" />
+<text  x="833.58" y="255.5" >rgn::(anony..</text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::guard (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="997.2" y="149" width="10.9" height="15.0" fill="rgb(205,223,32)" rx="2" ry="2" />
+<text  x="1000.16" y="159.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::__gen_vtable_impl&lt;std::__detail::__variant::_Multi_array&lt;std::__detail::__variant::__variant_idx_cookie  (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="568.4" y="261" width="6.9" height="15.0" fill="rgb(250,229,20)" rx="2" ry="2" />
+<text  x="571.43" y="271.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::push_back (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="928.9" y="229" width="4.1" height="15.0" fill="rgb(244,107,34)" rx="2" ry="2" />
+<text  x="931.89" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::search_detail::(anonymous namespace)::Entry::Entry (25,125,625 CPU clock period (ns), 0.63%)</title><rect x="568.4" y="405" width="6.9" height="15.0" fill="rgb(253,66,4)" rx="2" ry="2" />
+<text  x="571.43" y="415.5" ></text>
+</g>
+<g >
+<title>std::unordered_map&lt;unsigned long, rgn::search_detail::(anonymous namespace)::Record, std::hash&lt;unsigned long&gt;, std::equal_to&lt;unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt; &gt; &gt;::find (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="557.5" y="421" width="5.5" height="15.0" fill="rgb(205,116,51)" rx="2" ry="2" />
+<text  x="560.51" y="431.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::_M_realloc_insert&lt;unsigned char&gt; (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="924.8" y="181" width="4.1" height="15.0" fill="rgb(208,68,3)" rx="2" ry="2" />
+<text  x="927.79" y="191.5" ></text>
+</g>
+<g >
+<title>bool std::all_of&lt;double const*, rgn::interval_detail::mul (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="942.5" y="277" width="5.5" height="15.0" fill="rgb(224,217,40)" rx="2" ry="2" />
+<text  x="945.54" y="287.5" ></text>
+</g>
+<g >
+<title>unsigned char&amp; std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::emplace_back&lt;unsigned char&gt; (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="983.5" y="261" width="5.5" height="15.0" fill="rgb(246,179,51)" rx="2" ry="2" />
+<text  x="986.50" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="245" width="4.1" height="15.0" fill="rgb(211,39,24)" rx="2" ry="2" />
+<text  x="791.26" y="255.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (115,577,875 CPU clock period (ns), 2.91%)</title><rect x="997.2" y="245" width="31.4" height="15.0" fill="rgb(250,144,39)" rx="2" ry="2" />
+<text  x="1000.16" y="255.5" >rg..</text>
+</g>
+<g >
+<title>all (3,974,873,875 CPU clock period (ns), 100%)</title><rect x="10.0" y="533" width="1080.0" height="15.0" fill="rgb(211,63,0)" rx="2" ry="2" />
+<text  x="13.00" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::expand (55,276,375 CPU clock period (ns), 1.39%)</title><rect x="642.2" y="485" width="15.0" height="15.0" fill="rgb(231,187,16)" rx="2" ry="2" />
+<text  x="645.16" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (60,301,500 CPU clock period (ns), 1.52%)</title><rect x="703.6" y="325" width="16.4" height="15.0" fill="rgb(223,203,27)" rx="2" ry="2" />
+<text  x="706.60" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predict (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="933.0" y="357" width="8.2" height="15.0" fill="rgb(209,214,51)" rx="2" ry="2" />
+<text  x="935.98" y="367.5" ></text>
+</g>
+<g >
+<title>unsigned char* std::__uninitialized_move_if_noexcept_a&lt;unsigned char*, unsigned char*, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt; (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="384.1" y="149" width="9.6" height="15.0" fill="rgb(248,87,43)" rx="2" ry="2" />
+<text  x="387.11" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::attempt&lt;rgn::VolumeSearchSpace::enumerate (919,597,875 CPU clock period (ns), 23.14%)</title><rect x="82.4" y="245" width="249.8" height="15.0" fill="rgb(217,200,25)" rx="2" ry="2" />
+<text  x="85.36" y="255.5" >rgn::SearchSourceStatus rgn::(ano..</text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::describe (130,653,250 CPU clock period (ns), 3.29%)</title><rect x="956.2" y="453" width="35.5" height="15.0" fill="rgb(242,113,6)" rx="2" ry="2" />
+<text  x="959.19" y="463.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::prepareMovement (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="628.5" y="389" width="13.7" height="15.0" fill="rgb(243,89,45)" rx="2" ry="2" />
+<text  x="631.51" y="399.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::push_back (175,879,375 CPU clock period (ns), 4.42%)</title><rect x="354.1" y="197" width="47.8" height="15.0" fill="rgb(254,202,18)" rx="2" ry="2" />
+<text  x="357.07" y="207.5" >std:..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::neighbors (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="788.3" y="181" width="4.1" height="15.0" fill="rgb(252,17,28)" rx="2" ry="2" />
+<text  x="791.26" y="191.5" ></text>
+</g>
+<g >
+<title>decltype (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="300.8" y="117" width="4.1" height="15.0" fill="rgb(234,80,23)" rx="2" ry="2" />
+<text  x="303.82" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::connections (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="730.9" y="373" width="5.5" height="15.0" fill="rgb(205,180,5)" rx="2" ry="2" />
+<text  x="733.91" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (135,678,375 CPU clock period (ns), 3.41%)</title><rect x="751.4" y="325" width="36.9" height="15.0" fill="rgb(210,79,8)" rx="2" ry="2" />
+<text  x="754.39" y="335.5" >rgn..</text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::Aabb&gt;::_Storage&lt;rgn::Aabb, true&gt;::_Storage&lt;rgn::Aabb&gt; (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="900.2" y="133" width="9.6" height="15.0" fill="rgb(252,153,49)" rx="2" ry="2" />
+<text  x="903.21" y="143.5" ></text>
+</g>
+<g >
+<title>std::_Vector_base&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::_M_allocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="362.3" y="149" width="5.4" height="15.0" fill="rgb(253,91,33)" rx="2" ry="2" />
+<text  x="365.26" y="159.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::operator= (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="579.4" y="325" width="4.1" height="15.0" fill="rgb(242,182,9)" rx="2" ry="2" />
+<text  x="582.36" y="335.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::__gen_vtable_impl&lt;std::__detail::__variant::_Multi_array&lt;std::__detail::__variant::__variant_idx_cookie  (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="579.4" y="277" width="4.1" height="15.0" fill="rgb(234,114,40)" rx="2" ry="2" />
+<text  x="582.36" y="287.5" ></text>
+</g>
+<g >
+<title>std::_Vector_base&lt;unsigned char, std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::_M_deallocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="367.7" y="149" width="5.5" height="15.0" fill="rgb(254,181,36)" rx="2" ry="2" />
+<text  x="370.72" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Source::describe (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="19.6" y="405" width="4.1" height="15.0" fill="rgb(215,54,37)" rx="2" ry="2" />
+<text  x="22.56" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (35,175,875 CPU clock period (ns), 0.88%)</title><rect x="736.4" y="309" width="9.5" height="15.0" fill="rgb(208,110,36)" rx="2" ry="2" />
+<text  x="739.37" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::prepare (40,201,000 CPU clock period (ns), 1.01%)</title><rect x="412.8" y="213" width="10.9" height="15.0" fill="rgb(209,39,37)" rx="2" ry="2" />
+<text  x="415.78" y="223.5" ></text>
+</g>
+<g >
+<title>std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;unsigned char&gt; &gt;::deallocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="367.7" y="133" width="5.5" height="15.0" fill="rgb(242,171,19)" rx="2" ry="2" />
+<text  x="370.72" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (75,376,875 CPU clock period (ns), 1.90%)</title><rect x="608.0" y="309" width="20.5" height="15.0" fill="rgb(247,39,51)" rx="2" ry="2" />
+<text  x="611.03" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Tree::visit (85,427,125 CPU clock period (ns), 2.15%)</title><rect x="956.2" y="293" width="23.2" height="15.0" fill="rgb(222,199,50)" rx="2" ry="2" />
+<text  x="959.19" y="303.5" >r..</text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::incident (150,753,750 CPU clock period (ns), 3.79%)</title><rect x="751.4" y="453" width="41.0" height="15.0" fill="rgb(225,62,33)" rx="2" ry="2" />
+<text  x="754.39" y="463.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::RemappingSink::offer (50,251,250 CPU clock period (ns), 1.26%)</title><rect x="628.5" y="437" width="13.7" height="15.0" fill="rgb(248,40,48)" rx="2" ry="2" />
+<text  x="631.51" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::RigidRotation::rotate (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="524.7" y="357" width="4.1" height="15.0" fill="rgb(245,21,19)" rx="2" ry="2" />
+<text  x="527.74" y="367.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;rgn::Aabb, std::_Optional_base&lt;rgn::Aabb, true, true&gt; &gt;::_M_get (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="199.8" y="165" width="4.1" height="15.0" fill="rgb(214,212,4)" rx="2" ry="2" />
+<text  x="202.79" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::JoinedMovementSource::incident (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="997.2" y="389" width="34.1" height="15.0" fill="rgb(213,182,54)" rx="2" ry="2" />
+<text  x="1000.16" y="399.5" >rg..</text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::(anonymous namespace)::Source::run&lt;rgn::(anonymous namespace)::Source::describe (125,628,125 CPU clock period (ns), 3.16%)</title><rect x="956.2" y="421" width="34.1" height="15.0" fill="rgb(227,123,30)" rx="2" ry="2" />
+<text  x="959.19" y="431.5" >rg..</text>
+</g>
+<g >
+<title>std::pmr::memory_resource::allocate (20,100,500 CPU clock period (ns), 0.51%)</title><rect x="362.3" y="69" width="5.4" height="15.0" fill="rgb(237,201,17)" rx="2" ry="2" />
+<text  x="365.26" y="79.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::enumerate (95,477,375 CPU clock period (ns), 2.40%)</title><rect x="956.2" y="341" width="25.9" height="15.0" fill="rgb(227,87,38)" rx="2" ry="2" />
+<text  x="959.19" y="351.5" >r..</text>
+</g>
+<g >
+<title>rgn::Vec3::finite (30,150,750 CPU clock period (ns), 0.76%)</title><rect x="851.1" y="133" width="8.2" height="15.0" fill="rgb(213,18,42)" rx="2" ry="2" />
+<text  x="854.06" y="143.5" ></text>
+</g>
+<g >
+<title>std::_Hashtable&lt;unsigned long, std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, rgn::search_detail::(anonymous namespace)::Record&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::find (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="558.9" y="405" width="4.1" height="15.0" fill="rgb(220,4,7)" rx="2" ry="2" />
+<text  x="561.87" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::VolumeSearchSpace::resolve (15,075,375 CPU clock period (ns), 0.38%)</title><rect x="924.8" y="245" width="4.1" height="15.0" fill="rgb(236,104,22)" rx="2" ry="2" />
+<text  x="927.79" y="255.5" ></text>
+</g>
+</g>
+</svg>
