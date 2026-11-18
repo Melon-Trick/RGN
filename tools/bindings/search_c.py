@@ -37,6 +37,9 @@ SOURCE_METHODS = {
     "evaluate": "SearchEvaluation (SearchState, WorkContext &)",
     "expand": "SearchSourceStatus (SearchState, SearchTransitionSink &, WorkContext &)",
     "exhaustionStatus": "SearchSourceStatus () const noexcept",
+    # Raw C searches keep the native default. Partial preparation uses this
+    # capability inside navigation and has no raw query callback for it.
+    "skipIncompleteExpansions": "bool () const noexcept",
 }
 
 

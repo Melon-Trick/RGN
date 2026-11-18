@@ -46,6 +46,8 @@ import rgn.support.Status;
 
 public final class GroundContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
+    // The fixture must reach native selection after capturing the composed profile.
+    private static final SetupLimits PROFILE_SETUP = new SetupLimits(1024, 8192, 32, 4096, 4096);
 
     private GroundContract() {}
 
@@ -209,7 +211,7 @@ public final class GroundContract {
 
     private static void specializedProfileOpeningScope(GroundPlanner planner) {
         var request = request(12, 1024, 4_000_000);
-        var setup = new SetupLimits(1024, 1024, 32, 4096, 4096);
+        var setup = PROFILE_SETUP;
         var catalogue = List.of(new NamedMove("floor", request.moves().getFirst()));
         try (var profile = planner.resolveProfile(new Revision(120, 1), new Revision(121, 1),
                  catalogue, List.of("floor"), request.settings(), request.limits(), setup,
@@ -334,14 +336,14 @@ public final class GroundContract {
         var catalogue = List.of(new NamedMove("floor", request.moves().getFirst()));
         var profileRevision = new Revision(110, 1);
         var catalogueRevision = new Revision(111, 1);
-        var setup = new SetupLimits(1024, 1024, 32, 4096, 4096);
+        var setup = PROFILE_SETUP;
         var builder = GroundProfile.profile().routing(request.settings()).limits(request.limits());
         try (var ignored = builder.movements(catalogue, List.of("unknown"))
                  .resolve(planner, profileRevision, catalogueRevision, setup)) {
             throw new AssertionError("Resolved an unknown movement key");
         } catch (PlanningException error) {
             require(error.report().status() == Status.INVALID && error.report().work() > 0,
-                "selection validated by native resolver");
+                "selection validated by native resolver: " + error.report());
         }
         var exhausted = new SetupLimits(
             setup.work(), setup.inputBytes(), setup.keyBytes(), setup.catalogueBytes(), 0);
