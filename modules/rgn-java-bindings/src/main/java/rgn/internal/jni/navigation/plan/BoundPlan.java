@@ -31,7 +31,9 @@ public final class BoundPlan implements NavigationPlan {
     private final boolean directThreadFailure;
     // Copied preparation facts remain readable after native sequence transfer.
     // They are not authority state and never decide admission/receipts/closure.
-    private Optional<NativePlan.Sequence> sequence = Optional.empty();
+    private long sequencePhases;
+    private double sequenceCost;
+    private double sequenceDuration;
     private Throwable preparationFailure;
     private BoundPlan(NativePlan peer, Optional<MovementPreparation.Report> preparation,
                       boolean directThreadFailure) {
@@ -94,26 +96,30 @@ public final class BoundPlan implements NavigationPlan {
         if (value.failure().isPresent())
             throw new PlanningException(facts(value), value.failure().orElseThrow());
         var current = peer.sequence();
-        if (current.isPresent() || value.snapshot()
-                                       .map(v -> v.phase() != NativePlan.Phase.READY)
-                                       .orElse(value.status() != Status.READY))
-            sequence = current;
+        if (current.isPresent()) {
+            var prepared = current.orElseThrow();
+            rememberSequence(prepared.phases(), prepared.cost(), prepared.duration());
+        } else if (value.snapshot().map(v -> v.phase() != NativePlan.Phase.READY)
+                       .orElse(value.status() != Status.READY)) {
+            rememberSequence(0, 0, 0);
+        }
         return facts(value);
     }
     private Report facts(NativePlan.Report value) { return facts(value, value.status()); }
     private Report facts(NativePlan.Report value, Status status) {
-        return new Report(status, value.work(),
-                          sequence.map(NativePlan.Sequence::phases).orElse(0L),
-                          sequence.map(NativePlan.Sequence::cost).orElse(0.0),
-                          sequence.map(NativePlan.Sequence::duration).orElse(0.0),
+        return new Report(status, value.work(), sequencePhases, sequenceCost, sequenceDuration,
                           value.snapshot().flatMap(NativePlan.Snapshot::partialRoute),
                           value.snapshot().map(v -> v.search().incompleteCoverage()).orElse(false));
     }
+    private void rememberSequence(long phases, double cost, double duration) {
+        sequencePhases = phases;
+        sequenceCost = cost;
+        sequenceDuration = duration;
+    }
     private void prepared() {
-        var current = peer.sequence();
-        if (current.isEmpty())
-            throw new IllegalStateException("A prepared, untransferred RGN plan is required");
-        sequence = current;
+        var current = peer.sequence().orElseThrow(
+            () -> new IllegalStateException("A prepared, untransferred RGN plan is required"));
+        rememberSequence(current.phases(), current.cost(), current.duration());
     }
     private void untransferred() {
         if (peer.execution().execution().isPresent())
@@ -134,7 +140,11 @@ public final class BoundPlan implements NavigationPlan {
     }
     @Override
     public Report report() {
-        return call(() -> report(peer.report()));
+        return call(() -> {
+            var value = peer.publicReport(sequencePhases, sequenceCost, sequenceDuration);
+            rememberSequence(value.phases(), value.cost(), value.duration());
+            return value;
+        });
     }
     @Override
     public Report advance(long maximumExpansions) {

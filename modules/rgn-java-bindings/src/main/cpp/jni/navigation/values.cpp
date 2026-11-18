@@ -226,20 +226,22 @@ jobject sequenceStatistics(JNIEnv& env, const rgn::MovementSequenceStatistics& s
                      static_cast<jlong>(sequence.peakRetainedBytes),
                      static_cast<jlong>(sequence.controlBytes));
 }
+jobject partialRouteValue(JNIEnv& env, const std::optional<rgn::NavigationPartialRoute>& value) {
+    const auto partial =
+        value ? construct(env,
+                          "rgn/navigation/NavigationPlan$PartialRoute",
+                          "(Lrgn/movement/State;Lrgn/movement/State;Lrgn/support/Status;D)V",
+                          movement::state(env, value->originalGoal),
+                          movement::state(env, value->stop),
+                          searchStatusValue(env, value->cause),
+                          value->routeCost)
+              : nullptr;
+    return optional(env, partial);
+}
 jobject snapshot(JNIEnv& env, const rgn::NavigationReport& value) {
     constexpr std::array phases{"PLANNING", "READY", "FAILED", "CANCELLED"};
     const auto searchValue = searchSnapshot(env, value.search);
     const auto sequenceValue = sequenceStatistics(env, value.sequence);
-    const auto partial =
-        value.partialRoute
-            ? construct(env,
-                        "rgn/navigation/NavigationPlan$PartialRoute",
-                        "(Lrgn/movement/State;Lrgn/movement/State;Lrgn/support/Status;D)V",
-                        movement::state(env, value.partialRoute->originalGoal),
-                        movement::state(env, value.partialRoute->stop),
-                        searchStatusValue(env, value.partialRoute->cause),
-                        value.partialRoute->routeCost)
-            : nullptr;
     return construct(
         env,
         "rgn/internal/jni/navigation/plan/NativePlan$Snapshot",
@@ -256,7 +258,7 @@ jobject snapshot(JNIEnv& env, const rgn::NavigationReport& value) {
         static_cast<jlong>(value.sourcePeakBytes),
         static_cast<jlong>(value.sourceControlBytes),
         static_cast<jlong>(value.controlBytes),
-        optional(env, partial));
+        partialRouteValue(env, value.partialRoute));
 }
 jobject preparedSequence(JNIEnv& env, const rgn::MovementSequence* value) {
     if (!value)

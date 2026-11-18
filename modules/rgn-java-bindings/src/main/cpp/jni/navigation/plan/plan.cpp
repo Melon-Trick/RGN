@@ -39,6 +39,24 @@ std::optional<rgn::NavigationReport> nativeReport(const PlanPeer* value) {
            : value && value->value         ? std::optional{value->value->report()}
                                            : std::nullopt;
 }
+jobject reportOutcome(JNIEnv& env,
+                      rgn::NavigationProblem issue,
+                      const PlanPeer* value,
+                      const std::optional<rgn::NavigationReport>& native,
+                      bool opening,
+                      jthrowable cause) {
+    if (cause)
+        return status(env, "CALLBACK_FAILURE");
+    if (value && value->work.exhausted())
+        return status(env, "WORK_LIMIT");
+    if (value && value->memory.exhausted())
+        return status(env, "MEMORY_LIMIT");
+    if (value && value->memory.allocationFailed()
+        && issue.issue != rgn::NavigationIssue::memoryLimit)
+        return status(env, "ALLOCATION_FAILURE");
+    return !native || (opening && !value->regionalAttempt) ? statusValue(env, issue)
+                                                           : statusValue(env, *native);
+}
 jobject report(JNIEnv& env,
                rgn::NavigationProblem issue,
                const PlanPeer* value,
@@ -48,22 +66,11 @@ jobject report(JNIEnv& env,
     const auto cause = Call::current()->cause();
     if (native)
         issue = native->problem;
-    auto outcome = !native || (opening && !value->regionalAttempt) ? statusValue(env, issue)
-                                                                   : statusValue(env, *native);
-    if (cause)
-        outcome = status(env, "CALLBACK_FAILURE");
-    else if (value && value->work.exhausted())
-        outcome = status(env, "WORK_LIMIT");
-    else if (value && value->memory.exhausted())
-        outcome = status(env, "MEMORY_LIMIT");
-    else if (value && value->memory.allocationFailed()
-             && issue.issue != rgn::NavigationIssue::memoryLimit)
-        outcome = status(env, "ALLOCATION_FAILURE");
     return construct(
         env,
         "rgn/internal/jni/navigation/plan/NativePlan$Report",
         "(Lrgn/support/Status;Lrgn/internal/jni/navigation/NavigationValues$Problem;JJJJLjava/util/Optional;Ljava/util/Optional;)V",
-        outcome,
+        reportOutcome(env, issue, value, native, opening, cause),
         problem(env, issue),
         static_cast<jlong>(value ? value->work.used() : 0),
         static_cast<jlong>(
@@ -132,6 +139,51 @@ jobject ownedReport(JNIEnv& env, PlanPeer& value) {
     Call::current()->resultOwnsCause(cause);
     return output;
 }
+jobject publicReport(JNIEnv& env, PlanPeer& owner, jlong phases, jdouble cost, jdouble duration) {
+    reserveLocals(env);
+    const auto native = nativeReport(&owner);
+    const auto problem = native ? native->problem : rgn::NavigationProblem{};
+    const auto cause = Call::current()->cause();
+    const auto outcome = reportOutcome(env, problem, &owner, native, false, cause);
+    // One crossing and O(1) work/temp space for any path length. Read three
+    // scalars from the current sequence or the Java facade's prior copy after
+    // transfer. JNI allocation is fixed, including up to two optional states.
+    // Native report construction and VM costs are outside that field count.
+    if (!cause) {
+        if (const auto* sequence = owner.prepared()) {
+            phases = static_cast<jlong>(sequence->phases().size());
+            cost = sequence->cost();
+            duration = sequence->duration();
+        } else if (native ? native->phase != rgn::NavigationPhase::ready
+                          : !env.IsSameObject(outcome, status(env, "READY"))) {
+            phases = 0;
+            cost = 0;
+            duration = 0;
+        }
+    }
+    const auto result =
+        construct(env,
+                  "rgn/navigation/NavigationPlan$Report",
+                  "(Lrgn/support/Status;JJDDLjava/util/Optional;Z)V",
+                  outcome,
+                  static_cast<jlong>(owner.work.used()),
+                  phases,
+                  cost,
+                  duration,
+                  native ? partialRouteValue(env, native->partialRoute) : optional(env, nullptr),
+                  jboolean(native && native->search.incompleteCoverage));
+    if (!cause)
+        return result;
+    const auto failure = static_cast<jthrowable>(
+        construct(env,
+                  "rgn/navigation/NavigationPlan$PlanningException",
+                  "(Lrgn/navigation/NavigationPlan$Report;Ljava/lang/Throwable;)V",
+                  result,
+                  cause));
+    Call::current()->resultOwnsCause(cause);
+    env.Throw(failure);
+    return nullptr;
+}
 }
 }
 using namespace rgn_java::jni;
@@ -168,6 +220,15 @@ Java_rgn_internal_jni_navigation_plan_NativePlan_reportValue(JNIEnv* env, jclass
         if (owner.regionalAttempt)
             owner.begin();
         return navigation::ownedReport(*env, owner);
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_publicReportValue(
+    JNIEnv* env, jclass, jlong handle, jlong phases, jdouble cost, jdouble duration) {
+    return invoke<jobject>(*env, [&] {
+        auto& owner = navigation::planPeer(handle);
+        if (owner.regionalAttempt)
+            owner.begin();
+        return navigation::publicReport(*env, owner, phases, cost, duration);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_advanceValue(

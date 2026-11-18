@@ -1427,8 +1427,9 @@ passe de 22 640 à 22 560 octets. Les trois modes exécutent 255 phases avec
 temps sur ce seul scénario limite les comparaisons de vitesse.
 
 `PartialNavigationContract <bibliothèque JNI> profile-report 21` mesure
-`NavigationPlan.report()` avec le même point terminal Volume. Le JDK 25
-effectue 4 096 lectures d'échauffement, puis 21 lots de 256 lectures par mode.
+`NavigationPlan.report()` avec le même point terminal Volume. Ce relevé
+utilise JNI 119 et le JDK 25, avec 4 096 lectures d'échauffement puis
+21 lots de 256 lectures par mode.
 La médiane / p95 par lot ramenée à une lecture est de 16,4 / 19,3 µs pour
 le trajet complet et 22,3 / 27,7 µs pour le préfixe. Le compteur d'allocations
 du thread relève respectivement 918 et 1 199 octets JVM par lecture. Cette
@@ -1464,3 +1465,48 @@ de poids inclusif à `MovementExecution::propose`, 26,4 % à
 `BestFirst::selectPrefix`. Les piles inclusives peuvent se recouvrir.
 Ce profil localise les coûts de la fixture et s'interprète avec ses
 compteurs. [FlameGraph CPU](evidence/u28-partial-route-cpu.svg).
+
+<a id="java-plan-report-cost"></a>
+
+### Lecture du rapport public Java
+
+JNI 120 projette le rapport public en un appel au propriétaire du plan.
+La projection partage les statuts et la conversion des trajets partiels
+avec le diagnostic détaillé. Elle lit directement le nombre de phases,
+le coût et la durée sur la séquence du propriétaire. Le binding conserve
+ces trois valeurs scalaires pour la lecture après transfert. Le crédit,
+le statut et la couverture sont lus à chaque appel. Le propriétaire
+conserve ses contrôles de thread et propage les causes de callback.
+
+Un cache de rapport entier risquerait de masquer un crédit partagé ou
+une séquence modifiée. La projection spécialisée construit directement le
+record public et garde un travail et une mémoire temporaire O(1) en taille
+de chemin. Le diagnostic détaillé reste disponible aux opérations qui
+l'exploitent. [JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
+[C++ Core Guidelines, mesure avant optimisation](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#per6-dont-make-claims-about-performance-without-measurements) ·
+[Google Benchmark, variabilité des mesures](https://google.github.io/benchmark/user_guide.html#reducing-variance-in-benchmarks).
+
+Le pilote `profile-report 64` a été exécuté dans trois JVM JDK 25 par
+version sous Windows Release. Chaque série utilise 64 lots de 256
+lectures par mode après 4 096 lectures d'échauffement. Le tableau donne
+la médiane des trois valeurs relevées pour chaque métrique et chaque mode.
+Le chronométrage est effectué hors JFR et `-Xcheck:jni`.
+
+| Rapport | JNI 119 médiane / p95 (µs) | JNI 120 médiane / p95 (µs) | Octets JVM par lecture, 119 → 120 |
+| --- | ---: | ---: | ---: |
+| Complet | 16,29 / 24,12 | 1,75 / 2,34 | 876 → 60 |
+| Partiel | 21,70 / 29,79 | 8,60 / 13,79 | 1 180 → 335 |
+
+Les profils JFR séparés échantillonnent 49 allocations sur l'ancien
+chemin et 8 sur le nouveau. JNI 120 échantillonne le rapport public et
+les vecteurs et métadonnées du préfixe. Les événements d'échantillonnage
+localisent les types alloués. Le compteur par thread fournit la comparaison
+d'octets du tableau.
+
+Les périmètres ciblés passent avec `-Xcheck:jni`, 17 contrats sous Windows
+Release et 18 sous Linux. Ils exercent les plans complets et partiels,
+les consommateurs Ground, Volume et régionaux, les faits conservés après
+transfert, l'annulation, les refus d'accès et la compatibilité de la
+bibliothèque. Le banc Linux relie les unités mises à jour avec les objets
+configurés réutilisables. Les données du tableau proviennent du banc
+Windows Release.

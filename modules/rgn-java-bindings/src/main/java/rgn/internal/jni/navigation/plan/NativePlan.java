@@ -65,6 +65,14 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
             leave();
         }
     }
+    NavigationPlan.Report publicReport(long phases, double cost, double duration) {
+        long handle = enter();
+        try {
+            return publicReportValue(handle, phases, cost, duration);
+        } finally {
+            leave();
+        }
+    }
     public Report advance(long maximumExpansions) {
         if (maximumExpansions < 0)
             throw new IllegalArgumentException("Negative search slice");
@@ -189,6 +197,8 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
                 new NavigationPlan.Report(Status.AUTHORITY_UNRESOLVED, 0, 0, 0, 0), null);
     }
     private static native Report reportValue(long handle);
+    private static native NavigationPlan.Report publicReportValue(long handle, long phases,
+                                                                 double cost, double duration);
     private static native Report advanceValue(long handle, long maximumExpansions);
     private static native Report cancelValue(long handle);
     private static native Optional<Statistics> compositionValue(long handle);

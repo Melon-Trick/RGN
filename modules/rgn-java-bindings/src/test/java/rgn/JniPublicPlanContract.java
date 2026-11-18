@@ -105,8 +105,10 @@ public final class JniPublicPlanContract {
                         plan.smoothingRevision().isPresent(),
                     "copied public preparation facts " + report);
             var execution = plan.admit(EXECUTION);
-            require(plan.report().phases() == report.phases() && plan.phase(0).isEmpty() &&
-                        plan.smoothingRevision().isEmpty(),
+            var transferred = plan.report();
+            require(transferred.phases() == report.phases() && transferred.cost() == report.cost() &&
+                        transferred.duration() == report.duration() && plan.phase(0).isEmpty() &&
+                        plan.smoothingRevision().isEmpty() && transferred.partialRoute().isEmpty(),
                     "preparation facts survive transfer");
             var driver = driver();
             journey(execution, driver);
@@ -159,7 +161,8 @@ public final class JniPublicPlanContract {
              var window = fixture.sourceWindow(guide, profile, 0)) {
             var plan = window.plan();
             require(plan.cancel().status() == Status.CANCELLED &&
-                        plan.advance(1).status() == Status.CANCELLED && plan.report().phases() == 0,
+                        plan.advance(1).status() == Status.CANCELLED &&
+                        plan.report().status() == Status.CANCELLED && plan.report().phases() == 0,
                     "public cancellation keeps native preparation facts empty");
         }
         try (var fixture = new JniStaticExecutionContract.Fixture(false, false,

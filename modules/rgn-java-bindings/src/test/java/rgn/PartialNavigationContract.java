@@ -170,11 +170,20 @@ public final class PartialNavigationContract {
                  var request = first.agent(BODY, new AgentPlanRequest.Limits(4096));
                  var plan = request.usingProfile(root).in(world(WORLD)).from(START).goal(TARGET)
                                 .open(REQUEST, WORK)) {
-                var report = SourceCompositionContract.ready(plan).partialRoute().orElseThrow();
+                var prepared = SourceCompositionContract.ready(plan);
+                require(plan.report().equals(prepared), "public observation matches planning result");
+                var report = prepared.partialRoute().orElseThrow();
                 require(report.cause() == Status.MISSING_DATA && report.originalGoal().equals(TARGET) &&
                             report.stop().position().x() > START.position().x(),
                         "partial report projects unavailable goal and physical stop");
                 var execution = plan.admit(new Revision(45, 1));
+                var transferred = plan.report();
+                require(transferred.phases() == prepared.phases() &&
+                            transferred.cost() == prepared.cost() &&
+                            transferred.duration() == prepared.duration() &&
+                            transferred.partialRoute().equals(prepared.partialRoute()) &&
+                            transferred.incompleteCoverage() == prepared.incompleteCoverage(),
+                        "public partial report remains complete after transfer");
                 drive(execution, host, true);
                 require(execution.stopped(PROOF).isEmpty(), "planned hold has its own proof");
                 if (testRefusals) {

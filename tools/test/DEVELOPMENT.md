@@ -1,3 +1,14 @@
+<!-- Scope T180 : projection Java du rapport de plan -->
+
+Cibler `JniPublicPlanContract` (composition, contracts, ownership),
+`PartialNavigationContract` (policy, journey, refusals), les consommateurs
+Ground, Volume et régionaux du même propriétaire, le transfert et la
+compatibilité JNI 120 sous `-Xcheck:jni`. Comparer les rapports lus après
+un avancement, une annulation et un transfert effectif, y compris la
+couverture du préfixe. Rejouer le pilote `profile-report` hors
+instrumentation avec les mêmes états et phases, puis échantillonner les
+allocations de projection séparément.
+
 <!-- Scope T179 : trajet partiel explicite -->
 
 Cibler `rgn.{search,dijkstra}-prefix-{selection,availability,resources}`

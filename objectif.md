@@ -79,11 +79,44 @@ Les commandes réutilisent les arbres natifs Windows Release.
 
 ### Prochaine action
 
-Profiler le chargement Ground et la préparation Volume. Le
-[profil JFR U28](docs/navigation.md#partial-navigation-scale) identifie
-déjà un premier candidat pour JNI. Le rapport public lit un instantané
-de diagnostic complet et reconstruit la séquence pour trois valeurs
-scalaires. Vérifier les deux coûts séparément et préserver la projection
-après transfert, les erreurs et l'identité des causes avant de retenir
-une projection plus compacte. Traiter les points chauds confirmés du
-noyau et de Studio par lots mesurés, puis documenter le bilan du corpus.
+Le profil CPU WSL Debug à 128 fenêtres confirme un coût physique
+commun. En Ground, `prepareMovement` représente environ 62 % du poids
+inclusif et l'encadrement cubique `boundCubic` environ 34 %. En Volume,
+`MovementSearchSpace::inspect` représente environ 54 % et l'énumération
+des voisins environ 41 %. Les poids inclusifs se recouvrent et les piles
+contiennent des ancêtres non résolus. Examiner la fréquence des bornes
+physiques et les coûts Release par domaine avant de modifier une formule.
+
+Le [profil JFR U28](docs/navigation.md#partial-navigation-scale) a isolé
+la lecture du diagnostic complet et la reconstruction de la séquence
+pour trois valeurs scalaires dans JNI 119. Projeter les champs publics
+dans un seul appel JNI sur le
+même propriétaire, avec les statuts et le préfixe partagés par les deux
+projections. Conserver seulement les trois scalaires préparés dans le
+binding Java pour la lecture après transfert. L'instantané complet sert
+toujours le diagnostic et les opérations de mutation.
+
+Un cache de rapport complet pourrait masquer un changement de crédit
+partagé ou de séquence. Un tableau d'octets demanderait un nouveau format
+et une conversion supplémentaire pour un petit record typé. Mesurer les
+allocations et la latence sur les mêmes plans complets et partiels.
+Vérifier l'ouverture et l'avancement, les faits conservés après transfert,
+les états refusés, le thread propriétaire et les causes de callback.
+[JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
+[C++ Core Guidelines, mesure avant optimisation](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#per6-dont-make-claims-about-performance-without-measurements) ·
+[Google Benchmark, variabilité des mesures](https://google.github.io/benchmark/user_guide.html#reducing-variance-in-benchmarks).
+
+Les [mesures JNI 120](docs/navigation.md#java-plan-report-cost) montrent
+une baisse de latence et d'allocations pour les deux modes du rapport.
+Le prochain essai natif vise la multiplication d'intervalles dans les
+bornes cubiques. Pour un facteur temporel non négatif, la monotonie à
+chaque extrémité signée sélectionne deux produits sur quatre. Garder
+les arrondis sortants, les contrôles d'entrée et le chemin général si
+la borne basse du facteur temporel est négative. Un prototype séparé
+donne les mêmes bornes que le calcul exhaustif sur 1 050 625 combinaisons,
+dont les sous-normaux, les débordements et les entrées invalides. Comparer
+les parcours régionaux avant d'intégrer ce changement. Une enveloppe
+cubique plus serrée demanderait une preuve et une qualification distinctes.
+[Boost.Interval, sélection des extrémités du produit](https://raw.githubusercontent.com/boostorg/interval/boost-1.88.0/include/boost/numeric/interval/arith.hpp) ·
+[Moore, Kearfott et Cloud, calcul par intervalles](https://epubs.siam.org/doi/10.1137/1.9780898717716.ch2) ·
+[IEEE 1788.1, intervalles binary64](https://standards.ieee.org/ieee/1788.1/6074/).
