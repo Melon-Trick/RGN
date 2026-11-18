@@ -1,7 +1,7 @@
 # Travail restant — refonte depuis zéro
 
 État du 18 novembre 2026. Les **22 points de refonte** sont qualifiés dans
-leur périmètre. Deux nouvelles capacités restent ouvertes.
+leur périmètre. Une nouvelle capacité reste ouverte.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
 L'[objectif](objectif.md) suit le lot courant.
 
@@ -9,12 +9,12 @@ L'[objectif](objectif.md) suit le lot courant.
 
 - [x] U26 — Découvrir et inspecter les franchissements physiques proposés.
   [Inspection native et Studio](docs/studio.md#departure-link-inspection).
-- [ ] U27 — Filtrer et classer les destinations candidates sous quotas.
+- [x] U27 — Filtrer et classer les destinations candidates sous quotas.
   [Classement C++ des états canoniques](docs/navigation.md#canonical-destination-ranking).
   [Positions Ground, Volume et mixtes dans le DSL](docs/navigation.md#ranked-navigation-destinations).
   [Classement et sélection Java](docs/navigation.md#ranked-destinations-java).
-  Reste à exposer le classement et la sélection dans Studio,
-  puis à mesurer le coût de l'ensemble.
+  [Classement et sélection dans Studio](docs/studio.md#studio-ranked-destinations).
+  [Qualification et montée en charge Volume](docs/navigation.md#volume-destination-ranking-scale).
 - [ ] U28 — Préparer, exposer et reprendre un trajet partiel autorisé.
 - [x] U29 — Choisir la préférence de corridor et préserver la marge après lissage.
   [Objectifs natifs et extension C++](docs/navigation.md#corridor-route-objectives).
