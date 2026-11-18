@@ -27,6 +27,10 @@ propres à chaque runner, avec les sources et les limites détaillées dans
 les binaires Intel de MacPorts puisque la formule Homebrew ne distribue
 le binaire Sequoia que pour Apple Silicon. Les builds de production
 restent indépendants de ce provisionnement CI.
+Choisir le JDK 25 de Microsoft pour Windows ARM64. Son archive ARM64
+est disponible avec `setup-java` et conserve la vérification de la
+correspondance JVM et DLL. Temurin 25.0.5 publie Windows x64.
+Les sources de distribution figurent dans [la matrice native](docs/build.md#native-platform-matrix).
 
 Vérifier le consommateur C++ installé, le chemin C avec callbacks,
 le paquet JNI en JVM native et les inventaires d'exports C et JNI.
@@ -34,9 +38,14 @@ Conserver le dossier de validation appartenant au couple testé pour
 les reprises. Consigner le statut réel de chaque cible dans
 [la matrice native](docs/build.md#native-platform-matrix).
 
-Les trois produits x64 passent leurs contrôles locaux. Les quatre
-exécutions restantes couvrent Windows ARM64, Linux ARM64 et macOS
-sur les deux architectures. Le [run GitHub](https://github.com/Melon-Trick/RGN/actions/runs/44273190243)
-a créé les six jobs, puis la facturation du compte a bloqué leur
-démarrage. Rejouer la matrice dès que des runners natifs sont
-disponibles et conserver la preuve par cible.
+Les produits Windows et Linux x64 passent leurs contrôles locaux.
+Linux ARM64 passe les consommateurs C++, C et JNI en émulation Docker
+avec une vraie JVM ARM64. Windows ARM64 produit les binaires PE et les
+exports attendus. L'essai Wine n'a pas atteint le consommateur Windows.
+Les validations natives restent ouvertes pour Windows ARM64, Linux
+ARM64 et macOS x64/ARM64. La [matrice native](docs/build.md#native-platform-matrix)
+détaille la couverture et les outils utilisés. La
+[relance GitHub](https://github.com/Melon-Trick/RGN/actions/runs/44278440113)
+reste bloquée avant compilation par la facturation ou le plafond du
+compte. Rejouer le banc sur les runners natifs dès qu'ils sont disponibles
+et consigner chaque résultat.

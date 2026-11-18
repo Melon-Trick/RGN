@@ -6,8 +6,8 @@
 
 | Système | x64 | ARM64 |
 | --- | --- | --- |
-| Windows | Consommateurs C++, C et JNI vérifiés localement | Exécution de la matrice attendue |
-| Linux | Consommateurs C++, C et JNI vérifiés localement | Exécution de la matrice attendue |
+| Windows | Consommateurs C++, C et JNI vérifiés localement | C++, C et JNI compilés en croisé, exports PE vérifiés |
+| Linux | Consommateurs C++, C et JNI vérifiés localement | Consommateurs C++, C et JNI passés sous émulation ARM64 |
 | macOS | Exécution de la matrice attendue | Exécution de la matrice attendue |
 
 Le SDK installe les en-têtes de `include/rgn`, y compris les
@@ -56,6 +56,30 @@ consommateurs C++ et C installés, les exports ELF et le contrat JNI
 Ground/Volume passent. Les objets Mach-O Intel et ARM64 vérifient
 localement la lecture des noms d'export.
 
+Depuis `c6e0ca3ae`, les consommateurs C++ et C installés et le contrat
+JNI Ground/Volume passent sur Docker `linux/arm64` en émulation sur
+Windows x64. Les binaires Release sont compilés en croisé avec GCC 13.3
+pour AArch64 et Clang 22.1.8 génère l'interface C. Les contrôles ELF
+confirment l'architecture ainsi que les 92 exports C et les 403 exports
+JNI attendus. Le test charge le vrai `.so` ARM64 avec Temurin 25.0.5
+`aarch64` et `-Xcheck:jni`. Il réutilise le bytecode Java indépendant du
+processeur avec le nom de paquet ARM64. Cette preuve couvre l'exécution
+des trois produits sous émulation. La chaîne Gradle et l'exécution sur
+matériel ARM64 restent à vérifier avec le banc natif.
+[Docker, exécution multi-plateforme](https://docs.docker.com/build/building/multi-platform/) ·
+[Oracle, contrôle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html) ·
+[GCC, options AArch64](https://gcc.gnu.org/onlinedocs/gcc/AArch64-Options.html).
+
+Depuis `c6e0ca3ae`, la compilation croisée Windows ARM64 Release
+avec LLVM-MinGW 20260616 produit les consommateurs C++ et C installés
+et la DLL JNI. `llvm-readobj` confirme le format PE ARM64 des deux
+exécutables et des deux DLL, avec les 92 exports C et les 403 exports
+JNI attendus. L'essai d'exécution via Wine 9 ARM64 sous Docker a expiré
+pendant l'initialisation de Wine. La qualification Windows sur une JVM
+et un OS ARM64 reste à exécuter avec la chaîne MSVC de la matrice.
+[LLVM-MinGW 20260616](https://github.com/mstorsjo/llvm-mingw/releases/tag/20260616) ·
+[Format PE et type de machine ARM64](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format).
+
 Le workflow `Refoundation inputs` expose l'entrée facultative
 `native_platforms` pour démarrer les six jobs. Un job doit aller
 jusqu'au chargement et à l'exécution avant de qualifier sa cible.
@@ -67,19 +91,28 @@ pour bindgen. Sur macOS, les jobs utilisent les binaires Homebrew sur
 Apple Silicon et MacPorts sur Intel, où Homebrew ne publie pas de binaire
 `llvm@22` pour Sequoia. Windows x64 utilise l'installateur LLVM 22 vérifié
 par SHA-256. Windows ARM64 dispose de Clang 22 dans l'image du runner.
+Ce job sélectionne le JDK 25 Microsoft, disponible en Windows ARM64.
+La publication Temurin 25.0.5 fournit le JDK Windows x64, tandis que
+le banc exige que la JVM ait la même architecture que les DLL testées.
 `xcrun` fournit le SDK macOS à CMake et à la génération AST avec LLVM.
 Les compilateurs natifs de la matrice restent disponibles pour la compilation
-des bibliothèques. Ces installations concernent uniquement la CI.
+des bibliothèques. Le provisionnement Ubuntu a installé Clang 22.1.8
+dans les conteneurs Ubuntu 24.04 x64 et ARM64. Les étapes macOS et
+Windows attendent leur première exécution sur les runners.
 [Versions Clang dans Ubuntu](https://ubuntu.com/developers/docs/reference/availability/llvm/) ·
 [Paquets APT de LLVM](https://apt.llvm.org/) ·
 [Binaires Homebrew](https://formulae.brew.sh/formula/llvm@22) ·
 [Port Intel Clang 22](https://ports.macports.org/port/clang-22/details/) ·
 [SDK macOS dans CMake](https://cmake.org/cmake/help/latest/variable/CMAKE_OSX_SYSROOT.html) ·
 [Version LLVM Windows x64](https://github.com/llvm/llvm-project/releases/tag/llvmorg-22.1.8) ·
-[Image Windows ARM64](https://github.com/actions/runner-images/blob/main/images/windows/Windows11-VS2026-Arm64-Readme.md).
+[Image Windows ARM64](https://github.com/actions/runner-images/blob/main/images/windows/Windows11-VS2026-Arm64-Readme.md) ·
+[JDK 25 Microsoft](https://learn.microsoft.com/en-us/java/openjdk/download) ·
+[Binaires Temurin 25.0.5](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5%2B8) ·
+[Sélecteur Microsoft de setup-java](https://github.com/actions/setup-java/blob/v6/src/distributions/microsoft/installer.ts).
 
-[Le run de validation sur `d9539f527`](https://github.com/Melon-Trick/RGN/actions/runs/44273190243)
-a enregistré les six jobs avec zéro étape exécutée. GitHub a refusé
+[Le run initial](https://github.com/Melon-Trick/RGN/actions/runs/44273190243)
+et [la relance après le changement Clang](https://github.com/Melon-Trick/RGN/actions/runs/44278440113)
+ont enregistré les six jobs avec zéro étape exécutée. GitHub a refusé
 leur démarrage pour un problème de facturation ou de plafond du compte.
 Les quatre cibles sans preuve d'exécution native restent à qualifier.
 Le même banc peut être lancé directement sur un Mac Intel, un Mac Apple
