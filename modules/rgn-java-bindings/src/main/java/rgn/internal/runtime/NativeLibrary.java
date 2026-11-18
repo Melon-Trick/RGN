@@ -11,6 +11,10 @@ public final class NativeLibrary {
     private static Path library;
     private NativeLibrary() {}
 
+    public static synchronized Path loadBundled(Path directory) throws IOException {
+        return BundledLibrary.load(directory, library);
+    }
+
     public static synchronized void load(Path path) throws IOException {
         var resolved = path.toRealPath();
         if (library == null) {

@@ -1,4 +1,5 @@
 import java.io.IOException
+import java.io.OutputStream
 import java.nio.file.FileVisitResult
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
@@ -6,9 +7,15 @@ import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
+import java.security.DigestOutputStream
+import java.security.MessageDigest
+import java.util.HexFormat
 import org.gradle.api.tasks.compile.JavaCompile
 
-plugins { `java-library` }
+plugins {
+    `java-library`
+    `maven-publish`
+}
 apply(from = rootProject.file("gradle/native.gradle.kts"))
 apply(from = "gradle/jni-foundation.gradle.kts")
 
@@ -275,7 +282,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringProgramContract.java", "rgn/SteeringProgramPhaseContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
     "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java",
-    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/PlatformBindingContract.java", "rgn/PartialNavigationContract.java")
+    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/PlatformBindingContract.java", "rgn/BundledBindingContract.java", "rgn/PartialNavigationContract.java")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -315,6 +322,7 @@ val nativeDirectory = extensions.getByName("nativeDirectory") as Provider<Direct
 val cmakeCommand = extensions.getByName("nativeCmakeCommand") as Provider<String>
 val bindingPackage = layout.buildDirectory.dir("package/$platformClassifier")
 val packageReady = bindingPackage.map { it.file("READY") }
+val packageInputs = bindingPackage.map { it.file("BINDING_INPUTS") }
 val configuration = providers.gradleProperty("rgn.configuration").orElse("Debug")
 fun libraryFileName(target: String) = when {
     windows -> "$target.dll"
@@ -322,6 +330,28 @@ fun libraryFileName(target: String) = when {
     else -> "lib$target.so"
 }
 val libraryName = libraryFileName("rgn_java")
+val bindingSources = rootProject.fileTree(rootProject.projectDir) {
+    include("modules/rgn-kernel/CMakeLists.txt", "modules/rgn-kernel/include/**", "modules/rgn-kernel/src/**",
+        "modules/rgn-java-bindings/CMakeLists.txt", "modules/rgn-java-bindings/src/main/**",
+        "modules/rgn-java-bindings/src/generated/**", "modules/cmake/**", "modules/LICENSE")
+    exclude("**/README.txt", "**/License.txt")
+}
+
+fun bindingInputDigest(): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val root = rootProject.projectDir
+    val sources = bindingSources.files.sortedBy { it.relativeTo(root).invariantSeparatorsPath }
+    // Hash exact build inputs in O(total source bytes) time using one stream buffer.
+    // Names and lengths frame each input and exclude host paths and timestamps.
+    DigestOutputStream(OutputStream.nullOutputStream(), digest).use { output ->
+        for (source in sources) {
+            val name = source.relativeTo(root).invariantSeparatorsPath
+            output.write("$name\u0000${source.length()}\u0000".toByteArray(Charsets.UTF_8))
+            source.inputStream().use { it.transferTo(output) }
+        }
+    }
+    return HexFormat.of().formatHex(digest.digest())
+}
 val missingRevision = libraryFileName("rgn_java_jni_missing_revision")
 fun nativeProbe(taskName: String, targets: List<String>) = tasks.register<Exec>(taskName) {
     dependsOn("configureNative")
@@ -375,9 +405,87 @@ val packageBinding = tasks.register<Copy>("packageBinding") {
     dependsOn(installBindingNative)
     from(javaJar.flatMap { it.archiveFile })
     into(bindingPackage.map { it.dir("lib") })
+    inputs.files(bindingSources).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.file(packageReady)
+    outputs.file(packageInputs)
     doFirst { requireOwnedPackage() }
-    doLast { Files.createFile(packageReady.get().asFile.toPath()) }
+    doLast {
+        packageInputs.get().asFile.writeText(bindingInputDigest())
+        Files.createFile(packageReady.get().asFile.toPath())
+    }
+}
+
+val localBindingVersion = "1.0.0"
+val platformLibraries = mapOf("windows" to "rgn_java.dll", "linux" to "librgn_java.so",
+    "macos" to "librgn_java.dylib")
+val supportedBindingPlatforms = platformLibraries.keys.flatMap { os ->
+    listOf("$os-x64", "$os-arm64")
+}
+val bundledPlatforms = providers.gradleProperty("rgn.bindingPlatforms").map { selection ->
+    selection.split(',').map { it.trim() }.also { targets ->
+        require(targets.size == targets.toSet().size && targets.all { it in supportedBindingPlatforms }) {
+            "Invalid rgn.bindingPlatforms: $selection. Supported values: $supportedBindingPlatforms"
+        }
+    }.sorted()
+}.orElse(emptyList())
+
+val bundledBinding = tasks.register<Jar>("bundleBinding") {
+    group = "distribution"
+    description = "Assemble one Java JAR with the explicitly selected native packages."
+    dependsOn(packageBinding)
+    archiveVersion.set(localBindingVersion)
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+    from(sourceSets.main.get().output)
+    from(rootProject.file("modules/LICENSE")) { into("META-INF") }
+    inputs.property("bindingPlatforms", bundledPlatforms)
+    inputs.files(bindingSources).withPathSensitivity(PathSensitivity.RELATIVE)
+    for (target in bundledPlatforms.get()) {
+        val directory = layout.buildDirectory.dir("package/$target")
+        val binary = platformLibraries.getValue(target.substringBefore('-'))
+        from(directory.map { it.file("native/$binary") }) { into("META-INF/rgn/native/$target") }
+        from(directory.map { it.dir("licenses") }) { into("META-INF/rgn/native/$target/licenses") }
+        inputs.files(directory.map { listOf(it.file("READY"), it.file("BINDING_INPUTS")) })
+    }
+    doFirst {
+        val targets = bundledPlatforms.get()
+        require(targets.isNotEmpty()) { "Select the complete local package set with -Prgn.bindingPlatforms=..." }
+        val fingerprint = bindingInputDigest()
+        for (target in targets) {
+            val directory = layout.buildDirectory.dir("package/$target").get()
+            val binary = platformLibraries.getValue(target.substringBefore('-'))
+            require(directory.file("READY").asFile.isFile && directory.file("native/$binary").asFile.isFile &&
+                directory.file("licenses/RGN.txt").asFile.isFile &&
+                directory.file("BINDING_INPUTS").asFile.takeIf { it.isFile }?.readText() == fingerprint) {
+                "Build a matching package for $target with :rgn-java-bindings:packageBinding before bundling"
+            }
+        }
+    }
+}
+
+publishing {
+    publications.register<MavenPublication>("localBinding") {
+        groupId = "dev.vriege.rgn"
+        artifactId = "rgn-java-bindings"
+        version = localBindingVersion
+        artifact(bundledBinding)
+    }
+}
+
+for (hasNative in listOf(true, false)) {
+    tasks.register<JavaExec>(if (hasNative) "testBundledBinding" else "testMissingBundledBinding") {
+        group = "verification"
+        val archive = if (hasNative) bundledBinding else javaJar
+        dependsOn(bindingContract.classesTaskName, archive)
+        mainClass.set("rgn.BundledBindingContract")
+        javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+        classpath = bindingContract.output + files(archive.flatMap { it.archiveFile })
+        jvmArgs("--enable-native-access=ALL-UNNAMED", "-Xcheck:jni")
+        val fixture = if (hasNative) "bundle" else "missing-bundle"
+        args(layout.buildDirectory.dir("validation/$fixture/$platformClassifier").get().asFile.absolutePath)
+        if (hasNative) args(bindingPackage.get().file("native/$libraryName").asFile.absolutePath, platformClassifier)
+    }
 }
 
 tasks.register<Delete>("cleanBindingPackage") {
