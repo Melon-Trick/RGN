@@ -34,7 +34,7 @@ sa liaison des runtimes. MSVC utilise le redistribuable correspondant.
 [Microsoft, redistribuable C++](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
 
 Sur une machine native avec le JDK 25, CMake, Ninja, Python
-et une chaîne C/C++ avec Clang pour la génération C, exécuter
+et une chaîne C/C++ avec Clang 22 dans le `PATH` pour la génération C, exécuter
 `python -B tools/test/native_platform.py --arch x64` ou
 sélectionner `arm64`. Sous Windows MSVC, lancer depuis
 l'environnement de développement qui cible l'architecture du JDK.
@@ -59,11 +59,35 @@ localement la lecture des noms d'export.
 Le workflow `Refoundation inputs` expose l'entrée facultative
 `native_platforms` pour démarrer les six jobs. Un job doit aller
 jusqu'au chargement et à l'exécution avant de qualifier sa cible.
+Sur Ubuntu 24.04, le paquet `clang` de la distribution est en version 18,
+ce qui échoue au contrôle de version de la génération C. Les deux jobs
+de qualification installent `clang-22` depuis le dépôt APT signé de LLVM.
+La qualification complète des bindings installe aussi `libclang-22-dev`
+pour bindgen. Sur macOS, les jobs utilisent les binaires Homebrew sur
+Apple Silicon et MacPorts sur Intel, où Homebrew ne publie pas de binaire
+`llvm@22` pour Sequoia. Windows x64 utilise l'installateur LLVM 22 vérifié
+par SHA-256. Windows ARM64 dispose de Clang 22 dans l'image du runner.
+`xcrun` fournit le SDK macOS à CMake et à la génération AST avec LLVM.
+Les compilateurs natifs de la matrice restent disponibles pour la compilation
+des bibliothèques. Ces installations concernent uniquement la CI.
+[Versions Clang dans Ubuntu](https://ubuntu.com/developers/docs/reference/availability/llvm/) ·
+[Paquets APT de LLVM](https://apt.llvm.org/) ·
+[Binaires Homebrew](https://formulae.brew.sh/formula/llvm@22) ·
+[Port Intel Clang 22](https://ports.macports.org/port/clang-22/details/) ·
+[SDK macOS dans CMake](https://cmake.org/cmake/help/latest/variable/CMAKE_OSX_SYSROOT.html) ·
+[Version LLVM Windows x64](https://github.com/llvm/llvm-project/releases/tag/llvmorg-22.1.8) ·
+[Image Windows ARM64](https://github.com/actions/runner-images/blob/main/images/windows/Windows11-VS2026-Arm64-Readme.md).
+
 [Le run de validation sur `d9539f527`](https://github.com/Melon-Trick/RGN/actions/runs/44273190243)
 a enregistré les six jobs avec zéro étape exécutée. GitHub a refusé
 leur démarrage pour un problème de facturation ou de plafond du compte.
-Les quatre cibles sans preuve locale restent à qualifier.
+Les quatre cibles sans preuve d'exécution native restent à qualifier.
+Le même banc peut être lancé directement sur un Mac Intel, un Mac Apple
+Silicon, une machine Windows ARM64 ou un hôte Linux ARM64 disposant du
+checkout privé. Un runner auto-hébergé est possible pour automatiser
+ces exécutions. Aucun n'est actuellement enregistré pour le dépôt.
 [Runners GitHub par architecture](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) ·
+[Runners auto-hébergés](https://docs.github.com/en/actions/reference/runners/self-hosted-runners) ·
 [Configuration MSVC avec Ninja](https://learn.microsoft.com/en-us/cpp/build/cmake-presets-vs) ·
 [JDK natifs de setup-java](https://github.com/actions/setup-java/blob/main/docs/advanced-usage.md#platform-and-architecture-compatibility).
 

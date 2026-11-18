@@ -51,8 +51,10 @@ jobs:
           distribution: temurin
           java-version: '25'
       - name: Install binding build and generation tools
-        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ninja-build clang libclang-dev bindgen
+        run: sudo bash .github/scripts/install-ubuntu-binding-tools.sh libclang-22-dev bindgen
       - name: Qualify installed bindings
+        env:
+          LIBCLANG_PATH: /usr/lib/llvm-22/lib
         run: python -B tools/test/development.py --scope bindings --jobs 2
 
   native-platform:
@@ -85,10 +87,50 @@ jobs:
           architecture: ${{ matrix.arch }}
       - if: runner.os == 'Linux'
         name: Install Linux build tools
-        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ninja-build clang
+        run: sudo bash .github/scripts/install-ubuntu-binding-tools.sh
+      - if: runner.os == 'macOS' && matrix.arch == 'arm64'
+        name: Install Clang 22 on Apple Silicon
+        shell: bash
+        run: |
+          brew install llvm@22
+          llvm_bin="$(brew --prefix llvm@22)/bin"
+          "$llvm_bin/clang++" --version
+          echo "$llvm_bin" >> "$GITHUB_PATH"
+      - if: runner.os == 'macOS' && matrix.arch == 'x64'
+        name: Install Clang 22 on macOS Intel
+        shell: bash
+        run: |
+          pkg="$RUNNER_TEMP/MacPorts-2.12.7-15-Sequoia.pkg"
+          curl --fail --silent --show-error --location --output "$pkg" \
+            https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg
+          printf '%s  %s\n' 87b2e87ed7adc4aca947b42eb7ff991614cc0edfccb486237f2bbc75f28aae63 "$pkg" | shasum -a 256 -c
+          sudo installer -pkg "$pkg" -target /
+          sudo /opt/local/bin/port -N selfupdate
+          sudo /opt/local/bin/port -N -b install clang-22
+          /opt/local/libexec/llvm-22/bin/clang++ --version
+          echo /opt/local/libexec/llvm-22/bin >> "$GITHUB_PATH"
+      - if: runner.os == 'Windows' && matrix.arch == 'x64'
+        name: Install Clang 22 on Windows x64
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP LLVM-22.1.8-win64.exe
+          $prefix = Join-Path $env:RUNNER_TEMP rgn-llvm
+          Invoke-WebRequest -Uri 'https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe' -OutFile $installer
+          if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne '16e5709785fef73c854646241c4a92c5cd574318d1b33c63330dd7721903e55c') {
+              throw 'Unexpected LLVM installer hash'
+          }
+          $process = Start-Process -FilePath $installer -ArgumentList '/S', "/D=$prefix" -Wait -PassThru -WindowStyle Hidden
+          if ($process.ExitCode -ne 0) { throw "LLVM installer exited with $($process.ExitCode)" }
+          "RGN_LLVM_BIN=$prefix\bin" >> $env:GITHUB_ENV
       - if: runner.os != 'Windows'
         name: Verify installed products
-        run: python -B tools/test/native_platform.py --arch "$RGN_TEST_ARCH"
+        shell: bash
+        run: |
+          if [ "$(uname -s)" = Darwin ]; then
+            SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+            export SDKROOT
+          fi
+          python -B tools/test/native_platform.py --arch "$RGN_TEST_ARCH"
       - if: runner.os == 'Windows'
         name: Verify installed products with MSVC
         shell: cmd
@@ -96,6 +138,8 @@ jobs:
           for /f "usebackq delims=" %%I in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do set "VSROOT=%%I"
           if not defined VSROOT exit /b 1
           call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -no_logo -arch=%RGN_TEST_ARCH% -host_arch=%RGN_TEST_ARCH% || exit /b 1
+          if defined RGN_LLVM_BIN set "PATH=%RGN_LLVM_BIN%;%PATH%"
+          clang++ --version | findstr /r /c:"version 22\." || exit /b 1
           set "CC=cl"
           set "CXX=cl"
           python -B tools/test/native_platform.py --arch %RGN_TEST_ARCH%

@@ -19,6 +19,15 @@ la matrice x64 et ARM64. Les paquets MSVC utilisent le runtime système.
 [Oracle, chargement et résolution JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
 [GitHub, runners par architecture](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
+Fournir Clang 22 sur les runners de qualification pour la génération C.
+Le Clang 18 proposé par Ubuntu 24.04 échoue au contrôle AST existant.
+Le provisionnement garde ce contrôle et choisit des paquets binaires
+propres à chaque runner, avec les sources et les limites détaillées dans
+[la matrice native](docs/build.md#native-platform-matrix). La CI utilise
+les binaires Intel de MacPorts puisque la formule Homebrew ne distribue
+le binaire Sequoia que pour Apple Silicon. Les builds de production
+restent indépendants de ce provisionnement CI.
+
 Vérifier le consommateur C++ installé, le chemin C avec callbacks,
 le paquet JNI en JVM native et les inventaires d'exports C et JNI.
 Conserver le dossier de validation appartenant au couple testé pour
