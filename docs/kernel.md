@@ -16783,3 +16783,84 @@ d'extension dans les modèles couverts. Les garanties dimensionnelles, les
 compositions de steering et la coordination multi-agent sont qualifiées
 par leurs propres scénarios. [Backlog](../remaining.md),
 [périmètre de test](../tools/test/DEVELOPMENT.md).
+
+<a id="u07-native-heap-profile"></a>
+
+## Allocations natives du corpus U07
+
+Heaptrack 1.5.0 relève les allocations du processus Linux Debug dans des
+captures séparées des mesures Release. Chaque cas s'exécute depuis un
+dossier temporaire. `heaptrack --record-only -o` enregistre la trace, puis
+`heaptrack_print` lit le total et les piles. La limite de fichier est de
+16 Mio par trace. Les traces du tableau prennent 28 à 74 ko avant leur
+suppression. Les exécutions vérifient les mêmes arrivées et compteurs que
+les pilotes natifs. Les mesures du processus incluent le code du banc et
+les bibliothèques chargées. Les pics PMR correspondent aux ressources
+observées par chaque pilote. [KDE, Heaptrack](https://github.com/KDE/heaptrack) ·
+[Linux, limite de taille de fichier](https://man7.org/linux/man-pages/man2/getrlimit.2.html) ·
+[C++, contrat de la ressource mémoire](https://eel.is/c++draft/mem.res.private).
+
+Référence après mutualisation du milieu et avant compactage des chemins
+de cellule Volume.
+
+| Cas | Appels d'allocation | Pic de tas (ko) | Pics PMR suivis (octets) |
+| --- | ---: | ---: | --- |
+| Suivi Ground, 16 trajets | 52 898 | 148,45 | 70 884 |
+| Suivi Volume, 16 trajets | 143 250 | 109,28 | 26 304 |
+| Réparation LPA*, un cycle du pilote | 106 914 | 120,14 | — |
+| Régional Ground, 32 fenêtres | 8 909 | 174,83 | 93 896 physique, 4 304 résumé |
+| Régional Volume, 128 fenêtres | 327 792 | 101,70 | 12 136 physique, 16 640 résumé |
+| Coordination mixte, deux corps | 2 737 | 245,74 | 72 651 monde, 155 666 navigation |
+
+Les piles détaillées sans agrégation par allocateur situent 80 494 appels
+sur un seul chemin de `Tree::cell` dans le régional Volume. Le même chemin
+compte 38 400 appels en suivi Volume. Les descentes de l'octree multiplient
+de petites réservations à chaque expansion alors que le pic de mémoire
+reste faible. Les mesures de latence et les profils de tas répondent à deux
+questions distinctes et gardent des séries séparées.
+
+### Compacter le chemin de résolution d'une cellule
+
+Un octant tient sur trois bits. `Tree::cell` encode les 21 octants les
+plus proches de la cellule dans un mot de 64 bits. Les ancêtres au-delà
+de cette capacité utilisent le vecteur sous quota existant. Le rejeu
+parcourt d'abord le vecteur en sens inverse, puis les octants du mot du
+plus ancien au plus récent. Pour une profondeur `D` et une capacité
+`P`, le temps reste O(D), avec O(1) contrôle local et O(max(0, D−P))
+scratch dynamique. Stocker les boîtes ou codes complets dans le monde
+augmenterait la mémoire retenue. Compter puis allouer imposerait deux
+parcours de l'ascendance. La variante conserve les crédits, centres et
+boîtes et supprime le besoin d'allocation sur les chemins courts.
+[C++, `bit_width`](https://eel.is/c++draft/bit.pow.two) ·
+[Laine et Karras, représentation clairsemée](https://research.nvidia.com/publication/2010-02_efficient-sparse-voxel-octrees) ·
+[Samet, ascendance des octants](https://www.cs.umd.edu/users/hjs/pubs/SameCVGIP89.pdf).
+
+Les tests ciblent le passage de 21 à 22 niveaux, les chemins courts
+utilisables avec zéro scratch dynamique et le rejeu à 1 000 niveaux.
+À grande profondeur, le plafond de scratch et les refus de l'allocateur
+restent contrôlés. La recherche exerce aussi le refus du scratch de
+visite avant publication d'arcs. Les 27 contrats directs passent sur
+Windows Release et Linux Debug. Le binding Windows relinké passe les
+six contrats JNI de trajet partiel et de consommation Volume avec `-Xcheck:jni`.
+
+| Cas Heaptrack | Appels avant | Appels après | Variation |
+| --- | ---: | ---: | ---: |
+| Suivi Volume, 16 trajets | 143 250 | 68 754 | −52,0 % |
+| Réparation LPA*, un cycle du pilote | 106 914 | 50 128 | −53,1 % |
+| Régional Volume, 128 fenêtres | 327 792 | 165 286 | −49,6 % |
+| Coordination mixte, deux corps | 2 737 | 2 737 | 0 % |
+
+Le pic de tas affiché, les pics PMR publiés et le travail restent égaux
+sur ces cas. Les 31 paires Release Windows à chaque taille, après une
+paire d'échauffement, comparent les sorties entières avec les mêmes
+arrivées et crédits.
+
+| Fenêtres Volume | Avant médiane / p95 (ms) | Après médiane / p95 (ms) | Variation médiane appariée |
+| ---: | ---: | ---: | ---: |
+| 32 | 52,92 / 55,78 | 50,38 / 55,72 | −4,31 % |
+| 128 | 176,25 / 181,96 | 168,41 / 178,12 | −4,67 % |
+
+Dans le régional Volume optimisé, les deux piles d'allocation les plus
+fréquentes proviennent de l'empilement de cadres dans `Tree::visit`.
+Elles comptent 75 637 et 39 594 appels. Une autre pile compte 24 245
+appels lors de la collecte des voisins dans `Source::neighbors`.

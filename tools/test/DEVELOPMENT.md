@@ -1,3 +1,12 @@
+<!-- Scope T180 : ascendance compacte d'une cellule Volume -->
+
+Rejouer `rgn.volume-{queries,precision,resources}` avec localisation et
+résolution par ID. Comparer le parcours compact, la frontière de 21 à
+22 octants et la profondeur de 1 000. Exercer un plafond dynamique nul
+sur les chemins courts et longs, puis l'échec d'allocation lors du spill.
+Rejouer les consommateurs Volume du parcours et profiler à nouveau les
+allocations du régional long et du suivi Volume.
+
 <!-- Scope T180 : parcours de l'octree Volume -->
 
 Cibler `rgn.volume-{construction,queries,precision,validity,resources}`,

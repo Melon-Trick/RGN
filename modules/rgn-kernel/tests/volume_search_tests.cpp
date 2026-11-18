@@ -608,15 +608,10 @@ void resources() {
     WorkBudget direct(credits);
     WorkContext context{direct, memory};
     VolumeSearchSpace allocation(*volume.volume, {1, 8, 8}, {15, 8, 8}, scratchBytes, {36, 1});
-    const auto leaf = volume.volume->locate({1, 8, 8}, context).cell->id;
+    const auto leaf = *volume.volume->locate({1, 8, 8}, context).cell;
+    const SearchState node{static_cast<std::uint64_t>(leaf.id.value) + 2};
     require(allocation.position({0}, context).status == SearchSourceStatus::ready,
             "allocation fixture prepares anchors");
-    memory.refuse = true;
-    const auto failed = allocation.position({static_cast<std::uint64_t>(leaf.value) + 2}, context);
-    memory.refuse = false;
-    require(failed.status == SearchSourceStatus::allocationFailure && !failed.position
-                && memory.live == worldBytes,
-            "upstream scratch refusal, no partial position");
     struct Stop final : SearchTransitionSink {
         unsigned calls{};
         bool offer(const SearchTransition&) override {
@@ -624,8 +619,16 @@ void resources() {
             return false;
         }
     } stop;
-    require(allocation.expand({static_cast<std::uint64_t>(leaf.value) + 2}, stop, context)
-                    == SearchSourceStatus::invalid
+    memory.refuse = true;
+    const auto fixed = allocation.position(node, context);
+    const auto failed = allocation.expand(node, stop, context);
+    memory.refuse = false;
+    require(fixed.status == SearchSourceStatus::ready && fixed.position == leaf.bounds.center(),
+            "shallow cell position needs no upstream scratch allocation");
+    require(failed == SearchSourceStatus::allocationFailure && stop.calls == 0
+                && memory.live == worldBytes,
+            "refused traversal scratch publishes no partial edges");
+    require(allocation.expand(node, stop, context) == SearchSourceStatus::invalid
                 && stop.calls == 1,
             "stop sink prevents falsely complete enumeration");
     std::printf(

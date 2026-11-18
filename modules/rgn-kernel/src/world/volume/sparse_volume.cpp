@@ -28,6 +28,9 @@ struct Descriptor {
     std::uint32_t firstChild{}, parent{}, flags{};
 };
 constexpr unsigned children = 8, classBits = 3, branchShift = children * classBits;
+constexpr unsigned octantBits = std::bit_width(children - 1);
+constexpr std::uint32_t packedPathCapacity =
+    std::numeric_limits<std::uint64_t>::digits / octantBits;
 Region region(const Descriptor& node, unsigned octant) {
     return static_cast<Region>((node.flags >> (classBits * octant)) & 7U);
 }
@@ -195,28 +198,41 @@ Tree::cell(VolumeCellId identity, std::size_t maximumScratch, WorkContext& conte
         auto box = bounds();
         auto kind = root;
         bool internal = !nodes.empty();
-        std::pmr::vector<unsigned char> path(&scratch);
+        std::uint64_t packedPath{};
+        std::uint32_t depth{};
+        std::pmr::vector<unsigned char> ancestors(&scratch);
         if (identity.value) {
             const auto parent = (identity.value - 1) / children,
                        octant = (identity.value - 1) % children;
             kind = region(nodes[parent], octant);
             internal = branch(nodes[parent], octant);
         }
-        // Parent links are per GROUP, not per leaf. D ancestors: O(D) time and
-        // quota-bounded O(D) transient bytes, no retained per-query geometry.
-        // Vector growth/old+new blocks count against scratch; allocator excluded.
+        // Parent links are per group. With D ancestors and P octants fitting
+        // one word, O(D) time, O(1) inline scratch and dynamic storage only for
+        // max(0, D-P) older ancestors. Replay those first, then the packed
+        // suffix in reverse. No retained geometry or change to work credits.
+        // Spill vector growth counts against its quota; allocator cost excluded.
         for (auto current = identity.value; current;) {
             charge(context.work);
             ++result.statistics.visitedCells;
-            path.push_back(static_cast<unsigned char>((current - 1) % children));
+            const auto octant = (current - 1) % children;
+            if (depth < packedPathCapacity)
+                packedPath |= std::uint64_t(octant) << (depth * octantBits);
+            else
+                ancestors.push_back(static_cast<unsigned char>(octant));
+            ++depth;
             current = nodes[(current - 1) / children].parent;
         }
-        for (auto it = path.rbegin(); it != path.rend(); ++it) {
+        for (auto it = ancestors.rbegin(); it != ancestors.rend(); ++it) {
             charge(context.work);
             box = subregion(box, *it);
         }
-        result.cell =
-            VolumeCell{identity, box, kind, static_cast<std::uint32_t>(path.size()), !internal};
+        for (auto remaining = std::min(depth, packedPathCapacity); remaining > 0; --remaining) {
+            charge(context.work);
+            const auto octant = (packedPath >> ((remaining - 1) * octantBits)) & (children - 1);
+            box = subregion(box, static_cast<unsigned>(octant));
+        }
+        result.cell = VolumeCell{identity, box, kind, depth, !internal};
     } catch (Failure e) {
         result.status = e.status;
     } catch (const std::bad_alloc&) {

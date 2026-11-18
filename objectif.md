@@ -98,8 +98,25 @@ les milieux de l'octree après un profil CPU ciblé. Il conserve la
 géométrie, les crédits et les pics PMR. Les deux séries Release
 de 128 fenêtres reproduisent un gain médian d'environ 3 %.
 
-Compléter le relevé transversal avec un profil séparé des allocations
-natives sur le suivi, la réparation, la longue distance et la coordination.
-Associer les mesures de tas par processus aux compteurs PMR de chaque
-pilote. Vérifier les périmètres et les résultats du corpus actuel avant
-de fermer la qualification U07.
+Le [profil du tas](docs/kernel.md#u07-native-heap-profile) associe les
+appels d'allocation du processus aux compteurs PMR du suivi, de la
+réparation, de la longue distance et de la coordination. Le compactage
+de `Tree::cell` supprime près de la moitié des allocations du régional
+Volume et plus de la moitié de celles du suivi Volume et du pilote LPA*.
+Les profondeurs atypiques conservent leur scratch dynamique sous quota.
+
+Les deux piles principales de `Tree::visit` comptent 75 637 et 39 594
+appels sur le régional Volume optimisé. Évaluer un seul cadre racine
+local et un vecteur de descendants sous quota. Cette variante utilise
+un espace de contrôle fixe et conserve le plafond sur les allocations
+dynamiques nécessaires à la descente. Un tampon arbitraire de plusieurs
+cadres demanderait de justifier sa taille. Une réserve persistante par
+arbre ou par agent augmenterait la mémoire du monde ou des propriétaires.
+Vérifier les refus lors d'une vraie descente, l'ordre des feuilles et les
+mêmes résultats sous budgets avant de retenir un gain.
+[C++, contrat des ressources mémoire](https://eel.is/c++draft/mem.res.private) ·
+[Samet, parcours d'octrees](https://www.cs.umd.edu/users/hjs/pubs/SameCVGIP89.pdf) ·
+[KDE, profils d'allocations](https://github.com/KDE/heaptrack).
+
+Rejouer le corpus représentatif sur l'ensemble du pipeline courant et
+consigner la qualification finale U07 et ses limites.

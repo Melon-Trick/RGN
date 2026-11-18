@@ -250,6 +250,25 @@ void precision() {
                 && recovered.status == VolumeStatus::ready
                 && same(deepest.cell->bounds, recovered.cell->bounds),
             "deep identity reconstruction remains precise");
+    for (unsigned depth : {21, 22}) {
+        const auto point = Vec3{std::ldexp(1.5, -static_cast<int>(depth)), 0, 0};
+        const auto located = deep.volume->locate(point, context);
+        require(located.status == VolumeStatus::ready && located.cell->depth == depth,
+                "nonzero octant at the packed path boundary");
+        const auto indexed = deep.volume->cell(located.cell->id, scratchBytes, context);
+        require(indexed.status == VolumeStatus::ready
+                    && (indexed.statistics.peakTemporaryBytes == 0) == (depth == 21)
+                    && same(located.cell->bounds, indexed.cell->bounds),
+                "packed suffix and spilled ancestry preserve order and actual scratch bytes");
+    }
+    require(deep.volume->cell(deepest.cell->id, 0, context).status
+                == VolumeStatus::temporaryMemoryLimit,
+            "a deep identity still needs a spill quota");
+    memory.refuse = true;
+    const auto denied = deep.volume->cell(deepest.cell->id, scratchBytes, context);
+    memory.refuse = false;
+    require(denied.status == VolumeStatus::allocationFailure && !denied.cell,
+            "allocation refusal remains explicit when identity ancestry spills");
     struct Mixed final : VolumeGeometry {
         SourceRevision revision() const noexcept override {
             return {1, 1};
@@ -430,9 +449,10 @@ void resources() {
     const auto observed = baseline.volume->locate({8, 8, 8}, context);
     require(observed.status == VolumeStatus::ready && observed.statistics.peakTemporaryBytes == 0,
             "point lookup allocates nothing");
-    require(baseline.volume->cell(first.cell->id, scratchBytes, context).status
-                == VolumeStatus::allocationFailure,
-            "identity scratch allocation refusal explicit");
+    const auto indexed = baseline.volume->cell(first.cell->id, 0, context);
+    require(indexed.status == VolumeStatus::ready && indexed.statistics.peakTemporaryBytes == 0
+                && same(first.cell->bounds, indexed.cell->bounds),
+            "short identity ancestry needs no allocator or dynamic scratch");
     baselineMemory.refuse = false;
     const auto capped = baseline.volume->classify(domain(), 0, context);
     require(capped.check.status == VolumeStatus::temporaryMemoryLimit
