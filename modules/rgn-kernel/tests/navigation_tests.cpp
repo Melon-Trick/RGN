@@ -7,6 +7,7 @@
 #include "../src/navigation/path_preparation.h"
 #include "support/ground_scene.h"
 #include "support/volume_scene.h"
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <cstdio>
@@ -1963,6 +1964,122 @@ NavigationReport finishPlan(NavigationPlan& plan) {
         plan.advance(1);
     return plan.report();
 }
+void profilePartial(std::string_view mode, unsigned states, unsigned repetitions) {
+    const bool partial = mode == "missing-data";
+    require((partial || mode == "exact" || mode == "disabled") && states >= 3 && repetitions > 0
+                && repetitions <= 64,
+            "partial profile mode, state count and repetitions");
+    auto values = settings();
+    require(states <= values.sequence.maximumPhases, "profile stays inside the sequence quota");
+    if (mode != "disabled")
+        values.partialRoute =
+            NavigationPartialSettings{NavigationPartialMode::missingData, partialHold(), 2, .5};
+    using Clock = std::chrono::steady_clock;
+    struct Counters {
+        std::uint64_t planning, execution, physical, expansions;
+        std::size_t pathPeak, searchPeak, planPeak, planAllocations, planRetained, controlBytes,
+            totalPeak, totalAllocations;
+        bool operator==(const Counters&) const = default;
+    };
+    std::optional<Counters> reference;
+    std::vector<double> planningTime, executionTime;
+    planningTime.reserve(repetitions);
+    executionTime.reserve(repetitions);
+    for (unsigned run = 0; run <= repetitions; ++run) {
+        Fixture fixture;
+        fixture.line.states.clear();
+        fixture.line.states.reserve(states);
+        for (unsigned index = 0; index < states; ++index)
+            fixture.line.states.push_back({{2. * index, 0, 0}, {}, {}, 0});
+        if (partial)
+            fixture.line.unavailableExpansion = SearchState{states - 2};
+        fixture.config = resolved(values);
+        auto builder = fixture.builder().source(fixture.line, {0}, {states - 1});
+        WorkBudget work(credits);
+        const auto initial = fixture.line.states.front();
+        const auto target = fixture.line.states.back();
+        const auto expected = fixture.line.states[states - (partial ? 2 : 1)];
+        NoContacts contacts;
+        ForceHost host{
+            fixture.world,
+            contacts,
+            {1},
+            initial,
+            {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::freeSpace, 1e-7}};
+        const auto start = Clock::now();
+        auto built = builder.build(initial, target, {300, 1}, work, fixture.memory);
+        require(bool(built.plan), "profile plan opens");
+        auto report = built.plan->report();
+        for (unsigned step = 0; report.phase == NavigationPhase::planning && step < states; ++step)
+            report = built.plan->advance(64);
+        const auto prepared = Clock::now();
+        require(report.phase == NavigationPhase::ready && bool(report.partialRoute) == partial
+                    && report.search.status
+                           == (partial ? SearchStatus::missingData : SearchStatus::found)
+                    && built.plan->prepared()->phases().size() == states - 1
+                    && built.plan->prepared()->request().terminal == expected,
+                "profile matches its route, hold and phase count");
+        const auto planning = work.used();
+        const auto planPeak = fixture.memory.peak;
+        const auto planAllocations = fixture.memory.allocations;
+        const auto planRetained = fixture.memory.live;
+        const auto executionStart = Clock::now();
+        const auto executed = apply(*built.plan, host, work, fixture.memory);
+        const auto finished = Clock::now();
+        require((host.snapshot().state.position - expected.position).length()
+                    <= values.execution.positionTolerance,
+                "profile receives the expected physical endpoint");
+        const Counters sample{planning,
+                              work.used() - planning,
+                              executed.physics,
+                              report.search.statistics.expansions,
+                              report.peakPathBytes,
+                              report.search.statistics.peakBytes,
+                              planPeak,
+                              planAllocations,
+                              planRetained,
+                              report.controlBytes,
+                              fixture.memory.peak,
+                              fixture.memory.allocations};
+        if (reference)
+            require(sample == *reference, "profile resource counters remain deterministic");
+        else
+            reference = sample;
+        if (run) {
+            using Microseconds = std::chrono::duration<double, std::micro>;
+            planningTime.push_back(Microseconds(prepared - start).count());
+            executionTime.push_back(Microseconds(finished - executionStart).count());
+        }
+        built.plan.reset();
+        require(fixture.memory.live == 0, "profile retires all tracked memory");
+    }
+    std::ranges::sort(planningTime);
+    std::ranges::sort(executionTime);
+    const auto& result = *reference;
+    const auto p95 = (95 * repetitions + 99) / 100 - 1;
+    std::printf(
+        "partial profile mode=%.*s states=%u repetitions=%u planning_us=%.1f planning_p95_us=%.1f execution_us=%.1f execution_p95_us=%.1f planning=%llu execution=%llu physical=%llu expansions=%llu path_peak=%zu search_peak=%zu plan_peak=%zu plan_allocations=%zu plan_retained=%zu control_bytes=%zu total_peak=%zu total_allocations=%zu\n",
+        int(mode.size()),
+        mode.data(),
+        states,
+        repetitions,
+        planningTime[planningTime.size() / 2],
+        planningTime[p95],
+        executionTime[executionTime.size() / 2],
+        executionTime[p95],
+        static_cast<unsigned long long>(result.planning),
+        static_cast<unsigned long long>(result.execution),
+        static_cast<unsigned long long>(result.physical),
+        static_cast<unsigned long long>(result.expansions),
+        result.pathPeak,
+        result.searchPeak,
+        result.planPeak,
+        result.planAllocations,
+        result.planRetained,
+        result.controlBytes,
+        result.totalPeak,
+        result.totalAllocations);
+}
 void partialPreparation() {
     for (const auto strategy : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
         Fixture fixture;
@@ -2389,8 +2506,8 @@ int main(int argc, char** argv) {
             profile(count);
             return 0;
         }
-        if (category == "profile-corridor") {
-            require(argc == 5, "profile-corridor mode sections repetitions");
+        if (category == "profile-corridor" || category == "profile-partial") {
+            require(argc == 5, "profile mode size repetitions");
             const auto count = [](std::string_view text) {
                 unsigned value{};
                 const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
@@ -2398,7 +2515,10 @@ int main(int argc, char** argv) {
                         "profile count syntax");
                 return value;
             };
-            profileCorridor(argv[2], count(argv[3]), count(argv[4]));
+            if (category == "profile-partial")
+                profilePartial(argv[2], count(argv[3]), count(argv[4]));
+            else
+                profileCorridor(argv[2], count(argv[3]), count(argv[4]));
             return 0;
         }
         require(argc == 2, "one category");

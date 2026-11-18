@@ -41,6 +41,14 @@ ou en vol, la publication d'un nouveau Volume, le but initial malgré une
 Rejouer les trajets ordinaires, le classement, le corridor et les éditions
 qui partagent `SceneJourney`. Construire `rgn.studio` pour l'interface.
 
+Pour les mesures U28, exécuter `rgn.navigation-contracts profile-partial`
+avec `disabled`, `exact` et `missing-data`, de 16 à 256 états, puis
+`rgn.studio-journey profile-partial-frames` avec `disabled` et `missing-data`.
+Utiliser `rgn.PartialNavigationContract <bibliothèque JNI> profile-report 21`
+pour isoler la projection Java. Garder les timings Release hors
+instrumentation et profiler séparément. Les commandes et compteurs sont
+dans la [preuve U28](../../docs/navigation.md#partial-navigation-scale).
+
 <!-- Scope T178 : classement de destinations canoniques -->
 
 Cibler `rgn.destination-ranking-{routes,exact,refusals}` et

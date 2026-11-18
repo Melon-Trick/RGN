@@ -1,7 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import com.sun.management.ThreadMXBean;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -17,6 +20,7 @@ import rgn.movement.MovementValidator.Validation;
 import rgn.movement.State;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.movement.preparation.PreparationSettings;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
@@ -209,8 +213,58 @@ public final class PartialNavigationContract {
             }
         }
     }
+    private static long readReports(NavigationPlan plan, int count) {
+        long phases = 0;
+        for (int index = 0; index < count; ++index)
+            phases += plan.report().phases();
+        return phases;
+    }
+    private static void profileReports(int batches) {
+        require(batches > 0 && batches <= 64, "bounded report profile batches");
+        var allocation = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
+        require(allocation != null && allocation.isThreadAllocatedMemorySupported()
+                    && allocation.isThreadAllocatedMemoryEnabled(),
+                "current JVM exposes its allocation counter");
+        int reads = 256;
+        try (var catalogue = catalogue(); var source = volume(16, 1);
+             var hold = catalogue.model(MOTION, new MovementModel.CaptureLimits(4096, 64, 4096))
+                            .model().orElseThrow()) {
+            for (boolean partial : new boolean[] {false, true}) {
+                try (var root = profile(catalogue, partial ? permit(hold) : PartialRoutePolicy.disabled(), false);
+                     var request = source.agent(BODY, new AgentPlanRequest.Limits(4096));
+                     var plan = request.usingProfile(root).in(world(WORLD)).from(START)
+                                    .goal(partial ? TARGET : state(8)).open(REQUEST, WORK)) {
+                    var ready = SourceCompositionContract.ready(plan);
+                    require(ready.partialRoute().isPresent() == partial, "profile outcome");
+                    var last = plan.phase(ready.phases() - 1).orElseThrow();
+                    require(last.terminal().equals(state(8)), "same prepared endpoint for both modes");
+                    require(readReports(plan, 4096) == ready.phases() * 4096, "report warmup");
+                    var elapsed = new double[batches];
+                    long bytes = 0;
+                    for (int sample = 0; sample < batches; ++sample) {
+                        long allocated = allocation.getCurrentThreadAllocatedBytes();
+                        long start = System.nanoTime();
+                        long phases = readReports(plan, reads);
+                        long finish = System.nanoTime();
+                        bytes += allocation.getCurrentThreadAllocatedBytes() - allocated;
+                        require(phases == ready.phases() * reads, "published report stayed coherent");
+                        elapsed[sample] = (double)(finish - start) / reads;
+                    }
+                    Arrays.sort(elapsed);
+                    int p95 = (95 * batches + 99) / 100 - 1;
+                    System.out.printf("partial JNI report mode=%s batches=%d reads=%d median_ns=%.1f p95_ns=%.1f jvm_bytes_per_read=%.1f%n",
+                        partial ? "missing-data" : "disabled", batches, reads,
+                        elapsed[batches / 2], elapsed[p95], (double)bytes / (reads * batches));
+                }
+            }
+        }
+    }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
+        if (args.length == 3 && args[1].equals("profile-report")) {
+            profileReports(Integer.parseInt(args[2]));
+            return;
+        }
         switch (args[1]) {
         case "policy" -> policy();
         case "journey" -> journey(false);

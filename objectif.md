@@ -176,6 +176,10 @@ Le test d'édition conserve l'arrêt en vol et le refus de support périmé est
 explicite. Le desktop et les contrats ciblés sont vérifiés sur les deux
 plateformes.
 
-Mesurer la préparation et l'exécution à plusieurs tailles, le coût de
-projection JNI et le coût CPU des frames de Studio avec et sans résultat
-partiel. Vérifier les piles sous FlameGraph avant la qualification.
+Les [mesures U28](docs/navigation.md#partial-navigation-scale) comparent
+le mode désactivé, le trajet complet avec option active et le trajet
+partiel. Les compteurs natifs et le maintien sont vérifiés de 16 à 256
+états, avec un profil CPU Linux. La projection Java est mesurée hors
+instrumentation, puis inspectée avec JFR. Le même déplacement Volume
+sert à comparer les frames Studio. Les catégories ciblées et les mesures
+qualifient le lot. La référence transversale U07 suit cette validation.

@@ -1393,3 +1393,74 @@ plan. Les tests vérifient aussi la priorité de la politique, la propriété
 du modèle, les limites de preuve et de reprise et la compatibilité JNI.
 Le banc Linux relie les unités modifiées aux objets configurés réutilisables
 dans un répertoire temporaire, avec les en-têtes javac 119 vérifiés.
+
+<a id="partial-navigation-scale"></a>
+
+### Coût d'un trajet partiel U28
+
+Le banc Release Windows x64 `rgn.navigation-contracts profile-partial <disabled|exact|missing-data> <états> 21`
+compare trois modes avec un échauffement par série. Les trois parcourent une
+ligne de même taille et préparent le même nombre de phases. Dans le troisième
+mode, une expansion signale la couverture manquante et la dernière phase de
+déplacement est remplacée par le maintien. L'hôte confirme la pose terminale.
+La construction du scénario est exclue du chronométrage. Les octets et
+allocations du tableau proviennent de la ressource PMR du test. Le bloc de
+contrôle fixe est compté séparément par le rapport natif.
+
+| États | Mode | Planification médiane / p95 (µs) | Exécution médiane / p95 (µs) | Crédits de planification | Pic PMR (o) | Allocations PMR | PMR retenue (o) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | Désactivé | 62,2 / 91,6 | 218,4 / 374,7 | 670 | 6 992 | 24 | 4 440 |
+| 16 | Complet, option active | 63,4 / 85,5 | 226,6 / 280,9 | 670 | 6 992 | 24 | 4 440 |
+| 16 | Partiel | 65,8 / 73,5 | 217,4 / 225,1 | 703 | 6 960 | 23 | 4 440 |
+| 64 | Désactivé | 266,9 / 294,2 | 952,4 / 1 237,3 | 2 782 | 29 264 | 74 | 18 648 |
+| 64 | Complet, option active | 256,1 / 271,2 | 934,0 / 985,0 | 2 782 | 29 264 | 74 | 18 648 |
+| 64 | Partiel | 261,1 / 293,7 | 921,4 / 1 035,1 | 2 911 | 29 232 | 73 | 18 648 |
+| 256 | Désactivé | 1 280,2 / 1 810,3 | 4 568,1 / 7 281,1 | 11 230 | 118 352 | 267 | 75 480 |
+| 256 | Complet, option active | 1 184,4 / 1 510,2 | 4 205,0 / 4 946,3 | 11 230 | 118 352 | 267 | 75 480 |
+| 256 | Partiel | 1 124,9 / 1 262,0 | 3 797,4 / 4 248,5 | 11 743 | 118 320 | 266 | 75 480 |
+
+Le trajet complet conserve des compteurs identiques avec ou sans option.
+À 256 états, le partiel ajoute 513 crédits de planification (4,6 %) et
+152 octets de contrôle rapportés (1 584 contre 1 432). Le pic de recherche
+passe de 22 640 à 22 560 octets. Les trois modes exécutent 255 phases avec
+28 039 crédits de navigation et 13 770 crédits physiques. La dispersion du
+temps sur ce seul scénario limite les comparaisons de vitesse.
+
+`PartialNavigationContract <bibliothèque JNI> profile-report 21` mesure
+`NavigationPlan.report()` avec le même point terminal Volume. Le JDK 25
+effectue 4 096 lectures d'échauffement, puis 21 lots de 256 lectures par mode.
+La médiane / p95 par lot ramenée à une lecture est de 16,4 / 19,3 µs pour
+le trajet complet et 22,3 / 27,7 µs pour le préfixe. Le compteur d'allocations
+du thread relève respectivement 918 et 1 199 octets JVM par lecture. Cette
+mesure inclut la projection native et la construction des objets Java.
+Le banc isole la lecture du rapport de l'exécution physique. Le compteur
+couvre uniquement les allocations JVM du thread appelant.
+
+Une capture JFR séparée, limitée à 16 Mio, a relevé 49 événements
+`jdk.ObjectAllocationSample` dans les piles du rapport JNI. Les objets
+échantillonnés incluent les états et vecteurs de la séquence, les compteurs
+de recherche et le snapshot interne. Le rapport public ne restitue qu'une
+partie de ces données. Le compteur d'octets ci-dessus est mesuré hors JFR.
+[Oracle, événements et analyse JFR](https://docs.oracle.com/en/java/javase/25/troubleshoot/diagnostic-tools.html).
+
+`rgn.studio-journey profile-partial-frames <disabled|missing-data> 21`
+compare le même déplacement Volume dans le même modèle Studio. Sous
+Windows Release, les 840 frames de déplacement mesurées par mode donnent
+une médiane de 1,20 µs et un p95 de 1,30 µs dans les deux cas. La mesure
+inclut l'avancement CPU et la lecture du rapport. Elle exclut le maintien
+final et le rendu. [Google Benchmark, statistiques de répétition](https://google.github.io/benchmark/user_guide.html#reporting-statistics) ·
+[Oracle, compteur d'allocation par thread](https://docs.oracle.com/en/java/javase/25/docs/api/jdk.management/com/sun/management/ThreadMXBean.html) ·
+[Brendan Gregg, interprétation des FlameGraphs](https://www.brendangregg.com/flamegraphs.html).
+
+Sous WSL Debug, sept répétitions par mode à 256 états reproduisent les
+crédits et compteurs mémoire du tableau. La capture CPU séparée utilise
+`perf` 6.8.12 avec `cpu-clock:u`, 199 Hz, piles `dwarf,4096` et
+`--max-size=16M`. Elle exécute `profile-partial missing-data 256 48`.
+`perf script --no-inline` résout les symboles localement, puis les deux
+scripts FlameGraph épinglés regroupent les piles. Le SVG d'environ 194 Kio
+conserve les poids de période. Les 303 échantillons donnent environ 23,1 %
+de poids inclusif à `MovementExecution::propose`, 26,4 % à
+`ForceHost::submit`, 16,5 % à `prepareMovement` et 0,3 % à
+`BestFirst::selectPrefix`. Les piles inclusives peuvent se recouvrir.
+Ce profil localise les coûts de la fixture et s'interprète avec ses
+compteurs. [FlameGraph CPU](evidence/u28-partial-route-cpu.svg).
