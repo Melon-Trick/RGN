@@ -45,10 +45,30 @@ if(NOT EXISTS "${RGN_JAVA_HOME}/include/jni.h"
 endif()
 if(WIN32)
     set(rgnJniPlatform win32)
+elseif(APPLE)
+    set(rgnJniPlatform darwin)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(rgnJniPlatform linux)
 else()
-    message(FATAL_ERROR "RGN Java currently qualifies Windows/Linux JNI only")
+    message(FATAL_ERROR "RGN JNI supports Windows, Linux and macOS")
+endif()
+
+set(rgnJniProcessor "${CMAKE_SYSTEM_PROCESSOR}")
+if(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID)
+    set(rgnJniProcessor "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}")
+elseif(APPLE AND CMAKE_OSX_ARCHITECTURES)
+    set(rgnJniProcessor "${CMAKE_OSX_ARCHITECTURES}")
+endif()
+string(TOLOWER "${rgnJniProcessor}" rgnJniProcessor)
+if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND rgnJniProcessor MATCHES "^(amd64|x86_64|x64)$")
+    set(rgnJniArchitecture x64)
+elseif(CMAKE_SIZEOF_VOID_P EQUAL 8 AND rgnJniProcessor MATCHES "^(aarch64|arm64)$")
+    set(rgnJniArchitecture arm64)
+else()
+    message(FATAL_ERROR "RGN JNI requires a single x64 or ARM64 target: ${rgnJniProcessor}")
+endif()
+if(DEFINED RGN_JNI_ARCHITECTURE AND NOT RGN_JNI_ARCHITECTURE STREQUAL rgnJniArchitecture)
+    message(FATAL_ERROR "JNI package architecture ${RGN_JNI_ARCHITECTURE} disagrees with the C++ target ${rgnJniArchitecture}")
 endif()
 # Common typed adapters and wire accounting for the JNI library and the C
 # contract tests. JVM types and headers belong to the JNI object target.
@@ -217,15 +237,20 @@ set_property(SOURCE src/main/cpp/jni/navigation/regional/topology.cpp
     src/main/cpp/jni/navigation/regional/route_query.cpp APPEND PROPERTY
     INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp")
 
-function(rgnConfigureBindingLibrary target exports)
+function(rgnConfigureBindingLibrary target)
     target_link_libraries(${target} PRIVATE rgn_java_support RGN::Kernel)
     set_target_properties(${target} PROPERTIES CXX_VISIBILITY_PRESET hidden)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         set(exportMap "${CMAKE_CURRENT_BINARY_DIR}/${target}.exports.map")
-        file(GENERATE OUTPUT "${exportMap}" CONTENT "{ global: ${exports}; local: *; };\n")
+        file(GENERATE OUTPUT "${exportMap}" CONTENT "{ global: Java_*; local: *; };\n")
         set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${exportMap}")
         target_link_options(${target} PRIVATE "LINKER:--no-undefined"
             "LINKER:--version-script,${exportMap}")
+    elseif(APPLE)
+        set(exportList "${CMAKE_CURRENT_BINARY_DIR}/${target}.exports")
+        file(GENERATE OUTPUT "${exportList}" CONTENT "_Java_*\n")
+        set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${exportList}")
+        target_link_options(${target} PRIVATE "LINKER:-exported_symbols_list,${exportList}")
     endif()
     if(WIN32)
         set_target_properties(${target} PROPERTIES PREFIX "")
@@ -236,56 +261,49 @@ function(rgnConfigureBindingLibrary target exports)
 endfunction()
 
 add_library(rgn_java SHARED $<TARGET_OBJECTS:rgn_java_jni>)
-rgnConfigureBindingLibrary(rgn_java "Java_*")
+rgnConfigureBindingLibrary(rgn_java)
 
-if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$"
-    AND (CMAKE_SYSTEM_NAME STREQUAL "Linux"
-    OR (MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")))
-    if(MINGW)
-        file(REAL_PATH "${CMAKE_CXX_COMPILER}" rgnCompiler)
-        get_filename_component(rgnCompilerBin "${rgnCompiler}" DIRECTORY)
-        set(RGN_JAVA_MINGW_NOTICES "${rgnCompilerBin}/../licenses" CACHE PATH
-            "License directories from the MinGW toolchain used to link rgn_java")
-        install(FILES "${RGN_JAVA_MINGW_NOTICES}/gcc/COPYING3"
-            "${RGN_JAVA_MINGW_NOTICES}/gcc/COPYING.RUNTIME"
-            DESTINATION licenses/gcc COMPONENT rgnJavaPackage)
-        install(FILES "${RGN_JAVA_MINGW_NOTICES}/winpthreads/COPYING"
-            "${RGN_JAVA_MINGW_NOTICES}/winpthreads/COPYING.winpthreads"
-            DESTINATION licenses/winpthreads COMPONENT rgnJavaPackage)
-        install(FILES "${RGN_JAVA_MINGW_NOTICES}/crt/COPYING"
-            "${RGN_JAVA_MINGW_NOTICES}/crt/COPYING.MinGW-w64.txt"
-            "${RGN_JAVA_MINGW_NOTICES}/crt/COPYING.MinGW-w64-runtime.txt"
-            DESTINATION licenses/mingw-crt COMPONENT rgnJavaPackage)
-    endif()
-    set(rgnRecastDir "../rgn-kernel/src/world/ground/recast")
-    install(FILES ../LICENSE DESTINATION licenses RENAME RGN.txt COMPONENT rgnJavaPackage)
-    install(FILES "${rgnRecastDir}/License.txt" DESTINATION licenses
-        RENAME Recast.txt COMPONENT rgnJavaPackage)
-    install(FILES "${rgnRecastDir}/manifest.json" DESTINATION licenses
-        RENAME Recast.provenance.json COMPONENT rgnJavaPackage)
-    install(FILES src/main/packaging/README.txt DESTINATION . COMPONENT rgnJavaPackage)
-    install(TARGETS rgn_java
-        RUNTIME DESTINATION native COMPONENT rgnJavaPackage
-        LIBRARY DESTINATION native COMPONENT rgnJavaPackage)
-else()
-    install(CODE "message(FATAL_ERROR \"The RGN Java package requires x64 Linux or Windows with GNU/MinGW\")"
-        COMPONENT rgnJavaPackage)
+if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    file(REAL_PATH "${CMAKE_CXX_COMPILER}" rgnCompiler)
+    get_filename_component(rgnCompilerBin "${rgnCompiler}" DIRECTORY)
+    set(RGN_JAVA_MINGW_NOTICES "${rgnCompilerBin}/../licenses" CACHE PATH
+        "License directories from the MinGW toolchain used to link rgn_java")
+    install(FILES "${RGN_JAVA_MINGW_NOTICES}/gcc/COPYING3"
+        "${RGN_JAVA_MINGW_NOTICES}/gcc/COPYING.RUNTIME"
+        DESTINATION licenses/gcc COMPONENT rgnJavaPackage)
+    install(FILES "${RGN_JAVA_MINGW_NOTICES}/winpthreads/COPYING"
+        "${RGN_JAVA_MINGW_NOTICES}/winpthreads/COPYING.winpthreads"
+        DESTINATION licenses/winpthreads COMPONENT rgnJavaPackage)
+    install(FILES "${RGN_JAVA_MINGW_NOTICES}/crt/COPYING"
+        "${RGN_JAVA_MINGW_NOTICES}/crt/COPYING.MinGW-w64.txt"
+        "${RGN_JAVA_MINGW_NOTICES}/crt/COPYING.MinGW-w64-runtime.txt"
+        DESTINATION licenses/mingw-crt COMPONENT rgnJavaPackage)
 endif()
+set(rgnRecastDir "../rgn-kernel/src/world/ground/recast")
+install(FILES ../LICENSE DESTINATION licenses RENAME RGN.txt COMPONENT rgnJavaPackage)
+install(FILES "${rgnRecastDir}/License.txt" DESTINATION licenses
+    RENAME Recast.txt COMPONENT rgnJavaPackage)
+install(FILES "${rgnRecastDir}/manifest.json" DESTINATION licenses
+    RENAME Recast.provenance.json COMPONENT rgnJavaPackage)
+install(FILES src/main/packaging/README.txt DESTINATION . COMPONENT rgnJavaPackage)
+install(TARGETS rgn_java
+    RUNTIME DESTINATION native COMPONENT rgnJavaPackage
+    LIBRARY DESTINATION native COMPONENT rgnJavaPackage)
 
 include(CTest)
 if(BUILD_TESTING)
-    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR (MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"))
-        if(WIN32)
-            set(rgnJniExportFormat pe)
-            set(rgnJniExportTool "${CMAKE_OBJDUMP}")
-        else()
-            set(rgnJniExportFormat elf)
-            set(rgnJniExportTool "${CMAKE_NM}")
-        endif()
-        add_test(NAME rgn.java-jni-exports
-            COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings/check_jni_exports.py"
-                "${rgnJniExportFormat}" "${rgnJniExportTool}" "$<TARGET_FILE:rgn_java>" "${RGN_JNI_HEADERS}")
+    include(../cmake/NativeExports.cmake)
+    rgn_find_export_inspector(rgnJniExportTool)
+    if(WIN32)
+        set(rgnJniExportFormat pe)
+    elseif(APPLE)
+        set(rgnJniExportFormat macho)
+    else()
+        set(rgnJniExportFormat elf)
     endif()
+    add_test(NAME rgn.java-jni-exports
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings/check_jni_exports.py"
+            "${rgnJniExportFormat}" "${rgnJniExportTool}" "$<TARGET_FILE:rgn_java>" "${RGN_JNI_HEADERS}")
 
     foreach(domain IN ITEMS ground volume mixed)
         add_executable(rgn_java_${domain}_parity src/test/cpp/${domain}_parity.cpp)

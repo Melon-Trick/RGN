@@ -204,6 +204,10 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   selon le contrat de la famille. Le catalogue des modes intégrés
   coexiste avec cette extension. Celle-ci conserve les validations,
   les révisions et les budgets du propriétaire qui l'exécute.
+- **U30 — Portabilité du SDK.** Livrer le noyau C++ et les bindings C
+  et Java/JNI pour Windows, Linux et macOS, en x64 et ARM64. Chaque
+  couple doit compiler, installer et exécuter un consommateur natif.
+  Studio reste un outil de développement hors de cette qualification.
 
 ### Portée du brainstorm conservée
 

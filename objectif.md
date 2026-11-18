@@ -1,23 +1,31 @@
 # Objectif RGN
 
-## Tâche courante — Isoler Studio comme outil de développement
+## Tâche courante — Qualification du SDK sur six plateformes
 
-L'utilisateur demande de déplacer Studio dans `tools/` et de qualifier
-le SDK et les bindings sur les six couples Windows, Linux et macOS en
-x64 et ARM64. L'interface Studio garde son périmètre de test interne.
+U30 demande les produits C++, C et JNI sur Windows, Linux et macOS,
+en x64 et ARM64. La validation s'exécute depuis les paquets installés
+sans compiler le desktop Studio.
 
-Déplacer Studio dans `tools/studio` et garder son sous-projet Gradle
-explicite. Les tâches racine du produit retirent la dépendance au
-desktop. Les bancs natifs conservent leurs fixtures sans compiler
-Sokol ou ImGui. Les lanceurs construisent la seule cible desktop.
-L'alternative d'un projet séparé du graphe Gradle demanderait un SDK
-installé intermédiaire à chaque modification. Réutiliser les arbres
-existants en libérant la seule entrée CMake de source lorsque le
-cache désigne exactement l'ancien emplacement. Un nouvel arbre
-dupliquerait les binaires et leurs objets.
-[Gradle, sous-projets](https://docs.gradle.org/current/userguide/multi_project_builds.html) ·
-[CMake, activation des tests](https://cmake.org/cmake/help/latest/module/CTest.html) ·
-[CMake, configuration et cache](https://cmake.org/cmake/help/latest/manual/cmake.1.html).
+Préparer un paquet natif par couple système et architecture, avec
+correspondance entre JVM et cible compilée. Garder les chemins locaux
+x64 et isoler les arbres ARM64. Le format universel macOS ajouterait
+un assemblage et un périmètre de contrôle des deux tranches à chaque
+paquet. Les jobs natifs vérifient le chargement et les callbacks.
+Un simple build croisé vérifie le format produit sans exécuter son ABI.
+Sous Windows, préserver MinGW/GCC et ajouter la voie MSVC utilisée par
+la matrice x64 et ARM64. Les paquets MSVC utilisent le runtime système.
+[CMake, architecture macOS](https://cmake.org/cmake/help/latest/variable/CMAKE_OSX_ARCHITECTURES.html) ·
+[Microsoft, outils C++ natifs](https://learn.microsoft.com/en-us/cpp/build/building-on-the-command-line?view=msvc-170) ·
+[Oracle, chargement et résolution JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
+[GitHub, runners par architecture](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
-Vérifier le démarrage du desktop, ses contrats ciblés, les fixtures
-partagées du noyau et les tâches racine sans dépendance à Studio.
+Vérifier le consommateur C++ installé, le chemin C avec callbacks,
+le paquet JNI en JVM native et les inventaires d'exports C et JNI.
+Conserver le dossier de validation appartenant au couple testé pour
+les reprises. Consigner le statut réel de chaque cible dans
+[la matrice native](docs/build.md#native-platform-matrix).
+
+Les trois produits x64 passent leurs contrôles locaux. Les quatre
+exécutions restantes couvrent Windows ARM64, Linux ARM64 et macOS
+sur les deux architectures. Qualifier ces cibles sur leurs runners
+natifs et conserver la preuve par cible.

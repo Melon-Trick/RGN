@@ -39,9 +39,7 @@ def main():
     if args.verify_binary:
         from binary_exports import verify_exports
 
-        formats = {"def": "pe", "elf": "elf"}
-        if args.format not in formats:
-            parser.error(f"Binary verification is unavailable for {args.format}")
+        formats = {"def": "pe", "elf": "elf", "macho": "macho"}
         tool, library = args.verify_binary
         verify_exports(formats[args.format], tool, Path(library), set(declared_symbols(declarations, "rgn")))
         return

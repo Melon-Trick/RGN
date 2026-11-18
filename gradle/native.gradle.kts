@@ -5,9 +5,17 @@ layout.buildDirectory = rootProject.layout.projectDirectory.dir("build/gradle/pr
 val hostSystem = when {
     System.getProperty("os.name").startsWith("Windows") -> "Windows"
     System.getProperty("os.name").startsWith("Mac") -> "Darwin"
-    else -> "Linux"
+    System.getProperty("os.name") == "Linux" -> "Linux"
+    else -> throw GradleException("Unsupported native platform: ${System.getProperty("os.name")}")
 }
-val nativeDirectory = layout.buildDirectory.dir("native/$hostSystem")
+val hostArchitecture = when (System.getProperty("os.arch").lowercase()) {
+    "amd64", "x86_64", "x64" -> "x64"
+    "aarch64", "arm64" -> "arm64"
+    else -> throw GradleException("Unsupported native architecture: ${System.getProperty("os.arch")}")
+}
+// Keep the established x64 paths and isolate native outputs from another ABI.
+val nativeVariant = if (hostArchitecture == "x64") hostSystem else "$hostSystem-$hostArchitecture"
+val nativeDirectory = layout.buildDirectory.dir("native/$nativeVariant")
 val previousNativeSource = objects.directoryProperty()
 // Typed wiring ports: products supply definitions and expose this directory
 // as an artifact, without copying an SDK or guessing another product's path.
@@ -15,6 +23,9 @@ val nativeDefinitions = objects.mapProperty(String::class.java, String::class.ja
 extensions.add("nativeDefinitions", nativeDefinitions)
 extensions.add("nativeDirectory", nativeDirectory)
 extensions.add("previousNativeSource", previousNativeSource)
+extensions.add("nativePlatform", hostSystem)
+extensions.add("nativeArchitecture", hostArchitecture)
+extensions.add("nativeVariant", nativeVariant)
 val nativeProductTargets = objects.listProperty(String::class.java)
 nativeProductTargets.convention(emptyList())
 extensions.add("nativeProductTargets", nativeProductTargets)
@@ -69,6 +80,10 @@ val configureNative = tasks.register<Exec>("configureNative") {
         val generator = providers.gradleProperty("rgn.generator").orNull
             ?: cached("CMAKE_GENERATOR") ?: "Ninja"
         arguments.addAll(listOf("-G", generator))
+        if (hostSystem == "Darwin") {
+            val architecture = if (hostArchitecture == "x64") "x86_64" else "arm64"
+            arguments.add("-DCMAKE_OSX_ARCHITECTURES=$architecture")
+        }
         val previousSource = previousNativeSource.orNull?.asFile?.canonicalFile
         if (previousSource != null &&
             cached("CMAKE_HOME_DIRECTORY")?.let { file(it).canonicalFile } == previousSource) {

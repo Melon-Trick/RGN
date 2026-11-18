@@ -1,4 +1,6 @@
 """Compare the full native export table with an expected declaration inventory."""
+import os
+from pathlib import Path
 import re
 import subprocess
 
@@ -19,12 +21,36 @@ def pe_symbols(output):
     return set(names)
 
 
+def dumpbin_symbols(output):
+    counts = re.findall(r"^\s*(\d+) number of (?:functions|names)\s*$", output, re.MULTILINE)
+    header = re.search(r"^[ \t]*ordinal\s+hint\s+RVA\s+name\s*$", output, re.MULTILINE)
+    names = [] if header is None else re.findall(
+        r"^[ \t]*\d+[ \t]+[0-9a-fA-F]+[ \t]+[0-9a-fA-F]+[ \t]+(\S+)",
+        output[header.end():], re.MULTILINE)
+    if len(counts) != 2 or not names or len(set(names)) != len(names) or any(
+        int(count) != len(names) for count in counts
+    ):
+        raise SystemExit("Expected a complete dumpbin export table with one name per entry")
+    return set(names)
+
+
 def exported_symbols(binary_format, tool, library):
-    options = ["-p"] if binary_format == "pe" else ["-D", "--defined-only", "--format=posix"]
+    dumpbin = binary_format == "pe" and Path(tool).stem.lower() == "dumpbin"
+    options = {
+        "pe": ["/nologo", "/exports"] if dumpbin else ["-p"],
+        "elf": ["-D", "--defined-only", "--format=posix"],
+        "macho": ["-gUj"],
+    }[binary_format]
+    environment = {**os.environ, "VSLANG": "1033"} if dumpbin else None
     result = subprocess.run([tool, *options, library], check=True, capture_output=True,
-                            text=True, encoding="utf-8", timeout=30)
+                            text=True, encoding="utf-8", timeout=30, env=environment)
     if binary_format == "pe":
-        return pe_symbols(result.stdout)
+        return dumpbin_symbols(result.stdout) if dumpbin else pe_symbols(result.stdout)
+    if binary_format == "macho":
+        names = result.stdout.split()
+        if not names or len(set(names)) != len(names) or not all(name.startswith("_") for name in names):
+            raise SystemExit("Expected unique Mach-O C symbols with leading underscores")
+        return {name[1:] for name in names}
     return {line.split()[0] for line in result.stdout.splitlines() if line.strip()}
 
 

@@ -17,7 +17,7 @@ def declared_symbols(headers):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("format", choices=("pe", "elf"))
+    parser.add_argument("format", choices=("pe", "elf", "macho"))
     parser.add_argument("tool")
     parser.add_argument("library", type=Path)
     parser.add_argument("headers", type=Path)

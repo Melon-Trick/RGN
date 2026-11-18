@@ -1,5 +1,68 @@
 # Socle Gradle/CMake — réalisation T03
 
+<a id="native-platform-matrix"></a>
+
+## Matrice native des bibliothèques — U30
+
+| Système | x64 | ARM64 |
+| --- | --- | --- |
+| Windows | Consommateurs C++, C et JNI vérifiés localement | Exécution de la matrice attendue |
+| Linux | Consommateurs C++, C et JNI vérifiés localement | Exécution de la matrice attendue |
+| macOS | Exécution de la matrice attendue | Exécution de la matrice attendue |
+
+Le SDK installe les en-têtes de `include/rgn`, y compris les
+dépendances transitives des interfaces publiques. Une liste
+manuelle a laissé neuf en-têtes de l'API hors de l'installation.
+Le build du paquet C produit aussi ses en-têtes générés. Les deux
+paquets natifs livrent la licence et la provenance de Recast.
+[CMake, règles d'installation](https://cmake.org/cmake/help/latest/command/install.html) ·
+[CMake, consommation des paquets](https://cmake.org/cmake/help/latest/guide/using-dependencies/index.html) ·
+[SPDX, informations de provenance](https://spdx.github.io/spdx-spec/v2.3.1/file-information/).
+
+Gradle associe une architecture à chaque paquet JNI et utilise
+un arbre distinct pour ARM64. CMake valide l'architecture cible
+du compilateur avant de produire la bibliothèque. Les paquets
+macOS utilisent un `.dylib` à architecture unique. Les exports
+sont vérifiés à partir des déclarations de chaque binding.
+JNI utilise un filtre d'exports Mach-O sur macOS et ELF sous Linux.
+Sous Windows, le test lit le tableau PE avec `dumpbin` ou
+`objdump` selon la chaîne. Le paquet MinGW conserve ses notices et
+sa liaison des runtimes. MSVC utilise le redistribuable correspondant.
+[CMake, cible macOS](https://cmake.org/cmake/help/latest/variable/CMAKE_OSX_ARCHITECTURES.html) ·
+[Apple, exports du linker](https://keith.github.io/xcode-man-pages/ld.1.html) ·
+[Oracle, symboles JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
+[Microsoft, redistribuable C++](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
+
+Sur une machine native avec le JDK 25, CMake, Ninja, Python
+et une chaîne C/C++ avec Clang pour la génération C, exécuter
+`python -B tools/test/native_platform.py --arch x64` ou
+sélectionner `arm64`. Sous Windows MSVC, lancer depuis
+l'environnement de développement qui cible l'architecture du JDK.
+Le banc exécute le consommateur C++ de l'installation, une recherche
+C avec rappels et lecture du chemin, un consommateur JNI du paquet
+installé et les deux inventaires d'exports. Le consommateur JNI
+vérifie la paire JAR et bibliothèque, puis exerce Ground et Volume
+avec `-Xcheck:jni`. `--offline` réutilise
+les outils et distributions déjà présents. Le banc reste sans interface
+graphique et réutilise l'espace de validation dédié à la plateforme.
+
+Le contrôle local Windows avec MSVC 19.44 relie le SDK C++ installé,
+le paquet C et JNI. Il exerce les consommateurs natifs, les exports
+PE et la géométrie, les ressources et les consommateurs Volume en
+Java. Le banc intégré passe aussi sur Windows x64 avec MinGW/GCC 13.1.
+Le contrôle Linux x64 Release avec GCC 13.3 relie les trois
+produits sur un arbre temporaire après une attente d'I/O WSL. Les
+consommateurs C++ et C installés, les exports ELF et le contrat JNI
+Ground/Volume passent. Les objets Mach-O Intel et ARM64 vérifient
+localement la lecture des noms d'export.
+
+Le workflow `Refoundation inputs` expose l'entrée facultative
+`native_platforms` pour démarrer les six jobs. Un job doit aller
+jusqu'au chargement et à l'exécution avant de qualifier sa cible.
+[Runners GitHub par architecture](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) ·
+[Configuration MSVC avec Ninja](https://learn.microsoft.com/en-us/cpp/build/cmake-presets-vs) ·
+[JDK natifs de setup-java](https://github.com/actions/setup-java/blob/main/docs/advanced-usage.md#platform-and-architecture-compatibility).
+
 ## Contexte et décisions
 
 L’utilisateur a approuvé l’organisation C++/Gradle puis demandé la reprise du

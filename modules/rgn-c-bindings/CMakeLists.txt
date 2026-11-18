@@ -94,14 +94,14 @@ install(EXPORT RGNCBindingsTargets NAMESPACE RGN:: DESTINATION "${packageDir}")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNCBindingsConfig.cmake" DESTINATION "${packageDir}")
 install(FILES ${headers} DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn")
 install(FILES ../LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn-c-bindings/licenses" RENAME RGN.txt)
+install(FILES ../rgn-kernel/src/world/ground/recast/License.txt
+    ../rgn-kernel/src/world/ground/recast/manifest.json
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn-c-bindings/licenses/recast")
 
 include(CTest)
-if(BUILD_TESTING AND (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR (MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")))
-    if(WIN32)
-        set(exportTool "${CMAKE_OBJDUMP}")
-    else()
-        set(exportTool "${CMAKE_NM}")
-    endif()
+if(BUILD_TESTING)
+    include(../cmake/NativeExports.cmake)
+    rgn_find_export_inspector(exportTool)
     add_test(NAME rgn.c-bindings-exports
         COMMAND "${Python3_EXECUTABLE}" -B "${tools}/probe_exports.py"
             --format "${exportFormat}" --verify-binary "${exportTool}" "$<TARGET_FILE:rgn_c_bindings>" ${headers})

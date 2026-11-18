@@ -1,8 +1,7 @@
 # Travail restant — refonte depuis zéro
 
-État du 18 novembre 2026. Les **27 points** sont qualifiés dans leur
-périmètre. Ils couvrent les 22 points de refonte, les quatre nouvelles
-capacités et la qualification transversale U07.
+État du 18 novembre 2026. Les **27 points** du périmètre précédent
+sont qualifiés. La qualification U30 étend le SDK à six plateformes.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
 L'[objectif](objectif.md) renvoie aux résultats du dernier lot.
 
@@ -32,6 +31,10 @@ L'[objectif](objectif.md) renvoie aux résultats du dernier lot.
   isolent le coût du scorer Java et le traitement des frames.
 
 ## Qualification transversale
+
+- [ ] U30 — Qualifier les produits installés C++, C et JNI sur Windows,
+  Linux et macOS, en x64 et ARM64. La [matrice native](docs/build.md#native-platform-matrix)
+  décrit les preuves et les cibles en attente d'exécution.
 
 - [x] U07 — Mesurer les parcours représentatifs du produit selon le
   [protocole de ressources et de performance](cahier_des_charges.md#5-ressources-mesures-et-critères-dacceptation).

@@ -231,7 +231,8 @@ public final class VolumeContract {
             configured.searchStates(), configured.queueEntries(), configured.searchBytes(),
             configured.pathBytes(), execution.checkBytes(), execution.sequencePhases(),
             execution.sequenceScratchBytes(), execution.sequenceBytes(), execution.samplingBytes());
-        var setup = new SetupLimits(1024, 1024, 2, 32, 4096, 4096);
+        // Keep enough input space to resolve both movement families.
+        var setup = new SetupLimits(1024, 8192, 2, 32, 4096, 4096);
         var attempt = new AttemptLimits(
             execution.work(), execution.inputBytes(), configured.volumeTemporaryBytes(),
             configured.volumeRetainedBytes(), configured.volumeCells(), configured.sourceBytes(),

@@ -28,12 +28,12 @@ val nativeDefinitions = extensions.getByName("nativeDefinitions") as MapProperty
 nativeDefinitions.put("RGNKernel_DIR", providers.provider { kernelPackage.singleFile.absolutePath })
 tasks.named("configureNative") { inputs.files(kernelPackage) }
 
-val windows = System.getProperty("os.name").startsWith("Windows")
-val platform = when {
-    windows -> "Windows"
-    System.getProperty("os.name") == "Linux" -> "Linux"
-    else -> "Unsupported"
-}
+val nativePlatform = extensions.getByName("nativePlatform") as String
+val architecture = extensions.getByName("nativeArchitecture") as String
+val platform = extensions.getByName("nativeVariant") as String
+val windows = nativePlatform == "Windows"
+val macos = nativePlatform == "Darwin"
+nativeDefinitions.put("RGN_JNI_ARCHITECTURE", architecture)
 // Generated sources are versioned, bounded and checked against their actual
 // C++ inputs. Normal consumers need no Clang/SWIG installation or source download.
 val generatedChanges = layout.projectDirectory.dir("src/generated/changes")
@@ -275,7 +275,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringProgramContract.java", "rgn/SteeringProgramPhaseContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
     "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java",
-    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/PartialNavigationContract.java")
+    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/PlatformBindingContract.java", "rgn/PartialNavigationContract.java")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -302,7 +302,8 @@ tasks.named<JavaCompile>(bindingContract.compileJavaTaskName) {
     }
 }
 
-val platformClassifier = "${platform.lowercase()}-x64"
+val osClassifier = if (macos) "macos" else nativePlatform.lowercase()
+val platformClassifier = "$osClassifier-$architecture"
 val javaJar = tasks.named<Jar>("jar") {
     archiveClassifier.set(platformClassifier)
     from(rootProject.file("modules/LICENSE")) { into("META-INF") }
@@ -315,8 +316,13 @@ val cmakeCommand = extensions.getByName("nativeCmakeCommand") as Provider<String
 val bindingPackage = layout.buildDirectory.dir("package/$platformClassifier")
 val packageReady = bindingPackage.map { it.file("READY") }
 val configuration = providers.gradleProperty("rgn.configuration").orElse("Debug")
-val libraryName = if (windows) "rgn_java.dll" else "librgn_java.so"
-val missingRevision = if (windows) "rgn_java_jni_missing_revision.dll" else "librgn_java_jni_missing_revision.so"
+fun libraryFileName(target: String) = when {
+    windows -> "$target.dll"
+    macos -> "lib$target.dylib"
+    else -> "lib$target.so"
+}
+val libraryName = libraryFileName("rgn_java")
+val missingRevision = libraryFileName("rgn_java_jni_missing_revision")
 fun nativeProbe(taskName: String, targets: List<String>) = tasks.register<Exec>(taskName) {
     dependsOn("configureNative")
     doFirst {
@@ -351,9 +357,15 @@ val installBindingNative = tasks.register<Exec>("installBindingNative") {
     doFirst {
         requireOwnedPackage()
         Files.deleteIfExists(packageReady.get().asFile.toPath())
-        commandLine(cmakeCommand.get(), "--install", nativeDirectory.get().asFile.absolutePath,
+        val tree = nativeDirectory.get()
+        val arguments = mutableListOf(cmakeCommand.get(), "--install", tree.asFile.absolutePath,
             "--config", configuration.get(), "--prefix", bindingPackage.get().asFile.absolutePath,
-            "--component", "rgnJavaPackage", "--strip")
+            "--component", "rgnJavaPackage")
+        val strip = tree.file("CMakeCache.txt").asFile.useLines { lines ->
+            lines.firstOrNull { it.startsWith("CMAKE_STRIP:") }?.substringAfter('=')
+        }
+        if (strip != null && file(strip).isFile) arguments.add("--strip")
+        commandLine(arguments)
     }
 }
 
@@ -403,6 +415,8 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
                     isolated.keys.removeIf { it.equals("PATH", ignoreCase = true) }
                     val systemRoot = requireNotNull(System.getenv("SystemRoot")) { "SystemRoot is required" }
                     isolated["PATH"] = file(systemRoot).resolve("System32").absolutePath
+                } else if (macos) {
+                    isolated.keys.removeIf { it.startsWith("DYLD_") }
                 } else {
                     isolated.remove("LD_LIBRARY_PATH")
                     isolated.remove("LD_PRELOAD")
@@ -605,7 +619,7 @@ bindingTest("testJniValueIsolationJava", "rgn.JniValueIsolationContract")
 val testJniCompatibilityJava = bindingTest("testJniCompatibilityJava", "rgn.JniCompatibilityContract")
 testJniCompatibilityJava.configure {
     dependsOn(jniCompatibilityProbe)
-    args(nativeDirectory.get().file(if (windows) "rgn_java_jni_mismatch.dll" else "librgn_java_jni_mismatch.so").asFile.absolutePath)
+    args(nativeDirectory.get().file(libraryFileName("rgn_java_jni_mismatch")).asFile.absolutePath)
     args(nativeDirectory.get().file(missingRevision).asFile.absolutePath)
 }
 
@@ -861,6 +875,7 @@ bindingTest("testProfileRequestPackage", "rgn.ProfileRequestContract", packaged 
 val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.DestinationFieldContract")
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
+bindingTest("testBindingPlatform", "rgn.PlatformBindingContract", packaged = true)
 tasks.named("check") {
     dependsOn(testJniCompatibilityJava)
     dependsOn(movementSourceContracts)

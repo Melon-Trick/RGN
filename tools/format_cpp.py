@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = (ROOT / ".clang-format-version").read_text(encoding="utf-8").strip()
 OWNERS = ("modules/rgn-kernel/include/", "modules/rgn-kernel/src/", "modules/rgn-kernel/tests/",
           "tools/studio/src/", "tools/studio/tests/",
-          "modules/rgn-c-bindings/src/", "modules/rgn-java-bindings/src/main/cpp/",
+          "modules/rgn-c-bindings/src/", "modules/rgn-c-bindings/tests/",
+          "modules/rgn-java-bindings/src/main/cpp/",
           "modules/rgn-java-bindings/src/test/c/",
           "modules/rgn-java-bindings/src/test/cpp/", "platform-test/bindings-generation/cpp/")
 UPSTREAM = "modules/rgn-kernel/src/world/ground/recast/"
@@ -44,7 +45,7 @@ def main():
     if not found or found.group(1) != VERSION:
         raise RuntimeError(f"Version attendue {VERSION}, obtenue : {version}")
     paths = run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "modules",
-                 "platform-test/bindings-generation/cpp"]).stdout
+                 "tools/studio", "platform-test/bindings-generation/cpp"]).stdout
     changed = []
     selected = sorted({name for name in paths.decode("utf-8").split("\0")
                        if name.startswith(OWNERS) and not name.startswith(UPSTREAM)
