@@ -2,7 +2,8 @@
 
 Le [DSL C++ et les bindings Java](docs/build.md#binding-dsl-milestone) sont
 qualifiés sur Windows et Linux x64 dans le périmètre U25. Le [backlog](remaining.md)
-compte **22 points de refonte qualifiés** et une nouvelle capacité ouverte.
+compte **22 points de refonte et quatre nouvelles capacités qualifiés**.
+Le [lot courant](objectif.md) mesure les performances du produit entier.
 Studio expose l'[inspection des franchissements](docs/studio.md#departure-link-inspection).
 Le [classement des destinations](docs/navigation.md#ranked-navigation-destinations)
 est qualifié dans le DSL C++, en Java et dans [Studio](docs/studio.md#studio-ranked-destinations).
@@ -11,8 +12,8 @@ et les [capacités physiques en 2D, 2,5D et 3D](docs/kernel.md#physical-dimensio
 sont qualifiés sur les deux plateformes, ainsi que les
 [rôles des compositions de steering](docs/navigation.md#steering-role-compatibility).
 La [coordination multi-agent](docs/studio.md#multi-agent-qualification-baseline)
-clôt la qualification de la refonte. Le [lot courant](objectif.md) étend
-les requêtes et le choix des trajets.
+clôt la qualification fonctionnelle de la refonte. Les [trajets partiels](docs/navigation.md#partial-navigation-scale)
+sont disponibles dans le DSL C++, en Java et dans Studio.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 partagent leurs propriétaires JNI, jusqu'aux suivis orientés et aux permis

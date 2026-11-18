@@ -1,7 +1,8 @@
 # Travail restant — refonte depuis zéro
 
-État du 18 novembre 2026. Les **22 points de refonte** sont qualifiés dans
-leur périmètre. Une nouvelle capacité reste ouverte.
+État du 18 novembre 2026. Les **22 points de refonte** et les **quatre
+nouvelles capacités** sont qualifiés dans leur périmètre. La qualification
+transversale U07 reste ouverte.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
 L'[objectif](objectif.md) suit le lot courant.
 
@@ -15,7 +16,11 @@ L'[objectif](objectif.md) suit le lot courant.
   [Classement et sélection Java](docs/navigation.md#ranked-destinations-java).
   [Classement et sélection dans Studio](docs/studio.md#studio-ranked-destinations).
   [Qualification et montée en charge Volume](docs/navigation.md#volume-destination-ranking-scale).
-- [ ] U28 — Préparer, exposer et reprendre un trajet partiel autorisé.
+- [x] U28 — Préparer, exposer et reprendre un trajet partiel autorisé.
+  [Reprise observée en C++](docs/navigation.md#partial-navigation-resume),
+  [Java](docs/navigation.md#partial-navigation-java) et
+  [Studio](docs/studio.md#studio-partial-navigation).
+  [Mesures natives, traversées JNI et frames](docs/navigation.md#partial-navigation-scale).
 - [x] U29 — Choisir la préférence de corridor et préserver la marge après lissage.
   [Objectifs natifs et extension C++](docs/navigation.md#corridor-route-objectives).
   Les modes intégrés sont exposés par Java et
@@ -26,15 +31,14 @@ L'[objectif](objectif.md) suit le lot courant.
   et le [chronométrage du modèle Studio](docs/studio.md#studio-corridor-preferences)
   isolent le coût du scorer Java et le traitement des frames.
 
-Ordre de réalisation de l'objectif Codex. Réaliser U27 puis U28 sur la
-préparation physique et les budgets communs. Qualifier chaque tranche
-fonctionnelle et son coût avant de la cocher. Pour finir l'objectif,
-vérifier aussi les parcours représentatifs
-du projet entier selon [U07 et le protocole de mesure](cahier_des_charges.md#5-ressources-mesures-et-critères-dacceptation).
-Inclure le sol et le volume, les modifications du monde, la longue
-distance, la coordination multi-agent, les traversées Java/JNI et le
-temps de frame Studio. Traiter les coûts dominants confirmés par les
-mesures et consigner les limites restantes avec les résultats.
+## Qualification transversale
+
+- [ ] U07 — Mesurer les parcours représentatifs du produit selon le
+  [protocole de ressources et de performance](cahier_des_charges.md#5-ressources-mesures-et-critères-dacceptation).
+  Inclure le sol et le volume, les modifications du monde, la longue
+  distance, la coordination multi-agent, les traversées Java/JNI et le
+  temps de frame Studio. Optimiser les coûts dominants confirmés par les
+  mesures et consigner les limites restantes avec les résultats.
 
 ## Qualification de la refonte
 
