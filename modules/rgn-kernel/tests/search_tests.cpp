@@ -812,6 +812,117 @@ void composition() {
     retained.reset();
     require(memory.live == 0 && copied.back().cost == 4, "query/result ownership");
 }
+struct PrefixPolicy final : SearchPrefixSelector {
+    std::vector<std::optional<double>> scores;
+    std::optional<SearchState> rejected;
+    std::function<void()> callback;
+    std::size_t evaluated{}, checked{};
+    SearchPrefixScore score(SearchState state, WorkContext&) override {
+        ++evaluated;
+        if (callback)
+            callback();
+        return {SearchSourceStatus::ready, scores.at(state.value)};
+    }
+    SearchPrefixAdmission admit(SearchState state, WorkContext&) override {
+        ++checked;
+        return {SearchSourceStatus::ready, rejected != state};
+    }
+};
+void prefixSelection() {
+    Graph graph(6);
+    const auto scale = std::ldexp(1., 53);
+    graph.edge(0, 1, scale);
+    graph.edge(1, 2, 1);
+    graph.edge(0, 3, scale);
+    graph.edge(3, 4, 0);
+    graph.edge(4, 3, 0);
+    WorkBudget work(credits);
+    auto search = query(graph, work);
+    require(finish(*search).status == SearchStatus::noPath, "complete goal is unreachable");
+    PrefixPolicy policy;
+    policy.scores = {0, {}, 0, 1, 0, {}};
+    auto chosen = search->selectPrefix(policy);
+    require(chosen.status == SearchSourceStatus::ready && chosen.terminal == SearchState{4}
+                && chosen.pathSize == 3 && chosen.cost == scale && policy.evaluated == 4,
+            "exact tied-score path selection ignores root and unavailable goal");
+    std::array<SearchPathStep, 3> path{};
+    require(search->copyPrefix(path) == SearchCopyStatus::copied && path[0].state == SearchState{0}
+                && path[1].state == SearchState{3} && path[2].state == SearchState{4}
+                && path[2].action == SearchAction{304}
+                && search->report().status == SearchStatus::noPath
+                && search->copyPath(path) == SearchCopyStatus::notReady,
+            "prefix retains original actions and does not change exact goal status");
+    policy.rejected = SearchState{4};
+    chosen = search->selectPrefix(policy);
+    require(chosen.terminal == SearchState{2}, "physical admission may reject the leading score");
+    policy.scores[1] = 0;
+    policy.scores[3] = 0;
+    chosen = search->selectPrefix(policy);
+    require(chosen.terminal == SearchState{1}, "true score and cost ties use stable state ID");
+}
+void prefixAvailability() {
+    Graph graph(3);
+    graph.edge(0, 1, 1);
+    PrefixPolicy policy;
+    policy.scores = {{}, 1, {}};
+    for (const bool complete : {false, true}) {
+        graph.exhaustedStatus = SearchSourceStatus::missingData;
+        if (complete)
+            graph.edge(1, 2, 1);
+        WorkBudget work(credits);
+        auto search = query(graph, work);
+        require(search->selectPrefix(policy).status == SearchSourceStatus::unsupported,
+                "a planning query does not expose a prefix");
+        const auto result = finish(*search);
+        const auto prefix = search->selectPrefix(policy);
+        if (complete)
+            require(result.status == SearchStatus::found
+                        && prefix.status == SearchSourceStatus::unsupported,
+                    "a complete route wins even in a partly known world");
+        else {
+            require(result.status == SearchStatus::missingData && prefix.terminal == SearchState{1},
+                    "exhaustion with unavailable coverage exposes a known prefix");
+            ++graph.version.revision;
+            std::array<SearchPathStep, 2> output{};
+            require(search->copyPrefix(output) == SearchCopyStatus::stale,
+                    "a stale prefix is not copied");
+        }
+    }
+    graph.expansionStatus = SearchSourceStatus::missingData;
+    WorkBudget work(credits);
+    auto stopped = query(graph, work);
+    require(finish(*stopped).status == SearchStatus::missingData
+                && stopped->selectPrefix(policy).status == SearchSourceStatus::unsupported,
+            "a mid-expansion refusal is distinct from known frontier exhaustion");
+}
+void prefixResources() {
+    Graph graph(3);
+    graph.edge(0, 1, 1);
+    PrefixPolicy policy;
+    policy.scores = {{}, 1, {}};
+    WorkBudget measure(credits);
+    auto search = query(graph, measure);
+    require(finish(*search).status == SearchStatus::noPath, "reference search exhausts");
+    const auto baseline = measure.used();
+    const auto selected = search->selectPrefix(policy);
+    require(selected.pathSize == 2 && measure.used() > baseline,
+            "selection spends original credit");
+    const auto beforeCopy = measure.used();
+    WorkBudget tooShort(beforeCopy + selected.pathSize - 1);
+    auto limited = query(graph, tooShort);
+    require(finish(*limited).status == SearchStatus::noPath
+                && limited->selectPrefix(policy).terminal == SearchState{1},
+            "same terminal can be selected before the copy limit");
+    std::array<SearchPathStep, 2> path{{{{98}, {}, 1}, {{99}, {}, 2}}};
+    require(limited->copyPrefix(std::span(path).first(1)) == SearchCopyStatus::bufferTooSmall
+                && limited->copyPrefix(path) == SearchCopyStatus::workLimit
+                && path[0].state == SearchState{98} && path[1].state == SearchState{99},
+            "short buffer and insufficient credit both leave all output intact");
+    policy.callback = [&] { static_cast<void>(search->advance(1)); };
+    require(search->selectPrefix(policy).status == SearchSourceStatus::invalid
+                && search->copyPrefix(path) == SearchCopyStatus::notReady,
+            "reentry invalidates the selection and prior copy");
+}
 } // namespace
 int main(int argc, char** argv) {
     if (argc == 3 && std::string_view(argv[2]) == "dijkstra")
@@ -822,6 +933,9 @@ int main(int argc, char** argv) {
                            std::pair{"identities", &identities},
                            std::pair{"resources", &resources},
                            std::pair{"invalidation", &invalidation},
+                           std::pair{"prefix-selection", &prefixSelection},
+                           std::pair{"prefix-availability", &prefixAvailability},
+                           std::pair{"prefix-resources", &prefixResources},
                            std::pair{"composition", &composition}};
     try {
         for (const auto& [name, test] : cases)

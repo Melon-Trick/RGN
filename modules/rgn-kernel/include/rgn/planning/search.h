@@ -133,6 +133,29 @@ enum class SearchCopyStatus {
     workLimit,
     stale
 };
+struct SearchPrefixScore {
+    SearchSourceStatus status;
+    std::optional<double> remaining; // Finite and nonnegative. Empty rejects this endpoint.
+};
+struct SearchPrefixAdmission {
+    SearchSourceStatus status;
+    bool accepted;
+};
+// Read-only endpoint policy. A smaller remaining score is preferred, then
+// exact path cost and state ID. admit() runs only for a state which could win.
+// Callbacks cooperate with the given work/scratch and cannot reenter the query.
+class SearchPrefixSelector {
+public:
+    virtual ~SearchPrefixSelector() = default;
+    virtual SearchPrefixScore score(SearchState, WorkContext&) = 0;
+    virtual SearchPrefixAdmission admit(SearchState, WorkContext&) = 0;
+};
+struct SearchPrefixPath {
+    SearchSourceStatus status{SearchSourceStatus::unsupported};
+    std::optional<SearchState> terminal;
+    std::size_t pathSize{};
+    double cost{};
+};
 // Source, work budget and upstream resource outlive the query. No concurrent
 // calls. maxExpansions slices static search, not incremental world repair and
 // not a wall-time bound on a callback. Credits persist across calls and output.
@@ -149,5 +172,15 @@ public:
     // destruction; semantic ID lifetime still belongs to the source revision.
     // Charges one credit per output step before writing. No implicit new grant.
     virtual SearchCopyStatus copyPath(std::span<SearchPathStep>) noexcept = 0;
+    // Optional backend capability. On exhausted known topology, select from
+    // reached states using their existing parents. Result and grant are separate
+    // from exact goal status. Earlier interruptions do not establish exhaustion.
+    virtual SearchPrefixPath selectPrefix(SearchPrefixSelector&) {
+        return {};
+    }
+    // Copies the last successful selection, under the same work/revision rules.
+    virtual SearchCopyStatus copyPrefix(std::span<SearchPathStep>) noexcept {
+        return SearchCopyStatus::notReady;
+    }
 };
 } // namespace rgn

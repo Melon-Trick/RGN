@@ -63,6 +63,8 @@ public:
         return result;
     }
     void cancel() noexcept override {
+        prefixAllowed_ = false;
+        prefix_ = {};
         fail(SearchStatus::cancelled);
     }
     SearchReport advance(std::uint64_t maximumExpansions) override {
@@ -76,6 +78,7 @@ private:
     template <class Visitor>
     SearchReport advanceWith(std::uint64_t maximumExpansions, Visitor visitor) {
         if (busy_) {
+            prefixAllowed_ = false;
             fail(SearchStatus::invalidSource);
             return report();
         }
@@ -192,25 +195,98 @@ public:
             fail(SearchStatus::stale);
             return SearchCopyStatus::stale;
         }
-        if (output.size() < result_.pathSize)
-            return SearchCopyStatus::bufferTooSmall;
-        if (!work_.consume(result_.pathSize))
-            return SearchCopyStatus::workLimit;
-        auto state = goal_;
-        auto position = result_.pathSize;
-        // O(L) expected map lookups for L path steps, O(1) auxiliary storage.
-        // The chain was checked before found and cannot mutate afterwards.
-        // Caller owns output; no reverse vector, allocation, domain callback or hidden
-        // output credit is needed. Hash worst case is O(L*N) for N records.
-        while (position) {
-            const auto found = records_.find(state.value);
-            assert(found != records_.end());
-            const auto& record = found->second;
-            output[--position] = {state, record.action, record.cost.rounded()};
-            if (record.parent)
-                state = *record.parent;
+        return writePath(goal_, result_.pathSize, output);
+    }
+    SearchPrefixPath selectPrefix(SearchPrefixSelector& selector) override {
+        if (busy_) {
+            prefixAllowed_ = false;
+            return {SearchSourceStatus::invalid};
         }
-        return SearchCopyStatus::copied;
+        prefix_ = {};
+        if (!prefixAllowed_)
+            return {SearchSourceStatus::unsupported};
+        busy_ = true;
+        struct Leave {
+            bool& busy;
+            ~Leave() {
+                busy = false;
+            }
+        } leave{busy_};
+        try {
+            const auto status = prefixHealth();
+            if (status != SearchSourceStatus::ready)
+                return {status};
+            // For N existing records, O(N) charged traversal and O(1)
+            // retained control. No second search or table. Policy/allocator and
+            // selected parent-chain costs are separate. Save exact cost by
+            // reference only while the immutable reached table is live.
+            WorkContext context{work_, memory_};
+            double best{};
+            std::optional<SearchState> terminal;
+            const detail::BinaryCost* cost = nullptr;
+            for (const auto& [id, record] : records_) {
+                if (!work_.consume(1))
+                    return {SearchSourceStatus::workLimit};
+                if (!record.parent)
+                    continue;
+                const auto score = selector.score({id}, context);
+                if (const auto current = prefixHealth(); current != SearchSourceStatus::ready)
+                    return {current};
+                if (score.status != SearchSourceStatus::ready)
+                    return {score.status};
+                if (!score.remaining)
+                    continue;
+                const auto distance = *score.remaining;
+                if (!std::isfinite(distance) || distance < 0)
+                    return {SearchSourceStatus::invalid};
+                if (terminal
+                    && (distance > best
+                        || (distance == best
+                            && (record.cost > *cost
+                                || (record.cost == *cost && id >= terminal->value)))))
+                    continue;
+                const auto admission = selector.admit({id}, context);
+                if (const auto current = prefixHealth(); current != SearchSourceStatus::ready)
+                    return {current};
+                if (admission.status != SearchSourceStatus::ready)
+                    return {admission.status};
+                if (admission.accepted) {
+                    terminal = SearchState{id};
+                    best = distance;
+                    cost = &record.cost;
+                }
+            }
+            if (!terminal)
+                return {SearchSourceStatus::ready};
+            const auto size = pathLength(*terminal, [&] { return work_.consume(1); });
+            if (const auto current = prefixHealth(); current != SearchSourceStatus::ready)
+                return {current};
+            if (size == 0)
+                return {SearchSourceStatus::invalid};
+            prefix_ = {SearchSourceStatus::ready, terminal, size, cost->rounded()};
+            return prefix_;
+        } catch (const std::bad_alloc&) {
+            const auto status = prefixHealth();
+            return {status == SearchSourceStatus::ready ? SearchSourceStatus::allocationFailure
+                                                        : status};
+        } catch (...) {
+            const auto status = prefixHealth();
+            return {status == SearchSourceStatus::ready ? SearchSourceStatus::callbackFailure
+                                                        : status};
+        }
+    }
+    SearchCopyStatus copyPrefix(std::span<SearchPathStep> output) noexcept override {
+        if (busy_) {
+            prefixAllowed_ = false;
+            return SearchCopyStatus::notReady;
+        }
+        if (!prefixAllowed_ || !prefix_.terminal)
+            return SearchCopyStatus::notReady;
+        if (source_.revision() != result_.revision) {
+            prefix_ = {};
+            return SearchCopyStatus::stale;
+        }
+        return writePath(*prefix_.terminal, prefix_.pathSize, output);
     }
     SearchReport exportParents(std::pmr::vector<DestinationEntry>& output) {
         auto result = advance(std::numeric_limits<std::uint64_t>::max());
@@ -232,6 +308,38 @@ public:
     }
 
 private:
+    SearchCopyStatus
+    writePath(SearchState state, std::size_t size, std::span<SearchPathStep> output) noexcept {
+        if (output.size() < size)
+            return SearchCopyStatus::bufferTooSmall;
+        if (!work_.consume(size))
+            return SearchCopyStatus::workLimit;
+        // O(L) expected map lookups for L path steps, O(1) auxiliary storage.
+        // The chain was checked before found and cannot mutate afterwards.
+        // Caller owns output; no reverse vector, allocation, domain callback or hidden
+        // output credit is needed. Hash worst case is O(L*N) for N records.
+        while (size) {
+            const auto found = records_.find(state.value);
+            assert(found != records_.end());
+            const auto& record = found->second;
+            output[--size] = {state, record.action, record.cost.rounded()};
+            if (record.parent)
+                state = *record.parent;
+        }
+        return SearchCopyStatus::copied;
+    }
+    SearchSourceStatus prefixHealth() const noexcept {
+        if (!prefixAllowed_)
+            return SearchSourceStatus::invalid;
+        if (work_.exhausted())
+            return SearchSourceStatus::workLimit;
+        if (memory_.exhausted())
+            return SearchSourceStatus::memoryLimit;
+        if (memory_.allocationFailed())
+            return SearchSourceStatus::allocationFailure;
+        return source_.revision() == result_.revision ? SearchSourceStatus::ready
+                                                      : SearchSourceStatus::stale;
+    }
     void exhausted() noexcept {
         // O(1) charged metadata, no retained/temporary storage. Only at complete
         // frontier exhaustion, so unknown data elsewhere cannot abort a known
@@ -239,8 +347,11 @@ private:
         if (!charge())
             return;
         ++result_.statistics.sourceCalls;
-        if (accept(source_.exhaustionStatus()))
+        const auto status = source_.exhaustionStatus();
+        if (accept(status))
             fail(SearchStatus::noPath);
+        prefixAllowed_ =
+            result_.status == SearchStatus::noPath || result_.status == SearchStatus::missingData;
     }
     void fail(SearchStatus status) noexcept {
         if (result_.status == SearchStatus::inProgress || result_.status == SearchStatus::found) {
@@ -340,20 +451,25 @@ private:
         std::push_heap(frontier_.begin(), frontier_.end(), Later{});
         return true;
     }
-    void finish(SearchState state) noexcept {
-        auto current = state;
+    template <class Charge>
+    std::size_t pathLength(SearchState current, Charge&& chargeStep) const noexcept {
         std::size_t count{};
         while (true) {
-            if (!charge())
-                return;
+            if (!chargeStep())
+                return 0;
             const auto found = records_.find(current.value);
-            if (found == records_.end() || ++count > records_.size()) {
-                fail(SearchStatus::invalidSource);
-                return;
-            }
+            if (found == records_.end() || ++count > records_.size())
+                return 0;
             if (!found->second.parent)
-                break;
+                return count;
             current = *found->second.parent;
+        }
+    }
+    void finish(SearchState state) noexcept {
+        const auto count = pathLength(state, [&] { return charge(); });
+        if (count == 0) {
+            fail(SearchStatus::invalidSource);
+            return;
         }
         goal_ = state;
         result_.pathSize = count;
@@ -371,9 +487,10 @@ private:
     std::pmr::vector<Entry> frontier_;
     std::pmr::vector<SearchTransition> scratch_;
     SearchReport result_{};
+    SearchPrefixPath prefix_{};
     SearchState goal_{};
     std::uint64_t sequence_{};
-    bool initialized_{}, busy_{}, collecting_{};
+    bool initialized_{}, busy_{}, collecting_{}, prefixAllowed_{};
 };
 } // namespace
 std::unique_ptr<SearchQuery> makeBestFirst(SearchRanking ranking,
