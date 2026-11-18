@@ -303,5 +303,5 @@ if(BUILD_TESTING)
     endif()
 endif()
 
-include(../cmake/MinGWExecutableRuntime.cmake)
+include(../../modules/cmake/MinGWExecutableRuntime.cmake)
 rgn_stage_mingw_executable_runtime()

@@ -27,7 +27,7 @@ volume <32|128>` en Release avec budgets et sorties identiques.
 <!-- Scope T180 : mesures des frames du desktop Studio -->
 
 Cibler `rgn.studio-settings`, qui vérifie la sélection et le plafond du
-relevé. Exécuter `modules/rgn-studio/tests/desktop_smoke.py` avec un dossier
+relevé. Exécuter `tools/studio/tests/desktop_smoke.py` avec un dossier
 de sortie temporaire neuf. Vérifier les quatre métriques, le nombre
 de frames, le mode par défaut et la coexistence avec la capture. Tester
 le desktop optimisé sur les scènes Ground, Volume et mixte. Conserver les

@@ -26,6 +26,6 @@ for ((taskName, mode) in mapOf("formatCpp" to "--write", "checkCppFormat" to "--
     }
 }
 
-tasks.named("assemble") { dependsOn(":rgn-kernel:assemble", ":rgn-studio:assemble") }
-tasks.named("check") { dependsOn("verifySources", ":rgn-kernel:check", ":rgn-studio:check") }
-tasks.named("clean") { dependsOn(":rgn-kernel:clean", ":rgn-studio:clean") }
+tasks.named("assemble") { dependsOn(":rgn-kernel:assemble") }
+tasks.named("check") { dependsOn("verifySources", ":rgn-kernel:check") }
+tasks.named("clean") { dependsOn(":rgn-kernel:clean") }

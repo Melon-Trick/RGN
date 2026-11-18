@@ -45,7 +45,7 @@ def main():
         drift()
     common.consume_values(Path(args.java_home), common.PRODUCT / "generated-execution", "execution",
                           "ExecutionContract", ("generation", "engagements", "ownership", "resources", "settlement"),
-                          ["-DRGN_STUDIO_SOURCE=" + str(common.ROOT / "modules/rgn-studio/src")])
+                          ["-DRGN_STUDIO_SOURCE=" + str(common.ROOT / "tools/studio/src")])
 
 
 if __name__ == "__main__":

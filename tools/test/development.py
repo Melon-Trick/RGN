@@ -47,7 +47,7 @@ def entrypoints():
     workflows = sorted(p.name for p in (ROOT / ".github/workflows").glob("*.yml"))
     assert workflows == ["refoundation.yml"], f"Unexpected active workflows: {workflows}"
     for name in ("settings.gradle.kts", "build.gradle.kts", "modules/rgn-kernel/CMakeLists.txt",
-                 "modules/rgn-studio/CMakeLists.txt"):
+                 "tools/studio/CMakeLists.txt"):
         assert (ROOT / name).is_file(), f"Missing approved foundation: {name}"
 
 

@@ -15921,7 +15921,7 @@ d'observation confirmée. Le registre vérifie ensuite le reçu du corps
 protégé. Les horloges des deux trajectoires restent sous la responsabilité
 de l'hôte. Le règlement de cette paire consulte deux propriétaires et
 travaille en O(1), hors vérification géométrique et simulation physique.
-[Studio, règlement du freinage régional](../modules/rgn-studio/src/simulation/force_permit_coordination.h),
+[Studio, règlement du freinage régional](../tools/studio/src/simulation/force_permit_coordination.h),
 [Projet C++, durée de vie des objets](https://eel.is/c++draft/basic.life),
 [Lamport, ordre causal et horloges](https://lamport.azurewebsites.net/pubs/time-clocks.pdf).
 

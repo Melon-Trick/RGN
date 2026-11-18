@@ -1,5 +1,27 @@
 # Studio — reprise fonctionnelle
 
+## Studio dans les outils de développement
+
+Les sources, licences, fixtures et lanceurs résident dans `tools/studio`.
+Le sous-projet `:rgn-studio` reste accessible explicitement à Gradle.
+Les tâches racine construisent et vérifient le noyau. Les bancs du
+noyau qui partagent les fixtures de simulation incluent leurs sources
+sans construire le desktop. Les lanceurs Studio ciblent `rgn.studio`.
+Gradle réutilise l'arbre local lorsque CMake désigne encore précisément
+l'ancien dossier source. Il efface cette seule entrée de cache pendant
+la reconfiguration pour conserver les réglages et fichiers réutilisables.
+[Gradle, sous-projets](https://docs.gradle.org/current/userguide/multi_project_builds.html) ·
+[CMake, sélection des tests](https://cmake.org/cmake/help/latest/module/CTest.html) ·
+[CMake, option `-U`](https://cmake.org/cmake/help/latest/manual/cmake.1.html).
+
+Sous Windows x64, le build Gradle relie le desktop depuis le cache migré.
+Cinq contrats ciblés couvrent les réglages, les parcours, les corridors,
+le trajet partiel Volume et les fichiers tiers. Les six catégories
+desktop passent sur onze processus, avec des captures non vides.
+Les trois contrats de réparation du noyau passent avec les fixtures
+déplacées. Le graphe Gradle de `:check --dry-run` se limite à la
+vérification des sources et au noyau.
+
 ## Contexte et périmètre
 
 Convention D52 : les interfaces internes sont désormais `StudioView`,
@@ -18,7 +40,7 @@ Une fenêtre ne valide aucun solveur.
 
 ## Retrait de l'ancien éditeur
 
-`modules/rgn-studio` est l'unique module Studio. Garder l'archive hors build
+`tools/studio` est l'unique module Studio. Garder l'archive hors build
 préservait les entrées de portage, mais laissait deux arborescences de sources
 à distinguer. La révision `f91aedddd` conserve l'ancien code. Les 31 scènes
 et fixtures réutilisables et les trois fichiers de provenance ont été déplacés
@@ -43,7 +65,7 @@ Les scènes historiques gardent leur propre schéma.
   manifestes et licences : une seule copie active de chaque snapshot. Backend,
   capture et docking adaptés conservent la licence MIT historique.
 - Les défauts de fenêtre/police/layout/capture appartiennent à
-  `modules/rgn-studio/config/settings.json`, générés en C++. La CLI les surcharge,
+  `tools/studio/config/settings.json`, générés en C++. La CLI les surcharge,
   puis valide un candidat complet avant ouverture. Aucun ancien schéma implicite.
   Les invariants de format RGBA/PPM ne sont pas des réglages de navigation.
 - Pas d'ini ImGui, log GUI ou cache de navigation implicite. La capture exige
@@ -63,8 +85,8 @@ algorithme ou la future API publique du kernel.
 Depuis la racine, sous Windows :
 
 ```powershell
-.\modules\rgn-studio\run.ps1
-.\modules\rgn-studio\run.ps1 -StudioArguments '--frames','5'
+.\tools\studio\run.ps1
+.\tools\studio\run.ps1 -StudioArguments '--frames','5'
 .\gradlew.bat :rgn-studio:check --console=plain
 ```
 
@@ -80,7 +102,7 @@ Depuis la racine du dépôt, ces scènes restent interactives. Les boutons
 les mouvements appliqués et leurs observations dans l'inspecteur.
 
 ```powershell
-$studio = '.\modules\rgn-studio\run.ps1'
+$studio = '.\tools\studio\run.ps1'
 & $studio -StudioArguments '--domain','ground'
 & $studio -StudioArguments '--domain','volume'
 & $studio -StudioArguments '--domain','mixed'
@@ -114,14 +136,14 @@ de `--frames`. Par exemple, ce rejeu montre le freinage d'un groupe Ground.
 | Freinage et fermeture du passage | `regional-passage-brake`, `regional-passage-closure` en Ground ou Volume |
 | Passage de groupe, freinage groupé et reprise | `regional-passage-joint`, `regional-passage-joint-brake`, `regional-passage-availability` en Ground ou Volume |
 
-Sous Linux, `modules/rgn-studio/run.sh` utilise le même graphe, avec les headers
+Sous Linux, `tools/studio/run.sh` utilise le même graphe, avec les headers
 X11/Xi/Xcursor/OpenGL système. La [qualification Linux](#desktop-linux-t23b)
 exerce ce backend sous Xvfb. Le port Metal reste hors du périmètre.
 
 Régression graphique volontaire (desktop/GPU nécessaires, nouveau dossier requis) :
 
 ```text
-python modules/rgn-studio/tests/desktop_smoke.py --executable build/gradle/products/rgn-studio/native/Windows/rgn.studio.exe --output build/gradle/validation/studio-desktop-owned
+python tools/studio/tests/desktop_smoke.py --executable build/gradle/products/rgn-studio/native/Windows/rgn.studio.exe --output build/gradle/validation/studio-desktop-owned
 ```
 
 Ce test est exclu des contrats CTest sans affichage. Il impose un timeout par
@@ -138,7 +160,7 @@ des frames d'échauffement. Par exemple, le desktop suivant mesure 96
 frames après 32 frames d'échauffement.
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','volume','--width','800','--height','500','--frames','128','--frame-profile','96'
+.\tools\studio\run.ps1 -StudioArguments '--domain','volume','--width','800','--height','500','--frames','128','--frame-profile','96'
 ```
 
 Le relevé imprime la médiane et le p95 de quatre durées en millisecondes.
@@ -155,7 +177,7 @@ mesures entourent des appels côté CPU avec une horloge monotone. Elles
 excluent la capture finale. Un chrono autour du processus entier inclurait
 l'ouverture de la fenêtre. Le temps d'exécution GPU nécessite une mesure
 propre au backend. [C++, horloge monotone](https://eel.is/c++draft/time.clock.steady) ·
-[Sokol, cadence brute](../modules/rgn-studio/vendor/sokol/sokol_app.h) ·
+[Sokol, cadence brute](../tools/studio/vendor/sokol/sokol_app.h) ·
 [Microsoft, requêtes de temps GPU D3D11](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_query).
 
 Chaque échantillon prend quatre doubles. Pour `N` échantillons le desktop
@@ -204,16 +226,16 @@ premier essai avec le SDK local.
 
 Depuis la racine Linux, avec X11, Xi, Xcursor, OpenGL, Xvfb
 et `xauth` installés, utiliser un dossier de validation neuf.
-Le lanceur usuel reste `modules/rgn-studio/run.sh`.
+Le lanceur usuel reste `tools/studio/run.sh`.
 
 ```bash
 export LIBGL_ALWAYS_SOFTWARE=true MESA_SHADER_CACHE_DISABLE=true
 xvfb-run -a -s '-screen 0 1280x960x24 -nolisten tcp' \
-  bash modules/rgn-studio/run.sh --domain ground --frames 5
+  bash tools/studio/run.sh --domain ground --frames 5
 exe=build/gradle/products/rgn-studio/native/Linux/rgn.studio
 out=build/gradle/validation/studio-linux-t23b-gradle
 xvfb-run -a -s '-screen 0 1280x960x24 -nolisten tcp' \
-  python3 modules/rgn-studio/tests/desktop_smoke.py --executable "$exe" --output "$out/smoke"
+  python3 tools/studio/tests/desktop_smoke.py --executable "$exe" --output "$out/smoke"
 ```
 
 Sous le même affichage, lancer `journey_desktop.py` avec le même
@@ -442,7 +464,7 @@ Ils ne modifient pas la position, ne renouvellent pas un grant en cas d'échec,
 et ne déclarent pas une arrivée depuis le nombre d'images. Exemple depuis Windows :
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--scenario','forward','--simulation-delta','0.05','--frames','240'
+.\tools\studio\run.ps1 -StudioArguments '--scenario','forward','--simulation-delta','0.05','--frames','240'
 ```
 
 Les modes sont `forward`, `roundtrip`, `interrupt` ; `--frames` reste obligatoire
@@ -593,7 +615,7 @@ ni performance de l'éditeur n'est revendiquée.
 Rejeu ciblé, sortie neuve explicitement choisie :
 
 ```powershell
-python modules/rgn-studio/tests/journey_desktop.py --executable build/gradle/products/rgn-studio/native/Windows/rgn.studio.exe --output build/gradle/validation/mon-essai --case edited --case editing --width 800 --height 500
+python tools/studio/tests/journey_desktop.py --executable build/gradle/products/rgn-studio/native/Windows/rgn.studio.exe --output build/gradle/validation/mon-essai --case edited --case editing --width 800 --height 500
 ```
 
 `--case` est répétable ; sans filtre, six variantes sont jouées. Le scénario
@@ -949,10 +971,10 @@ route de très longue distance.
 **Lancer Volume.** Depuis la racine :
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','volume'
+.\tools\studio\run.ps1 -StudioArguments '--domain','volume'
 ```
 
-Sous Linux avec prérequis desktop : `modules/rgn-studio/run.sh --domain volume`.
+Sous Linux avec prérequis desktop : `tools/studio/run.sh --domain volume`.
 Le pilote graphique opté accepte `--domain volume` et un filtre `--case` ; le
 CLI natif `rgn.studio-volume profile <nombre-positif>` n'écrit aucun fichier.
 
@@ -1612,7 +1634,7 @@ naturalité générale, coordination, toutes dimensions ou produit complet quali
 
 ### Activation reproductible du suivi — T16/D38
 
-`modules/rgn-studio/run.ps1 -StudioArguments '--following','on','--scenario',
+`tools/studio/run.ps1 -StudioArguments '--following','on','--scenario',
 'forward','--simulation-delta','.1','--frames','400'` active le suivi avant
 construction du modèle. `off` le désactive explicitement ; absence hérite du
 JSON compilé. Répétition = dernière valeur, comme les autres options. Valeur
@@ -2644,7 +2666,7 @@ Sous Windows, le binaire `rgn.studio.exe --domain mixed` lance la scène
 dans la fenêtre habituelle. Le lanceur PowerShell fournit la même entrée.
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','mixed'
+.\tools\studio\run.ps1 -StudioArguments '--domain','mixed'
 ```
 
 Les quatre scénarios graphiques vérifiés
@@ -3079,7 +3101,7 @@ La reprise utilise 2 684 crédits de navigation dans ce scénario. Le
 résultat est observé dans la fenêtre avec l'option `--scenario resume`.
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','mixed','--scenario','resume','--frames','400','--simulation-delta','0.05'
+.\tools\studio\run.ps1 -StudioArguments '--domain','mixed','--scenario','resume','--frames','400','--simulation-delta','0.05'
 ```
 
 <a id="coordinated-volume-model"></a>
@@ -3202,8 +3224,8 @@ garde la limite de pas par frame.
 [PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html)
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','volume','--coordination','on'
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','volume','--coordination','on','--scenario','edit','--frames','440','--simulation-delta','0.05'
+.\tools\studio\run.ps1 -StudioArguments '--domain','volume','--coordination','on'
+.\tools\studio\run.ps1 -StudioArguments '--domain','volume','--coordination','on','--scenario','edit','--frames','440','--simulation-delta','0.05'
 ```
 
 Les 13 tests ciblés Windows et Linux couvrent le croisement et
@@ -3245,7 +3267,7 @@ restent soumis aux contrôles physiques et de séparation.
 [Li et al.](https://arxiv.org/abs/2005.07371)
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--coordination','on'
+.\tools\studio\run.ps1 -StudioArguments '--domain','ground','--coordination','on'
 ```
 
 La scène translatée fait croiser deux routes avec maintien du pair.
@@ -3483,7 +3505,7 @@ du détail et 112 octets au pic régional, indépendamment de la longueur
 dans les deux parcours mesurés.
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-unknown','--simulation-delta','0.125','--frames','180'
+.\tools\studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-unknown','--simulation-delta','0.125','--frames','180'
 ```
 
 <a id="studio-regional-closure"></a>
@@ -3540,7 +3562,7 @@ confirment les deux buts et le reçu d'arrêt retardé sur chaque système.
 Le formateur épinglé et l'audit des douze fichiers C++ modifiés passent.
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-closure','--simulation-delta','0.125','--frames','288'
+.\tools\studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-closure','--simulation-delta','0.125','--frames','288'
 ```
 
 <a id="studio-regional-collision-publication"></a>
@@ -3678,7 +3700,7 @@ avec un reçu retardé dans chaque domaine et sur chaque système.
 Le formateur épinglé et l'audit des douze fichiers C++ passent.
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-joint','--simulation-delta','0.125','--frames','180'
+.\tools\studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-joint','--simulation-delta','0.125','--frames','180'
 ```
 
 <a id="studio-regional-joint-brake"></a>
@@ -3729,7 +3751,7 @@ les deux arrêts et les deux arrivées dans chaque domaine.
 Le formatage et le nommage des neuf fichiers C++ modifiés passent.
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-joint-brake','--simulation-delta','0.125','--frames','288'
+.\tools\studio\run.ps1 -StudioArguments '--domain','ground','--scenario','regional-passage-joint-brake','--simulation-delta','0.125','--frames','288'
 ```
 
 <a id="studio-rolling-regional-detail"></a>
@@ -3874,7 +3896,7 @@ une nouvelle révision ou un quota épuisé empêchent toute nouvelle
 commande. La scène fermée garde les corps au repos pendant la recherche.
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--coordination','simultaneous','--coordination-window','2'
+.\tools\studio\run.ps1 -StudioArguments '--domain','ground','--coordination','simultaneous','--coordination-window','2'
 ```
 
 | Domaine | Fenêtres | Créneaux | Crédits de planification | Crédits physiques | Pic PMR de fenêtre (o) | Routes résidentes (o) |
@@ -4601,10 +4623,10 @@ La croix violette matérialise la cible. L'inspecteur distingue
 les deux phases confirmées d'une arrivée à la cible.
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','ground','--local-steering','retarget'
+.\tools\studio\run.ps1 -StudioArguments '--domain','ground','--local-steering','retarget'
 ```
 
-Sous Linux, utiliser `bash modules/rgn-studio/run.sh --domain volume
+Sous Linux, utiliser `bash tools/studio/run.sh --domain volume
 --local-steering retarget`. Les deux lanceurs acceptent `ground`
 et `volume`, avec `retarget`, `signal-loss` ou `revoked`.
 `retarget` change la cible à la frontière confirmée sous le même
@@ -4612,7 +4634,7 @@ propriétaire. `signal-loss` conserve le dernier échantillon et
 règle l'arrêt après freinage. `revoked` maintient l'observation
 à la frontière avec un reçu inconnu et le motif de révocation.
 La configuration de développement est dans
-[`local_steering.json`](../modules/rgn-studio/config/local_steering.json).
+[`local_steering.json`](../tools/studio/config/local_steering.json).
 L'ajout du marqueur coûte six sommets dans le quota de rendu.
 Le scénario place le voisin hors du virage pour rendre la
 réponse à la nouvelle cible visible. Les bornes de déplacement,
@@ -4704,7 +4726,7 @@ autour d'un voisin et la physique Minecraft restent à qualifier.
 [ROS message_filters](https://docs.ros.org/en/rolling/p/message_filters/doc/index.html)
 
 ```powershell
-.\modules\rgn-studio\run.ps1 -StudioArguments '--domain','volume','--neighbor','passage'
+.\tools\studio\run.ps1 -StudioArguments '--domain','volume','--neighbor','passage'
 ```
 
 Les variantes `conflict` et `signal-loss` s'ouvrent avec la même

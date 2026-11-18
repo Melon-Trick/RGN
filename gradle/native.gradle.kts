@@ -8,11 +8,13 @@ val hostSystem = when {
     else -> "Linux"
 }
 val nativeDirectory = layout.buildDirectory.dir("native/$hostSystem")
+val previousNativeSource = objects.directoryProperty()
 // Typed wiring ports: products supply definitions and expose this directory
 // as an artifact, without copying an SDK or guessing another product's path.
 val nativeDefinitions = objects.mapProperty(String::class.java, String::class.java)
 extensions.add("nativeDefinitions", nativeDefinitions)
 extensions.add("nativeDirectory", nativeDirectory)
+extensions.add("previousNativeSource", previousNativeSource)
 val nativeProductTargets = objects.listProperty(String::class.java)
 nativeProductTargets.convention(emptyList())
 extensions.add("nativeProductTargets", nativeProductTargets)
@@ -67,6 +69,13 @@ val configureNative = tasks.register<Exec>("configureNative") {
         val generator = providers.gradleProperty("rgn.generator").orNull
             ?: cached("CMAKE_GENERATOR") ?: "Ninja"
         arguments.addAll(listOf("-G", generator))
+        val previousSource = previousNativeSource.orNull?.asFile?.canonicalFile
+        if (previousSource != null &&
+            cached("CMAKE_HOME_DIRECTORY")?.let { file(it).canonicalFile } == previousSource) {
+            // Relocating a source directory invalidates CMake's source pointer.
+            // Keep the compiler, generator and object paths in the same build tree.
+            arguments.addAll(listOf("-U", "CMAKE_HOME_DIRECTORY"))
+        }
         for ((property, setting) in mapOf(
             "rgn.makeProgram" to "CMAKE_MAKE_PROGRAM",
             "rgn.cxxCompiler" to "CMAKE_CXX_COMPILER")) {

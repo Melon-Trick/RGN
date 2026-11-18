@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = (ROOT / ".clang-format-version").read_text(encoding="utf-8").strip()
 OWNERS = ("modules/rgn-kernel/include/", "modules/rgn-kernel/src/", "modules/rgn-kernel/tests/",
-          "modules/rgn-studio/src/", "modules/rgn-studio/tests/",
+          "tools/studio/src/", "tools/studio/tests/",
           "modules/rgn-c-bindings/src/", "modules/rgn-java-bindings/src/main/cpp/",
           "modules/rgn-java-bindings/src/test/c/",
           "modules/rgn-java-bindings/src/test/cpp/", "platform-test/bindings-generation/cpp/")

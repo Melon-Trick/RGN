@@ -1,5 +1,11 @@
 apply(from = rootProject.file("gradle/native.gradle.kts"))
 
+@Suppress("UNCHECKED_CAST")
+val studioTargets = extensions.getByName("nativeProductTargets") as ListProperty<String>
+studioTargets.set(listOf("rgn.studio"))
+val previousSource = extensions.getByName("previousNativeSource") as DirectoryProperty
+previousSource.set(rootProject.layout.projectDirectory.dir("modules/rgn-studio"))
+
 val kernelPackage = configurations.create("kernelPackage") {
     isCanBeConsumed = false
     isCanBeResolved = true

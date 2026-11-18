@@ -37,7 +37,7 @@ def main():
         run([clang, "-x", "c", "-std=c11", "-pedantic-errors", "-fsyntax-only", str(header)])
         run([clang, "-std=c++20", "-fsyntax-only", "-I" + str(directory),
              "-I" + str(root / "modules/rgn-kernel/include"),
-             "-I" + str(root / "modules/rgn-studio/src"),
+             "-I" + str(root / "tools/studio/src"),
              str(root / "platform-test/bindings-generation/cpp/replay_probe.cpp")])
         bindings = directory / "bindings.rs"
         run([bindgen, str(header), "--allowlist-type", "RgnReplayProbe.*",
