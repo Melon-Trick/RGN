@@ -2,8 +2,8 @@
 
 Le [DSL C++ et les bindings Java](docs/build.md#binding-dsl-milestone) sont
 qualifiés sur Windows et Linux x64 dans le périmètre U25. Le [backlog](remaining.md)
-compte **22 points de refonte et quatre nouvelles capacités qualifiés**.
-Le [lot courant](objectif.md) mesure les performances du produit entier.
+compte **27 points qualifiés**, dont 22 points de refonte, quatre
+nouvelles capacités et la [qualification de performance U07](docs/kernel.md#u07-performance-qualification).
 Studio expose l'[inspection des franchissements](docs/studio.md#departure-link-inspection).
 Le [classement des destinations](docs/navigation.md#ranked-navigation-destinations)
 est qualifié dans le DSL C++, en Java et dans [Studio](docs/studio.md#studio-ranked-destinations).

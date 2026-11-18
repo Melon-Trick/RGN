@@ -1,10 +1,10 @@
 # Travail restant — refonte depuis zéro
 
-État du 18 novembre 2026. Les **22 points de refonte** et les **quatre
-nouvelles capacités** sont qualifiés dans leur périmètre. La qualification
-transversale U07 reste ouverte.
+État du 18 novembre 2026. Les **27 points** sont qualifiés dans leur
+périmètre. Ils couvrent les 22 points de refonte, les quatre nouvelles
+capacités et la qualification transversale U07.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
-L'[objectif](objectif.md) suit le lot courant.
+L'[objectif](objectif.md) renvoie aux résultats du dernier lot.
 
 ## Nouvelles capacités
 
@@ -33,12 +33,13 @@ L'[objectif](objectif.md) suit le lot courant.
 
 ## Qualification transversale
 
-- [ ] U07 — Mesurer les parcours représentatifs du produit selon le
+- [x] U07 — Mesurer les parcours représentatifs du produit selon le
   [protocole de ressources et de performance](cahier_des_charges.md#5-ressources-mesures-et-critères-dacceptation).
-  Inclure le sol et le volume, les modifications du monde, la longue
+  La [qualification T180](docs/kernel.md#u07-performance-qualification)
+  couvre le sol et le volume, les modifications du monde, la longue
   distance, la coordination multi-agent, les traversées Java/JNI et le
-  temps de frame Studio. Optimiser les coûts dominants confirmés par les
-  mesures et consigner les limites restantes avec les résultats.
+  temps de frame Studio. Elle relie les optimisations aux profils et
+  documente les limites des mesures.
 
 ## Qualification de la refonte
 

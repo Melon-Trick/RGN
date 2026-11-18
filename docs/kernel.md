@@ -16956,3 +16956,121 @@ principale) ou collecte les voisins avant leur tri canonique (24 245).
 La seconde série isolée à 128 fenêtres donne un p95 plus bas après
 modification. La médiane appariée baisse dans les deux séries, et la
 queue observée varie selon la série.
+
+<a id="u07-performance-qualification"></a>
+
+## Qualification transversale des performances U07
+
+Le corpus couvre cinq catégories qui relient les services du noyau à leurs
+consommateurs. Le chronométrage Windows x64 Release utilise GCC 13.1.0.
+Chaque scénario tourne une fois en échauffement puis 21 fois, avec
+rotation de l'ordre des cas. La médiane et le p95 ci-dessous mesurent
+le processus entier, démarrage compris. Les sorties déterministes
+attestent les arrivées, phases, compteurs et pics à chaque répétition.
+Le pilote mixte chronomètre aussi trois phases internes. Les mesures de
+tas Linux Debug et les chronos par couche sont réalisés séparément.
+[Google Benchmark, variance des mesures](https://google.github.io/benchmark/user_guide.html#reducing-variance-in-benchmarks) ·
+[Brendan Gregg, interprétation de FlameGraph](https://www.brendangregg.com/flamegraphs.html) ·
+[Oracle, outils de diagnostic JVM](https://docs.oracle.com/en/java/javase/25/troubleshoot/diagnostic-tools.html).
+
+| Catégorie et taille | Processus Ground médiane / p95 (ms) | Processus Volume médiane / p95 (ms) |
+| --- | ---: | ---: |
+| Suivi local, 16 trajets | 612,14 / 626,56 | 108,06 / 112,13 |
+| Longue distance, 12 fenêtres | 177,12 / 188,60 | 24,94 / 28,67 |
+| Longue distance, 32 fenêtres | 464,72 / 484,73 | 47,80 / 53,71 |
+| Longue distance, 128 fenêtres | 1 855,67 / 1 875,32 | 160,34 / 168,85 |
+| Coordination, 3 corps sur 8 passages | 56,26 / 58,10 | 13,96 / 17,98 |
+| Coordination, 8 corps sur 8 passages | 117,08 / 122,81 | 19,24 / 21,31 |
+| Coordination, 16 corps sur 8 passages | 201,63 / 214,55 | 29,38 / 31,80 |
+
+| Cas couvrant les deux domaines | Processus médiane / p95 (ms) |
+| --- | ---: |
+| Traversée mixte coordonnée, deux corps | 27,69 / 31,21 |
+| Édition et réparation LPA* | 55,01 / 59,21 |
+| Édition et réparation D* Lite | 40,39 / 45,35 |
+| Édition et réparation D* | 27,44 / 33,72 |
+
+- **Navigation locale.** Le suivi Ground exécute 96 phases sur les 16
+  parcours et le suivi Volume en exécute 48. Le pic PMR du pilote est de
+  70 884 et 26 272 octets respectivement. Les contrats directs exercent le
+  choix et le lissage avec [objectifs de corridor](navigation.md#corridor-route-objectives),
+  les [destinations classées](navigation.md#volume-destination-ranking-scale),
+  les [franchissements](studio.md#departure-link-inspection) et les
+  [préfixes partiels face aux lacunes](navigation.md#partial-navigation-scale).
+  Les bancs spécialisés mesurent le coût selon la taille et les modes
+  disponibles. Le classement Volume à 32 cibles garde 3 832 octets
+  pour le graphe et utilise 20 753 crédits en recherche partagée contre
+  320 462 en recherches indépendantes dans le scénario dispersé.
+- **Édition et réparation.** Chaque pilote répare quatre trajets
+  (direct et détour en Ground et Volume) sur fermeture et réouverture.
+  L'arrivée observe la troisième révision et libère l'autorité. Sur
+  le détour Volume, le travail de planning est de 402 418, 185 497 et
+  110 675 crédits respectivement, avec 144 pas observés dans les trois
+  cas. Le Heaptrack LPA* mesure un pic de 120,14 ko et 13 286 appels
+  d'allocation au niveau du processus. Les tests vérifient aussi le
+  manque de couverture, le quota vivant et les reprises régionales.
+- **Longue distance.** De 12 à 128 fenêtres, le pic physique est stable
+  à 93 896 octets Ground et 11 960 octets Volume. Le pic du résumé passe
+  de 1 696 à 16 640 octets, et le chemin abstrait retenu de 416 à 4 128
+  octets. Les fenêtres sont libérées au fil du déplacement. À 128
+  fenêtres, le Ground consomme 85 739 840 crédits, dont 70 840 530
+  de chargement. Le Volume consomme 4 067 607 crédits, dont 3 911 375
+  de préparation. Les crédits séparent les responsabilités et les
+  mesures CPU chiffrent leurs coûts réels. Les tests `native-regional-scale-*`
+  vérifient les plafonds du corpus. Les cas de disponibilité testent le
+  refus et l'attente de données.
+- **Coordination.** Les trois tailles de groupe arrivent au but avec
+  une erreur mesurée nulle sous la tolérance du banc. De 3 à 16 corps,
+  le pic PMR agrégé Ground passe de 324 064 à 455 344 octets, dont
+  154 968 de détail partagé. En Volume, le pic passe de 174 092 à
+  323 208 octets, dont 248 de détail partagé. Côté monde Ground, la
+  résidence individuelle des fenêtres est de 10 752 octets à 16 corps.
+  Le départ mixte de deux corps en 83 pas mesure 2,35 / 2,47 ms pour
+  le monde, 7,82 / 8,62 ms pour la préparation et 6,50 / 7,04 ms
+  pour l'exécution. Les pics du monde et du parcours sont de 72 651 et
+  155 666 octets, avec 1 264 et 153 298 octets vivants aux relevés.
+  Les refus, le maintien en conflit et le corps externe ont des cas
+  dédiés. [Enveloppe et plafonds de référence](#measured-navigation-envelope).
+- **Java et desktop.** Le [rapport public JNI 120](navigation.md#java-plan-report-cost)
+  passe à 1,75 / 2,34 µs et 60 octets JVM par lecture complète,
+  puis 8,60 / 13,79 µs et 335 octets en partiel. Trois JVM du rejeu
+  courant retrouvent les mêmes octets arrondis, avec des médianes
+  / p95 de 1,64 / 1,89 µs et 6,37 / 8,23 µs selon le mode.
+  Les [frames Studio](studio.md#desktop-frame-profile)
+  mesurent la cadence et trois intervalles CPU. Sur le rejeu Windows
+  à 600 frames par domaine, les trois scènes arrivent et libèrent le
+  mouvement. Le p95 de la mise à jour est de 0,0277 ms en Ground,
+  0,0475 ms en Volume et 0,0273 ms en mixte. L'échantillonnage inclut
+  les frames après arrivée. La cadence est celle du backend D3D11
+  et le relevé de rendu concerne l'encodage côté CPU.
+
+Depuis les arbres configurés du kernel et de Studio, relier les pilotes
+correspondants. Chaque commande de ce tableau est exécutée sous Windows
+Release avec le runtime du compilateur présent dans le PATH.
+
+| Catégorie | Commande |
+| --- | --- |
+| Suivi | `rgn.studio-following profile <ground\|volume> 16` |
+| Réparation | `rgn.navigation-session-contracts <profile\|profile-dstar\|profile-original> 1` |
+| Longue distance | `rgn.native-regional-contracts profile <ground\|volume> <12\|32\|128>` |
+| Coordination | `rgn.studio-force-regional profile-course <ground\|volume> <3\|8\|16> 8` et `rgn.studio-coordinated mixed-joint-profile` |
+| Projections et frames | `rgn.PartialNavigationContract <bibliothèque JNI> profile-report 64` et `rgn.studio --domain <ground\|volume\|mixed> --scenario forward --simulation-delta .05 --frames 600 --frame-profile 576` |
+
+Les séries chronométrées sont accompagnées de 48 contrats natifs et
+26 contrats de modèle ou d'options Studio par plateforme. Les huit
+contrats Java passent par plateforme avec `-Xcheck:jni`. Sous Linux,
+`:rgn-java-bindings:publishJniHeaders`, `:rgn-java-bindings:bindingContractClasses`
+et `:rgn-java-bindings:jar` ont régénéré les entrées de l'arbre CMake
+hors ligne avant la liaison de `rgn_java`. Les six catégories du desktop
+(11 processus par plateforme) vérifient aussi la capture, les limites
+et les sorties facultatives.
+
+Les profils ont guidé la réduction des [produits d'intervalles](#nonnegative-interval-products),
+du [parcours CPU Volume](#volume-traversal-midpoint), des
+[allocations natives](#u07-native-heap-profile) et des objets projetés
+par JNI. La mémoire fixe et les pics bornés se lisent par propriétaire.
+Les cadres réellement profonds et les fournisseurs externes peuvent
+augmenter les coûts. Les résultats quantifient l'enveloppe des scènes
+et des tailles testées, et le résidu observé reste attribué dans les
+profils pour les prochaines évolutions. Les captures brutes et les
+références exécutables temporaires sont supprimées après le relevé.
