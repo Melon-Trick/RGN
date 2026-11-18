@@ -124,6 +124,61 @@ ces exécutions. Aucun n'est actuellement enregistré pour le dépôt.
 [Configuration MSVC avec Ninja](https://learn.microsoft.com/en-us/cpp/build/cmake-presets-vs) ·
 [JDK natifs de setup-java](https://github.com/actions/setup-java/blob/main/docs/advanced-usage.md#platform-and-architecture-compatibility).
 
+<a id="binding-maven-local"></a>
+
+## JAR unique d'Indra dans Maven Local
+
+La coordonnée `dev.vriege.rgn:rgn-java-bindings:1.0.0` est réservée dans cette
+configuration à la publication de développement locale. Gradle conserve les
+paquets par cible pour le banc natif. Leur assemblage ajoute les binaires JNI,
+les licences et leur provenance au même JAR que les classes Java. Une liste
+de cibles explicite évite de réduire la couverture lors d'une republication.
+Un paquet incomplet ou issu de sources différentes bloque l'assemblage.
+Les binaires macOS, Windows et Linux doivent être produits par leurs chaînes
+respectives. Le JAR de développement peut être assemblé dès que les cibles
+retenues sont disponibles. Les classifieurs séparés resteraient une option
+pour limiter la taille du téléchargement, avec une résolution à la charge
+du consommateur. L'assemblage local privilégie une identité Gradle unique.
+[Gradle, publication d'un artefact](https://docs.gradle.org/current/userguide/publishing_maven.html) ·
+[Apache Maven, dépôt local](https://maven.apache.org/repositories/local.html) ·
+[Oracle, chargement JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Le premier JAR local embarque Windows x64 et Linux x64. Sur ces deux
+systèmes, les contrats Ground et Volume passent depuis ce même JAR
+avec `-Xcheck:jni`, après remplacement d'une ancienne image extraite.
+Le banc vérifie aussi le refus d'une ressource absente avant écriture,
+le refus d'un paquet manquant à l'assemblage et la republication d'un
+JAR différent aux mêmes coordonnées dans un dépôt Maven isolé.
+Les images macOS et ARM64 restent à ajouter après leur qualification.
+
+Dans chaque environnement sélectionné, produire le paquet à partir des
+mêmes sources avec `:rgn-java-bindings:packageBinding`. Regrouper les dossiers
+`package/<cible>` sous `build/gradle/products/rgn-java-bindings/` sur la
+machine qui publie. Sous PowerShell, utiliser la commande ci-dessous.
+
+```powershell
+.\gradlew.bat :rgn-java-bindings:publishToMavenLocal '-Prgn.bindingPlatforms=windows-x64,linux-x64'
+```
+
+Cette commande remplace le JAR et le POM à la version `1.0.0`. Le module
+consommateur résout `implementation("dev.vriege.rgn:rgn-java-bindings:1.0.0")`
+depuis `mavenLocal()`. Le build d'Indra a résolu cette coordonnée après son
+ajout au filtre du dépôt Maven Local standard. Si Indra utilise un dépôt local
+isolé, passer le même `-Dmaven.repo.local=<dossier>` à la publication de RGN.
+Au démarrage, `rgn.runtime.RgnRuntime.loadBundled(nativeDirectory)`
+renvoie le chemin accepté par les fabriques de planification. Activer l'accès
+natif de la JVM comme pour le paquet installé.
+
+Le dossier d'extraction appartient à Indra. Le chargeur maintient un fichier
+natif par cible utilisée et un seul emplacement temporaire sous verrou pendant
+la mise à jour. Le déplacement atomique protège les lectures d'un fichier
+partiellement écrit. Le volume temporaire est borné par la taille de l'image
+native. Une cible absente échoue avant d'écrire dans ce dossier. Redémarrer
+Indra après une republication. Arrêter les JVM qui partagent cet emplacement
+avant de remplacer une DLL utilisée sous Windows.
+[Oracle, installation atomique d'un fichier](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Files.html) ·
+[Oracle, chargement avec un chemin absolu](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.html#load(java.lang.String)).
+
 ## Contexte et décisions
 
 L’utilisateur a approuvé l’organisation C++/Gradle puis demandé la reprise du

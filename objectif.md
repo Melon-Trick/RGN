@@ -49,3 +49,14 @@ détaille la couverture et les outils utilisés. La
 reste bloquée avant compilation par la facturation ou le plafond du
 compte. Rejouer le banc sur les runners natifs dès qu'ils sont disponibles
 et consigner chaque résultat.
+
+Pour le développement d'Indra, publier une coordonnée Maven Locale fixe
+`dev.vriege.rgn:rgn-java-bindings:1.0.0`. Le JAR assemble les images des
+paquets sélectionnés explicitement. Une empreinte des sources communes
+refuse une image issue d'un état différent. La JVM choisit son image et
+la charge via le propriétaire JNI existant, depuis un dossier fourni par
+l'application. Les classifieurs installés restent les entrées de la
+qualification par cible. La [publication locale](docs/build.md#binding-maven-local)
+documente les limites, les sources et la commande de remplacement.
+Le JAR de développement couvre Windows et Linux x64. Ajouter les images
+macOS et ARM64 au même artefact local après les vérifications U30.

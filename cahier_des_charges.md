@@ -208,6 +208,9 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   et Java/JNI pour Windows, Linux et macOS, en x64 et ARM64. Chaque
   couple doit compiler, installer et exécuter un consommateur natif.
   Studio reste un outil de développement hors de cette qualification.
+  Indra consomme un seul JAR Java, avec les bibliothèques JNI assemblées
+  par cible et sélectionnées au démarrage. La publication de développement
+  remplace la version `1.0.0` dans Maven Local à chaque mise à jour.
 
 ### Portée du brainstorm conservée
 
