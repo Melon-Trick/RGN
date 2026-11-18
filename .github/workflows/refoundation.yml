@@ -68,7 +68,7 @@ jobs:
           - {image: ubuntu-24.04, arch: x64}
           - {image: ubuntu-24.04-arm, arch: arm64}
           - {image: windows-2025, arch: x64}
-          - {image: windows-11-arm, arch: arm64}
+          - {image: windows-11-arm, arch: arm64, jdk: microsoft}
           - {image: macos-15-intel, arch: x64}
           - {image: macos-15, arch: arm64}
     env:
@@ -82,7 +82,7 @@ jobs:
           architecture: ${{ matrix.arch }}
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: ${{ matrix.jdk || 'temurin' }}
           java-version: '25'
           architecture: ${{ matrix.arch }}
       - if: runner.os == 'Linux'
