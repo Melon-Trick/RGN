@@ -86,6 +86,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/s
     src/motion/steering/algorithms/climb_direction.cpp
     src/motion/steering/detail/facing_geometry.cpp src/motion/steering/detail/attitude_geometry.cpp)
 list(APPEND kernelSources src/navigation/path_following.cpp)
+list(APPEND kernelSources src/navigation/partial_route.cpp)
 list(APPEND kernelSources src/navigation/algorithms/guide_recovery.cpp)
 list(APPEND kernelSources src/motion/avoidance/neighborhood.cpp
     src/motion/avoidance/algorithms/bvh_neighbors.cpp
@@ -591,7 +592,8 @@ if(BUILD_TESTING)
         waypoint-order waypoint-receipts waypoint-ground waypoint-volume random-point-journeys
         configuration-incremental-resolution configuration-incremental-permissions configuration-incremental-snapshot
         snapshot-admission snapshot-interruption snapshot-receipts snapshot-isolation snapshot-lifetime
-        route-modes route-custom route-refusals route-smoothing route-incremental)
+        route-modes route-custom route-refusals route-smoothing route-incremental
+        partial-preparation partial-coverage partial-refusals partial-configuration)
         add_test(NAME "rgn.navigation-${category}" COMMAND rgn.navigation-contracts "${category}")
         set_tests_properties("rgn.navigation-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

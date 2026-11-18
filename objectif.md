@@ -47,6 +47,18 @@ Les données manquantes doivent être distinguées d'une déconnexion
 La capacité des autres stratégies et des sessions de réparation reste
 à vérifier avant d'exposer leurs options.
 
+La première tranche vérifie l'épuisement du graphe connu avant de
+sélectionner un préfixe. Les coûts des parents sont définitifs à ce point,
+même avec une heuristique admissible qui rouvre certains états. Elle lit
+les enregistrements existants avec un contrôle de taille fixe. Chaque
+phase de maintien vérifie la collision du corps et les contacts dans
+le préparateur normal. Une boîte conservatrice réduite à la position
+d'arrêt prouve la translation nulle sur tout l'intervalle, avec des états
+identiques aux extrémités et sans impulsion. L'arrêt est une phase de la
+séquence publiée. La preuve est revérifiée sur la phase effectivement
+préparée. Un préfixe issu d'une interruption de la traversée requiert
+une vérification de coût supplémentaire des parents.
+
 [Detour, finalisation partielle sur la topologie visitée](https://recastnav.com/classdtNavMeshQuery.html) ·
 [OMPL, statuts distincts pour les résultats approximatifs et exacts](https://ompl.kavrakilab.org/structompl_1_1base_1_1PlannerStatus.html) ·
 [Nav2, activation de la planification partielle et dernier but atteint](https://docs.nav2.org/rolling/configuration_and_development/migration_guides/kilted/Kilted/#partial-paths-from-planner-server).
@@ -64,6 +76,12 @@ La capacité des autres stratégies et des sessions de réparation reste
 - Mesurer les crédits, les allocations et le pic de recherche sur les
   trajets complets et partiels à différentes tailles.
 
-Raccorder d'abord le parcours de la preuve d'arrêt au plan statique et
-au mécanisme de préparation commun. Exercer les contrats natifs avant
-la présentation Java et Studio et la reprise observée.
+Le [trajet partiel statique](docs/navigation.md#partial-static-navigation)
+utilise le préparateur commun sur le graphe connu épuisé. Les tests
+exercent la configuration et le maintien appliqué par l'hôte. Le plan
+garde la cause du but initial et les compteurs du même budget.
+
+Traiter ensuite le but absent avant la traversée et la couverture
+manquante qui interrompt une expansion. Relier l'arrêt observé à une
+nouvelle demande du but original, puis exposer ce parcours en Java et
+dans Studio et mesurer sa montée en charge.

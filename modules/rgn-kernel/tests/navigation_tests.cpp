@@ -105,8 +105,12 @@ struct Line final : MovementSource {
     std::shared_ptr<const MovementModel> model =
         MovementBuilder(demo::dashing({20, 40, 20, 10}, {1, 0, 0})).build({11, 1}).model;
     std::function<void(WorkContext&)> callback, stateCallback;
+    SearchSourceStatus coverage{SearchSourceStatus::ready};
     SourceRevision revision() const noexcept override {
         return version;
+    }
+    SearchSourceStatus exhaustionStatus() const noexcept override {
+        return coverage;
     }
     MovementNodeResult state(SearchState id, WorkContext& c) override {
         if (stateCallback)
@@ -616,7 +620,7 @@ void repairedPreparation() {
                 "repaired whole path copied");
         return navigation_detail::preparePath(
             path,
-            search,
+            navigation_detail::completePath(search),
             {0},
             {2},
             *view->space,
@@ -874,7 +878,7 @@ struct SnapshotFixture {
         require(search->copyPath(path) == SearchCopyStatus::copied, "whole snapshot path copied");
         auto result = navigation_detail::preparePath(
             path,
-            report.search,
+            navigation_detail::completePath(report.search),
             {0},
             {2},
             *view->space,
@@ -1907,6 +1911,254 @@ void resources() {
         needed.retained,
         needed.control);
 }
+std::shared_ptr<const MovementModel> partialHold() {
+    auto built = MovementBuilder()
+                     .kinematics({20, 40, 20, 10}, MovementMetric::spatial)
+                     .objective({1, 0, 0})
+                     .contacts(MovementContact::endpointSupport, EndpointSupport::forbidden)
+                     .velocityTransfer({})
+                     .controlAcceleration(40)
+                     .build({301, 1});
+    require(bool(built.model), "host-declared stationary phase model");
+    return built.model;
+}
+struct ExcursionHold final : MovementModel {
+    SourceRevision revision() const noexcept override {
+        return {301, 2};
+    }
+    MovementPrediction predict(const MovementRequest&, Vec3, WorkContext&) const override {
+        return {MovementStatus::ready,
+                MovementRefusal::none,
+                {{}, {}, 1, 0, MovementContact::endpointSupport, 0}};
+    }
+    MovementSampleResult
+    sample(const MovementCandidate& candidate, double elapsed, WorkContext&) const override {
+        const auto& request = candidate.request();
+        const auto t = elapsed / request.duration;
+        const auto u = t * (1 - t);
+        const auto speed = 2 * u * (1 - 2 * t) / request.duration;
+        const auto acceleration = (2 - 12 * u) / (request.duration * request.duration);
+        return {MovementStatus::ready,
+                {request.initial.position + Vec3{0, 0, u * u},
+                 {0, 0, speed},
+                 {0, 0, acceleration},
+                 request.initial.hostState}};
+    }
+    MovementBoundsResult
+    bounds(const MovementCandidate& candidate, double, double, WorkContext&) const override {
+        const auto p = candidate.request().initial.position;
+        return {MovementStatus::ready, Aabb::fromCorners(p, p + Vec3{0, 0, 1})};
+    }
+};
+void separateGoal(Fixture& fixture) {
+    fixture.world.obstacles.push_back(*Aabb::fromCorners({3, -1, -1}, {3.5, 1, 1}));
+}
+NavigationReport finishPlan(NavigationPlan& plan) {
+    for (unsigned i = 0; i < 100 && plan.report().phase == NavigationPhase::planning; ++i)
+        plan.advance(1);
+    return plan.report();
+}
+void partialPreparation() {
+    for (const auto strategy : {searchAlgorithms::aStar, searchAlgorithms::dijkstra}) {
+        Fixture fixture;
+        auto values = settings();
+        values.strategy = strategy;
+        values.partialRoute =
+            NavigationPartialSettings{NavigationPartialMode::disconnected, partialHold(), 1, .5};
+        fixture.config = resolved(values);
+        WorkBudget completeWork(credits);
+        auto complete = fixture.build(completeWork);
+        require(bool(complete.plan), "opt-in full goal plan opens");
+        const auto completeReport = finishPlan(*complete.plan);
+        require(completeReport.phase == NavigationPhase::ready
+                    && completeReport.search.status == SearchStatus::found
+                    && !completeReport.partialRoute
+                    && complete.plan->prepared()->request().terminal == fixture.line.states.back(),
+                "the exact route keeps priority when a partial route is allowed");
+        complete.plan.reset();
+        auto exactOnly = values;
+        exactOnly.partialRoute.reset();
+        fixture.config = resolved(exactOnly);
+        WorkBudget exactOnlyWork(credits);
+        auto ordinary = fixture.build(exactOnlyWork);
+        require(ordinary.plan && finishPlan(*ordinary.plan).phase == NavigationPhase::ready
+                    && exactOnlyWork.used() == completeWork.used()
+                    && ordinary.plan->report().search.statistics.peakBytes
+                           == completeReport.search.statistics.peakBytes,
+                "complete search spends the same work and graph memory with opt-in");
+        ordinary.plan.reset();
+
+        separateGoal(fixture);
+        fixture.config = resolved(values);
+        WorkBudget work(credits);
+        auto built = fixture.build(work);
+        require(bool(built.plan), "partial source opens with a known disconnected goal");
+        const auto report = finishPlan(*built.plan);
+        if (!report.partialRoute)
+            std::fprintf(stderr,
+                         "partial preparation phase=%d issue=%d search=%d movement=%d\n",
+                         int(report.phase),
+                         int(report.problem.issue),
+                         int(report.search.status),
+                         int(report.problem.movement));
+        require(report.phase == NavigationPhase::ready && report.partialRoute
+                    && report.search.status == SearchStatus::noPath
+                    && report.partialRoute->cause == SearchStatus::noPath
+                    && report.partialRoute->originalGoal == fixture.line.states.back()
+                    && report.partialRoute->stop == fixture.line.states[1]
+                    && report.partialRoute->routeCost == 2,
+                "a blocked exact destination publishes its separate stationary stop");
+        const auto* sequence = built.plan->prepared();
+        require(sequence && sequence->phases().size() == 2
+                    && sequence->request().terminal == report.partialRoute->stop
+                    && sequence->phases().back().model == values.partialRoute->hold
+                    && sequence->phases().back().candidate.request().initial
+                           == report.partialRoute->stop
+                    && sequence->cost() == 3,
+                "the same physical sequence contains the one original edge and a validated hold");
+        NoContacts contacts;
+        ForceHost host{
+            fixture.world,
+            contacts,
+            {1},
+            fixture.line.states.front(),
+            {2, 1000, 20, 20, 1e-7, 1e-7, 1e-7, 1 << 16, ForceConstraint::freeSpace, 1e-7}};
+        apply(*built.plan, host, work, fixture.memory);
+        const auto actual = host.snapshot();
+        require((actual.state.position - report.partialRoute->stop.position).length()
+                        <= values.execution.positionTolerance
+                    && actual.state.velocity.length() <= values.execution.velocityTolerance
+                    && !actual.owner && actual.time >= 3
+                    && actual.state != report.partialRoute->originalGoal,
+                "actual host completes the hold and releases the same authority at the stop");
+    }
+}
+void partialCoverage() {
+    Fixture fixture;
+    separateGoal(fixture);
+    fixture.line.coverage = SearchSourceStatus::missingData;
+    auto values = settings();
+    values.partialRoute =
+        NavigationPartialSettings{NavigationPartialMode::disconnected, partialHold(), 1, 0};
+    for (const bool allowMissing : {false, true}) {
+        WorkBudget work(credits);
+        if (allowMissing)
+            values.partialRoute->mode = NavigationPartialMode::missingData;
+        fixture.config = resolved(values);
+        auto built = fixture.build(work);
+        require(bool(built.plan), "known endpoint with partly available geometry");
+        const auto report = finishPlan(*built.plan);
+        require(report.search.status == SearchStatus::missingData
+                    && bool(report.partialRoute) == allowMissing
+                    && report.phase
+                           == (allowMissing ? NavigationPhase::ready : NavigationPhase::failed),
+                "coverage and disconnection are independent opt-in causes");
+        if (allowMissing)
+            require(report.partialRoute->cause == SearchStatus::missingData
+                        && report.partialRoute->stop == fixture.line.states[1],
+                    "known prefix keeps the coverage cause and exact stop");
+    }
+}
+void partialRefusals() {
+    Fixture fixture;
+    separateGoal(fixture);
+    auto values = settings();
+    WorkBudget baseline(credits);
+    auto disabled = fixture.build(baseline);
+    require(disabled.plan && finishPlan(*disabled.plan).phase == NavigationPhase::failed
+                && disabled.plan->report().search.status == SearchStatus::noPath
+                && !disabled.plan->prepared(),
+            "default retains all-or-nothing navigation");
+    values.partialRoute =
+        NavigationPartialSettings{NavigationPartialMode::either, partialHold(), 1, 0};
+    fixture.config = resolved(values);
+    fixture.world.hook =
+        [&](const auto& candidate, auto&, auto&) -> std::optional<MovementBodyCheck> {
+        if (candidate.request().initial == candidate.request().terminal)
+            return fixture.world.answer(MovementStatus::refused, MovementRefusal::support);
+        return {};
+    };
+    WorkBudget denied(credits);
+    auto noHold = fixture.build(denied);
+    require(noHold.plan && finishPlan(*noHold.plan).phase == NavigationPhase::failed
+                && !noHold.plan->report().partialRoute && !noHold.plan->prepared(),
+            "a reachable position without a host-validated hold is rejected");
+    const auto stationary = values.partialRoute->hold;
+    values.partialRoute->hold = std::make_shared<ExcursionHold>();
+    fixture.config = resolved(values);
+    bool intervalValidated = false;
+    fixture.world.hook = [&](const auto& candidate,
+                             auto& trajectory,
+                             auto& context) -> std::optional<MovementBodyCheck> {
+        if (candidate.modelRevision() != values.partialRoute->hold->revision())
+            return {};
+        const auto check = fixture.world.validateBody(candidate, trajectory, context);
+        intervalValidated = check.status == MovementStatus::ready;
+        return check;
+    };
+    WorkBudget moving(credits);
+    auto excursion = fixture.build(moving);
+    require(excursion.plan && finishPlan(*excursion.plan).phase == NavigationPhase::failed
+                && intervalValidated && !excursion.plan->report().partialRoute
+                && !excursion.plan->prepared(),
+            "identical stationary endpoints do not certify a stationary interval");
+    values.partialRoute->hold = stationary;
+    fixture.config = resolved(values);
+    fixture.world.hook = {};
+    WorkBudget shortGrant(baseline.used());
+    auto insufficient = fixture.build(shortGrant);
+    require(insufficient.plan
+                && finishPlan(*insufficient.plan).problem.issue == NavigationIssue::workLimit
+                && !insufficient.plan->prepared(),
+            "partial preparation has no hidden work grant");
+    WorkBudget editing(credits);
+    auto stale = fixture.build(editing);
+    require(stale.plan && finishPlan(*stale.plan).partialRoute, "prepare before world changes");
+    ++fixture.world.version.revision;
+    require(!stale.plan->execution({330, 1})
+                && stale.plan->report().problem.issue == NavigationIssue::stale,
+            "a stale partial trajectory yields no movement authority");
+}
+void partialConfiguration() {
+    auto common = settings();
+    WorkBudget work(credits);
+    Fixture fixture;
+    auto input = NavigationConfigurationBuilder()
+                     .common(common, {40, 1})
+                     .requestPolicy({})
+                     .capture({256, 8, 8, 8, 8, 8192}, work, fixture.memory);
+    require(bool(input.input), "capture common partial settings");
+    NavigationProfileBuilder profile(
+        std::move(*input.input), {41, 1}, {42, 1}, {256, 8, 8192}, work, fixture.memory);
+    profile.routing().partialRoute({NavigationPartialMode::either, partialHold(), 1, 0});
+    auto built = profile.build({256, {}}, work, fixture.memory);
+    require(built.profile && built.profile->configuration.values().partialRoute
+                && built.profile->configuration.origins().partialRoute
+                       == ConfigurationOrigin::profile,
+            "C++ routing chain selects and owns partial configuration");
+    NavigationOverrides request;
+    request.partialRoute = NavigationPartialSettings{};
+    common.partialRoute = built.profile->configuration.values().partialRoute;
+    NavigationOverridePolicy policy{};
+    auto resolve = [&] {
+        return NavigationConfigurationBuilder()
+            .common(common, {40, 1})
+            .request(request, {43, 1})
+            .requestPolicy(policy)
+            .resolve({44, 1}, 256);
+    };
+    require(resolve().status == ConfigurationStatus::forbiddenOverride,
+            "request override needs explicit authority");
+    policy.partialRoute = true;
+    auto disabled = resolve();
+    require(disabled.configuration
+                && disabled.configuration->values().partialRoute->mode
+                       == NavigationPartialMode::disabled,
+            "an authorized request can opt out of inherited configuration");
+    request.partialRoute->holdDuration = -1;
+    require(resolve().status == ConfigurationStatus::invalidSettings,
+            "invalid hold interval is refused without publishing configuration");
+}
 void profile(unsigned count) {
     require(count > 0, "positive independent trials");
     std::uint64_t nav{}, physics{}, steps{};
@@ -1985,6 +2237,14 @@ int main(int argc, char** argv) {
             corridorSmoothing();
         else if (category == "route-incremental")
             corridorIncremental();
+        else if (category == "partial-preparation")
+            partialPreparation();
+        else if (category == "partial-coverage")
+            partialCoverage();
+        else if (category == "partial-refusals")
+            partialRefusals();
+        else if (category == "partial-configuration")
+            partialConfiguration();
         else if (category == "resources")
             resources();
         else if (category == "repaired-preparation")

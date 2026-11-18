@@ -31,6 +31,17 @@ struct NavigationFollowingSettings {
     std::optional<PathSteeringAxes> oriented{};
     bool useSteeringProgram{};
 };
+enum class NavigationPartialMode {
+    disabled,
+    disconnected,
+    missingData,
+    either
+};
+struct NavigationPartialSettings {
+    NavigationPartialMode mode{NavigationPartialMode::disabled};
+    std::shared_ptr<const MovementModel> hold;
+    double holdDuration{}, minimumProgress{};
+};
 struct NavigationSettings {
     std::string strategy;
     SearchLimits search;
@@ -51,6 +62,7 @@ struct NavigationSettings {
     std::optional<SteeringChoice> steeringChoice{};
     NavigationRoutingDomains routingDomains{NavigationRoutingDomains::groundAndVolume};
     std::optional<MovementRouteSelection> routePreference{};
+    std::optional<NavigationPartialSettings> partialRoute{};
 };
 // Whole typed sections replace, never an implicit recursive merge. nullopt
 // inherits; explicit zero retains its ordinary resource/physical semantics.
@@ -73,6 +85,7 @@ struct NavigationOverrides {
     // A profile can narrow the common set. Request overrides cannot change it.
     std::optional<NavigationRoutingDomains> routingDomains{};
     std::optional<MovementRouteSelection> routePreference{};
+    std::optional<NavigationPartialSettings> partialRoute{};
 };
 struct NavigationOverridePolicy {
     bool strategy, search, checks, sequence, execution, path;
@@ -80,6 +93,7 @@ struct NavigationOverridePolicy {
     bool steeringAvoidance{};
     bool steeringChoice{};
     bool routePreference{};
+    bool partialRoute{};
     // Fixed section inclusion: O(1) time/stack, no allocation or lookup.
     // Permission alone does not certify values, capabilities or physical safety.
     [[nodiscard]] bool permits(NavigationOverridePolicy requested) const noexcept;
@@ -101,6 +115,7 @@ struct NavigationOrigins {
     std::optional<ConfigurationOrigin> steeringChoice{};
     ConfigurationOrigin routingDomains{ConfigurationOrigin::common};
     std::optional<ConfigurationOrigin> routePreference{};
+    std::optional<ConfigurationOrigin> partialRoute{};
 };
 struct NavigationProvenance {
     SourceRevision effective, common;

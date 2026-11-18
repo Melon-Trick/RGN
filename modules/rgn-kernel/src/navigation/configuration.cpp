@@ -17,7 +17,8 @@ bool NavigationOverridePolicy::permits(NavigationOverridePolicy requested) const
            && (!requested.smoothing || smoothing) && (!requested.following || following)
            && (!requested.steeringAvoidance || steeringAvoidance)
            && (!requested.steeringChoice || steeringChoice)
-           && (!requested.routePreference || routePreference);
+           && (!requested.routePreference || routePreference)
+           && (!requested.partialRoute || partialRoute);
 }
 bool NavigationOverridePolicy::permits(const NavigationOverrides& requested) const noexcept {
     return !requested.routingDomains
@@ -33,7 +34,8 @@ bool NavigationOverridePolicy::permits(const NavigationOverrides& requested) con
                                                bool(requested.following),
                                                bool(requested.steeringAvoidance),
                                                bool(requested.steeringChoice),
-                                               bool(requested.routePreference)});
+                                               bool(requested.routePreference),
+                                               bool(requested.partialRoute)});
 }
 namespace navigation_detail {
 struct FollowingConfiguration {
@@ -61,10 +63,20 @@ struct Leave {
 bool nonnegative(double value) {
     return std::isfinite(value) && value >= 0;
 }
+bool validPartial(const NavigationPartialSettings& value) {
+    using Mode = NavigationPartialMode;
+    if (value.mode == Mode::disabled)
+        return !value.hold && value.holdDuration == 0 && value.minimumProgress == 0;
+    return (value.mode == Mode::disconnected || value.mode == Mode::missingData
+            || value.mode == Mode::either)
+           && value.hold && value.hold.use_count() > 0 && std::isfinite(value.holdDuration)
+           && value.holdDuration > 0 && nonnegative(value.minimumProgress);
+}
 bool valid(const NavigationOverrides& values, std::size_t maximum) {
     return (!values.strategy || (!values.strategy->empty() && values.strategy->size() <= maximum))
            && (!values.routingDomains || validRoutingDomains(*values.routingDomains))
            && (!values.routePreference || validMovementRouteSelection(*values.routePreference))
+           && (!values.partialRoute || validPartial(*values.partialRoute))
            && (!values.checks || navigation_detail::validMovementChecks(*values.checks))
            && (!values.execution || navigation_detail::validExecutionSettings(*values.execution))
            && (!values.steering || validSteeringSettings(*values.steering))
@@ -141,6 +153,10 @@ void apply(NavigationSettings& values,
     if (patch.routePreference) {
         values.routePreference = patch.routePreference;
         origins.routePreference = origin;
+    }
+    if (patch.partialRoute) {
+        values.partialRoute = patch.partialRoute;
+        origins.partialRoute = origin;
     }
 }
 }
@@ -261,6 +277,7 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
             || !navigation_detail::validExecutionSettings(common->execution)
             || !validRoutingDomains(common->routingDomains)
             || (common->routePreference && !validMovementRouteSelection(*common->routePreference))
+            || (common->partialRoute && !validPartial(*common->partialRoute))
             || (common->steering && !validSteeringSettings(*common->steering))
             || (common->steeringChoice
                 && !navigation_detail::validSteeringChoice(*common->steeringChoice))
@@ -334,7 +351,8 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
                         common->steeringAvoidance ? std::optional{fromCommon} : std::nullopt,
                         common->steeringChoice ? std::optional{fromCommon} : std::nullopt,
                         fromCommon,
-                        common->routePreference ? std::optional{fromCommon} : std::nullopt};
+                        common->routePreference ? std::optional{fromCommon} : std::nullopt,
+                        common->partialRoute ? std::optional{fromCommon} : std::nullopt};
         if (profile_)
             apply(values, origins, *profile_, ConfigurationOrigin::profile);
         if (request_)

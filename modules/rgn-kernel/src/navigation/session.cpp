@@ -160,7 +160,7 @@ public:
         require(copied == SearchCopyStatus::copied, NavigationIssue::path);
         auto prepared = navigation_detail::preparePath(
             path_,
-            search,
+            navigation_detail::completePath(search),
             report_.initial,
             report_.terminal,
             *graph_,

@@ -115,6 +115,11 @@ struct NavigationSmoothing {
         return committed;
     }
 };
+struct NavigationPartialRoute {
+    MovementState originalGoal, stop; // The planning frame used for the prepared sequence.
+    SearchStatus cause;
+    double routeCost;
+};
 struct NavigationReport {
     NavigationPhase phase;
     NavigationProblem problem;
@@ -127,6 +132,8 @@ struct NavigationReport {
         sourceControlBytes{}, controlBytes{};
     std::optional<NavigationSourceCompositionStatistics> sourceComposition;
     std::optional<SmoothingReport> smoothing; // last published stage, not live validity
+    // A ready stop trajectory, with the exact-goal outcome still in search.
+    std::optional<NavigationPartialRoute> partialRoute{};
 };
 // One planning attempt, not a scheduler/actuator or another search engine.
 // All source/world/model/profile frame semantics must agree explicitly.

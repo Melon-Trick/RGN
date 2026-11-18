@@ -206,8 +206,8 @@ public:
     bool admissionCurrent() const noexcept {
         return world_.revision() == worldRevision_ && (!regional_ || regional_->current());
     }
-    bool admitRegion() {
-        if (!regional_)
+    bool admitPreparedWorld() noexcept {
+        if (!regional_ && !report_.partialRoute)
             return true;
         const bool current = admissionCurrent();
         if (current && !cancelled_ && !fault_)
@@ -217,6 +217,7 @@ public:
             cancelled_ ? NavigationProblem{}
             : fault_   ? NavigationProblem{NavigationIssue::invalidInput}
                        : NavigationProblem{NavigationIssue::stale, SearchSourceStatus::stale};
+        report_.partialRoute.reset();
         sequence_.reset();
         retire();
         return false;
@@ -257,8 +258,8 @@ public:
             health();
             require(report_.search.revision == revision_, NavigationIssue::invalidInput);
             if (report_.search.status == SearchStatus::found)
-                assemble();
-            else if (report_.search.status != SearchStatus::inProgress) {
+                assemble(navigation_detail::completePath(report_.search), goal_, request_);
+            else if (report_.search.status != SearchStatus::inProgress && !assemblePartial()) {
                 report_.problem.issue = NavigationIssue::search;
                 report_.phase = NavigationPhase::failed;
             }
@@ -291,6 +292,7 @@ public:
         Leave leave{busy_};
         if (report_.phase == NavigationPhase::planning || report_.phase == NavigationPhase::ready) {
             report_.phase = NavigationPhase::cancelled;
+            report_.partialRoute.reset();
             sequence_.reset();
             retire();
         }
@@ -316,7 +318,7 @@ public:
             navigation_detail::smoothingFailure(result, {NavigationIssue::invalidInput});
             return result;
         }
-        if (departure_ && departure_->connector) {
+        if (report_.partialRoute || (departure_ && departure_->connector)) {
             navigation_detail::smoothingFailure(result, {NavigationIssue::unsupported});
             return result;
         }
@@ -367,8 +369,9 @@ public:
             fault_ = true;
             return {};
         }
-        return report_.phase == NavigationPhase::ready && !regional_ ? std::move(sequence_)
-                                                                     : nullptr;
+        if (report_.phase != NavigationPhase::ready || regional_ || !admitPreparedWorld())
+            return {};
+        return std::move(sequence_);
     }
     bool distinctIdentity(SourceRevision identity) const noexcept {
         return !departure_
@@ -393,7 +396,7 @@ public:
             return {};
         busy_ = true;
         Leave leave{busy_};
-        if (!admitRegion())
+        if (!admitPreparedWorld())
             return {};
         return std::optional<MovementExecution>(std::in_place,
                                                 std::move(sequence_),
@@ -420,7 +423,7 @@ public:
             return false;
         busy_ = true;
         Leave leave{busy_};
-        if (!admitRegion())
+        if (!admitPreparedWorld())
             return false;
         destination.emplace(std::move(sequence_),
                             world_,
@@ -460,7 +463,7 @@ public:
             return MovementStatus::unsupported;
         busy_ = true;
         Leave leave{busy_};
-        if (!admitRegion())
+        if (!admitPreparedWorld())
             return report_.problem.issue == NavigationIssue::stale ? MovementStatus::stale
                                                                    : MovementStatus::refused;
         const auto status = stageRegionalExecution(destination,
@@ -492,7 +495,7 @@ public:
             result.status = NavigationAdmissionStatus::notReady;
             return result;
         }
-        if (departure_ && regional_) {
+        if (report_.partialRoute || (departure_ && regional_)) {
             result.problem.issue = NavigationIssue::unsupported;
             return result;
         }
@@ -568,30 +571,81 @@ public:
         }
         return result;
     }
-    void assemble() {
+    bool assemblePartial() {
         const auto& settings = configuration_.values();
-        static_cast<void>(navigation_detail::pathTransitions(report_.search.pathSize, settings));
-        require(report_.search.pathSize <= path_.max_size(), NavigationIssue::path);
-        path_.resize(report_.search.pathSize);
-        const auto copied = query_->copyPath(path_);
+        if (!settings.partialRoute
+            || !navigation_detail::allowsPartialRoute(settings.partialRoute->mode,
+                                                      report_.search.status))
+            return false;
+        require(!regional_ && !navigation_detail::requiresFollowingPolicy(settings),
+                NavigationIssue::unsupported);
+        const auto& partial = *settings.partialRoute;
+        const auto cause = report_.search.status;
+        if (configuration_.hasMovements()) {
+            navigation_detail::requireRegionalPhase(
+                configuration_, partial.hold, partial.holdDuration, work_);
+            health();
+        }
+        navigation_detail::PartialRouteSelector selector(*source_,
+                                                         world_,
+                                                         request_,
+                                                         partial,
+                                                         settings.checks,
+                                                         settings.sequence.maximumScratchBytes);
+        const auto selected = query_->selectPrefix(selector);
+        health();
+        report_.search = query_->report();
+        require(report_.search.revision == revision_ && report_.search.status == cause,
+                NavigationIssue::invalidInput);
+        if (selected.status == SearchSourceStatus::unsupported)
+            return false;
+        navigation_detail::routeStatus(selected.status);
+        if (!selected.terminal)
+            return false;
+        const auto stop = selector.accepted(*selected.terminal);
+        require(stop.has_value(), NavigationIssue::path);
+        assemble({revision_, selected.pathSize, selected.cost},
+                 *selected.terminal,
+                 {request_.initial, *stop, request_.body},
+                 &partial);
+        report_.partialRoute =
+            NavigationPartialRoute{request_.terminal, *stop, cause, selected.cost};
+        return true;
+    }
+    void assemble(navigation_detail::PathOutline outline,
+                  SearchState endpoint,
+                  const MovementSequenceRequest& request,
+                  const NavigationPartialSettings* partial = nullptr) {
+        const auto& settings = configuration_.values();
+        static_cast<void>(navigation_detail::pathTransitions(outline.size, settings));
+        require(outline.size <= path_.max_size(), NavigationIssue::path);
+        path_.resize(outline.size);
+        const auto copied = partial ? query_->copyPrefix(path_) : query_->copyPath(path_);
         health();
         require(copied == SearchCopyStatus::copied, NavigationIssue::path);
+        if (partial) {
+            const auto search = query_->report();
+            require(search.revision == outline.revision && search.status == report_.search.status,
+                    NavigationIssue::invalidInput);
+            report_.search = search;
+        }
         query_.reset();
         auto prepared = navigation_detail::preparePath(
             path_,
-            report_.search,
+            outline,
             start_,
-            goal_,
+            endpoint,
             *space_,
             world_,
-            request_,
+            request,
             revision_,
             settings,
             work_,
             upstream_,
             [this] { health(); },
             departure_ && departure_->connector ? &*departure_->connector : nullptr,
-            regional_ && configuration_.hasMovements() ? &configuration_ : nullptr);
+            regional_ && configuration_.hasMovements() ? &configuration_ : nullptr,
+            partial);
         report_.sequence = prepared.statistics;
         report_.peakAssemblyBytes = prepared.peakScratchBytes;
         health();

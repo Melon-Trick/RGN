@@ -4,6 +4,7 @@
 #include <rgn/support/quota_resource.h>
 #include "../support/binary_cost.h"
 #include "phase_semantics.h"
+#include "detail/partial_route.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -366,13 +367,22 @@ struct PathPreparation {
     std::unique_ptr<MovementSequence> sequence;
     std::optional<double> stopConnectorCost;
 };
+struct PathOutline {
+    SourceRevision revision;
+    std::size_t size;
+    double cost;
+};
+inline PathOutline completePath(const SearchReport& report) {
+    require(report.status == SearchStatus::found, NavigationIssue::path);
+    return {report.revision, report.pathSize, report.cost};
+}
 // One private preparation kernel for complete static/repaired paths. No search
 // engine, persistent query state, callback ownership, new grant or actuation.
 // The owner's guard rechecks cancellation/revisions/resources at boundaries;
 // a template avoids allocating a type-erased function object for this call.
 template <class Descriptions, class Guard>
 PathPreparation preparePath(std::span<const SearchPathStep> path,
-                            const SearchReport& search,
+                            PathOutline search,
                             SearchState start,
                             SearchState goal,
                             Descriptions& space,
@@ -384,24 +394,25 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
                             std::pmr::memory_resource& upstream,
                             Guard&& guard,
                             const PreparedMovementPhase* connector = nullptr,
-                            const NavigationConfiguration* regionalSelection = nullptr) {
+                            const NavigationConfiguration* regionalSelection = nullptr,
+                            const NavigationPartialSettings* partial = nullptr) {
     PathPreparation result;
     QuotaResource scratch(settings.sequence.maximumScratchBytes, upstream);
     try {
         guard();
         const auto count = pathTransitions(path.size(), settings);
-        require(search.status == SearchStatus::found && search.revision == revision
-                    && search.pathSize == path.size() && std::isfinite(search.cost)
-                    && search.cost >= 0,
+        require(search.revision == revision && search.size == path.size()
+                    && std::isfinite(search.cost) && search.cost >= 0,
                 NavigationIssue::path);
         require(path.front().state == start && path.back().state == goal && !path.front().action
                     && path.front().cost == 0,
                 NavigationIssue::path);
         const std::size_t connectorCount = connector ? 1 : 0;
-        require(!connector || count < settings.sequence.maximumPhases,
+        const std::size_t holdCount = partial ? 1 : 0;
+        require(connectorCount + holdCount <= settings.sequence.maximumPhases - count,
                 NavigationIssue::memoryLimit);
         std::pmr::vector<MovementPhase> phases(&scratch);
-        phases.reserve(count + connectorCount);
+        phases.reserve(count + connectorCount + holdCount);
         WorkContext context{work, scratch};
         auto physicalRequest = request;
         if (connector) {
@@ -437,6 +448,8 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
             initial = edge.request.terminal;
         }
         require(initial == request.terminal, NavigationIssue::invalidInput);
+        if (partial)
+            phases.push_back({partial->hold, {}, partial->holdDuration, initial});
         require(!scratch.exhausted(), NavigationIssue::memoryLimit);
         require(!scratch.allocationFailed(), NavigationIssue::allocationFailure);
         auto limits = settings.sequence;
@@ -459,8 +472,9 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
                            SearchCreationStatus::ready,
                            prepared.status,
                            prepared.refusal}};
-        require(prepared.sequence && prepared.sequence->phases().size() == count + connectorCount
-                    && (connector || settings.routePreference
+        require(prepared.sequence
+                    && prepared.sequence->phases().size() == count + connectorCount + holdCount
+                    && (connector || partial || settings.routePreference
                         || prepared.sequence->cost() == search.cost),
                 NavigationIssue::path);
         if (connector) {
@@ -494,6 +508,14 @@ PathPreparation preparePath(std::span<const SearchPathStep> path,
             require(path[index + 1].cost == prefix.rounded(), NavigationIssue::path);
         }
         require(prefix.rounded() == search.cost, NavigationIssue::path);
+        if (partial) {
+            const auto& hold = prepared.sequence->phases().back();
+            const auto stationary =
+                checkStationaryHold(*hold.model, hold.candidate, world, settings.checks, context);
+            guard();
+            if (stationary != MovementStatus::ready)
+                throw Failure{movementProblem(stationary, MovementRefusal::none)};
+        }
         require(!scratch.exhausted(), NavigationIssue::memoryLimit);
         require(!scratch.allocationFailed(), NavigationIssue::allocationFailure);
         guard();

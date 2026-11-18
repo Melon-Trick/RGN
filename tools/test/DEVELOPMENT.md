@@ -1,3 +1,12 @@
+<!-- Scope T179 : trajet partiel explicite -->
+
+Cibler `rgn.{search,dijkstra}-prefix-{selection,availability,resources}`
+et `rgn.navigation-partial-{configuration,preparation,coverage,refusals}`.
+Vérifier la priorité du but complet, le départage exact, le maintien validé
+et observé, le résultat sous couverture incomplète, puis les refus de quota,
+de révision et de réentrance. Rejouer les chemins exacts, les préparations
+réparées et les objectifs de corridor qui partagent le même assembleur.
+
 <!-- Scope T178 : classement de destinations canoniques -->
 
 Cibler `rgn.destination-ranking-{routes,exact,refusals}` et

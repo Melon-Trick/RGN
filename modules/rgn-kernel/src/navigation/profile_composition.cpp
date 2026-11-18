@@ -29,6 +29,7 @@ struct ProfileComposition {
     std::optional<SearchLimits> searchLimits;
     std::optional<NavigationRoutingDomains> routingDomains;
     std::optional<MovementRouteSelection> routePreference;
+    std::optional<NavigationPartialSettings> partialRoute;
     std::optional<NavigationIncrementalResources> repairLimits, commonRepairLimits;
     SourceRevision repairRevision{}, commonRepairRevision{};
     std::optional<SmoothingSettings> smoothing;
@@ -173,6 +174,13 @@ void NavigationProfileBuilder::selectRoutePreference(MovementRouteSelection rout
     else if (chargeComposition())
         composition_->routePreference = std::move(route);
 }
+void NavigationProfileBuilder::selectPartialRoute(NavigationPartialSettings settings) noexcept {
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (chargeComposition())
+        composition_->partialRoute = std::move(settings);
+}
 void NavigationProfileBuilder::selectRepair(std::string_view key,
                                             NavigationIncrementalResources limits,
                                             SourceRevision revision,
@@ -206,6 +214,11 @@ NavigationProfileBuilder::Routing NavigationProfileBuilder::Routing::commonRepai
 NavigationProfileBuilder::Routing
 NavigationProfileBuilder::Routing::preference(MovementRouteSelection route) noexcept {
     owner_.selectRoutePreference(std::move(route));
+    return *this;
+}
+NavigationProfileBuilder::Routing
+NavigationProfileBuilder::Routing::partialRoute(NavigationPartialSettings settings) noexcept {
+    owner_.selectPartialRoute(std::move(settings));
     return *this;
 }
 NavigationProfileBuilder::Routing NavigationProfileBuilder::Routing::repair(
@@ -534,6 +547,7 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
         NavigationOverrides changes;
         changes.routingDomains = composition_->routingDomains;
         changes.routePreference = composition_->routePreference;
+        changes.partialRoute = composition_->partialRoute;
         if (composition_->searchLimits) {
             changes.strategy = copied(composition_->search);
             changes.search = *composition_->searchLimits;

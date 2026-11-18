@@ -1229,3 +1229,60 @@ JNI et tous les en-têtes modifiés, sans diagnostic.
 [Spécification JNI, références locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references) ·
 [Android NDK, transfert groupé à la frontière JNI](https://developer.android.com/ndk/guides/jni-tips#general-tips) ·
 [C++ Core Guidelines, transfert de propriété unique](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-unique).
+
+<a id="partial-static-navigation"></a>
+
+## Trajet partiel avec maintien validé
+
+Le profil C++ active cette option avec `routing().partialRoute(...)`.
+La section prend un mode, un modèle hôte de maintien, sa durée et la
+progression minimale vers le but. Le mode choisit la déconnexion
+établie, la couverture incomplète à l'épuisement ou les deux. Le
+profil et la requête autorisée peuvent remplacer la section entière.
+Le mode `disabled` permet de désactiver une politique héritée.
+
+Le plan privilégie la route complète. Après épuisement, A* et
+Dijkstra peuvent sélectionner un état stationnaire atteint. Ils
+comparent la distance restante, le coût exact de trajet puis
+l'identifiant de l'état. Le candidat doit avancer par rapport au
+départ. Le modèle de maintien doit être sélectionné pour la durée
+choisie lorsqu'un profil utilise le catalogue. Le préparateur
+physique vérifie le corps et les contacts sur toute la phase.
+Une enveloppe réduite au point d'arrêt prouve la translation nulle
+pendant le maintien. Les impulsions et les changements d'état aux
+extrémités sont refusés.
+
+`NavigationReport.partialRoute` expose le but demandé dans le repère
+de planification, l'état d'arrêt, la cause et le coût du préfixe.
+`search` conserve l'issue du but complet. La séquence préparée se
+termine à l'arrêt et inclut le maintien. Son coût inclut cette phase.
+Le mode ordinaire d'exécution valide et observe la séquence. Il
+transmet l'arrivée du corps au terme de cette séquence. L'appelant
+lit `partialRoute` pour distinguer ce terme du but demandé.
+
+Pour N enregistrements atteints et L étapes retenues, la sélection
+parcourt O(N) enregistrements avec O(1) stockage supplémentaire.
+Le parcours du parent et la copie de L étapes réutilisent la table
+et le tampon de chemin sous les quotas originaux. Les appels hôtes,
+la préparation et le coût des tables de hachage sont comptés séparément.
+La validation de maintien ne s'exécute que pour les arrêts qui peuvent
+améliorer la sélection. Les ressources et les révisions restent
+vérifiées avant publication.
+
+Les 38 contrôles ciblés passent sous Windows Release. Les 18 contrôles
+Linux recompilent les unités concernées et réemploient les archives
+existantes. Le banc applique les forces jusqu'au maintien et à la
+libération d'autorité. Il refuse aussi une excursion qui revient à une
+position identique. Pour la route complète du banc, l'option active
+conserve les mêmes crédits et le même pic mémoire de recherche.
+
+Ce raccord couvre la préparation statique sur la topologie connue
+épuisée. Le refus du but dès l'ouverture et l'interruption de
+l'exploration sur données manquantes restent ouverts. Le préfixe
+utilise sa séquence exacte, avec refus explicite de lissage et de
+suivi adaptable. La reprise observée et les projections Java et
+Studio relèvent de la suite de U28.
+
+[Detour, fin partielle d'une recherche de topologie](https://recastnav.com/classdtNavMeshQuery.html) ·
+[OMPL, distinction des résultats exacts et approchés](https://ompl.kavrakilab.org/structompl_1_1base_1_1PlannerStatus.html) ·
+[Nav2, planification partielle optionnelle et dernier but atteint](https://docs.nav2.org/rolling/configuration_and_development/migration_guides/kilted/Kilted/#partial-paths-from-planner-server).

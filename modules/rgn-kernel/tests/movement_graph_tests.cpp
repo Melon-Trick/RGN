@@ -443,7 +443,7 @@ void repaired(Fixture& fixture, bool flight) {
     require(created.session->copyPath(path) == SearchCopyStatus::copied, "native repaired path");
     auto prepared = navigation_detail::preparePath(
         path,
-        report.search,
+        navigation_detail::completePath(report.search),
         {0},
         {1},
         *view,
