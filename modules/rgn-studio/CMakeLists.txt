@@ -248,7 +248,8 @@ if(BUILD_TESTING)
     endforeach()
     foreach(category journeys controls clock profiles resources compound-body links
                      corridor-geometry corridor-journeys corridor-edit
-                     rank-ground rank-volume rank-mixed rank-resources)
+                     rank-ground rank-volume rank-mixed rank-resources
+                     partial-ground partial-volume partial-mixed partial-mixed-air partial-refusals)
         add_test(NAME "rgn.studio-journey-${category}" COMMAND rgn.studio-journey "${category}")
     endforeach()
     foreach(category journeys refusals publication)

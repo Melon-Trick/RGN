@@ -20,5 +20,6 @@ NavigationBuild planMixedRoute(NavigationBuilder&,
                                simulation::SceneWorld&,
                                const NavigationConfiguration&,
                                const MixedRouteRequest&,
-                               WorkContext&);
+                               WorkContext&,
+                               const AgentPlanRequest* continuation = nullptr);
 }

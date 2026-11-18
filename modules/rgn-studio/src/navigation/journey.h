@@ -58,6 +58,11 @@ struct OrientedJourneySettings {
     std::uint64_t spawn, goal;
     std::vector<std::uint64_t> groundVariants;
 };
+struct JourneyPartialSettings {
+    NavigationPartialMode mode;
+    std::string hold;
+    double duration, minimumProgress;
+};
 struct JourneySettings {
     MovementDescription walk, dash, jump;
     std::array<double, 3> durations;
@@ -89,6 +94,7 @@ struct JourneySettings {
     bool rerouteAfterExternalRefusal{};
     std::optional<OrientedJourneySettings> orientation{};
     std::optional<MovementRoutePreference> routePreference{};
+    std::optional<JourneyPartialSettings> partialRoute{};
 };
 JourneySettings defaultJourneySettings();
 JourneySettings defaultVolumeJourneySettings();
@@ -135,6 +141,7 @@ enum class JourneyAction {
     none,
     planForward,
     planReverse,
+    resumePartial,
     play,
     pause,
     step,
@@ -289,6 +296,11 @@ struct JourneyReport {
     std::optional<RegionalJourneyInspection> regional{};
     std::optional<RegionalPassageInspection> passage{};
     std::optional<JourneyLinkInspection> links{};
+    struct PartialRoute {
+        NavigationPartialRoute route;
+        bool observed, resumable;
+    };
+    std::optional<PartialRoute> partialRoute{};
 };
 // GUI submits bounded intents and borrows read-only facts. It cannot call the
 // actuator or advance physics. Composition schedules frame() independently.
@@ -426,7 +438,16 @@ private:
         bool reverse;
         JourneyRecoveryInspection inspection{};
     };
-    bool planAttempt(bool reverse, bool restarting);
+    struct PartialStop {
+        NavigationPartialContinuation proof;
+        NavigationPartialRoute route;
+        std::string hold;
+        bool reverse;
+    };
+    bool planAttempt(bool reverse, bool restarting, bool resumingPartial = false);
+    bool matchesPartialStop(const MovementObservation&) const noexcept;
+    bool canResumePartial() const noexcept;
+    bool resumePartial();
     bool beginAttempt(std::optional<bool> direction, bool restarting);
     NavigationBuilder planBuilder(MovementWorld&);
     void rankDestinations(const JourneyDestinations&);
@@ -480,7 +501,9 @@ private:
     std::optional<MovementPhasePolicyReport> policy_;
     std::optional<JourneyCommand> command_;
     std::optional<RecoveryIntent> recovery_;
-    bool externalReverse_{}, externalRerouteAllowed_{};
+    std::optional<PartialStop> partialStop_;
+    bool reverse_{};
+    bool externalRerouteAllowed_{};
     JourneyPhase phase_{JourneyPhase::idle};
     bool playing_{}, simulationRunning_{};
     bool gazeUnavailable_{};

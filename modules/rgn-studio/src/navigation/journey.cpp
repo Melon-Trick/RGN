@@ -41,6 +41,17 @@ bool validModels(const JourneySettings& settings, std::span<const std::string> m
 bool validStages(const JourneySettings& settings) noexcept {
     if (settings.routePreference && !validMovementRouteSelection(*settings.routePreference))
         return false;
+    if (const auto& partial = settings.partialRoute) {
+        using Mode = NavigationPartialMode;
+        if ((partial->mode != Mode::disconnected && partial->mode != Mode::missingData
+             && partial->mode != Mode::either)
+            || partial->hold.empty()
+            || partial->hold.size() > settings.profile.catalogue.maximumKeyBytes
+            || !std::isfinite(partial->duration) || partial->duration <= 0
+            || !std::isfinite(partial->minimumProgress) || partial->minimumProgress < 0
+            || settings.following.enabled)
+            return false;
+    }
     const auto& smoothing = settings.smoothing;
     const auto& following = settings.following;
     if (const auto& yaw = settings.orientation) {
@@ -294,6 +305,16 @@ NavigationConfiguration SceneJourney::profile(const JourneySettings& settings,
         values.smoothing = settings.smoothing.settings;
     if (settings.routePreference)
         values.routePreference = *settings.routePreference;
+    if (const auto& partial = settings.partialRoute) {
+        const auto entry = available.catalogue->find(partial->hold);
+        if (!entry || std::ranges::find(selected, partial->hold) == selected.end())
+            throw std::invalid_argument("Partial hold model is not selected");
+        const auto choice = entry->choice();
+        if (std::ranges::find(choice.durations, partial->duration) == choice.durations.end())
+            throw std::invalid_argument("Partial hold duration is not selected");
+        values.partialRoute = NavigationPartialSettings{
+            partial->mode, choice.model, partial->duration, partial->minimumProgress};
+    }
     if (settings.following.enabled) {
         values.steering = settings.following.steering;
         values.following = NavigationFollowingSettings{settings.following.settings,
@@ -532,9 +553,12 @@ void SceneJourney::publishEdit() {
     const auto* yaw = candidate.world.yawActuator();
     const bool sameChart =
         oldYaw && yaw ? oldYaw->settings.chart == yaw->settings.chart : oldYaw == yaw;
+    // A sealed partial hold permits validation around a free body in a mixed
+    // scene. The same whole-body publication checks apply below.
+    const bool requiresSupport =
+        !candidate.settings.volume || (candidate.settings.mixed && !matchesPartialStop(before));
     auto issue = EditIssue::none;
-    if (!host_.canPublishScene()
-        || ((!candidate.settings.volume || candidate.settings.mixed) && !support) || !sameChart
+    if (!host_.canPublishScene() || (requiresSupport && !support) || !sameChart
         || (!yaw && before.state.hostState != 0))
         issue = EditIssue::bodyState;
     else {
@@ -608,6 +632,17 @@ void SceneJourney::fail(const char* message) {
 bool SceneJourney::plan(bool reverse) {
     return planAttempt(reverse, false);
 }
+bool SceneJourney::matchesPartialStop(const MovementObservation& observed) const noexcept {
+    return partialStop_ && !observed.owner
+           && observed.state == partialStop_->proof.stop().observation().state;
+}
+bool SceneJourney::canResumePartial() const noexcept {
+    return !plan_ && !execution_ && !requestedEdit_ && !pendingEdit_
+           && matchesPartialStop(host_.snapshot());
+}
+bool SceneJourney::resumePartial() {
+    return canResumePartial() && planAttempt(partialStop_->reverse, false, true);
+}
 bool SceneJourney::beginAttempt(std::optional<bool> direction, bool restarting) {
     if (requestedEdit_ || pendingEdit_ || host_.snapshot().owner
         || (execution_ && execution_->pending()))
@@ -623,7 +658,6 @@ bool SceneJourney::beginAttempt(std::optional<bool> direction, bool restarting) 
     retireRoute();
     if (!restarting) {
         externalDeparture_.reset();
-        externalReverse_ = direction.value_or(false);
         externalRerouteAllowed_ = settings_.rerouteAfterExternalRefusal;
         recovery_.reset();
         if (settings_.resumeAfterDeviation && direction)
@@ -656,19 +690,62 @@ NavigationBuilder SceneJourney::planBuilder(MovementWorld& planningWorld) {
     }
     return composer;
 }
-bool SceneJourney::planAttempt(bool reverse, bool restarting) {
+bool SceneJourney::planAttempt(bool reverse, bool restarting, bool resumingPartial) {
     const auto inspect = std::exchange(inspectNextPlan_, false);
     if (!beginAttempt(reverse, restarting))
         return false;
+    if (!resumingPartial)
+        partialStop_.reset();
+    reverse_ = reverse;
     try {
-        const auto initial = host_.snapshot().state;
+        const auto observed = host_.snapshot();
+        const auto initial = observed.state;
         const auto destination =
             (reverse ? scene_.definition().spawn : scene_.definition().goal)
             + (scene_.definition().domain == SceneDomain::volume ? Vec3{}
                                                                  : scene_.definition().origin);
         const auto& yaw = settings_.orientation;
         const auto terminal =
-            supported(world_, destination, yaw ? (reverse ? yaw->spawn : yaw->goal) : 0);
+            resumingPartial
+                ? partialStop_->proof.originalGoal()
+                : supported(world_, destination, yaw ? (reverse ? yaw->spawn : yaw->goal) : 0);
+        std::optional<AgentPlanRequest> continuation;
+        if (resumingPartial) {
+            const auto& stopped = *partialStop_;
+            if (!navigation_->consume(world_.platforms.size())) {
+                navigationReport_.problem.issue = NavigationIssue::workLimit;
+                fail("Credit insuffisant pour verifier le support du but");
+                return false;
+            }
+            // Studio support IDs are scene-local. A geometry edit preserves the
+            // original goal only if its declared contact still identifies it.
+            if (world_.contact(terminal.position, terminal.velocity) != terminal.support) {
+                navigationReport_.problem = {NavigationIssue::stale, SearchSourceStatus::stale};
+                fail("Support du but initial modifie");
+                return false;
+            }
+            std::optional<NavigationStopConnector> connector;
+            if (observed.source != stopped.proof.stop().observation().source) {
+                // O(M) comparisons for M selected movements and O(1) scratch.
+                // The live host profile supplies one duration per model. The
+                // connector is physically prepared under the new grant.
+                const auto& activePolicy = settings_.partialRoute;
+                const auto& key = activePolicy ? activePolicy->hold : stopped.hold;
+                const auto movements = configured_.movements();
+                const auto entry = std::ranges::find_if(
+                    movements, [&](const auto& item) { return item.entry->key() == key; });
+                if (entry == movements.end()) {
+                    navigationReport_.problem.issue = NavigationIssue::unsupported;
+                    fail("Modele de maintien absent du nouveau profil");
+                    return false;
+                }
+                const auto choice = entry->entry->choice();
+                connector = NavigationStopConnector{choice.model, choice.durations.front()};
+            }
+            continuation.emplace(agent(body_))
+                .from(initial)
+                .resume(stopped.proof, observed, std::move(connector));
+        }
         auto& planningWorld =
             externalDeparture_ ? static_cast<MovementWorld&>(*externalDeparture_) : world_;
         auto composer = planBuilder(planningWorld);
@@ -683,8 +760,10 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
                       world_,
                       configured_,
                       {body_, initial, terminal, reverse, revision, settings_.mixed->ports},
-                      context)
-                : composer.build(initial, terminal, revision, *navigation_, memory_);
+                      context,
+                      continuation ? &*continuation : nullptr)
+            : continuation ? composer.open(*continuation, revision, *navigation_, memory_)
+                           : composer.build(initial, terminal, revision, *navigation_, memory_);
         navigationReport_.problem = built.problem;
         if (!built.plan) {
             fail("Navigation composition refused");
@@ -829,6 +908,7 @@ void SceneJourney::openDestination(std::uint64_t id) {
     ranked_->build.problem = built.problem;
     if (!built.plan)
         return;
+    partialStop_.reset();
     plan_ = std::move(built.plan);
     navigationReport_ = plan_->report();
     phase_ = JourneyPhase::planning;
@@ -858,7 +938,7 @@ void SceneJourney::found() {
     if (!sequence)
         throw std::runtime_error("Complete prepared sequence missing");
     proposal_ = JourneyProposal{sequence->revision(), sequence->phases().size(), sequence->cost()};
-    if (settings_.smoothing.enabled) {
+    if (settings_.smoothing.enabled && !navigationReport_.partialRoute) {
         smoothing_ = navigation_detail::smoothGuide(
             *plan_, configured_, settings_, {attempt_, 1}, {attempt_, 2}, *navigation_);
         navigationReport_ = plan_->report();
@@ -978,6 +1058,7 @@ void SceneJourney::admitPrepared() {
     if (settings_.mixed && !host_.snapshot().state.support && !recovering)
         physical_.emplace(settings_.physicalWork);
     retirePlanner();
+    partialStop_.reset();
     phase_ = JourneyPhase::ready;
 }
 void SceneJourney::synchronize() {
@@ -1001,6 +1082,22 @@ void SceneJourney::synchronize() {
             recovery.phase = JourneyRecoveryPhase::connecting;
     }
     if (report.phase == ExecutionPhase::completed) {
+        if (const auto& route = navigationReport_.partialRoute) {
+            const auto proof = NavigationPartialContinuation::capture(*execution_);
+            if (!proof || !sameStop(proof->stop().observation(), host_.snapshot())) {
+                fail("Arret partiel non confirme par le corps");
+                return;
+            }
+            const auto& policy = *settings_.partialRoute;
+            // Copy K bounded host key bytes once at terminal release so an
+            // edit can retire its profile. The proof shares the native goal.
+            partialStop_.emplace(PartialStop{*proof, *route, policy.hold, reverse_});
+            execution_.reset();
+            ++next_;
+            phase_ = JourneyPhase::stopped;
+            playing_ = false;
+            return;
+        }
         if (!execution_->arrival()) {
             fail("Missing observed navigation arrival");
             return;
@@ -1066,7 +1163,7 @@ bool SceneJourney::restartExternal() {
     externalRerouteAllowed_ = false;
     const auto playing = playing_;
     const auto simulating = simulationRunning_;
-    if (planAttempt(externalReverse_, true)) {
+    if (planAttempt(reverse_, true)) {
         playing_ = playing;
         simulationRunning_ = simulating;
         return true;
@@ -1116,7 +1213,7 @@ void SceneJourney::advance() {
         if (navigationReport_.phase == NavigationPhase::ready)
             found();
         else if (navigationReport_.phase != NavigationPhase::planning)
-            fail("Navigation terminated without complete prepared route");
+            fail("Navigation terminated without a prepared route");
         return;
     }
     if (airborneIdle()) {
@@ -1189,6 +1286,9 @@ void SceneJourney::play() noexcept {
 }
 void SceneJourney::interrupt() noexcept {
     externalRerouteAllowed_ = false;
+    partialStop_.reset();
+    if (!plan_ && !execution_)
+        navigationReport_.partialRoute.reset();
     if (ranked_ && ranked_->selectable)
         ranked_.reset();
     if (recovery_ && (plan_ || execution_))
@@ -1248,6 +1348,9 @@ void SceneJourney::frame(double elapsed) {
         case JourneyAction::planReverse:
             plan(true);
             break;
+        case JourneyAction::resumePartial:
+            resumePartial();
+            break;
         case JourneyAction::play:
             play();
             break;
@@ -1281,6 +1384,8 @@ bool SceneJourney::request(JourneyAction action) noexcept {
     if (action == JourneyAction::none || queued_ != JourneyAction::none || requestedEdit_
         || pendingEdit_ || destinationCommand_.index() != 0)
         return false;
+    if (action == JourneyAction::resumePartial && !canResumePartial())
+        return false;
     queued_ = action;
     return true;
 }
@@ -1298,6 +1403,11 @@ JourneyReport SceneJourney::report() const noexcept {
                                     command_ ? host_.latestReceipt() : std::nullopt,
                                     externalDeparture_ && !externalDeparture_->filtering()})
                               : std::nullopt;
+    auto route = partialStop_ ? std::optional{partialStop_->route} : navigationReport_.partialRoute;
+    if (route) {
+        route->originalGoal.position = route->originalGoal.position + displayOrigin();
+        route->stop.position = route->stop.position + displayOrigin();
+    }
     return {phase_,
             running(),
             queued_ != JourneyAction::none || destinationCommand_.index() != 0
@@ -1323,7 +1433,10 @@ JourneyReport SceneJourney::report() const noexcept {
             recovery_ ? std::optional{recovery_->inspection} : std::nullopt,
             {},
             {},
-            links_};
+            links_,
+            route ? std::optional{JourneyReport::PartialRoute{
+                        *route, partialStop_.has_value(), canResumePartial()}}
+                  : std::nullopt};
 }
 const char* journeyRecoveryPhaseName(JourneyRecoveryPhase phase) noexcept {
     switch (phase) {

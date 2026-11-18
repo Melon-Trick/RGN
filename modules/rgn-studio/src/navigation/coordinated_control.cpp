@@ -44,6 +44,7 @@ bool CoordinatedControl::request(JourneyAction action) noexcept {
                 return false;
             break;
         case JourneyAction::none:
+        case JourneyAction::resumePartial:
             return false;
     }
     action_ = action;
@@ -92,6 +93,7 @@ void CoordinatedControl::frame(double elapsed) {
             playing_ = journey_.phase() == JourneyPhase::stopping;
             break;
         case JourneyAction::none:
+        case JourneyAction::resumePartial:
             break;
     }
     if (journey_.phase() == JourneyPhase::planning) {

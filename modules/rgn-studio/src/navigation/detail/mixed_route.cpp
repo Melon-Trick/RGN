@@ -66,7 +66,8 @@ NavigationBuild planMixedRoute(NavigationBuilder& composer,
                                simulation::SceneWorld& world,
                                const NavigationConfiguration& configuration,
                                const MixedRouteRequest& request,
-                               WorkContext& context) {
+                               WorkContext& context,
+                               const AgentPlanRequest* continuation) {
     const auto& [body, initial, terminal, reverse, revision, ports] = request;
     if (!settings.mixed || !settings.volume || !scene.ground().mesh || !scene.volume().volume)
         return {{NavigationIssue::invalidSettings}, {}};
@@ -229,8 +230,9 @@ NavigationBuild planMixedRoute(NavigationBuilder& composer,
     // resolved navigation provenance and shared following configuration.
     const auto navigation = configuration.withoutMovementSelection();
     std::shared_ptr<MovementSource> graph(source, &*source->joined);
-    return composer.configuration(navigation)
-        .source(std::move(graph), start, initial == terminal ? start : goal)
-        .build(initial, terminal, revision, context.work, context.memory);
+    composer.configuration(navigation)
+        .source(std::move(graph), start, initial == terminal ? start : goal);
+    return continuation ? composer.open(*continuation, revision, context.work, context.memory)
+                        : composer.build(initial, terminal, revision, context.work, context.memory);
 }
 }

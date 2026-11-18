@@ -82,6 +82,86 @@ void scalarInput(const char* label, double& value) {
     ImGui::InputDouble("##value", &value, 0, 0, "%.9g");
     ImGui::PopID();
 }
+const char* partialModeLabel(NavigationPartialMode mode) noexcept {
+    switch (mode) {
+        case NavigationPartialMode::disabled:
+            return "Trajet complet";
+        case NavigationPartialMode::disconnected:
+            return "But inaccessible";
+        case NavigationPartialMode::missingData:
+            return "Couverture manquante";
+        case NavigationPartialMode::either:
+            return "But inaccessible ou couverture manquante";
+    }
+    return "Inconnu";
+}
+bool partialRouteInput(JourneySettings& settings, const NavigationConfiguration& live) {
+    auto& partial = settings.partialRoute;
+    using Mode = NavigationPartialMode;
+    const auto mode = partial ? partial->mode : Mode::disabled;
+    const auto movements = live.movements();
+    if (ImGui::BeginCombo("Trajet partiel", partialModeLabel(mode))) {
+        for (const auto choice :
+             {Mode::disabled, Mode::disconnected, Mode::missingData, Mode::either}) {
+            if (!ImGui::Selectable(partialModeLabel(choice), choice == mode))
+                continue;
+            if (choice == Mode::disabled)
+                partial.reset();
+            else if (partial)
+                partial->mode = choice;
+            else if (!movements.empty()) {
+                const auto preferred = settings.volume ? simulation::demonstration::keys::flight
+                                                       : simulation::demonstration::keys::walk;
+                const auto found = std::ranges::find_if(movements, [preferred](const auto& item) {
+                    return item.entry->key() == preferred;
+                });
+                const auto& model =
+                    *(found == movements.end() ? movements.front().entry : found->entry);
+                partial = JourneyPartialSettings{
+                    choice, std::string(model.key()), model.choice().durations.front(), 0};
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (!partial)
+        return true;
+    if (ImGui::BeginCombo("Mouvement de maintien", partial->hold.c_str())) {
+        for (const auto& model : movements) {
+            const auto key = model.entry->key();
+            if (ImGui::Selectable(key.data(), partial->hold == key)) {
+                partial->hold = key;
+                partial->duration = model.entry->choice().durations.front();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    scalarInput("Duree du maintien", partial->duration);
+    scalarInput("Progression minimale", partial->minimumProgress);
+    if (settings.following.enabled)
+        ImGui::TextUnformatted("Desactiver le suivi physique pour un trajet partiel");
+    return !settings.following.enabled && std::isfinite(partial->duration) && partial->duration > 0
+           && std::isfinite(partial->minimumProgress) && partial->minimumProgress >= 0;
+}
+bool volumeCoverageInput(PreviewDefinition& draft) {
+    auto& box = draft.volume->bounds;
+    bool limited = box.has_value();
+    if (ImGui::Checkbox("Limiter la couverture Volume", &limited))
+        box = limited ? std::optional{draft.localBounds} : std::nullopt;
+    if (!box)
+        return true;
+    auto low = box->minimum(), high = box->maximum();
+    const bool lowEdited = vectorInput("Couverture minimale (repere local)", low);
+    const bool highEdited = vectorInput("Couverture maximale (repere local)", high);
+    if (lowEdited || highEdited) {
+        const auto bounds = Aabb::fromCorners(low, high);
+        if (!bounds || low.x >= high.x || low.y >= high.y || low.z >= high.z
+            || draft.localBounds.classify(low) != PointRelation::inside
+            || draft.localBounds.classify(high) != PointRelation::inside)
+            return false;
+        box = *bounds;
+    }
+    return true;
+}
 const char* routePreferenceLabel(std::optional<MovementRouteMode> mode) noexcept {
     if (!mode)
         return "Cout du modele";
@@ -396,6 +476,11 @@ ViewCommand Workspace::draw(const Frame& frame) {
             if (ImGui::Button("Inspecter les liens"))
                 journey_.requestLinkInspection();
         }
+        if (report.partialRoute && report.partialRoute->resumable) {
+            ImGui::SameLine();
+            if (ImGui::Button("Reprendre vers le but"))
+                journey_.request(JourneyAction::resumePartial);
+        }
         ImGui::EndDisabled();
     }
     const auto playerPerspective = playerView_ && gazeSettings.has_value();
@@ -456,6 +541,21 @@ ViewCommand Workspace::draw(const Frame& frame) {
             : "Corps vert : observation physique. Lignes colorees : guide de reference prepare, avant suivi.");
     ImGui::Text("Hitboxes : %zu", scene_.definition().body.parts().size());
     ImGui::TextWrapped("%s", journeyPhaseName(report.phase));
+    if (const auto& partial = report.partialRoute) {
+        const auto& goal = partial->route.originalGoal.position;
+        const auto& stop = partial->route.stop.position;
+        ImGui::Text("Trajet partiel | %s | cout %.6g",
+                    partialModeLabel(partial->route.cause == SearchStatus::missingData
+                                         ? NavigationPartialMode::missingData
+                                         : NavigationPartialMode::disconnected),
+                    partial->route.routeCost);
+        ImGui::Text("But initial (%.6g, %.6g, %.6g)", goal.x, goal.y, goal.z);
+        ImGui::Text("Arret %s (%.6g, %.6g, %.6g)",
+                    partial->observed ? "confirme" : "prevu",
+                    stop.x,
+                    stop.y,
+                    stop.z);
+    }
     if (report.links) {
         const auto& links = *report.links;
         ImGui::TextWrapped("Liens au depart | %llu admis, %llu refuses, %llu credits",
@@ -737,6 +837,9 @@ ViewCommand Workspace::draw(const Frame& frame) {
         if (!volume)
             boxesInput("Plateformes coplanaires", draft_.platforms, invalidBox_);
         boxesInput("Obstacles", draft_.obstacles, invalidBox_);
+        const auto validCoverage = !draft_.volume || volumeCoverageInput(draft_);
+        if (!validCoverage)
+            ImGui::TextUnformatted("Couverture refusee : bornes locales du domaine requises");
         if (volume || mixed) {
             scalarInput("Portee du mouvement", draftSettings_.volume->movement.limits.maximumRange);
             scalarInput("Duree par transition", draftSettings_.volume->duration);
@@ -759,7 +862,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
                             draftSettings_.generationDistances[2],
                             draftSettings_.dash.limits.maximumRange);
         }
-        auto validRoute = true;
+        auto validRoute = true, validPartial = true;
         if (report.coordination) {
             ImGui::Checkbox("Reprendre le groupe apres deviation",
                             &draftSettings_.resumeAfterDeviation);
@@ -770,6 +873,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
                 mixed ? simulation::demonstration::keys::transfer : std::string_view{};
             smoothingInput(draftSettings_.smoothing, journey_.configuration(), protectedModel);
             ImGui::Checkbox("Suivi physique du guide", &draftSettings_.following.enabled);
+            if (!report.localSteering && !report.external && !report.regional && !report.passage)
+                validPartial = partialRouteInput(draftSettings_, journey_.configuration());
             ImGui::BeginDisabled(report.external.has_value());
             ImGui::Checkbox("Reprendre apres deviation", &draftSettings_.resumeAfterDeviation);
             ImGui::EndDisabled();
@@ -817,7 +922,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
         if (invalidBox_)
             ImGui::TextWrapped(
                 "Bornes refusees : minimum <= maximum et valeurs finies requis. La boite conserve ses dernieres valeurs valides.");
-        ImGui::BeginDisabled(invalidBox_ || !validRoute);
+        ImGui::BeginDisabled(invalidBox_ || !validRoute || !validCoverage || !validPartial);
         if (ImGui::Button("Appliquer edition"))
             journey_.requestEdit(draft_, draftSettings_);
         ImGui::EndDisabled();

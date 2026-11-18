@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation/journey.h"
 #include "presentation/camera.h"
+#include "simulation/movement_descriptions.h"
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <numbers>
@@ -41,17 +43,20 @@ PreviewScene scene(PreviewDefinition d = defaultPreview()) {
     RecastGroundBuilder builder;
     return {std::move(d), {builder, volumeBuilder}, {1, 1}, *std::pmr::new_delete_resource()};
 }
-void ready(SceneJourney& journey) {
+void ready(SceneJourney& journey, const char* stage = "journey") {
     for (unsigned i = 0; i < 10000 && journey.phase() == JourneyPhase::planning; ++i)
         journey.step();
     if (journey.phase() != JourneyPhase::ready && journey.phase() != JourneyPhase::arrived) {
         const auto r = journey.report();
         std::fprintf(stderr,
-                     "not ready: %.*s source=%d search=%d\n",
+                     "%s not ready: %.*s source=%d search=%d navigation=%d movement=%d\n",
+                     stage,
                      int(r.problem.size()),
                      r.problem.data(),
                      int(r.source),
-                     int(r.search.status));
+                     int(r.search.status),
+                     int(r.navigation.issue),
+                     int(r.navigation.movement));
     }
     require(journey.phase() == JourneyPhase::ready || journey.phase() == JourneyPhase::arrived,
             "complete route ready");
@@ -69,6 +74,208 @@ void finish(SceneJourney& journey, Step step) {
 }
 void finish(SceneJourney& journey) {
     finish(journey, [&] { journey.step(); });
+}
+void partialRoute(SceneDomain domain, bool refusals = false, bool airborne = false) {
+    const auto volume = domain == SceneDomain::volume;
+    const auto mixed = domain == SceneDomain::mixed;
+    auto definition = volume  ? defaultVolumePreview()
+                      : mixed ? defaultMixedPreview()
+                              : defaultPreview();
+    auto settings = volume  ? defaultVolumeJourneySettings()
+                    : mixed ? defaultMixedJourneySettings()
+                            : defaultJourneySettings();
+    const auto box = [](Vec3 low, Vec3 high) { return *Aabb::fromCorners(low, high); };
+    if (volume) {
+        definition.origin = {64, 16, 32};
+        definition.obstacles.clear();
+        definition.volume->bounds = box({0, 0, 0}, {8, 8, 8});
+    } else if (mixed) {
+        definition.obstacles = {box({7, -.25, -4}, {9, 8.5, 4})};
+    } else {
+        definition.obstacles = {box({4.1, -.5, -4}, {4.9, 6, 4})};
+    }
+    settings.following.enabled = false;
+    settings.smoothing.enabled = true;
+    const bool flightHold = volume || airborne;
+    const auto& hold = flightHold ? simulation::demonstration::keys::flight
+                                  : simulation::demonstration::keys::walk;
+    const auto duration = flightHold ? settings.volume->duration : settings.durations.front();
+    settings.partialRoute = JourneyPartialSettings{volume ? NavigationPartialMode::missingData
+                                                          : NavigationPartialMode::disconnected,
+                                                   std::string(hold),
+                                                   duration,
+                                                   .25};
+    const auto cause = volume ? SearchStatus::missingData : SearchStatus::noPath;
+    const auto goal = definition.origin + definition.goal;
+    auto geometry = scene(definition);
+    auto& memory = *std::pmr::new_delete_resource();
+    SceneJourney journey(geometry, {builder, volumeBuilder}, settings, {1}, memory);
+    const auto initial = journey.view().observation;
+    require(!journey.request(JourneyAction::resumePartial)
+                && journey.request(JourneyAction::planForward),
+            "planning is the only initial action for a partial route");
+    journey.frame(0);
+    ready(journey, "initial partial journey");
+    const auto proposed = journey.report();
+    require(proposed.partialRoute && proposed.partialRoute->route.cause == cause
+                && proposed.partialRoute->route.originalGoal.position == goal
+                && !proposed.partialRoute->observed && !proposed.partialRoute->resumable
+                && !proposed.smoothing && !journey.request(JourneyAction::resumePartial),
+            "the partial guide keeps the original goal and awaits the physical hold");
+    finish(journey);
+    const auto stopped = journey.view().observation;
+    const auto observed = journey.report().partialRoute;
+    require(journey.phase() == JourneyPhase::stopped && observed && observed->observed
+                && observed->resumable && !stopped.owner && stopped.time > initial.time
+                && stopped.state.support.has_value() != flightHold
+                && (stopped.state.position - observed->route.stop.position).length()
+                       <= settings.execution.positionTolerance,
+            "the actual stop has a released owner and can resume");
+
+    if (volume) {
+        definition.volume->bounds.reset();
+        definition.goal = {12, 4, 4};
+        settings.volume->duration += settings.physicalStep;
+    } else if (mixed) {
+        definition.obstacles = defaultMixedPreview().obstacles;
+    } else {
+        definition.platforms = defaultPreview().platforms;
+        definition.obstacles = defaultPreview().obstacles;
+    }
+    if (refusals) {
+        auto invalid = settings;
+        invalid.partialRoute->hold = "unselected";
+        require(journey.requestEdit(definition, invalid), "queue an unselected hold model");
+        journey.frame(0);
+        require(journey.editReport().phase == EditPhase::refused
+                    && geometry.revision() == stopped.source
+                    && journey.report().partialRoute->resumable,
+                "invalid model keeps the previous revision and observed proof");
+    }
+    settings.partialRoute.reset();
+    settings.smoothing.enabled = false;
+    const auto publish = [&](const JourneySettings& options) {
+        const auto previous = geometry.revision();
+        require(journey.requestEdit(definition, options)
+                    && !journey.request(JourneyAction::resumePartial),
+                "publishing coverage occupies the UI command slot");
+        journey.frame(0);
+        const auto current = journey.view().observation;
+        require(journey.editReport().phase == EditPhase::published && current.source != previous
+                    && current.state == stopped.state && current.time == stopped.time
+                    && !current.owner && journey.report().partialRoute->resumable
+                    && journey.phase() == JourneyPhase::idle,
+                "publication preserves the observed stop and waits for a resume command");
+    };
+    if (domain == SceneDomain::ground) {
+        const auto platforms = definition.platforms;
+        definition.platforms.erase(definition.platforms.begin() + 1);
+        publish(settings);
+        require(journey.request(JourneyAction::resumePartial),
+                "request with a replaced goal support");
+        journey.frame(0);
+        require(journey.phase() == JourneyPhase::failed
+                    && journey.report().navigation.issue == NavigationIssue::stale
+                    && journey.report().partialRoute->resumable,
+                "the original goal cannot silently acquire another support ID");
+        definition.platforms = platforms;
+    }
+    if (refusals) {
+        auto empty = settings;
+        empty.navigationWork = 0;
+        publish(empty);
+        require(journey.request(JourneyAction::resumePartial), "request a new grant of zero");
+        journey.frame(0);
+        require(journey.phase() == JourneyPhase::failed && journey.navigationUsed() == 0
+                    && journey.report().navigation.issue == NavigationIssue::workLimit
+                    && journey.report().partialRoute->resumable
+                    && journey.view().observation.state == stopped.state,
+                "a denied grant preserves the proof and physical position");
+    }
+    publish(settings);
+    require(journey.request(JourneyAction::resumePartial)
+                && !journey.request(JourneyAction::planForward)
+                && !journey.view().observation.owner,
+            "resume is a queued intent and owns the planner slot for its frame");
+    journey.frame(0);
+    ready(journey, "resumed partial journey");
+    require(!journey.report().partialRoute && !journey.view().observation.owner,
+            "the new proposal is complete and has yet to command the body");
+    finish(journey);
+    const auto arrived = journey.view().observation;
+    require(journey.phase() == JourneyPhase::arrived && !arrived.owner
+                && arrived.time > stopped.time
+                && (arrived.state.position - goal).length() <= settings.execution.positionTolerance
+                && !journey.request(JourneyAction::resumePartial),
+            "the confirmed continuation reaches the original destination");
+}
+void profilePartialFrames(std::string_view mode, std::string_view repetitions) {
+    unsigned count{};
+    const auto parsed =
+        std::from_chars(repetitions.data(), repetitions.data() + repetitions.size(), count);
+    const bool partial = mode == "missing-data";
+    require((partial || mode == "disabled") && parsed.ec == std::errc{}
+                && parsed.ptr == repetitions.data() + repetitions.size() && count > 0
+                && count <= 64,
+            "bounded partial frame profile");
+    using Clock = std::chrono::steady_clock;
+    auto definition = defaultVolumePreview();
+    definition.obstacles.clear();
+    definition.volume->bounds = Aabb::fromCorners({0, 0, 0}, {8, 8, 8});
+    constexpr Vec3 endpoint{4, 4, 4};
+    if (!partial)
+        definition.goal = endpoint;
+    auto settings = defaultVolumeJourneySettings();
+    settings.smoothing.enabled = false;
+    settings.following.enabled = false;
+    if (partial)
+        settings.partialRoute =
+            JourneyPartialSettings{NavigationPartialMode::missingData,
+                                   std::string(simulation::demonstration::keys::flight),
+                                   settings.volume->duration,
+                                   .25};
+    auto geometry = scene(definition);
+    auto& memory = *std::pmr::new_delete_resource();
+    std::vector<double> times;
+    for (unsigned run = 0; run <= count; ++run) {
+        SceneJourney journey(geometry, {builder, volumeBuilder}, settings, {1}, memory);
+        require(journey.request(JourneyAction::planForward), "queue the frame profile route");
+        journey.frame(0);
+        ready(journey, "frame profile preparation");
+        const auto planned = journey.report().partialRoute;
+        require(bool(planned) == partial && (!planned || planned->route.stop.position == endpoint),
+                "frame profile uses the same travel endpoint");
+        journey.play();
+        for (unsigned frames = 0; frames < 10'000; ++frames) {
+            const bool travel = journey.view().observation.time < settings.volume->duration;
+            const auto start = Clock::now();
+            journey.frame(settings.physicalStep);
+            const auto report = journey.report();
+            const auto end = Clock::now();
+            if (run && travel)
+                times.push_back(std::chrono::duration<double, std::micro>(end - start).count());
+            if (report.phase == JourneyPhase::stopped || report.phase == JourneyPhase::arrived
+                || report.phase == JourneyPhase::failed)
+                break;
+        }
+        const auto observed = journey.view().observation;
+        require(journey.phase() == (partial ? JourneyPhase::stopped : JourneyPhase::arrived)
+                    && !observed.owner
+                    && (observed.state.position - endpoint).length()
+                           <= settings.execution.positionTolerance,
+                "frame profile validates the terminal observation");
+    }
+    require(!times.empty(), "sampled travel frames");
+    std::ranges::sort(times);
+    const auto p95 = (95 * times.size() + 99) / 100 - 1;
+    std::printf(
+        "partial Studio frames mode=%.*s repetitions=%u travel_frames=%zu median_us=%.2f p95_us=%.2f\n",
+        int(mode.size()),
+        mode.data(),
+        count,
+        times.size(),
+        times[times.size() / 2],
+        times[p95]);
 }
 void rankedDestinations(SceneDomain domain) {
     const bool mixed = domain == SceneDomain::mixed;
@@ -1678,6 +1885,11 @@ int main(int argc, char** argv) {
             profileCorridor(argv[2], argv[3], category == "profile-corridor-frames");
             return 0;
         }
+        if (category == "profile-partial-frames") {
+            require(argc == 4, "partial frame profile mode and repetitions");
+            profilePartialFrames(argv[2], argv[3]);
+            return 0;
+        }
         require(argc == 2, "studio journey category");
         if (category == "journeys")
             journeys();
@@ -1697,6 +1909,16 @@ int main(int argc, char** argv) {
             rankedDestinations(SceneDomain::mixed);
         else if (category == "rank-resources")
             rankedDestinationResources();
+        else if (category == "partial-ground")
+            partialRoute(SceneDomain::ground);
+        else if (category == "partial-volume")
+            partialRoute(SceneDomain::volume);
+        else if (category == "partial-mixed")
+            partialRoute(SceneDomain::mixed);
+        else if (category == "partial-mixed-air")
+            partialRoute(SceneDomain::mixed, false, true);
+        else if (category == "partial-refusals")
+            partialRoute(SceneDomain::volume, true);
         else if (category == "controls")
             controls();
         else if (category == "clock")

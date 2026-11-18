@@ -5425,3 +5425,39 @@ une cible aérienne à deux cibles au sol. Le modèle vérifie le filtre, le
 coût terminal, la couverture, le quota et l'invalidation après édition.
 Le binaire desktop démarre sur la scène mixte et exécute cinq frames.
 L'interaction du panneau est testée au niveau des commandes du modèle.
+
+<a id="studio-partial-navigation"></a>
+
+## Trajet partiel et reprise après édition
+
+Dans **Editer scene / profil**, le réglage **Trajet partiel** choisit la cause
+autorisée, le modèle de maintien du profil hôte, sa durée et la progression
+minimale. Dans une scène Volume, **Limiter la couverture Volume** règle la
+boîte connue en coordonnées locales. Les commandes **Planifier** et
+**Exécuter** préparent puis parcourent le préfixe. L'inspection affiche le
+but initial, la cause, le coût et l'arrêt prévu, puis l'arrêt confirmé.
+
+Après le maintien et le reçu de libération du corps, **Reprendre vers le
+but** devient disponible. Une édition de la couverture valide la pose dans
+la nouvelle scène. L'ordre de reprise conserve le but de la preuve, même
+si la destination du brouillon a changé. Il ouvre une nouvelle demande
+avec le crédit et le connecteur du profil courant. Le corps attend
+l'exécution explicite de la proposition. Un support de destination dont
+l'identité a changé donne un refus de révision visible.
+
+Le modèle de scène garde la preuve et un seul résultat d'arrêt. Un trajet
+mixte peut publier une édition au sol ou à partir d'un arrêt en vol validé.
+Le préfixe conserve son maintien physique. Le lissage s'applique aux
+trajets complets. Le suivi adaptable est incompatible avec ce mode dans
+le planificateur statique.
+
+Les cinq catégories passent avec les régressions directes. Le modèle
+valide 27 contrats sous Windows Release et 13 sous Linux, y compris la
+reprise mixte en vol, le refus de modèle, le crédit nul et la mutation du
+support de destination. Le desktop démarre et rend quatre frames Volume
+sous Windows et sous Linux avec Xvfb. Le raccord des commandes est vérifié
+par les actions du modèle utilisées dans l'interface.
+
+[Nav2, résultat partiel et point atteint](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/bt_plugins/actions/ComputePathThroughPoses/) ·
+[MoveIt, états du corps et de la scène observés](https://moveit.picknik.ai/main/doc/concepts/planning_scene_monitor.html) ·
+[ROS REP 105, continuité des repères](https://reps.openrobotics.org/rep-0105/).

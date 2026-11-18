@@ -34,6 +34,13 @@ et `testJniCompatibilityJava` sous `-Xcheck:jni`.
 Exercer aussi `testJniRawQuery{Composition,Resources,Failures}Java`
 pour les projections de recherche régénérées.
 
+Pour Studio, cibler `rgn.studio-journey-partial-{ground,volume,mixed,mixed-air,refusals}`.
+Exercer les ordres de l'interface avant et après le reçu, l'arrêt sur support
+ou en vol, la publication d'un nouveau Volume, le but initial malgré une
+édition de destination, les refus de support, de modèle et de crédit.
+Rejouer les trajets ordinaires, le classement, le corridor et les éditions
+qui partagent `SceneJourney`. Construire `rgn.studio` pour l'interface.
+
 <!-- Scope T178 : classement de destinations canoniques -->
 
 Cibler `rgn.destination-ranking-{routes,exact,refusals}` et

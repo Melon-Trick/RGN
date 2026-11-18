@@ -118,6 +118,24 @@ bloc fixe du propriétaire JNI.
 [C++ Core Guidelines, propriété des références partagées](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptrparam-owner) ·
 [Nav2, métadonnées du résultat partiel](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/bt_plugins/actions/ComputePathThroughPoses/).
 
+Studio passe le mode, le modèle et la durée du maintien au planificateur
+statique. L'inspection distingue le préfixe proposé de l'arrêt confirmé.
+Le bouton de reprise soumet un ordre au propriétaire existant. L'édition
+valide la pose et conserve la preuve tant que le même corps arrêté peut
+servir au départ. Après publication, le modèle et la durée du connecteur
+sont recherchés dans le profil courant. Le but initial reste dans la
+preuve et l'ouverture utilise le crédit de la nouvelle demande.
+
+Republier le but de la scène après édition déplacerait l'intention.
+Lancer la reprise automatiquement empêcherait l'utilisateur de vérifier
+le nouvel état et d'autoriser le calcul. Le maintien du préfixe utilise
+la préparation physique canonique. Le lissage s'applique aux résultats
+complets. Le réglage partiel est incompatible avec le suivi adaptable
+dans ce planificateur et n'est proposé que pour les parcours statiques.
+[Nav2, résultat partiel et point effectivement atteint](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/bt_plugins/actions/ComputePathThroughPoses/) ·
+[MoveIt, observation du corps et de la scène](https://moveit.picknik.ai/main/doc/concepts/planning_scene_monitor.html) ·
+[ROS REP 105, continuité entre observation physique et repères](https://reps.openrobotics.org/rep-0105/).
+
 ### Validation et prochaine action
 
 - Comparer l'absence de politique et la priorité du trajet complet sur
@@ -151,7 +169,13 @@ politique et sa provenance, le résultat et la reprise depuis une
 preuve observée. Trois scénarios et les régressions ciblées passent
 sous Windows et Linux avec `-Xcheck:jni`.
 
-Exposer le résultat et la reprise explicite dans Studio. Faire parcourir
-un préfixe, publier la couverture manquante après l'arrêt et reprendre au
-but d'origine par une action de l'interface. Mesurer ensuite la montée en
-charge de la préparation et de l'exécution avec et sans résultat partiel.
+Le [trajet partiel dans Studio](docs/studio.md#studio-partial-navigation)
+conserve la preuve après publication de la couverture. Les cas Ground,
+Volume et mixtes atteignent le but initial après une commande de reprise.
+Le test d'édition conserve l'arrêt en vol et le refus de support périmé est
+explicite. Le desktop et les contrats ciblés sont vérifiés sur les deux
+plateformes.
+
+Mesurer la préparation et l'exécution à plusieurs tailles, le coût de
+projection JNI et le coût CPU des frames de Studio avec et sans résultat
+partiel. Vérifier les piles sous FlameGraph avant la qualification.
