@@ -75,12 +75,54 @@ def residence_profile(executable, env, repetitions):
                   f"{timing_text(samples[domain, mode])} |")
 
 
+def collect_frames(executable, env):
+    counters, elapsed = {}, {}
+    for line in run(executable, env, "profile-frames"):
+        event, *pairs = line.split()
+        if event != "regional-frame":
+            continue
+        row = dict(pair.split("=", 1) for pair in pairs)
+        key = row.pop("domain"), row.pop("mode")
+        elapsed[key] = tuple(int(row.pop(field)) for field in ("owner_ns", "wait_ns", "wall_ns"))
+        counters[key] = row
+    if set(counters) != {(domain, mode) for domain in ("ground", "volume")
+                         for mode in ("sync", "worker")}:
+        raise RuntimeError("Missing regional frame samples")
+    return counters, elapsed
+
+
+def frame_profile(executable, env, repetitions):
+    baseline, _ = collect_frames(executable, env)
+    samples = {key: [] for key in baseline}
+    for _ in range(repetitions):
+        counters, elapsed = collect_frames(executable, env)
+        if counters != baseline:
+            raise RuntimeError("Regional frame work or memory counters changed")
+        for key, times in elapsed.items():
+            samples[key].append(times)
+    print(f"{repetitions} paired runs after warm-up, one cold region per domain and mode")
+    print("| Domain | Mode | Builds | Owner / build work | Cache peak / final / controls (B) | "
+          "Max owner pass | Post-admission wait | End-to-end |")
+    print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+    print("Median / p95 (min-max), ms")
+    for key in sorted(baseline):
+        domain, mode = key
+        row = baseline[key]
+        timing = [timing_text(series) for series in zip(*samples[key])]
+        print(f"| {domain} | {mode} | {row['builds']} | "
+              f"{row['owner_work']} / {row['build_work']} | "
+              f"{row['cache_peak']} / {row['cache_resident']} / {row['controls']} | "
+              f"{' | '.join(timing)} |")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("--repetitions", type=int, default=21)
     parser.add_argument("--windows", type=int, nargs="+", choices=(12, 32, 128), default=(12, 128))
-    parser.add_argument("--residence", action="store_true", help="Measure the paired two-agent case")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--residence", action="store_true", help="Measure the paired two-agent case")
+    modes.add_argument("--frames", action="store_true", help="Compare cold synchronous and worker frames")
     args = parser.parse_args()
     if args.repetitions < 1 or len(set(args.windows)) != len(args.windows):
         parser.error("Use positive repetitions and unique window counts")
@@ -89,6 +131,9 @@ def main():
     env = {**os.environ, "PATH": os.pathsep.join((str(compiler.parent), os.environ["PATH"]))}
     if args.residence:
         residence_profile(executable, env, args.repetitions)
+        return
+    if args.frames:
+        frame_profile(executable, env, args.repetitions)
         return
     cases = [(domain, windows) for windows in args.windows for domain in ("ground", "volume")]
     baseline = {case: collect(executable, env, *case)[0] for case in cases}

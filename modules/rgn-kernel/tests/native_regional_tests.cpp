@@ -4,6 +4,7 @@
 #include <rgn/navigation/regional_route.h>
 #include <rgn/planning/joined_movement.h>
 #include <rgn/planning/regional_geometry_cache.h>
+#include <rgn/planning/regional_geometry_streaming.h>
 #include <rgn/planning/regional_movement.h>
 #include <rgn/planning/regional_route.h>
 #include <rgn/planning/regional_route_search.h>
@@ -15,9 +16,11 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <latch>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -159,10 +162,11 @@ struct Atlas final : RegionalMovementProvider, RegionalGeometryBuilder {
     std::optional<std::uint64_t> absent;
     std::optional<std::pair<SourceRevision, MovementState>> revisedEntry;
     std::size_t loads{};
-    std::uint64_t loadWork{};
+    std::uint64_t loadWork{}, retainedBuildWork{};
     MovementBody actor = body;
     SharedDetails* shared{};
     RegionalGeometryCache* cache{};
+    bool streaming{};
     std::size_t retainedBuilds{}, retainedHits{};
     RegionalTiming* timing{};
     bool catalogued{};
@@ -307,7 +311,9 @@ struct Atlas final : RegionalMovementProvider, RegionalGeometryBuilder {
         if (reservation.maximumExternalBytes < fixtureDetailReservation.maximumExternalBytes)
             return {Status::memoryLimit, {}};
         TileDetail tile(key.region);
+        const auto before = work.used();
         const auto status = buildDetail(tile, work, memory);
+        retainedBuildWork += work.used() - before;
         if (status != Status::ready)
             return {status, {}};
         if (domain == Domain::ground)
@@ -333,7 +339,9 @@ struct Atlas final : RegionalMovementProvider, RegionalGeometryBuilder {
                                       std::span<const MovementChoice> choices,
                                       WorkBudget& work,
                                       std::pmr::memory_resource& memory) {
-        auto acquired = cache->acquire(detailKey(revision), fixtureDetailReservation, *this, work);
+        auto acquired =
+            streaming ? cache->lookup(detailKey(revision), work)
+                      : cache->acquire(detailKey(revision), fixtureDetailReservation, *this, work);
         if (acquired.status != Status::ready)
             return {acquired.status, {}};
         retainedHits += acquired.reused;
@@ -1567,6 +1575,288 @@ void residentComparison(Domain domain) {
             && isolated.summaryPeak == cold.summaryPeak && cold.summaryPeak == warm.summaryPeak
             && cache.residence().peakBytes <= quota->limit(),
         "each body keeps the same physical route, with one construction per compatible geometry");
+}
+
+struct FixtureGeometryExecutor final : RegionalGeometryExecutor {
+    explicit FixtureGeometryExecutor(std::size_t capacity) {
+        queued.reserve(capacity);
+        completed.reserve(capacity);
+    }
+
+    std::unique_ptr<RegionalGeometryTask>
+    submit(std::unique_ptr<RegionalGeometryTask> task) noexcept override {
+        if (reject || queued.size() == queued.capacity())
+            return task;
+        queued.push_back(std::move(task));
+        return {};
+    }
+
+    std::unique_ptr<RegionalGeometryTask> poll() noexcept override {
+        if (completed.empty())
+            return {};
+        auto task = std::move(completed.back());
+        completed.pop_back();
+        return task;
+    }
+
+    void stop() noexcept override {
+        queued.clear();
+        completed.clear();
+        ++stops;
+    }
+
+    void finish(std::size_t index) {
+        auto task = std::move(queued.at(index));
+        queued.erase(queued.begin() + index);
+        task->run();
+        completed.push_back(std::move(task));
+    }
+
+    std::vector<std::unique_ptr<RegionalGeometryTask>> queued, completed;
+    bool reject{};
+    std::size_t stops{};
+};
+
+void streamingPriority() {
+    TrackingResource controls, upstream;
+    const auto quota = std::make_shared<QuotaResource>(4 * windowBytes, upstream);
+    RegionalGeometryCache cache(quota, 4);
+    auto atlas = std::make_shared<Atlas>(Domain::volume);
+    FixtureGeometryExecutor executor(3);
+    RegionalGeometryStreaming stream(
+        cache, executor, atlas, {3, 3, 1, fixtureDetailReservation, credits}, controls);
+    const auto controlBytes = controls.live;
+    const auto first = atlas->detailKey({firstRegion, 1});
+    const auto second = atlas->detailKey({firstRegion + 1, 1});
+    const auto third = atlas->detailKey({firstRegion + 2, 1});
+    const auto beyond = atlas->detailKey({firstRegion + 3, 1});
+    const std::array corridor{third, beyond};
+    const std::array observations{RegionalStreamingObservation{first, corridor},
+                                  RegionalStreamingObservation{first, {}},
+                                  RegionalStreamingObservation{second, {}}};
+    WorkBudget firstFrame(credits);
+    const auto firstPass = stream.advance(observations, {1, 1}, firstFrame);
+    require(firstPass.status == Status::ready && firstPass.requests == 3 && firstPass.coalesced == 1
+                && firstPass.submitted == 1 && firstPass.inFlight == 1
+                && executor.queued.front()->key() == first && atlas->retainedBuilds == 0
+                && cache.residence().reservedBytes > windowBytes,
+            "one urgent job is charged and shared before leaving the frame");
+    WorkBudget secondFrame(credits);
+    const auto secondPass = stream.advance(observations, {2, 1}, secondFrame);
+    require(secondPass.submitted == 2 && secondPass.inFlight == 3
+                && executor.queued[1]->key() == second && executor.queued[2]->key() == third
+                && controls.live == controlBytes && controls.peak == controlBytes,
+            "pending keys coalesce with new requests, ahead of one configured corridor step");
+    executor.finish(0);
+    executor.finish(0);
+    WorkBudget thirdFrame(credits);
+    const auto thirdPass = stream.advance(observations, {0, 1}, thirdFrame);
+    require(thirdPass.published == 1 && thirdPass.inFlight == 2
+                && cache.lookup(first, thirdFrame).status == Status::missingData
+                && cache.lookup(second, thirdFrame).status == Status::ready
+                && cache.lookup(beyond, thirdFrame).status == Status::missingData
+                && cache.residence().peakBytes <= quota->limit(),
+            "one completion becomes visible, using ticket identity and no extra builds");
+    stream.close();
+    stream.close();
+    require(cache.residence().reservedBytes == 0 && executor.stops == 1
+                && cache.lookup(second, thirdFrame).geometry.volume() != nullptr,
+            "closing releases pending envelopes and leaves published geometry available");
+}
+
+void streamingWithdrawal() {
+    TrackingResource controls, upstream;
+    const auto quota = std::make_shared<QuotaResource>(4 * windowBytes, upstream);
+    RegionalGeometryCache cache(quota, 3);
+    auto atlas = std::make_shared<Atlas>(Domain::ground);
+    FixtureGeometryExecutor executor(2);
+    RegionalGeometryStreaming stream(
+        cache, executor, atlas, {1, 2, 0, fixtureDetailReservation, credits}, controls);
+    const auto first = atlas->detailKey({firstRegion, 1});
+    auto revised = first;
+    ++revised.region.revision;
+    const std::array original{RegionalStreamingObservation{first, {}}};
+    const std::array next{RegionalStreamingObservation{revised, {}}};
+    WorkBudget start(credits);
+    require(stream.advance(original, {1, 1}, start).submitted == 1,
+            "original request is in flight");
+    const auto ticket = executor.queued.front()->ticket();
+    WorkBudget insufficient(0);
+    require(stream.advance({}, {0, 1}, insufficient).status == Status::workLimit,
+            "an incomplete snapshot cannot cancel a pending request");
+    WorkBudget supersede(credits);
+    require(stream.advance(next, {1, 1}, supersede).submitted == 1
+                && cache.residence().reservedBytes > 2 * windowBytes,
+            "a withdrawn job remains charged until its executor returns ownership");
+    executor.finish(0);
+    WorkBudget revisit(credits);
+    const auto refresh = stream.advance(original, {1, 1}, revisit);
+    require(refresh.discarded == 1 && refresh.published == 0 && refresh.submitted == 1
+                && executor.queued.back()->ticket() != ticket
+                && cache.lookup(first, revisit).status == Status::missingData,
+            "a revived key gets a new ticket and never publishes a withdrawn result");
+    executor.finish(1);
+    WorkBudget overflow(credits);
+    const std::array tooMany{RegionalStreamingObservation{revised, {}}, original.front()};
+    const auto saturated = stream.advance(tooMany, {0, 1}, overflow);
+    require(saturated.requestLimit && saturated.published == 1
+                && cache.lookup(first, overflow).geometry.ground() != nullptr,
+            "overflow preserves interest in an omitted request until a complete frame");
+}
+
+void streamingPressure() {
+    TrackingResource controls, upstream;
+    const auto quota = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+    RegionalGeometryCache cache(quota, 1);
+    auto atlas = std::make_shared<Atlas>(Domain::volume);
+    FixtureGeometryExecutor executor(1);
+    RegionalGeometryStreaming stream(
+        cache, executor, atlas, {2, 1, 1, fixtureDetailReservation, 0}, controls);
+    const auto first = atlas->detailKey({firstRegion, 1});
+    const auto next = atlas->detailKey({firstRegion + 1, 1});
+    const std::array corridor{next};
+    const std::array speculative{RegionalStreamingObservation{std::nullopt, corridor}};
+    const std::array urgent{RegionalStreamingObservation{next, {}}};
+    WorkBudget work(credits);
+    auto lease = cache.acquire(first, fixtureDetailReservation, *atlas, work);
+    const auto resident = cache.residence().residentBytes;
+    require(lease.status == Status::ready
+                && stream.advance(speculative, {1, 1}, work).prefetchPressure
+                && stream.advance(urgent, {1, 1}, work).status == Status::memoryLimit
+                && cache.residence().residentBytes == resident && executor.queued.empty(),
+            "speculation yields and urgent work cannot evict a borrowed detail");
+    lease.geometry = {};
+    require(stream.advance(speculative, {1, 1}, work).prefetchPressure
+                && cache.lookup(first, work).status == Status::ready,
+            "speculation does not evict resident detail");
+    executor.reject = true;
+    require(stream.advance(urgent, {1, 1}, work).executorBusy
+                && cache.residence().reservedBytes == 0,
+            "queue rejection releases its envelope without an implicit retry");
+    executor.reject = false;
+    const auto submitted = stream.advance(urgent, {2, 1}, work);
+    require(submitted.submitted == 1 && submitted.inFlight == 1,
+            "next explicit frame can submit an urgent key");
+    require(stream.advance(urgent, {2, 1}, work).inFlightLimit,
+            "the in-flight cap is observable while construction is pending");
+    executor.finish(0);
+    const auto refused = stream.advance(urgent, {1, 1}, work);
+    require(refused.status == Status::workLimit && refused.refusedKey == next
+                && refused.submitted == 0 && cache.residence().reservedBytes == 0
+                && cache.lookup(next, work).status == Status::missingData,
+            "a worker quota refusal publishes nothing and does not resubmit in the same frame");
+}
+
+void streamingWorker(bool profile = false) {
+    using Clock = std::chrono::steady_clock;
+    const auto elapsed = [](Clock::time_point start, Clock::time_point end) {
+        return static_cast<long long>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count());
+    };
+    for (const auto domain : {Domain::ground, Domain::volume}) {
+        TrackingResource controls, upstream, movementMemory;
+        const auto quota = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+        RegionalGeometryCache cache(quota, 2);
+        auto atlas = std::make_shared<Atlas>(domain);
+        atlas->cache = &cache;
+        atlas->streaming = true;
+        FixtureGeometryExecutor executor(1);
+        RegionalGeometryStreaming stream(
+            cache, executor, atlas, {1, 1, 0, fixtureDetailReservation, credits}, controls);
+        const auto key = atlas->detailKey({firstRegion, 1});
+        const std::array observations{RegionalStreamingObservation{key, {}}};
+        WorkBudget work(credits);
+        const auto start = Clock::now();
+        require(stream.advance(observations, {1, 1}, work).submitted == 1,
+                "accept on the owner before giving the task to a worker");
+        const auto accepted = Clock::now();
+        auto task = std::move(executor.queued.front());
+        executor.queued.clear();
+        std::latch entered(1), release(1);
+        std::jthread worker([&] {
+            entered.count_down();
+            release.wait();
+            task->run();
+        });
+        entered.wait();
+        const auto pendingStart = Clock::now();
+        const auto pending = stream.advance(observations, {1, 1}, work);
+        const auto missing = atlas->load(key.region, work, movementMemory);
+        const auto pendingEnd = Clock::now();
+        release.count_down();
+        worker.join();
+        executor.completed.push_back(std::move(task));
+        require(pending.status == Status::ready && pending.submitted == 0 && pending.published == 0
+                    && missing.status == Status::missingData,
+                "the owner returns while the worker is blocked, with no synchronous construction");
+        const auto publishStart = Clock::now();
+        const auto frame = stream.advance(observations, {1, 1}, work);
+        const auto result = atlas->load(key.region, work, movementMemory);
+        const auto ready = Clock::now();
+        require(frame.published == 1 && result.status == Status::ready && atlas->retainedBuilds == 1
+                    && cache.residence().reservedBytes == 0,
+                "published native detail prepares a movement source without a second build");
+        if (profile) {
+            TrackingResource referenceMemory;
+            auto referenceQuota = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+            RegionalGeometryCache reference(referenceQuota, 2);
+            Atlas synchronous(domain);
+            synchronous.cache = &reference;
+            WorkBudget syncWork(credits);
+            const auto syncStart = Clock::now();
+            const auto sync = synchronous.load(key.region, syncWork, referenceMemory);
+            const auto syncEnd = Clock::now();
+            require(sync.status == Status::ready
+                        && sync.region->bounds.minimum() == result.region->bounds.minimum()
+                        && sync.region->bounds.maximum() == result.region->bounds.maximum()
+                        && sync.region->source->revision() == result.region->source->revision()
+                        && synchronous.retainedBuildWork == atlas->retainedBuildWork,
+                    "frame comparison uses the same revision, bounds and geometry construction");
+            const auto emit = [&](const char* mode,
+                                  const Atlas& producer,
+                                  const RegionalGeometryCache& residency,
+                                  long long owner,
+                                  long long await,
+                                  long long wall,
+                                  std::uint64_t ownerWork,
+                                  std::size_t frameControls) {
+                const auto memory = residency.residence();
+                std::printf("regional-frame domain=%s mode=%s owner_ns=%lld wait_ns=%lld "
+                            "wall_ns=%lld owner_work=%llu build_work=%llu builds=%zu "
+                            "cache_peak=%zu cache_resident=%zu controls=%zu\n",
+                            domain == Domain::ground ? "ground" : "volume",
+                            mode,
+                            owner,
+                            await,
+                            wall,
+                            static_cast<unsigned long long>(ownerWork),
+                            static_cast<unsigned long long>(producer.retainedBuildWork),
+                            producer.retainedBuilds,
+                            memory.peakBytes,
+                            memory.residentBytes,
+                            frameControls);
+            };
+            const auto synchronousTime = elapsed(syncStart, syncEnd);
+            emit("sync",
+                 synchronous,
+                 reference,
+                 synchronousTime,
+                 0,
+                 synchronousTime,
+                 syncWork.used(),
+                 0);
+            emit("worker",
+                 *atlas,
+                 cache,
+                 std::max({elapsed(start, accepted),
+                           elapsed(pendingStart, pendingEnd),
+                           elapsed(publishStart, ready)}),
+                 elapsed(accepted, ready),
+                 elapsed(start, ready),
+                 work.used(),
+                 controls.peak);
+        }
+    }
 }
 
 enum class RegionalDeviation {
@@ -3090,6 +3380,16 @@ int main(int argc, char** argv) {
             residentRefusals();
         else if (category == "resident-ground" || category == "resident-volume")
             residentComparison(category == "resident-ground" ? Domain::ground : Domain::volume);
+        else if (category == "streaming-priority")
+            streamingPriority();
+        else if (category == "streaming-withdrawal")
+            streamingWithdrawal();
+        else if (category == "streaming-pressure")
+            streamingPressure();
+        else if (category == "streaming-worker")
+            streamingWorker();
+        else if (category == "profile-frames")
+            streamingWorker(true);
         else if (category == "moving-ground")
             moving(Domain::ground);
         else if (category == "moving-volume")

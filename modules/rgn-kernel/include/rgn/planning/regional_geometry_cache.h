@@ -59,6 +59,40 @@ public:
                                           std::pmr::memory_resource&) = 0;
 };
 
+// Exclusive transfer to a worker and back. The worker owns the quota and
+// geometry until the executor returns the task to the owner's thread.
+class RegionalGeometryTask final {
+public:
+    RegionalGeometryTask(const RegionalGeometryTask&) = delete;
+    RegionalGeometryTask& operator=(const RegionalGeometryTask&) = delete;
+    [[nodiscard]] const RegionalGeometryKey& key() const noexcept {
+        return key_;
+    }
+    [[nodiscard]] std::uint64_t ticket() const noexcept {
+        return ticket_;
+    }
+    void run() noexcept;
+
+private:
+    friend class RegionalGeometryCache;
+    RegionalGeometryTask(RegionalGeometryKey,
+                         RegionalGeometryReservation,
+                         std::size_t,
+                         std::uint64_t,
+                         std::uint64_t,
+                         std::shared_ptr<RegionalGeometryBuilder>);
+
+    RegionalGeometryKey key_;
+    RegionalGeometryReservation reservation_;
+    std::size_t slot_;
+    std::uint64_t ticket_;
+    std::shared_ptr<RegionalGeometryBuilder> builder_;
+    WorkBudget work_;
+    QuotaResource memory_;
+    RegionalGeometryProduct product_{SearchSourceStatus::invalid, {}};
+    bool finished_{};
+};
+
 struct RegionalGeometryAcquisition {
     SearchSourceStatus status;
     RegionalGeometryLease geometry;
@@ -66,7 +100,7 @@ struct RegionalGeometryAcquisition {
 };
 
 struct RegionalGeometryResidence {
-    std::size_t residentBytes{}, peakBytes{};
+    std::size_t residentBytes{}, peakBytes{}, reservedBytes{};
 };
 
 // Single owner thread, including lease release. The shared quota belongs to
@@ -83,16 +117,39 @@ public:
                                                       RegionalGeometryReservation,
                                                       RegionalGeometryBuilder&,
                                                       WorkBudget&);
+    [[nodiscard]] RegionalGeometryAcquisition lookup(const RegionalGeometryKey&, WorkBudget&);
     [[nodiscard]] RegionalGeometryResidence residence() const noexcept;
 
 private:
+    friend class RegionalGeometryStreaming;
     struct Entry;
+    struct Selection {
+        SearchSourceStatus status;
+        std::optional<std::size_t> index;
+        std::optional<std::size_t> vacant;
+    };
+    struct Submission {
+        SearchSourceStatus status;
+        std::unique_ptr<RegionalGeometryTask> task;
+        RegionalGeometryLease resident{};
+    };
+    [[nodiscard]] Selection select(const RegionalGeometryKey&, WorkBudget&) const noexcept;
+    [[nodiscard]] Selection claim(Selection, std::size_t, bool, WorkBudget&) noexcept;
+    [[nodiscard]] Submission reserve(const RegionalGeometryKey&,
+                                     RegionalGeometryReservation,
+                                     std::uint64_t,
+                                     const std::shared_ptr<RegionalGeometryBuilder>&,
+                                     bool,
+                                     WorkBudget&);
+    [[nodiscard]] SearchSourceStatus complete(std::unique_ptr<RegionalGeometryTask>, bool) noexcept;
+    void abandon(std::uint64_t) noexcept;
     static RegionalGeometryLease lease(const std::shared_ptr<Entry>&) noexcept;
     void evict(Entry&) noexcept;
 
     std::shared_ptr<QuotaResource> memory_;
     std::pmr::vector<std::shared_ptr<Entry>> entries_;
-    std::size_t nextVictim_{}, externalBytes_{}, peakBytes_{};
+    std::size_t nextVictim_{}, externalBytes_{}, peakBytes_{}, reservedBytes_{};
+    std::uint64_t nextTicket_{};
     bool busy_{};
 };
 } // namespace rgn

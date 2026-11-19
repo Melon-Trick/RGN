@@ -1,3 +1,15 @@
+<!-- Scope : streaming automatique et budget par frame -->
+
+Reconstruire `rgn.native-regional-contracts` dans l'arbre existant. Cibler
+`streaming-{priority,withdrawal,pressure,worker}`, `resident-*`, `shared-*`
+et `availability-*`. Vérifier la priorité et la déduplication, la publication
+hors ordre sous plafond, le retrait et la saturation, puis le chargement
+Ground et Volume pendant qu'un worker séparé reste en attente. Pour le
+banc froid apparié, lancer
+`python -B tools/test/regional_streaming_profile.py <exécutable> --frames --repetitions 21`.
+Comparer les contrôles de région, le travail, la mémoire et les temps
+sur le même binaire Release. Le banc crée son thread pour chaque cas worker.
+
 <!-- Scope : résidence régionale sous plafond -->
 
 Construire `rgn.native-regional-contracts` dans l'arbre Release existant.
