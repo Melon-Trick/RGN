@@ -135,6 +135,13 @@ RegionalGeometryCache::RegionalGeometryCache(std::shared_ptr<QuotaResource> memo
     peakBytes_ = memory_->resident();
 }
 
+RegionalGeometryCache::RegionalGeometryCache(std::shared_ptr<QuotaResource> memory,
+                                             std::size_t maximumEntries,
+                                             RegionalGeometryRevisionView& revisions)
+    : RegionalGeometryCache(std::move(memory), maximumEntries) {
+    revisions_ = &revisions;
+}
+
 RegionalGeometryResidence RegionalGeometryCache::residence() const noexcept {
     const auto resident = memory_->resident() + externalBytes_;
     return {resident, std::max(peakBytes_, resident + reservedBytes_), reservedBytes_};
@@ -148,12 +155,25 @@ void RegionalGeometryCache::evict(Entry& entry) noexcept {
     entry.externalBytes = 0;
 }
 
-RegionalGeometryCache::Selection RegionalGeometryCache::select(const RegionalGeometryKey& key,
-                                                               WorkBudget& work) const noexcept {
+RegionalGeometryFreshness RegionalGeometryCache::inspect(const RegionalGeometryKey& key,
+                                                         WorkBudget& work) const noexcept {
     if (!valid(key.world) || !valid(key.region) || !valid(key.construction)
         || (key.domain != NavigationSourceDomain::ground
             && key.domain != NavigationSourceDomain::volume))
-        return {Status::invalid, {}, {}};
+        return {Status::invalid};
+    if (!revisions_)
+        return {Status::ready};
+    if (!work.consume(1))
+        return {Status::workLimit};
+    const auto freshness = revisions_->inspect(key, work);
+    return work.exhausted() ? RegionalGeometryFreshness{Status::workLimit} : freshness;
+}
+
+RegionalGeometryCache::Selection RegionalGeometryCache::select(const RegionalGeometryKey& key,
+                                                               WorkBudget& work) const noexcept {
+    const auto freshness = inspect(key, work);
+    if (freshness.status != Status::ready)
+        return {freshness.status, {}, {}};
     // N fixed slots, O(N) charged lookups and O(1) scratch.
     std::optional<std::size_t> vacant;
     for (std::size_t index = 0; index < entries_.size(); ++index) {
@@ -171,7 +191,7 @@ RegionalGeometryCache::Selection RegionalGeometryCache::select(const RegionalGeo
             return {Status::ready, index, {}};
         }
     }
-    return {Status::missingData, {}, vacant};
+    return {Status::missingData, {}, vacant, true};
 }
 
 RegionalGeometryCache::Selection RegionalGeometryCache::claim(Selection location,
@@ -239,7 +259,7 @@ RegionalGeometryAcquisition RegionalGeometryCache::acquire(const RegionalGeometr
     const auto found = select(key, work);
     if (found.status == Status::ready)
         return {Status::ready, lease(entries_[*found.index]), true};
-    if (found.status != Status::missingData || found.index)
+    if (!found.buildable)
         return {found.status, {}};
     const auto ceiling = memory_->limit();
     if (reservation.maximumExternalBytes > ceiling
@@ -280,7 +300,7 @@ RegionalGeometryCache::reserve(const RegionalGeometryKey& key,
     const auto found = select(key, work);
     if (found.status == Status::ready)
         return {Status::ready, {}, lease(entries_[*found.index])};
-    if (found.status != Status::missingData || found.index)
+    if (!found.buildable)
         return {found.status, {}};
     auto available = memory_->limit();
     if (available < sizeof(RegionalGeometryTask))

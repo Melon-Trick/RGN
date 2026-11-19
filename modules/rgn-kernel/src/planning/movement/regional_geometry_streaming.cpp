@@ -25,6 +25,8 @@ RegionalGeometryStreaming::RegionalGeometryStreaming(
       requests_(&control), flights_(&control) {
     if (!builder_)
         throw std::invalid_argument("Regional streaming requires a worker-safe builder");
+    if (limits_.minimumStableFrames != 0 && !cache_.revisions_)
+        throw std::invalid_argument("Regional edit coalescing requires a revision view");
     requests_.reserve(limits_.maximumRequests);
     flights_.reserve(limits_.maximumInFlight);
 }
@@ -35,11 +37,36 @@ RegionalGeometryStreaming::~RegionalGeometryStreaming() {
 
 bool RegionalGeometryStreaming::add(const RegionalGeometryKey& key,
                                     bool urgent,
+                                    std::uint64_t frameNumber,
                                     RegionalStreamingFrame& frame,
                                     WorkBudget& work) noexcept {
+    if (!work.consume(1))
+        return false;
+    const auto freshness = cache_.inspect(key, work);
+    if (freshness.status == Status::stale) {
+        ++frame.stale;
+        return true;
+    }
+    if (freshness.status == Status::missingData) {
+        ++frame.unavailable;
+        return true;
+    }
+    if (freshness.status != Status::ready
+        || (freshness.changedFrame && *freshness.changedFrame > frameNumber)) {
+        frame.status = freshness.status == Status::ready ? Status::invalid : freshness.status;
+        frame.refusedKey = key;
+        return false;
+    }
+    // O(1) time and space per key, excluding the host lookup. The latest
+    // timestamp replaces any prior candidate without retaining edit history.
+    if (freshness.changedFrame
+        && frameNumber - *freshness.changedFrame < limits_.minimumStableFrames) {
+        ++frame.stabilizing;
+        return true;
+    }
     // R queued and F in flight: O(R + F) checked against the frame grant,
     // O(1) scratch and append. Refresh interest even for a truncated queue.
-    if (!work.consume(1) || !work.consume(requests_.size()) || !work.consume(flights_.size()))
+    if (!work.consume(requests_.size()) || !work.consume(flights_.size()))
         return false;
     const auto flight = std::ranges::find(flights_, key, &Flight::key);
     if (flight != flights_.end())
@@ -55,6 +82,7 @@ bool RegionalGeometryStreaming::add(const RegionalGeometryKey& key,
 }
 
 bool RegionalGeometryStreaming::collect(std::span<const RegionalStreamingObservation> observations,
+                                        std::uint64_t frameNumber,
                                         RegionalStreamingFrame& frame,
                                         WorkBudget& work) noexcept {
     requests_.clear();
@@ -64,7 +92,7 @@ bool RegionalGeometryStreaming::collect(std::span<const RegionalStreamingObserva
         flight.observed = false;
     for (const auto& observation : observations) {
         if (!work.consume(1)
-            || (observation.awaited && !add(*observation.awaited, true, frame, work)))
+            || (observation.awaited && !add(*observation.awaited, true, frameNumber, frame, work)))
             return false;
     }
     for (const auto& observation : observations) {
@@ -73,7 +101,7 @@ bool RegionalGeometryStreaming::collect(std::span<const RegionalStreamingObserva
         const auto corridor = observation.corridor.first(
             std::min(observation.corridor.size(), limits_.corridorLookahead));
         for (const auto& key : corridor) {
-            if (!add(key, false, frame, work))
+            if (!add(key, false, frameNumber, frame, work))
                 return false;
         }
     }
@@ -166,15 +194,17 @@ RegionalGeometryStreaming::advance(std::span<const RegionalStreamingObservation>
                                    RegionalStreamingFrameLimits limits,
                                    WorkBudget& work) noexcept {
     RegionalStreamingFrame frame;
-    if (busy_ || closed_) {
+    if (busy_ || closed_ || limits.frameNumber < lastFrame_) {
         frame.status = Status::invalid;
         return frame;
     }
     busy_ = true;
     const LeaveFrame leave{busy_};
+    lastFrame_ = limits.frameNumber;
     frame.inFlight = flights_.size();
-    if (!collect(observations, frame, work)) {
-        frame.status = Status::workLimit;
+    if (!collect(observations, limits.frameNumber, frame, work)) {
+        if (work.exhausted())
+            frame.status = Status::workLimit;
         return frame;
     }
     // Commit withdrawals only after a complete scan. Updating F flights

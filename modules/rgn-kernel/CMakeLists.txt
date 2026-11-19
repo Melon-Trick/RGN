@@ -664,7 +664,9 @@ if(BUILD_TESTING)
             scale-ground scale-volume far-precision far-refused distant-unavailable
             shared-ground shared-volume shared-refusals resident-identity resident-pressure
             resident-refusals resident-ground resident-volume
-            streaming-priority streaming-withdrawal streaming-pressure streaming-worker)
+            streaming-priority streaming-withdrawal streaming-pressure streaming-worker
+            streaming-edits streaming-revision-barrier streaming-revision-leases
+            streaming-recovery-ground streaming-recovery-volume)
         add_test(NAME "rgn.native-regional-${category}" COMMAND rgn.native-regional-contracts "${category}")
         set_tests_properties("rgn.native-regional-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

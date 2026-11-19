@@ -464,7 +464,7 @@ struct Atlas final : RegionalMovementProvider, RegionalGeometryBuilder {
         const auto acquire = [&]() -> RegionalMovementLoad {
             if (revision.identity < firstRegion || revision.identity == absent)
                 return {Status::missingData, {}};
-            if (revision.revision != 1)
+            if (revision.revision != 1 && !streaming)
                 return {Status::stale, {}};
             const auto before = work.used();
             auto loaded = loadTile(revision, choices, work, memory);
@@ -496,6 +496,7 @@ struct AtlasTopology final : RegionalRouteTopology {
     const std::uint64_t destination;
     SourceRevision version{58, 1};
     bool preferredClosed{}, allClosed{}, partial{};
+    std::optional<SourceRevision> revisedRegion;
     std::optional<SearchState> missingFrom;
     std::optional<SearchState> constrainedFrom;
     std::shared_ptr<const MovementModel> constrained;
@@ -537,8 +538,11 @@ struct AtlasTopology final : RegionalRouteTopology {
         if (state.value > destination)
             return {Status::invalid, {}};
         const auto region = firstRegion + std::min(state.value, destination - 1);
+        const auto revision = revisedRegion && revisedRegion->identity == region
+                                  ? *revisedRegion
+                                  : SourceRevision{region, 1};
         return {Status::ready,
-                RegionalMovementAnchor{{region, 1}, state.value == destination ? exitId : entryId}};
+                RegionalMovementAnchor{revision, state.value == destination ? exitId : entryId}};
     }
     RegionalRouteLink
     link(SearchState from, SearchState target, SearchAction action, WorkContext& context) override {
@@ -1617,6 +1621,182 @@ struct FixtureGeometryExecutor final : RegionalGeometryExecutor {
     std::size_t stops{};
 };
 
+struct FixtureRegionRevision {
+    RegionalGeometryKey key;
+    std::optional<std::uint64_t> changedFrame{};
+};
+
+struct FixtureRevisionView final : RegionalGeometryRevisionView {
+    explicit FixtureRevisionView(std::span<const FixtureRegionRevision> revisions)
+        : revisions(revisions) {}
+
+    RegionalGeometryFreshness inspect(const RegionalGeometryKey& key,
+                                      WorkBudget& work) noexcept override {
+        for (const auto& revision : revisions) {
+            if (!work.consume(1))
+                return {Status::workLimit};
+            if (revision.key.world.identity == key.world.identity
+                && revision.key.region.identity == key.region.identity
+                && revision.key.domain == key.domain)
+                return revision.key == key
+                           ? RegionalGeometryFreshness{Status::ready, revision.changedFrame}
+                           : RegionalGeometryFreshness{Status::stale};
+        }
+        return {Status::missingData};
+    }
+
+    std::span<const FixtureRegionRevision> revisions;
+};
+
+void streamingEdits() {
+    for (const auto domain : {Domain::ground, Domain::volume}) {
+        const auto run = [&](std::uint64_t stableFrames) {
+            TrackingResource controls, upstream;
+            auto atlas = std::make_shared<Atlas>(domain);
+            const auto baseline = atlas->detailKey({firstRegion, 1});
+            std::array revisions{FixtureRegionRevision{baseline}};
+            FixtureRevisionView revisionView(revisions);
+            const auto quota = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+            RegionalGeometryCache cache(quota, 1, revisionView);
+            FixtureGeometryExecutor executor(1);
+            RegionalGeometryStreaming stream(
+                cache,
+                executor,
+                atlas,
+                {1, 1, 0, fixtureDetailReservation, credits, stableFrames},
+                controls);
+            std::size_t published{}, discarded{}, delayed{};
+            std::uint64_t readyFrame{};
+            WorkBudget work(credits);
+            for (std::uint64_t frameNumber = 10; frameNumber <= 16; ++frameNumber) {
+                if (frameNumber <= 13)
+                    revisions.front() = {atlas->detailKey({firstRegion, frameNumber}), frameNumber};
+                const auto key = revisions.front().key;
+                const std::array observations{RegionalStreamingObservation{key, {}}};
+                const auto frame = stream.advance(observations, {1, 1, frameNumber}, work);
+                require(frame.status == Status::ready
+                            && cache.residence().peakBytes <= quota->limit(),
+                        "edits keep exact revisions and bounded reservations");
+                published += frame.published;
+                discarded += frame.discarded;
+                delayed += frame.stabilizing;
+                if (frame.published)
+                    readyFrame = frameNumber;
+                if (frame.submitted)
+                    executor.finish(0);
+            }
+            require(cache.lookup(revisions.front().key, work).status == Status::ready
+                        && published == 1 && cache.residence().reservedBytes == 0,
+                    "both policies publish the same last version under the same cap");
+            std::printf("regional-edits domain=%s stable_frames=%llu builds=%zu discarded=%zu "
+                        "delayed=%zu ready_frame=%llu owner_work=%llu build_work=%llu peak=%zu\n",
+                        domain == Domain::ground ? "ground" : "volume",
+                        static_cast<unsigned long long>(stableFrames),
+                        atlas->retainedBuilds,
+                        discarded,
+                        delayed,
+                        static_cast<unsigned long long>(readyFrame),
+                        static_cast<unsigned long long>(work.used()),
+                        static_cast<unsigned long long>(atlas->retainedBuildWork),
+                        cache.residence().peakBytes);
+            return std::array<std::uint64_t, 4>{
+                atlas->retainedBuilds, discarded, delayed, readyFrame};
+        };
+        require(run(0) == std::array<std::uint64_t, 4>{4, 3, 0, 14}
+                    && run(2) == std::array<std::uint64_t, 4>{1, 0, 5, 16},
+                "coalescing replaces all unstable candidates and exposes readiness delay");
+    }
+}
+
+void streamingRevisionBarrier() {
+    TrackingResource controls, upstream;
+    auto atlas = std::make_shared<Atlas>(Domain::volume);
+    const auto oldKey = atlas->detailKey({firstRegion, 1});
+    auto newKey = oldKey;
+    ++newKey.world.revision;
+    ++newKey.region.revision;
+    std::array revisions{FixtureRegionRevision{oldKey}};
+    FixtureRevisionView revisionView(revisions);
+    const auto quota = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+    RegionalGeometryCache cache(quota, 1, revisionView);
+    FixtureGeometryExecutor executor(1);
+    RegionalGeometryStreaming stream(
+        cache, executor, atlas, {2, 1, 1, fixtureDetailReservation, credits}, controls);
+    const std::array oldObservations{RegionalStreamingObservation{oldKey, {}},
+                                     RegionalStreamingObservation{oldKey, {}}};
+    WorkBudget work(credits);
+    require(stream.advance(oldObservations, {1, 1, 8}, work).submitted == 1,
+            "two callers initially share a revision");
+    executor.finish(0);
+    revisions.front() = {newKey, 9};
+    WorkBudget insufficient(5);
+    const auto halted = stream.advance(oldObservations, {1, 1, 9}, insufficient);
+    require(halted.status == Status::workLimit && executor.completed.size() == 1
+                && cache.residence().reservedBytes > 0
+                && cache.lookup(oldKey, work).status == Status::stale,
+            "no publication on an incomplete frame and the retired key is already hidden");
+    const std::array corridor{newKey};
+    const std::array outdated{oldObservations.front(),
+                              RegionalStreamingObservation{oldKey, corridor}};
+    const auto latest = stream.advance(outdated, {1, 1, 9}, work);
+    require(latest.status == Status::ready && latest.stale == 2 && latest.discarded == 1
+                && latest.published == 0 && latest.submitted == 1
+                && executor.queued.front()->key() == newKey,
+            "repeated stale requests cannot republish old detail or prevent the current prefetch");
+    executor.finish(0);
+    require(stream.advance(outdated, {1, 1, 8}, work).status == Status::invalid
+                && executor.completed.size() == 1,
+            "a regressive clock cannot collect results");
+    require(stream.advance(outdated, {1, 1, 10}, work).published == 1
+                && cache.lookup(newKey, work).geometry.volume() != nullptr
+                && cache.lookup(oldKey, work).status == Status::stale,
+            "only the current snapshot becomes visible");
+}
+
+void streamingRevisionLeases() {
+    TrackingResource controls, upstream;
+    auto atlas = std::make_shared<Atlas>(Domain::ground);
+    const auto oldKey = atlas->detailKey({firstRegion, 1});
+    auto newKey = oldKey;
+    ++newKey.region.revision;
+    const auto unknownKey = atlas->detailKey({firstRegion + 1, 1});
+    std::array revisions{FixtureRegionRevision{oldKey}};
+    FixtureRevisionView revisionView(revisions);
+    const auto quota = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+    RegionalGeometryCache cache(quota, 1, revisionView);
+    FixtureGeometryExecutor executor(1);
+    RegionalGeometryStreaming stream(
+        cache, executor, atlas, {2, 1, 0, fixtureDetailReservation, credits}, controls);
+    WorkBudget work(credits);
+    require(cache.acquire(unknownKey, fixtureDetailReservation, *atlas, work).status
+                    == Status::missingData
+                && atlas->retainedBuilds == 0,
+            "unknown coverage never permits a construction, even with a vacant slot");
+    auto prior = cache.acquire(oldKey, fixtureDetailReservation, *atlas, work);
+    require(prior.status == Status::ready && prior.geometry.ground(),
+            "the old geometry is borrowed");
+    const auto resident = cache.residence().residentBytes;
+    revisions.front() = {newKey, 1};
+    const std::array observations{RegionalStreamingObservation{oldKey, {}},
+                                  RegionalStreamingObservation{unknownKey, {}},
+                                  RegionalStreamingObservation{newKey, {}}};
+    const auto blocked = stream.advance(observations, {1, 1, 1}, work);
+    require(blocked.status == Status::memoryLimit && blocked.stale == 1 && blocked.unavailable == 1
+                && blocked.refusedKey == newKey && executor.queued.empty()
+                && cache.lookup(oldKey, work).status == Status::stale
+                && cache.residence().residentBytes == resident
+                && prior.geometry.ground()->revision() == oldKey.region,
+            "retirement closes new access while an existing lease keeps its memory and data");
+    prior.geometry = {};
+    require(stream.advance(observations, {1, 1, 2}, work).submitted == 1,
+            "the released slot admits the new revision");
+    executor.finish(0);
+    require(stream.advance(observations, {1, 1, 3}, work).published == 1
+                && cache.lookup(newKey, work).geometry.ground() != nullptr
+                && cache.residence().peakBytes <= quota->limit(),
+            "the next revision is acquired when the last old borrow is gone");
+}
+
 void streamingPriority() {
     TrackingResource controls, upstream;
     const auto quota = std::make_shared<QuotaResource>(4 * windowBytes, upstream);
@@ -2361,17 +2541,61 @@ enum class StoppedRouteCase {
     refusals,
     restored,
     edited,
-    editedAtAnchor
+    editedAtAnchor,
+    streamed
+};
+
+struct StreamedRouteFixture {
+    explicit StreamedRouteFixture(const std::shared_ptr<Atlas>& atlas)
+        : revisions{{{atlas->detailKey({firstRegion, 1})},
+                     {atlas->detailKey({firstRegion + 1, 1})},
+                     {atlas->detailKey({firstRegion + 2, 1})}}},
+          view(revisions), quota(std::make_shared<QuotaResource>(4 * windowBytes, upstream)),
+          cache(quota, revisions.size(), view), executor(revisions.size()),
+          stream(cache,
+                 executor,
+                 atlas,
+                 {revisions.size(), revisions.size(), 0, fixtureDetailReservation, credits, 1},
+                 controls) {
+        atlas->cache = &cache;
+        atlas->streaming = true;
+        const std::array initial{RegionalStreamingObservation{revisions[0].key, {}},
+                                 RegionalStreamingObservation{revisions[1].key, {}},
+                                 RegionalStreamingObservation{revisions[2].key, {}}};
+        require(stream.advance(initial, {initial.size(), initial.size(), 1}, work).submitted
+                    == initial.size(),
+                "initial regional suffix is built through the worker path");
+        while (!executor.queued.empty())
+            executor.finish(0);
+        require(stream.advance(initial, {0, initial.size(), 2}, work).published == initial.size(),
+                "initial frontier uses published geometry");
+    }
+
+    TrackingResource controls, upstream;
+    std::array<FixtureRegionRevision, 3> revisions;
+    FixtureRevisionView view;
+    std::shared_ptr<QuotaResource> quota;
+    RegionalGeometryCache cache;
+    FixtureGeometryExecutor executor;
+    RegionalGeometryStreaming stream;
+    WorkBudget work{credits};
 };
 
 MovingMetrics resumeStoppedRoute(Domain domain,
                                  std::uint64_t count,
                                  StoppedRouteCase scenario = StoppedRouteCase::alternate,
                                  std::size_t waitingTicks = 1) {
-    const bool restored = scenario == StoppedRouteCase::restored;
+    const bool useStreaming = scenario == StoppedRouteCase::streamed;
+    const bool restored = scenario == StoppedRouteCase::restored || useStreaming;
     const bool stationary = scenario == StoppedRouteCase::editedAtAnchor;
     const bool edited = stationary || scenario == StoppedRouteCase::edited;
-    Atlas atlas(domain, true);
+    const auto atlasOwner = std::make_shared<Atlas>(domain, true);
+    auto& atlas = *atlasOwner;
+    std::optional<StreamedRouteFixture> streamed;
+    if (useStreaming) {
+        require(count == 3, "streamed edit fixture owns three regions");
+        streamed.emplace(atlasOwner);
+    }
     AtlasTopology topology(atlas, count);
     PhysicalWorld world(domain);
     WorkBudget work(credits);
@@ -2464,18 +2688,38 @@ MovingMetrics resumeStoppedRoute(Domain domain,
             "first window is a confirmed prefix under the original owner");
     const auto initialRevision = topology.revision();
     if (restored) {
-        atlas.absent = firstRegion + 2;
+        if (streamed) {
+            auto& changed = streamed->revisions.back();
+            ++changed.key.region.revision;
+            changed.changedFrame = 3;
+        } else {
+            atlas.absent = firstRegion + 2;
+        }
         const auto resident = memory.live;
         auto missing = refine(1, windowBytes - outgoing->regionalResidentBytes());
-        require(missing.report().problem.source == Status::missingData && !missing.takePlan()
-                    && missing.missingRegion() == SourceRevision{firstRegion + 2, 1}
-                    && memory.live == resident && !outgoing->arrival(),
-                "unavailable successor detail leaves the confirmed prefix and active leases");
+        const auto expected = streamed ? Status::stale : Status::missingData;
+        const auto region =
+            streamed ? std::nullopt : std::optional{SourceRevision{firstRegion + 2, 1}};
+        require(
+            missing.report().problem.source == expected && !missing.takePlan()
+                && missing.missingRegion() == region && memory.live == resident
+                && !outgoing->arrival(),
+            "retired or missing successor detail leaves the confirmed prefix and active leases");
         topology.partial = true;
         topology.missingFrom = SearchState{1};
         ++topology.version.revision;
         require(!missing.missingRegion(), "a superseded topology retires the missing-region hint");
         host.permit->available = false;
+        if (streamed) {
+            const auto frontier = host.observed;
+            const auto superseded = outgoing->propose(host.observed, step);
+            require(superseded.command
+                        && superseded.command->kind() == MovementCommandKind::transition
+                        && outgoing->acknowledge(host.apply(*superseded.command)).event
+                               == ExecutionEvent::declined
+                        && host.observed.state == frontier.state && host.observed.owner == original,
+                    "the host rejects the retired permit without transferring physical authority");
+        }
         outgoing->requestInterruption();
     } else {
         host.observed.state.position.z += .125;
@@ -2594,6 +2838,8 @@ MovingMetrics resumeStoppedRoute(Domain domain,
                     host.observed.time - waitingFrom);
         departure.observation = host.observed;
         atlas.absent.reset();
+        if (streamed)
+            topology.revisedRegion = streamed->revisions.back().key.region;
         topology.partial = false;
         topology.missingFrom.reset();
         ++topology.version.revision;
@@ -2608,6 +2854,26 @@ MovingMetrics resumeStoppedRoute(Domain domain,
                     && path.back().state == departure.destination
                     && path[1].action == AtlasTopology::preferred,
                 "new search keeps the goal and can use the restored successor");
+        if (streamed) {
+            const auto key = streamed->revisions.back().key;
+            const std::array observations{RegionalStreamingObservation{key, {}}};
+            const auto frameNumber = 3 + waitingTicks;
+            require(streamed->stream.advance(observations, {1, 1, frameNumber}, streamed->work)
+                            .submitted
+                        == 1,
+                    "only the reopened region is submitted after its stability window");
+            auto pending = refine(0, windowBytes, &departure);
+            require(pending.missingRegion() == key.region && !pending.takePlan()
+                        && !host.observed.owner && memory.live == 0,
+                    "a pending replacement cannot authorize departure from the observed stop");
+            streamed->executor.finish(0);
+            require(streamed->stream.advance(observations, {0, 1, frameNumber + 1}, streamed->work)
+                                .published
+                            == 1
+                        && atlas.retainedBuilds == 4
+                        && streamed->cache.residence().peakBytes <= streamed->quota->limit(),
+                    "one replacement is published under the same geometry cap");
+        }
     }
 
     if (scenario == StoppedRouteCase::refusals) {
@@ -3388,6 +3654,18 @@ int main(int argc, char** argv) {
             streamingPressure();
         else if (category == "streaming-worker")
             streamingWorker();
+        else if (category == "streaming-edits")
+            streamingEdits();
+        else if (category == "streaming-revision-barrier")
+            streamingRevisionBarrier();
+        else if (category == "streaming-revision-leases")
+            streamingRevisionLeases();
+        else if (category == "streaming-recovery-ground" || category == "streaming-recovery-volume")
+            resumeStoppedRoute(category == "streaming-recovery-ground" ? Domain::ground
+                                                                       : Domain::volume,
+                               3,
+                               StoppedRouteCase::streamed,
+                               2);
         else if (category == "profile-frames")
             streamingWorker(true);
         else if (category == "moving-ground")

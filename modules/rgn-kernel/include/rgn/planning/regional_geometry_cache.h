@@ -13,6 +13,23 @@ struct RegionalGeometryKey {
     friend bool operator==(const RegionalGeometryKey&, const RegionalGeometryKey&) = default;
 };
 
+struct RegionalGeometryFreshness {
+    SearchSourceStatus status;
+    // In the same frame sequence as the streaming owner. Empty means the
+    // exact key is already stable, for example for an immutable baseline.
+    std::optional<std::uint64_t> changedFrame{};
+};
+
+// Authoritative owner-thread view of the exact world, region and construction
+// revisions. Reply stale for retired keys and missingData for unknown coverage.
+// Keep it stable during each advance/acquisition and charge query work to the
+// supplied grant. Never reenter the cache or stream from inspect().
+class RegionalGeometryRevisionView {
+public:
+    virtual ~RegionalGeometryRevisionView() = default;
+    virtual RegionalGeometryFreshness inspect(const RegionalGeometryKey&, WorkBudget&) noexcept = 0;
+};
+
 struct RegionalGeometryReservation {
     // Includes scratch and retained allocations. External bytes are a bound
     // on descriptors/allocations outside the resource and remain charged to
@@ -110,6 +127,10 @@ struct RegionalGeometryResidence {
 class RegionalGeometryCache final {
 public:
     RegionalGeometryCache(std::shared_ptr<QuotaResource>, std::size_t maximumEntries);
+    // The guarded form borrows the latest revision view for the cache's lifetime.
+    RegionalGeometryCache(std::shared_ptr<QuotaResource>,
+                          std::size_t maximumEntries,
+                          RegionalGeometryRevisionView&);
     RegionalGeometryCache(const RegionalGeometryCache&) = delete;
     RegionalGeometryCache& operator=(const RegionalGeometryCache&) = delete;
 
@@ -127,12 +148,15 @@ private:
         SearchSourceStatus status;
         std::optional<std::size_t> index;
         std::optional<std::size_t> vacant;
+        bool buildable{};
     };
     struct Submission {
         SearchSourceStatus status;
         std::unique_ptr<RegionalGeometryTask> task;
         RegionalGeometryLease resident{};
     };
+    [[nodiscard]] RegionalGeometryFreshness inspect(const RegionalGeometryKey&,
+                                                    WorkBudget&) const noexcept;
     [[nodiscard]] Selection select(const RegionalGeometryKey&, WorkBudget&) const noexcept;
     [[nodiscard]] Selection claim(Selection, std::size_t, bool, WorkBudget&) noexcept;
     [[nodiscard]] Submission reserve(const RegionalGeometryKey&,
@@ -148,6 +172,7 @@ private:
 
     std::shared_ptr<QuotaResource> memory_;
     std::pmr::vector<std::shared_ptr<Entry>> entries_;
+    RegionalGeometryRevisionView* revisions_{};
     std::size_t nextVictim_{}, externalBytes_{}, peakBytes_{}, reservedBytes_{};
     std::uint64_t nextTicket_{};
     bool busy_{};

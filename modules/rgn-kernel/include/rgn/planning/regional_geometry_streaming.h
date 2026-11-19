@@ -22,10 +22,14 @@ struct RegionalStreamingLimits {
     std::size_t maximumRequests, maximumInFlight, corridorLookahead;
     RegionalGeometryReservation reservation;
     std::uint64_t maximumConstructionWork;
+    // Coalesce repeated edits until the latest revision has been stable
+    // for this many owner frames. A guarded cache supplies the last change.
+    std::uint64_t minimumStableFrames{};
 };
 
 struct RegionalStreamingFrameLimits {
     std::size_t maximumSubmissions, maximumCompletions;
+    std::uint64_t frameNumber{};
 };
 
 struct RegionalStreamingObservation {
@@ -39,6 +43,7 @@ struct RegionalStreamingFrame {
     std::optional<RegionalGeometryKey> refusedKey;
     std::size_t requests{}, coalesced{}, resident{}, inFlight{};
     std::size_t submitted{}, published{}, discarded{};
+    std::size_t stale{}, unavailable{}, stabilizing{};
     bool requestLimit{}, inFlightLimit{}, executorBusy{}, prefetchPressure{};
 };
 
@@ -76,9 +81,14 @@ private:
     };
 
     bool collect(std::span<const RegionalStreamingObservation>,
+                 std::uint64_t frameNumber,
                  RegionalStreamingFrame&,
                  WorkBudget&) noexcept;
-    bool add(const RegionalGeometryKey&, bool, RegionalStreamingFrame&, WorkBudget&) noexcept;
+    bool add(const RegionalGeometryKey&,
+             bool urgent,
+             std::uint64_t frameNumber,
+             RegionalStreamingFrame&,
+             WorkBudget&) noexcept;
     void publish(std::size_t, RegionalStreamingFrame&, WorkBudget&) noexcept;
     void submit(std::size_t, RegionalStreamingFrame&, WorkBudget&) noexcept;
 
@@ -88,6 +98,7 @@ private:
     RegionalStreamingLimits limits_;
     std::pmr::vector<Request> requests_;
     std::pmr::vector<Flight> flights_;
+    std::uint64_t lastFrame_{};
     bool busy_{}, closed_{};
 };
 } // namespace rgn
