@@ -1755,3 +1755,74 @@ Le pilote imprime le résumé sur la sortie standard.
 [ISO C++, horloge monotone](https://eel.is/c++draft/time.clock.steady) ·
 [Google Benchmark, réduction de variance](https://google.github.io/benchmark/user_guide.html#reducing-variance-in-benchmarks) ·
 [Brendan Gregg, profils de coûts](https://www.brendangregg.com/flamegraphs.html).
+
+<a id="regional-geometry-residence"></a>
+
+### Résidence de la géométrie régionale
+
+`RegionalGeometryCache` vit derrière la composition du fournisseur. Il fixe
+le nombre d'entrées et vérifie le plafond mémoire avant d'appeler le
+constructeur. La clé couvre le monde, le domaine, la révision de région et
+la provenance des paramètres de construction. Le résultat porte un bail
+opaque sur un `GroundMesh` ou un `Volume` immuable. Les fabriques régionales
+acceptent ce bail et conservent les mêmes préparateurs de mouvements que
+leurs entrées à géométrie privée. Les préparations dépendent toujours des
+ancrages, du corps et de la sélection propres au demandeur.
+
+Un tableau fixe charge les cases et leurs blocs de contrôle au quota. Pour
+N cases, la recherche et la pression coûtent O(N) inspections chargées,
+la capacité de contrôle est O(N) et le scratch de décision est O(1). Un
+hit rend directement un bail de taille fixe sur le détail déjà résident. Le
+parcours circulaire prouve l'espace récupérable et les crédits nécessaires
+avant de libérer un détail libre. Les cases empruntées demeurent résidentes.
+Le dernier bail peut garder sa ressource après la disparition du tableau.
+La représentation du bail garde le bloc de contrôle réutilisable privé.
+Le modèle de thread est celui du propriétaire, y compris pour la libération.
+
+La charge comprend le PMR réellement demandé et une réservation explicite
+pour les descripteurs externes des constructeurs. La réservation externe
+reste imputée à l'entrée jusqu'à son éviction. Le producteur doit respecter
+ce plafond pour ses allocations hors PMR. Le pic inclut le scratch du
+candidat et les autres détails retenus. Les ressources des plans restent
+mesurées séparément. La politique faible du banc ne conserve le détail que
+tant qu'une fenêtre l'emprunte. Le tableau fort permet aussi un passage chaud.
+Un index associatif réduirait le nombre de comparaisons à capacité élevée,
+avec un coût de métadonnées et de gestion supplémentaire. Le tableau fixe est
+retenu pour les petites fenêtres de résidence exercées ici. La taille est
+configurable et son coût reste explicite dans le crédit.
+[ISO C++, alias et propriété partagée](https://eel.is/c++draft/util.smartptr.shared.const) ·
+[Detour, limites du cache de tuiles](https://recastnav.com/classdtTileCache.html) ·
+[Epic, tuiles résidentes](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partitioned-navigation-mesh) ·
+[LCM, limites et préchargement](https://lcmnav3d.github.io/settings.html).
+
+Les dix contrats ciblés passent sous Windows x64 Release. Ils couvrent
+l'identité des détails, la pression en cases et en octets, la durée de vie
+du dernier bail, les causes de refus et la parité des mouvements sur les
+parcours intercalés Ground et Volume. Les deux corps gardent des sources et
+des crédits privés. Le banc contrôle le même parcours, les mêmes arrivées,
+les séparations observées et le même travail hors chargement.
+
+La comparaison utilise deux agents, 12 fenêtres par agent et 16 cases de
+géométrie sous un plafond de 2 Mio. Chaque processus exécute privé, cache
+froid puis cache chaud. Le détail réside entre les deux passages avec cache.
+Après un échauffement, 21 processus par domaine alternent Ground et Volume.
+Le temps couvre le scénario intercalé entier hors démarrage du processus.
+Les colonnes mémoire ont des propriétaires distincts. Le pic du cache est
+cumulatif depuis sa construction et comprend le coût du premier passage.
+Les compteurs sont stables sur toutes les répétitions.
+
+| Domaine | Mode | Constructions / hits | Crédits chargement / total | Pic PMR privé (o) | Cache pic / final (o) | Médiane / p95 [min–max] (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Ground | Privé | 46 / 0 | 12 779 076 / 15 488 448 | 144 472 | 0 / 0 | 392,487 / 484,503 [351,385–507,986] |
+| Ground | Froid | 13 / 33 | 3 628 106 / 6 337 478 | 112 416 | 91 496 / 36 744 | 314,153 / 391,891 [284,816–463,026] |
+| Ground | Chaud | 0 / 46 | 22 868 / 2 732 240 | 112 416 | 91 496 / 36 744 | 280,493 / 346,870 [262,225–438,722] |
+| Volume | Privé | 46 / 0 | 24 380 / 757 382 | 17 784 | 0 / 0 | 32,177 / 42,268 [28,840–44,623] |
+| Volume | Froid | 13 / 33 | 7 447 / 740 449 | 14 328 | 22 032 / 21 560 | 33,142 / 39,842 [28,276–40,033] |
+| Volume | Chaud | 0 / 46 | 466 / 733 468 | 14 328 | 22 032 / 21 560 | 31,173 / 43,557 [28,548–49,794] |
+
+Le gain médian Ground à chaud est de 28,5 % sur ce corpus. Les mesures
+Volume se recouvrent sur les trois modes. La résidence conserve un coût
+persistant et reste une composition explicite du fournisseur. Le lot
+asynchrone mesurera la latence du chargement en arrière-plan. Reproduire avec
+`python -B tools/test/regional_streaming_profile.py <exécutable> --residence --repetitions 21`
+et le [scope CTest](../tools/test/DEVELOPMENT.md).

@@ -1,3 +1,14 @@
+<!-- Scope : résidence régionale sous plafond -->
+
+Construire `rgn.native-regional-contracts` dans l'arbre Release existant.
+Exercer `resident-{identity,pressure,refusals,ground,volume}`, les trois
+cas `shared-*` et les deux cas `availability-{ground,volume}`. La pression
+couvre la saturation des entrées et celle des octets avec une case libre.
+Contrôler le dernier bail après destruction du cache et la distinction
+entre réserve refusée et échec de l'allocateur.
+`python -B tools/test/regional_streaming_profile.py <exécutable> --residence --repetitions 21`
+compare deux parcours identiques privés, cache froid et cache chaud.
+
 <!-- Scope : demande de détail et référence de streaming régional -->
 
 Reconstruire uniquement `rgn.native-regional-contracts` dans l'arbre Release

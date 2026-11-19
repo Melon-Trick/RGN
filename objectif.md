@@ -1,50 +1,49 @@
 # Objectif RGN
 
-## Tâche courante — Résidence régionale partagée sous plafond
+## Tâche courante — Streaming automatique et budget par frame
 
-U07, U08, U10, U11 et U18. Le [premier lot](docs/navigation.md#regional-detail-observation)
-a établi la référence synchrone et expose la révision du détail manquant après
-le raffinement. À 128 fenêtres, Ground cumule une médiane de 487,721 ms de
-fournisseur sur 1 925,732 ms de préparation propriétaire. Volume cumule
-2,705 ms sur 151,425 ms. Mesurer le gain réel par domaine et en particulier
-quand plusieurs agents réutilisent les mêmes données.
+U07, U08, U10, U11, U18 et U25. La [résidence géométrique](docs/navigation.md#regional-geometry-residence)
+mutualise le détail Ground et Volume sous quota. Le [raffinement régional](docs/navigation.md#regional-detail-observation)
+expose la révision du détail qu'il attend. Le [plan](docs/navigation.md#regional-streaming-plan)
+demande le regroupement des demandes et le préchargement automatique avec
+un budget de soumission et de publication par frame.
 
-Ajouter la résidence au point de composition du fournisseur régional existant.
-Distinguer le détail immuable des sources de mouvement préparées par profil
-et des budgets de requête. Définir la clé à partir de l'identité du monde,
-de la région et de sa révision, du domaine et de la provenance de construction
-de la géométrie. Deux profils ne partagent que le détail construit sous des
-paramètres compatibles. Les sessions gardent leurs sources et leur autorité.
-Le détail encore emprunté reste chargé au propriétaire mémoire. Utiliser des
-réservations explicites avant construction et séparer l'échec du quota de
-celui de l'allocateur. Cibler un propriétaire synchrone sur ce lot. Les callbacks
-et les ressources restent sous leur discipline actuelle.
-[LCM, résidence et préchargement](https://lcmnav3d.github.io/settings.html) ·
-[Epic, tuiles résidentes](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partitioned-navigation-mesh) ·
-[Mercuna, données tuilées](https://mercuna.com/documentation/unreal-user-guide/) ·
-[ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared.const).
+Reprendre les baux et les réservations existants. Séparer la recherche d'un
+détail résident, la réservation avant soumission et la publication après
+construction. L'exécuteur est fourni par l'hôte. Chaque travail possède sa
+révision et ses ressources privées bornées, sans partager un WorkBudget
+ni solliciter un callback hôte dont le contrat est limité au propriétaire.
+La réception transfère le détail immuable et la durée de vie de sa mémoire
+au cache. La décision de publication, les échéances et l'avancement des
+requêtes restent sur le propriétaire. La somme des enveloppes en vol reste
+bornée avant et après transfert. La fin de travail d'une ancienne demande
+est isolée même si une nouvelle demande porte la même région.
+[LCM, file et budgets par frame](https://lcmnav3d.github.io/settings.html) ·
+[Epic, concurrence de génération](https://dev.epicgames.com/documentation/unreal-engine/navigation-mesh-settings-in-the-unreal-engine-project-settings) ·
+[C++ Core Guidelines, transfert de données entre threads](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp31-pass-small-amounts-of-data-between-threads-by-value) ·
+[Paper, snapshots de chunks](https://jd.papermc.io/paper/26.1.2/org/bukkit/ChunkSnapshot.html).
 
-Le banc existant mutualise du détail par références faibles, avec des identités
-propres à son corpus. Une politique faible libère le payload dès la dernière
-sortie et ne profite qu'aux usages simultanés. Une politique par agent répète
-les constructions. Évaluer une résidence forte bornée et l'éviction du
-détail libre, avec mesures à froid et à chaud avant de choisir la structure
-d'index et l'ordre d'éviction. Comptabiliser les objets de contrôle, candidats
-et baux, au même titre que le payload. Lorsque toutes les entrées sont encore
-empruntées, refuser explicitement l'acquisition hors plafond. Décrire la
-complexité du chemin courant et du chemin de pression.
-[Recast, cache de tuiles](https://recastnav.com/classdtTileCache.html) ·
-[Contrat physique régional](modules/rgn-kernel/include/rgn/planning/regional_movement.h) ·
-[Quota PMR RGN](modules/rgn-kernel/include/rgn/support/quota_resource.h).
+La priorité donne la première place au détail actuellement attendu. Le
+préchargement suit les régions du corridor selon l'horizon configuré.
+L'appelant conduit l'avance par frame et fixe demandes, publications et
+travail admis. Conserver les requêtes non servies sous un plafond commun
+de file et rendre la saturation observable. Une recherche purement
+synchrone reste la référence A/B. Un thread interne obligatoire
+élargirait l'ownership et compliquerait les hôtes à exécution imposée.
+Un préchargement par simple distance peut charger des régions absentes
+du corridor. La politique de file sera choisie avec ses coûts explicites
+et la mesure de l'accès prioritaire sous pression.
+[LCM, préchargement de corridor](https://lcmnav3d.github.io/settings.html) ·
+[Epic, streaming de données de navigation](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partitioned-navigation-mesh) ·
+[Detour, mises à jour progressives](https://recastnav.com/classdtTileCache.html).
 
-Prochaine action. Vérifier la propriété des GroundMesh et Volume dans
-`regional_geometry` et les alias du banc partagé, puis choisir la composition
-qui conserve un seul chemin de préparation de source. Prioriser les catégories
-construction unique et réutilisation, incompatibilité de révision/profil,
-refus en pression avec données empruntées, libération finale et parité physique.
-Comparer à la référence avec les mêmes parcours, quotas et groupes d'agents.
-Documenter les mesures avant de cocher le lot et passer à l'exécuteur hôte.
-[Plan complet](docs/navigation.md#regional-streaming-plan).
+Prochaine action. Définir le contrat de réservation et de reprise du cache
+autour de sa composition et un exécuteur déterministe de banc. Tester
+demande unique multi-agent, priorité avec plafond par frame, réponse en
+retard ou annulée, saturation avec baux actifs et fermeture. Rejouer avec
+de vrais workers dans le même périmètre. Mesurer attente, p95 du passage
+propriétaire, travaux uniques, octets résidents et réservations. Les
+révisions physiques et l'admission détaillée restent suivies au lot suivant.
 
-U30 demeure dans la [matrice native](docs/build.md#native-platform-matrix).
+U30 et les solveurs Theta* et Lazy Theta* restent dans [remaining.md](remaining.md).
 Le périmètre d'intervention reste RGN.

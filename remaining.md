@@ -9,7 +9,8 @@ L'[objectif](objectif.md) expose le lot d'implémentation courant.
 
 - [x] Référence synchrone et demande de détail observable.
   [Contrat et mesures de référence](docs/navigation.md#regional-detail-observation).
-- [ ] Résidence partagée, révisions, emprunts et éviction sous plafond.
+- [x] Résidence partagée, révisions, emprunts et éviction sous plafond.
+  [Contrats et comparaison froid/chaud](docs/navigation.md#regional-geometry-residence).
 - [ ] Streaming automatique, regroupement des demandes et budget partagé par frame.
 - [ ] Mises à jour regroupées, annulation, admission et reprise au changement de région.
 - [ ] Qualification Ground/Volume/mixte, intégration DSL et projection JNI ciblée.
