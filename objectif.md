@@ -1,49 +1,57 @@
 # Objectif RGN
 
-## Tâche courante — Streaming automatique et budget par frame
+## Tâche courante — Révisions régionales et reprise observée
 
-U07, U08, U10, U11, U18 et U25. La [résidence géométrique](docs/navigation.md#regional-geometry-residence)
-mutualise le détail Ground et Volume sous quota. Le [raffinement régional](docs/navigation.md#regional-detail-observation)
-expose la révision du détail qu'il attend. Le [plan](docs/navigation.md#regional-streaming-plan)
-demande le regroupement des demandes et le préchargement automatique avec
-un budget de soumission et de publication par frame.
+U07, U08, U11, U18, U25 et U31. Le [plan](docs/navigation.md#regional-streaming-plan)
+demande de regrouper les modifications régionales, leur appliquer une
+barrière de révision et relier la disponibilité du détail à la reprise physique.
+Le [streaming](docs/navigation.md#regional-frame-streaming) regroupe déjà
+les demandes par clé dans la frame et retire les travaux qui ne sont plus
+demandés. Une édition du monde doit aussi retirer le détail concerné lorsque
+plusieurs consommateurs gardent un ancien corridor.
 
-Reprendre les baux et les réservations existants. Séparer la recherche d'un
-détail résident, la réservation avant soumission et la publication après
-construction. L'exécuteur est fourni par l'hôte. Chaque travail possède sa
-révision et ses ressources privées bornées, sans partager un WorkBudget
-ni solliciter un callback hôte dont le contrat est limité au propriétaire.
-La réception transfère le détail immuable et la durée de vie de sa mémoire
-au cache. La décision de publication, les échéances et l'avancement des
-requêtes restent sur le propriétaire. La somme des enveloppes en vol reste
-bornée avant et après transfert. La fin de travail d'une ancienne demande
-est isolée même si une nouvelle demande porte la même région.
-[LCM, file et budgets par frame](https://lcmnav3d.github.io/settings.html) ·
-[Epic, concurrence de génération](https://dev.epicgames.com/documentation/unreal-engine/navigation-mesh-settings-in-the-unreal-engine-project-settings) ·
-[C++ Core Guidelines, transfert de données entre threads](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp31-pass-small-amounts-of-data-between-threads-by-value) ·
-[Paper, snapshots de chunks](https://jd.papermc.io/paper/26.1.2/org/bukkit/ChunkSnapshot.html).
+### Choix à implémenter
 
-La priorité donne la première place au détail actuellement attendu. Le
-préchargement suit les régions du corridor selon l'horizon configuré.
-L'appelant conduit l'avance par frame et fixe demandes, publications et
-travail admis. Conserver les requêtes non servies sous un plafond commun
-de file et rendre la saturation observable. Une recherche purement
-synchrone reste la référence A/B. Un thread interne obligatoire
-élargirait l'ownership et compliquerait les hôtes à exécution imposée.
-Un préchargement par simple distance peut charger des régions absentes
-du corridor. La politique de file sera choisie avec ses coûts explicites
-et la mesure de l'accès prioritaire sous pression.
-[LCM, préchargement de corridor](https://lcmnav3d.github.io/settings.html) ·
-[Epic, streaming de données de navigation](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partitioned-navigation-mesh) ·
-[Detour, mises à jour progressives](https://recastnav.com/classdtTileCache.html).
+- Appliquer l'invalidation avant la publication des résultats et regrouper
+  le travail de reconstruction des régions sales par identité. Seule la
+  construction attend la période de consolidation configurable. Une région
+  qui change à nouveau remplace le candidat à construire, avec un stockage
+  borné et une saturation observable. Les révisions viennent de l'hôte.
+  Reconstruire immédiatement chaque changement dupliquerait le calcul en
+  rafale. Différer l'invalidation ouvrirait une fenêtre de publication
+  périmée.
+- Retirer la disponibilité de l'ancienne révision tout en conservant les
+  octets et baux existants jusqu'à leur libération. Un retour de worker
+  passe par la même barrière même si un consommateur redemande l'ancien
+  détail. Distinguer le retrait explicite du délai de construction et de
+  la pression mémoire. La mutation en place du détail exposerait ses
+  lecteurs à un changement pendant une validation.
+- Composer avec `RegionalRouteRepair`, `RegionalStoppedDeparture` et
+  `MovementExecution`. Le détail publié rend le raffinement possible.
+  Le transfert continue à exiger la couverture, le permis, l'observation
+  et la validation du monde courant. La reprise adopte les révisions sous
+  le même propriétaire de mouvement. Un permis périmé conduit aux protections
+  de maintien ou d'arrêt existantes, selon l'observation.
 
-Prochaine action. Définir le contrat de réservation et de reprise du cache
-autour de sa composition et un exécuteur déterministe de banc. Tester
-demande unique multi-agent, priorité avec plafond par frame, réponse en
-retard ou annulée, saturation avec baux actifs et fermeture. Rejouer avec
-de vrais workers dans le même périmètre. Mesurer attente, p95 du passage
-propriétaire, travaux uniques, octets résidents et réservations. Les
-révisions physiques et l'admission détaillée restent suivies au lot suivant.
+[Detour, consolidation des tuiles modifiées](https://recastnav.com/classdtTileCache.html) ·
+[Linux RCU, retrait et récupération séparés](https://docs.kernel.org/RCU/whatisRCU.html) ·
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/core/stateValidation.html) ·
+[Nav2, arrêt en absence d'observation actuelle](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/collision_monitor/configuring_collision_monitor_node/).
 
-U30 et les solveurs Theta* et Lazy Theta* restent dans [remaining.md](remaining.md).
-Le périmètre d'intervention reste RGN.
+### Validation et prochaine action
+
+La référence Windows x64 Release passe `repair-revisions`, `moving-revoked`,
+`renew-revoked` et `restart-refusals`. `refreshTopology` conserve le
+crédit cumulatif et requiert le même monde. Après édition du monde, le
+raffinement repart de l'arrêt observé via `RegionalStoppedDeparture`,
+avec un connecteur validé dans le nouveau monde.
+
+Prochaine action. Fixer le lot borné de révisions à appliquer avant la
+réception des travaux et son raccord au fournisseur. Tester cinq catégories.
+Éditions rapprochées sous fenêtre configurée, résultat tardif d'une
+révision retirée, saturation avec baux en cours, attente ou arrêt confirmé
+à la frontière fermée, puis réouverture et reprise sur observation fraîche.
+Comparer le nombre de constructions et les pics réservés avec et sans
+regroupement sur des éditions répétées. La qualification mixte et JNI
+reste au lot suivant. Les extensions any-angle et steering adaptatif
+sont suivies dans [remaining.md](remaining.md).

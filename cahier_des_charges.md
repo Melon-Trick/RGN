@@ -211,6 +211,16 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   Indra consomme un seul JAR Java, avec les bibliothèques JNI assemblées
   par cible et sélectionnées au démarrage. La publication de développement
   remplace la version `1.0.0` dans Maven Local à chaque mise à jour.
+- **U31 — Streaming régional par frame.** L'hôte fixe les enveloppes de
+  travail du passage propriétaire, les plafonds de soumission et de
+  publication et la mémoire du détail partagé. La recherche peut signaler
+  le détail manquant sans attendre un worker. Le corridor détermine ce qui
+  peut être préchargé. Une révision retirée ne peut plus être publiée.
+- **U32 — Recherche any-angle.** Exposer Theta* et Lazy Theta* comme
+  stratégies distinctes du registre natif et du DSL, en commençant par
+  Volume. Chaque raccord publié doit être exécutable par le modèle de
+  mouvement choisi pour le corps et la révision courante. La recherche
+  et la validation partagent les quotas explicites de la requête.
 
 ### Portée du brainstorm conservée
 

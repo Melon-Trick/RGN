@@ -11,7 +11,8 @@ L'[objectif](objectif.md) expose le lot d'implémentation courant.
   [Contrat et mesures de référence](docs/navigation.md#regional-detail-observation).
 - [x] Résidence partagée, révisions, emprunts et éviction sous plafond.
   [Contrats et comparaison froid/chaud](docs/navigation.md#regional-geometry-residence).
-- [ ] Streaming automatique, regroupement des demandes et budget partagé par frame.
+- [x] Streaming automatique, regroupement des demandes et budget partagé par frame.
+  [Contrats natifs et comparaison par frame](docs/navigation.md#regional-frame-streaming).
 - [ ] Mises à jour regroupées, annulation, admission et reprise au changement de région.
 - [ ] Qualification Ground/Volume/mixte, intégration DSL et projection JNI ciblée.
 
@@ -29,6 +30,12 @@ du socle de streaming.
 
 Le [plan de navigation](docs/navigation.md#regional-streaming-plan) fixe
 les préconditions de source et la comparaison avec A* suivi du lissage.
+
+## Steering automatique sur trajet
+
+- [ ] Proposer une politique native optionnelle de suivi adaptatif, puis
+  comparer au suivi configuré manuellement et projeter le contrat en Java.
+  [Périmètre et critères](docs/navigation.md#adaptive-steering-plan).
 
 ## Nouvelles capacités
 

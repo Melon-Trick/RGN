@@ -1517,9 +1517,10 @@ Windows Release.
 
 Le besoin exprimé le 20 novembre est de prolonger RGN sur les longs trajets et
 les mondes dynamiques, avec un plan d'implémentation et des preuves mesurées.
-Cette évolution applique U07–U11, U18 et U25. Les éléments ci-dessous sont des
-propositions ou des lots à réaliser. Le noyau possède déjà une topologie régionale,
-le raffinement physique, les préfixes partiels, la réparation et le rejeu coordonné.
+Cette évolution applique U07–U11, U18, U25 et U31. Le
+[backlog](../remaining.md) indique les lots qualifiés. Le noyau possède une
+topologie régionale, le raffinement physique, les préfixes partiels, la
+réparation et le rejeu coordonné.
 Le fournisseur de régions est synchrone sur son thread propriétaire et distingue
 `missingData` de `stale`. La topologie hôte porte des révisions et des ports
 explicites. Elle ne certifie pas leur franchissement. Le pic physique du banc
@@ -1576,7 +1577,7 @@ priorité et le progrès des demandes urgentes.
 
 ### Suite requise après le streaming — Theta* et Lazy Theta*
 
-Implémenter et qualifier les deux recherches any-angle, chacune dans son
+Mettre en œuvre U32 et qualifier les deux recherches any-angle, chacune dans son
 fichier sous `planning/search/algorithms/` et chacune sélectionnable dans le
 registre public puis dans le DSL. Partager les mécanismes de recherche utiles.
 Commencer par une source Volume compatible. La source doit fournir un raccord
@@ -1584,10 +1585,11 @@ direct orienté, sous révision et quotas, avec une action exécutable et un co�
 cohérent. Un test de visibilité ponctuel sert de filtre, puis le raccord est
 préparé et vérifié pour le corps et le modèle. Theta* essaie le raccord parent
 pendant la relaxation. Lazy Theta* diffère la vérification et corrige le parent
-avant de s'appuyer sur un raccord refusé. Les états, les coûts et les crédits
-restent dans le contrat du solveur. Une source arbitraire exige une capacité
-explicite pour fournir le raccord. L'amélioration sur A* et le lissage existant
-est mesurée à géométrie et budgets égaux.
+avant de s'appuyer sur un raccord refusé. Le raccordement d'une région à
+l'autre exige une couverture continue issue des sources concernées. Les
+états, les coûts et les crédits restent dans le contrat du solveur. Une
+source arbitraire exige une capacité explicite pour fournir le raccord.
+Comparer à A* suivi du lissage existant à géométrie et budgets égaux.
 
 Qualifier cinq catégories. Raccourci dégagé, obstacle qui oblige la correction
 du parent différé, corps qui ne passe pas malgré la visibilité ponctuelle,
@@ -1595,9 +1597,43 @@ coûts orientés et profils, puis quota et révision pendant un contrôle. Relev
 longueur, coût, requêtes de raccord, latence et pic mémoire. Décrire les
 garanties dans les hypothèses retenues avant d'étendre les sources utilisables.
 [Daniel et al., Theta*](https://arxiv.org/abs/1401.3843) ·
-[Nash, Koenig et Tovey, Lazy Theta* en 3D](https://ojs.aaai.org/index.php/SOCS/article/view/18152) ·
+[Nash, Koenig et Tovey, Lazy Theta* en 3D](https://idm-lab.org/bib/abstracts/Koen10j.html) ·
 [OMPL, validation de mouvement](https://ompl.kavrakilab.org/core/stateValidation.html) ·
 [LCM, solveurs et lissage](https://lcmnav3d.github.io/core-concepts.html).
+
+<a id="adaptive-steering-plan"></a>
+
+### Steering automatique sur trajet
+
+Proposition U23/U25 à expérimenter après le streaming. Ajouter une composition
+optionnelle dans le DSL C++ qui sélectionne le suivi et l'orientation à partir
+du corridor validé et des observations courantes. Réemployer les recettes et
+les gardes de `SteeringProgram`. Partager les primitives entre choix manuels
+et adaptatifs. Garder chaque nouveau calcul dans `algorithms/` sous la
+famille de steering, et la sélection au niveau de la composition.
+
+Commencer avec une anticipation bornée selon la vitesse observée et la
+courbure du trajet. Donner la priorité au repère de franchissement déclaré
+par l'hôte quand le mouvement exige un alignement. Réduire l'allure dans
+un passage qui impose un virage serré sous les limites physiques du profil.
+Le choix de la translation, celui du regard et l'évitement conservent leurs
+contrats. Les paramètres viennent du profil. Une observation incomplète
+ou obsolète suit la politique de reprise sélectionnée. L'autorité existante
+valide et publie les commandes. Les mouvements de l'hôte et les modes
+personnalisés conservent leurs contrats.
+
+Comparer au suivi à anticipation fixe et composition manuelle. Appliquer
+d'abord les signaux pris en charge par les observations et le modèle RGN.
+Le vol 3D et les changements de mode physique demandent une qualification
+propre au modèle de mouvement. Évaluer cinq
+catégories. Trajet libre à plusieurs vitesses, corridor serré, passage
+orienté déclaré par l'hôte, obstacle mobile avec évitement, puis
+observation périmée et quota épuisé. Mesurer écart au trajet, oscillations,
+temps d'arrivée, commandes refusées, travail et mémoire, avec parité
+DSL C++/JNI de la politique retenue.
+[Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Macenski et al., suivi adaptatif et régulation de la vitesse](https://arxiv.org/abs/2305.20026) ·
+[Van den Berg et al., ORCA](https://gamma.cs.unc.edu/ORCA/).
 
 ### Extensions à évaluer après le socle
 
@@ -1826,3 +1862,77 @@ persistant et reste une composition explicite du fournisseur. Le lot
 asynchrone mesurera la latence du chargement en arrière-plan. Reproduire avec
 `python -B tools/test/regional_streaming_profile.py <exécutable> --residence --repetitions 21`
 et le [scope CTest](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-frame-streaming"></a>
+
+### Streaming automatique et quotas par frame
+
+`RegionalGeometryStreaming` compose le cache et un exécuteur hôte dédié.
+L'hôte transmet les attentes et les corridors ordonnés à chaque frame. Une
+attente peut venir du rapport de raffinement. Les attentes passent avant les
+préchargements, dans l'ordre fourni. Une même clé de détail partage un
+travail. Le nombre d'éléments considérés dans un corridor, les demandes,
+les travaux en vol, les soumissions, les réceptions et les crédits du
+propriétaire ont chacun une limite explicite. Le fournisseur du prototype
+appelle `lookup` et peut immédiatement signaler un manque de couverture.
+
+L'enveloppe d'un worker charge son descripteur, ses octets PMR maximaux et
+son plafond externe avant la soumission. Le worker possède son quota et
+un crédit distinct. La publication transfère le détail et son quota au
+cache sans recopier la géométrie. La réservation devient une charge
+résidente du détail et de son plafond externe. Sur retrait, le ticket
+reste annulé et compté jusqu'au retour du worker ou à sa fermeture.
+Une file pleine permet encore de reconnaître les tickets demandés. Un
+parcours des observations interrompu par le crédit suspend la publication.
+Un refus de l'exécuteur rend l'enveloppe au cache. La tentative suivante
+demande un nouvel appel de l'hôte avec les observations à jour.
+
+Avec H indices de régions examinés, R demandes retenues, F travaux en vol
+et N cases de cache, la collecte coûte O(H(R + F) + F), plus la lecture
+initiale des agents. Une réception charge O(F) pour chercher le ticket et
+accède à sa case en O(1). Une admission examine O(N) cases au plus.
+Les tables de contrôle imposent O(R + F + N) octets à tailles d'entrées
+fixes et sont réservées avant la première frame. Le scratch de décision
+est O(1). Le coût de l'exécuteur hôte et la destruction des détails évincés
+ou écartés s'ajoutent à ces bornes de parcours. Le crédit borne les
+opérations admises, les temps muraux restent mesurés séparément. La
+spéculation utilise l'espace vacant. Une demande prioritaire peut évincer
+du détail libre et garde le détail déjà résident des demandes prioritaires
+précédentes pendant sa frame. La fermeture attend la fin de l'exécuteur.
+Les solutions avec file par agent ou publication depuis les workers
+auraient respectivement dupliqué les requêtes ou imposé une synchronisation
+du cache et des baux. Un index fixe peut améliorer les grandes files si
+les profils montrent que les comparaisons y dominent.
+[LCM, chargement et limites](https://lcmnav3d.github.io/settings.html) ·
+[Detour, mises à jour progressives](https://recastnav.com/classdtTileCache.html) ·
+[C++ Core Guidelines, données transférées entre threads](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp31-pass-small-amounts-of-data-between-threads-by-value).
+
+Quinze tests ciblés passent sous Windows x64 Release. Quatre catégories
+ciblent priorité, déduplication et réception hors ordre,
+retrait et saturation de la file, pression et refus, puis construction
+Ground et Volume sur un worker distinct. Les régressions couvrent les baux,
+l'identité et la couverture partagée. Le banc froid vérifie les bornes du
+détail, la révision et le même travail de construction avant de comparer.
+Il exécute 21 paires par domaine sous Windows x64 Release, après échauffement.
+
+| Domaine | Mode | Travail propriétaire / construction | Pic / retenu cache (o) | Passage propriétaire médiane / p95 (ms) | Attente après soumission médiane / p95 (ms) | Bout en bout médiane / p95 (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Ground | Synchrone | 277 809 / 277 316 | 57 768 / 3 016 | 2,182 / 2,402 | 0 / 0 | 2,182 / 2,402 |
+| Ground | Worker | 518 / 277 316 | 1 050 224 / 3 224 | 0,045 / 0,070 | 2,360 / 2,669 | 2,367 / 2,676 |
+| Volume | Synchrone | 533 / 527 | 2 320 / 1 848 | 0,015 / 0,023 | 0 / 0 | 0,015 / 0,023 |
+| Volume | Worker | 31 / 527 | 1 050 224 / 2 056 | 0,011 / 0,015 | 0,275 / 0,344 | 0,275 / 0,345 |
+
+Le passage propriétaire présente le plus long des trois appels worker de
+chaque répétition, avec la préparation du fournisseur. L'attente suit
+la soumission jusqu'au détail utilisable. Les deux modes construisent
+une seule fois. Le pic worker est une enveloppe réservée, le pic
+synchrone suit le scratch réellement utilisé. Les tableaux du
+planificateur chargent 160 octets supplémentaires dans ce petit banc.
+Ground libère du temps sur le thread propriétaire avec un léger coût de
+latence de bout en bout. Le coût de création d'un thread par travail
+pèse sur le très petit cas Volume. Les mesures sur pool persistant et en
+monde ouvert, ainsi que l'autorité physique après modification d'une région,
+restent à qualifier.
+
+Rejouer le [scope CTest](../tools/test/DEVELOPMENT.md) et
+`python -B tools/test/regional_streaming_profile.py <exécutable> --frames --repetitions 21`.
