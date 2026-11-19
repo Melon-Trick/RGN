@@ -1,4 +1,4 @@
-"""Measure the synchronous regional reference using the retained native test binary."""
+"""Measure regional loading and shared residence using the retained native test binary."""
 
 import argparse
 import math
@@ -37,17 +37,59 @@ def timing_text(values):
             f"({ordered[0] / 1e6:.3f}-{ordered[-1] / 1e6:.3f})")
 
 
+def collect_residence(executable, env, domain):
+    counters, elapsed = {}, {}
+    for line in run(executable, env, f"resident-{domain}"):
+        event, *pairs = line.split()
+        if event != "resident-comparison":
+            continue
+        row = dict(pair.split("=", 1) for pair in pairs)
+        mode = row.pop("mode")
+        elapsed[mode] = int(row.pop("time_ns"))
+        counters[mode] = row
+    if set(counters) != {"private", "cold", "warm"}:
+        raise RuntimeError(f"Missing regional residence samples for {domain}")
+    return counters, elapsed
+
+
+def residence_profile(executable, env, repetitions):
+    domains = ("ground", "volume")
+    baseline = {domain: collect_residence(executable, env, domain)[0] for domain in domains}
+    samples = {(domain, mode): [] for domain in domains for mode in baseline[domain]}
+    for repetition in range(repetitions):
+        for domain in domains if repetition % 2 == 0 else reversed(domains):
+            counters, elapsed = collect_residence(executable, env, domain)
+            if counters != baseline[domain]:
+                raise RuntimeError(f"Regional residence counters changed for {domain}")
+            for mode, time_ns in elapsed.items():
+                samples[domain, mode].append(time_ns)
+    print(f"{repetitions} process runs per domain after one warm-up, paired private/cold/warm")
+    print("| Domain | Mode | Builds / hits | Load / total work | Private peak (B) | "
+          "Cache peak / final (B) | Median / p95 (min-max) ms |")
+    print("| --- | --- | ---: | ---: | ---: | ---: | ---: |")
+    for domain in domains:
+        for mode, row in baseline[domain].items():
+            print(f"| {domain} | {mode} | {row['builds']} / {row['hits']} | "
+                  f"{row['load']} / {row['work']} | {row['private_peak']} | "
+                  f"{row['detail_peak']} / {row['detail_resident']} | "
+                  f"{timing_text(samples[domain, mode])} |")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("--repetitions", type=int, default=21)
     parser.add_argument("--windows", type=int, nargs="+", choices=(12, 32, 128), default=(12, 128))
+    parser.add_argument("--residence", action="store_true", help="Measure the paired two-agent case")
     args = parser.parse_args()
     if args.repetitions < 1 or len(set(args.windows)) != len(args.windows):
         parser.error("Use positive repetitions and unique window counts")
     executable = args.executable.resolve(strict=True)
     compiler = cached_path(executable.parent, "CMAKE_CXX_COMPILER")
     env = {**os.environ, "PATH": os.pathsep.join((str(compiler.parent), os.environ["PATH"]))}
+    if args.residence:
+        residence_profile(executable, env, args.repetitions)
+        return
     cases = [(domain, windows) for windows in args.windows for domain in ("ground", "volume")]
     baseline = {case: collect(executable, env, *case)[0] for case in cases}
     samples = {case: [] for case in cases}

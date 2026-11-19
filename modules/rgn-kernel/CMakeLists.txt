@@ -34,7 +34,7 @@ list(APPEND kernelSources src/planning/movement/route_preferences.cpp
     src/planning/movement/algorithms/clearance_route_cost.cpp
     src/planning/movement/algorithms/balanced_route_cost.cpp)
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp
-    src/planning/movement/regional_geometry.cpp
+    src/planning/movement/regional_geometry.cpp src/planning/movement/regional_geometry_cache.cpp
     src/planning/movement/regional_route_search.cpp)
 list(APPEND kernelSources src/planning/movement/declared_source.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/profile.cpp src/navigation/profile_composition.cpp src/navigation/configuration.cpp src/navigation/configuration_capture.cpp src/navigation/movement_selection.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/context.cpp src/navigation/source_preparation.cpp src/navigation/session.cpp src/navigation/regional_route.cpp src/navigation/coordination_replay.cpp src/navigation/coordination_permit.cpp)
@@ -661,7 +661,8 @@ if(BUILD_TESTING)
             routed-ground routed-volume route-selection route-refusals route-search-owner domain-policies catalogue-policies
             repair-ground repair-volume repair-refusals repair-revisions
             scale-ground scale-volume far-precision far-refused distant-unavailable
-            shared-ground shared-volume shared-refusals)
+            shared-ground shared-volume shared-refusals resident-identity resident-pressure
+            resident-refusals resident-ground resident-volume)
         add_test(NAME "rgn.native-regional-${category}" COMMAND rgn.native-regional-contracts "${category}")
         set_tests_properties("rgn.native-regional-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

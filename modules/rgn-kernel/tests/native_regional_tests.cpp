@@ -3,6 +3,7 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/navigation/regional_route.h>
 #include <rgn/planning/joined_movement.h>
+#include <rgn/planning/regional_geometry_cache.h>
 #include <rgn/planning/regional_movement.h>
 #include <rgn/planning/regional_route.h>
 #include <rgn/planning/regional_route_search.h>
@@ -35,6 +36,7 @@ constexpr Vec3 portVelocity{1, 0, 0};
 constexpr unsigned sweepDepth = 8;
 constexpr std::uint64_t firstRegion = 100, credits = 20'000'000;
 constexpr std::size_t windowBytes = 1 << 20;
+constexpr RegionalGeometryReservation fixtureDetailReservation{windowBytes, 1024};
 constexpr SearchState entryId{0}, exitId{1};
 
 enum class Domain {
@@ -148,7 +150,7 @@ struct RegionalTiming {
     std::chrono::nanoseconds provider{}, preparation{};
 };
 
-struct Atlas final : RegionalMovementProvider {
+struct Atlas final : RegionalMovementProvider, RegionalGeometryBuilder {
     Domain domain;
     bool moving;
     Vec3 translation;
@@ -160,6 +162,8 @@ struct Atlas final : RegionalMovementProvider {
     std::uint64_t loadWork{};
     MovementBody actor = body;
     SharedDetails* shared{};
+    RegionalGeometryCache* cache{};
+    std::size_t retainedBuilds{}, retainedHits{};
     RegionalTiming* timing{};
     bool catalogued{};
     bool substituteSelection{};
@@ -284,28 +288,104 @@ struct Atlas final : RegionalMovementProvider {
                                         : buildVolumeDetail(tile, work, memory);
     }
 
+    NavigationSourceDomain sourceDomain() const noexcept {
+        return domain == Domain::ground ? NavigationSourceDomain::ground
+                                        : NavigationSourceDomain::volume;
+    }
+
+    RegionalGeometryKey detailKey(SourceRevision region) const noexcept {
+        return {worldRevision, region, {93, 1}, sourceDomain()};
+    }
+
+    RegionalGeometryProduct build(const RegionalGeometryKey& key,
+                                  RegionalGeometryReservation reservation,
+                                  WorkBudget& work,
+                                  std::pmr::memory_resource& memory) override {
+        ++retainedBuilds;
+        if (key.domain != sourceDomain())
+            return {Status::unsupported, {}};
+        if (reservation.maximumExternalBytes < fixtureDetailReservation.maximumExternalBytes)
+            return {Status::memoryLimit, {}};
+        TileDetail tile(key.region);
+        const auto status = buildDetail(tile, work, memory);
+        if (status != Status::ready)
+            return {status, {}};
+        if (domain == Domain::ground)
+            return {Status::ready, std::move(tile.mesh)};
+        return {Status::ready, std::move(tile.volume)};
+    }
+
+    RegionalMovementLoad loadedRegion(std::shared_ptr<MovementSource> source,
+                                      SourceRevision revision) {
+        ++loads;
+        const auto offset = origin(revision.identity - firstRegion, translation);
+        return {Status::ready,
+                LoadedMovementRegion{std::move(source),
+                                     box(offset, offset + Vec3{tileSize, tileSize, tileSize}),
+                                     offset,
+                                     {},
+                                     roundTripError,
+                                     {},
+                                     sourceDomain()}};
+    }
+
+    RegionalMovementLoad loadResident(SourceRevision revision,
+                                      std::span<const MovementChoice> choices,
+                                      WorkBudget& work,
+                                      std::pmr::memory_resource& memory) {
+        auto acquired = cache->acquire(detailKey(revision), fixtureDetailReservation, *this, work);
+        if (acquired.status != Status::ready)
+            return {acquired.status, {}};
+        retainedHits += acquired.reused;
+        const auto start = entry(revision);
+        const auto exit = anchor(domain, true, moving);
+        const auto prepare = [&] {
+            if (domain == Domain::ground) {
+                TileGeometry sampler(revision);
+                const std::array anchors{start, exit};
+                return buildRegionalGroundSource(std::move(acquired.geometry),
+                                                 sampler,
+                                                 anchors,
+                                                 choices,
+                                                 actor,
+                                                 {2, .5},
+                                                 {256, windowBytes},
+                                                 revision,
+                                                 work,
+                                                 memory);
+            }
+            const std::array variants{VolumeMovementVariant{{}, 7}};
+            return buildRegionalVolumeSource(std::move(acquired.geometry),
+                                             start,
+                                             exit,
+                                             variants,
+                                             choices,
+                                             actor,
+                                             {windowBytes, windowBytes, 512},
+                                             revision,
+                                             work,
+                                             memory);
+        };
+        auto built = prepare();
+        if (!built.source)
+            return {built.status, {}};
+        return loadedRegion(std::move(built.source), revision);
+    }
+
     RegionalMovementLoad loadTile(SourceRevision revision,
                                   std::span<const MovementChoice> choices,
                                   WorkBudget& work,
                                   std::pmr::memory_resource& memory) {
+        if (cache)
+            return loadResident(revision, choices, work, memory);
         const auto finish = [&](auto owner, TileDetail& tile) -> RegionalMovementLoad {
             const auto status = domain == Domain::ground
                                     ? buildGroundSource(tile, owner->source, choices, work, memory)
                                     : buildVolumeSource(tile, owner->source, choices, work, memory);
             if (status != Status::ready || !owner->source)
                 return {status, {}};
-            ++loads;
-            const auto offset = origin(revision.identity - firstRegion, translation);
-            return {Status::ready,
-                    LoadedMovementRegion{{owner, owner->source.get()},
-                                         box(offset, offset + Vec3{tileSize, tileSize, tileSize}),
-                                         offset,
-                                         {},
-                                         roundTripError,
-                                         {},
-                                         domain == Domain::ground
-                                             ? NavigationSourceDomain::ground
-                                             : NavigationSourceDomain::volume}};
+            auto* source = owner->source.get();
+            return loadedRegion({std::move(owner), source}, revision);
         };
         if (!shared) {
             auto tile = std::allocate_shared<Tile>(std::pmr::polymorphic_allocator<Tile>(&memory),
@@ -1216,13 +1296,17 @@ struct SharedMetrics {
     std::size_t summaryPeak{};
 };
 
-SharedMetrics sharedRoutes(Domain domain, bool share, bool revoke = false) {
+SharedMetrics sharedRoutes(Domain domain,
+                           bool share,
+                           bool revoke = false,
+                           RegionalGeometryCache* cache = nullptr) {
     constexpr std::size_t length = 12;
     TrackingResource joint;
     std::array<std::weak_ptr<TileDetail>, length + 1> slots;
     SharedDetails shared(windowBytes, joint, slots);
     InterleavedRoute leader(domain, 1, length, {2}, share ? &shared : nullptr, joint);
     InterleavedRoute follower(domain, 0, length, body, share ? &shared : nullptr, joint);
+    leader.atlas.cache = follower.atlas.cache = cache;
     leader.start();
     follower.start();
     for (std::size_t index = 0; index < length; ++index) {
@@ -1261,8 +1345,10 @@ SharedMetrics sharedRoutes(Domain domain, bool share, bool revoke = false) {
             shared.memory.peak(),
             leader.memory.peak(),
             follower.memory.peak(),
-            shared.builds,
-            shared.hits,
+            share || cache
+                ? shared.builds + leader.atlas.retainedBuilds + follower.atlas.retainedBuilds
+                : leader.atlas.loads + follower.atlas.loads,
+            shared.hits + leader.atlas.retainedHits + follower.atlas.retainedHits,
             leader.summaryMemory.peak + follower.summaryMemory.peak};
 }
 
@@ -1333,6 +1419,154 @@ void sharedRefusals(Domain domain) {
             "the next detail fits after the old lease has been released");
     slots.back().reset();
     require(upstream.live == 0 && privateMemory.live == 0, "quota refusal leaves no live data");
+}
+
+void residentIdentity() {
+    TrackingResource upstream;
+    auto quota = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+    RegionalGeometryCache cache(quota, 8);
+    Atlas ground(Domain::ground), volume(Domain::volume);
+    WorkBudget work(credits);
+    const auto key = ground.detailKey({firstRegion, 1});
+    const auto first = cache.acquire(key, fixtureDetailReservation, ground, work);
+    const auto repeated = cache.acquire(key, fixtureDetailReservation, ground, work);
+    require(first.status == Status::ready && repeated.reused && ground.retainedBuilds == 1
+                && first.geometry.ground() == repeated.geometry.ground(),
+            "compatible requests acquire the same geometry without another construction");
+    for (const auto& changed :
+         {RegionalGeometryKey{{52, 1}, key.region, key.construction, key.domain},
+          RegionalGeometryKey{key.world, {firstRegion, 2}, key.construction, key.domain},
+          RegionalGeometryKey{key.world, key.region, {93, 2}, key.domain}}) {
+        const auto rebuilt = cache.acquire(changed, fixtureDetailReservation, ground, work);
+        require(rebuilt.status == Status::ready && !rebuilt.reused && rebuilt.geometry.ground()
+                    && rebuilt.geometry.ground() != first.geometry.ground()
+                    && rebuilt.geometry.ground()->revision() == changed.region,
+                "world, region revision and construction each separate cached geometry");
+    }
+    const auto otherDomain =
+        cache.acquire(volume.detailKey(key.region), fixtureDetailReservation, volume, work);
+    require(otherDomain.status == Status::ready && !otherDomain.reused
+                && otherDomain.geometry.volume(),
+            "a Volume key never borrows the matching Ground region");
+}
+
+void residentPressure() {
+    TrackingResource upstream;
+    auto quota = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+    Atlas atlas(Domain::volume);
+    const auto firstKey = atlas.detailKey({firstRegion, 1});
+    const auto secondKey = atlas.detailKey({firstRegion + 1, 1});
+    WorkBudget work(credits);
+    RegionalGeometryLease survivor;
+    {
+        RegionalGeometryCache cache(quota, 1);
+        auto first = cache.acquire(firstKey, fixtureDetailReservation, atlas, work);
+        require(first.status == Status::ready && first.geometry.volume(),
+                "one resident slot is available");
+        const auto resident = cache.residence().residentBytes;
+        require(cache.acquire(secondKey, fixtureDetailReservation, atlas, work).status
+                        == Status::memoryLimit
+                    && atlas.retainedBuilds == 1 && cache.residence().residentBytes == resident,
+                "a pinned slot cannot be evicted and the producer is never called");
+        first.geometry = {};
+        WorkBudget insufficient(3);
+        require(cache.acquire(secondKey, fixtureDetailReservation, atlas, insufficient).status
+                        == Status::workLimit
+                    && cache.acquire(firstKey, fixtureDetailReservation, atlas, work).reused,
+                "pressure preflight preserves the incumbent when the grant is exhausted");
+        auto next = cache.acquire(secondKey, fixtureDetailReservation, atlas, work);
+        require(next.status == Status::ready && !next.reused && atlas.retainedBuilds == 2
+                    && cache.residence().peakBytes <= quota->limit(),
+                "releasing the last borrow permits deterministic replacement within the cap");
+        survivor = std::move(next.geometry);
+    }
+    quota.reset();
+    require(survivor.volume()->revision() == secondKey.region && upstream.live > 0,
+            "an outstanding lease owns the resource and geometry after cache destruction");
+    survivor = {};
+    require(upstream.live == 0, "the last lease releases payload and allocator controls");
+
+    auto bytes = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+    RegionalGeometryCache byteCapped(bytes, 2);
+    const auto control = byteCapped.residence().residentBytes;
+    auto original = byteCapped.acquire(firstKey, fixtureDetailReservation, atlas, work);
+    const auto external = fixtureDetailReservation.maximumExternalBytes;
+    const RegionalGeometryReservation allAvailable{bytes->limit() - control - external, external};
+    const auto pinned = byteCapped.residence().residentBytes;
+    const auto builds = atlas.retainedBuilds;
+    require(original.status == Status::ready
+                && byteCapped.acquire(secondKey, allAvailable, atlas, work).status
+                       == Status::memoryLimit
+                && atlas.retainedBuilds == builds && byteCapped.residence().residentBytes == pinned,
+            "a vacant slot does not bypass the cap while the existing payload is borrowed");
+    original.geometry = {};
+    require(byteCapped.acquire(secondKey, allAvailable, atlas, work).status == Status::ready
+                && byteCapped.residence().peakBytes <= bytes->limit(),
+            "byte pressure evicts a free detail before handing the reservation to the producer");
+}
+
+void residentRefusals() {
+    TrackingResource upstream;
+    auto quota = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+    RegionalGeometryCache cache(quota, 2);
+    Atlas atlas(Domain::ground);
+    WorkBudget work(credits);
+    const auto key = atlas.detailKey({firstRegion, 1});
+    const auto controls = cache.residence().residentBytes;
+    require(cache.acquire(key, {quota->limit(), 1}, atlas, work).status == Status::memoryLimit
+                && atlas.retainedBuilds == 0 && cache.residence().residentBytes == controls,
+            "an impossible external and resource reservation is refused before construction");
+    require(
+        cache.acquire(key, {0, fixtureDetailReservation.maximumExternalBytes}, atlas, work).status
+                == Status::memoryLimit
+            && cache.residence().residentBytes == controls,
+        "producer scratch exhaustion rolls back the slot and external reservation");
+    upstream.refuse = true;
+    require(cache.acquire(key, fixtureDetailReservation, atlas, work).status
+                    == Status::allocationFailure
+                && cache.residence().residentBytes == controls,
+            "upstream failure remains distinct from quota exhaustion");
+    upstream.refuse = false;
+    require(cache.acquire(key, fixtureDetailReservation, atlas, work).status == Status::ready,
+            "a released failed acquisition leaves the owner's slot reusable");
+}
+
+void residentComparison(Domain domain) {
+    TrackingResource upstream;
+    auto quota = std::make_shared<QuotaResource>(2 * windowBytes, upstream);
+    RegionalGeometryCache cache(quota, 16);
+    const auto run = [&](std::string_view mode, RegionalGeometryCache* residency) {
+        const auto start = std::chrono::steady_clock::now();
+        const auto result = sharedRoutes(domain, false, false, residency);
+        const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - start);
+        const auto cached = residency ? residency->residence() : RegionalGeometryResidence{};
+        std::printf(
+            "resident-comparison domain=%s mode=%.*s time_ns=%lld private_peak=%zu detail_peak=%zu detail_resident=%zu work=%llu load=%llu builds=%zu hits=%zu\n",
+            domain == Domain::ground ? "ground" : "volume",
+            static_cast<int>(mode.size()),
+            mode.data(),
+            static_cast<long long>(elapsed.count()),
+            result.jointPeak,
+            cached.peakBytes,
+            cached.residentBytes,
+            static_cast<unsigned long long>(result.work),
+            static_cast<unsigned long long>(result.load),
+            result.builds,
+            result.hits);
+        return result;
+    };
+    const auto isolated = run("private", nullptr);
+    const auto cold = run("cold", &cache);
+    const auto warm = run("warm", &cache);
+    require(
+        isolated.builds == 46 && cold.builds == 13 && cold.hits == 33 && warm.builds == 0
+            && warm.hits == 46 && warm.load < cold.load && cold.load < isolated.load
+            && isolated.work - isolated.load == cold.work - cold.load
+            && cold.work - cold.load == warm.work - warm.load
+            && isolated.summaryPeak == cold.summaryPeak && cold.summaryPeak == warm.summaryPeak
+            && cache.residence().peakBytes <= quota->limit(),
+        "each body keeps the same physical route, with one construction per compatible geometry");
 }
 
 enum class RegionalDeviation {
@@ -2848,7 +3082,15 @@ int main(int argc, char** argv) {
         else if (category == "shared-refusals") {
             sharedRefusals(Domain::ground);
             sharedRefusals(Domain::volume);
-        } else if (category == "moving-ground")
+        } else if (category == "resident-identity")
+            residentIdentity();
+        else if (category == "resident-pressure")
+            residentPressure();
+        else if (category == "resident-refusals")
+            residentRefusals();
+        else if (category == "resident-ground" || category == "resident-volume")
+            residentComparison(category == "resident-ground" ? Domain::ground : Domain::volume);
+        else if (category == "moving-ground")
             moving(Domain::ground);
         else if (category == "moving-volume")
             moving(Domain::volume);

@@ -22,6 +22,9 @@ public:
         : limit_(limit), upstream_(upstream) {}
     QuotaResource(const QuotaResource&) = delete;
     QuotaResource& operator=(const QuotaResource&) = delete;
+    std::size_t limit() const noexcept {
+        return limit_;
+    }
     std::size_t resident() const noexcept {
         return resident_;
     }
