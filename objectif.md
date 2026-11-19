@@ -32,6 +32,11 @@ des preuves du monde courant et des autorisations d'exécution.
 [Epic, chargement et déchargement par tuiles](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partitioned-navigation-mesh) ·
 [Recast, opérations sur le cache de tuiles](https://recastnav.com/classdtTileCache.html).
 
+Point de départ vérifié sur Windows x64 Release avec la cible existante
+`rgn.native-regional-contracts`. Les cinq contrats CTest `availability-ground`,
+`availability-volume`, `availability-refusals`, `scale-ground` et `scale-volume`
+passent. Ce contrôle reproduit les contrats synchrones avant la mesure A/B.
+
 Valider les catégories résident, détail indisponible puis disponible,
 révision périmée et plafond de travail sur un banc déterministe. Vérifier
 la continuité du préfixe et l'absence de travail hôte ajouté sur le parcours
