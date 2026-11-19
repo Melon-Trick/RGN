@@ -1,9 +1,23 @@
 # Travail restant — refonte depuis zéro
 
-État du 18 novembre 2026. Les **27 points** du périmètre précédent
-sont qualifiés. La qualification U30 étend le SDK à six plateformes.
+État du 20 novembre 2026. Les **27 points** du périmètre précédent
+sont qualifiés. U30 reste ouvert et le nouveau cycle porte sur le streaming régional.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
-L'[objectif](objectif.md) renvoie aux résultats du dernier lot.
+L'[objectif](objectif.md) expose le lot d'implémentation courant.
+
+## Streaming régional sous quotas
+
+- [ ] Référence synchrone et demande de détail observable.
+- [ ] Résidence partagée, révisions, emprunts et éviction sous plafond.
+- [ ] Chargement asynchrone, regroupement des demandes et préchargement sous budget.
+- [ ] Mises à jour regroupées, annulation, admission et reprise au changement de région.
+- [ ] Qualification Ground/Volume/mixte, intégration DSL et projection JNI ciblée.
+
+Le [plan d'implémentation](docs/navigation.md#regional-streaming-plan)
+définit les critères de sortie et les extensions à évaluer sur preuves
+après ces lots. Le résumé topologique, les foules à destination partagée,
+les coûts et requêtes tactiques 3D, l'auto-tuner, l'any-angle et la
+voxelisation accélérée restent des candidats hors objectif courant.
 
 ## Nouvelles capacités
 

@@ -1510,3 +1510,150 @@ transfert, l'annulation, les refus d'accès et la compatibilité de la
 bibliothèque. Le banc Linux relie les unités mises à jour avec les objets
 configurés réutilisables. Les données du tableau proviennent du banc
 Windows Release.
+
+<a id="regional-streaming-plan"></a>
+
+## Plan de streaming régional sous quotas
+
+Le besoin exprimé le 20 novembre est de prolonger RGN sur les longs trajets et
+les mondes dynamiques, avec un plan d'implémentation et des preuves mesurées.
+Cette évolution applique U07–U11, U18 et U25. Les éléments ci-dessous sont des
+propositions ou des lots à réaliser. Le noyau possède déjà une topologie régionale,
+le raffinement physique, les préfixes partiels, la réparation et le rejeu coordonné.
+Le fournisseur de régions est synchrone sur son thread propriétaire et distingue
+`missingData` de `stale`. La topologie hôte porte des révisions et des ports
+explicites. Elle ne certifie pas leur franchissement. Le pic physique du banc
+est stable entre 12 et 128 fenêtres. Les chargements Ground à 128 fenêtres
+comptent 70 840 530 crédits sur 85 739 840, une raison de mesurer ce poste
+séparément du temps de recherche.
+[Contrats régionaux](../modules/rgn-kernel/include/rgn/planning/regional_movement.h) ·
+[Trajets partiels](#partial-navigation-resume) ·
+[Banc et profilage existants](kernel.md#u07-performance-qualification).
+
+### Lots de l'objectif Codex
+
+| Lot | Travail et limite du lot | Critère de sortie |
+| --- | --- | --- |
+| 1. Référence et demande | Rejouer le fournisseur synchrone Ground/Volume avec un hôte déterministe. Vérifier où le raffinement connaît la région et la révision manquantes. Réutiliser les rapports si suffisants et compléter la demande observable au même point sinon. | Distinguer absence, donnée périmée et saturation. Aucune interrogation hôte supplémentaire sur un parcours déjà résident. Comparatif et scénarios rejouables. |
+| 2. Résidence partagée | Ajouter un dépôt mémoire borné de résultats immuables derrière le fournisseur existant. Partager la géométrie indépendante du profil. Séparer les sources préparées si elles dépendent du corps, du modèle ou de la configuration. Garder le détail emprunté jusqu'à libération et n'évincer que les entrées libres. | Une seule construction pour une demande identique en cours. Révisions et profils incompatibles isolés. Dépôt, candidats en vol et détail retenu sous plafonds explicites, y compris si toutes les régions sont empruntées. |
+| 3. Chargement et préchargement | L'hôte soumet les travaux via un exécuteur substituable. Donner priorité à la région attendue, puis précharger le corridor annoncé selon l'horizon du profil et le plafond commun. Borner demandes, travaux et résultats en vol. Publier sur le thread propriétaire par lots bornés. | Acquisition du détail résident sans attente de worker. Un résultat en retard, annulé ou supplanté est écarté. La saturation reporte la spéculation avant la demande urgente. La concurrence, le désabonnement et la fermeture sont exercés. |
+| 4. Révisions et exécution | Coalescer les régions sales sur une période configurée, avec barrière de révision sur les travaux en vol. Relier les mises à jour aux révisions et aux contrats de reprise existants. Garder la validation du monde courant et la même autorité d'exécution. | Fermeture puis réouverture à la frontière sans admission périmée. Le préfixe validé reste utilisable dans sa couverture. En cas de lacune persistante, l'autorité existante confirme l'attente ou l'arrêt au moyen de ses propres protections. |
+| 5. Qualification et intégration | Exercer le même service sur Ground, Volume et leurs jonctions. Donner accès à la même composition par le DSL C++ et, si un nouveau contrat public est nécessaire, par une projection JNI groupée. Exposer les compteurs au banc et à l'inspection Studio. | Tests C++ et JNI ciblés, preuve A/B, périmètre et limites documentés. Si le binding change, remplacer `1.0.0` dans Maven Local après qualification des paquets qui l'alimentent. L'intégration applicative se fait côté RGN. |
+
+Le chargement est une composition commune autour des services régionaux. Le
+worker fabrique des valeurs ou des snapshots possédés dans une enveloppe propre.
+Les `WorkBudget`, callbacks hôtes et sources mutables restent sur leur thread
+propriétaire. La charge et le transfert de résidence passent par un propriétaire
+explicite. La clé d'identité inclut le monde, la région, la révision et le contrat
+qui influence le contenu. La publication revérifie la clé, l'intérêt courant et
+la capacité réelle. Une entrée encore empruntée reste comptée même après retrait
+du dépôt. Une demande spéculative ne renouvelle jamais le crédit du plan.
+Un cache bloquant serait plus simple à exposer mais transférerait l'attente au
+thread d'appel. Un cache par agent évite la synchronisation au prix du détail
+dupliqué. Une publication directe du worker impose d'élargir les contrats de
+threading et risque de mélanger deux révisions. Le plan retient un producteur
+substituable et une publication ordonnée sur le propriétaire actuel. Les
+structures de file et la politique d'éviction seront choisies après la référence,
+avec leur complexité en temps, mémoire et contention documentée.
+[LCM, préchargement et limites par frame](https://lcmnav3d.github.io/settings.html) ·
+[Epic, streaming et génération locale](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partitioned-navigation-mesh) ·
+[C++ Core Guidelines, transfert par valeur entre threads](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp31-pass-small-amounts-of-data-between-threads-by-value) ·
+[Paper, instantané de chunk](https://jd.papermc.io/paper/26.1.2/org/bukkit/ChunkSnapshot.html) ·
+[Koenig et Likhachev, D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf).
+
+### Extensions à évaluer après le socle
+
+- **Topologie grossière persistante ou préparée hors ligne.** Garder un résumé
+  borné des régions connues et tester son intérêt lorsque l'hôte n'a pas déjà
+  une topologie suffisante. Comparer au graphe fourni par l'hôte avec acquisition
+  à la demande. Une région inexplorée reste inconnue sans données explicites.
+  Le résumé ne vaut pas preuve physique. Un format de fichier serait une option
+  d'outillage explicite et nécessiterait schéma, contrôle de provenance et quotas.
+  [Botea, Müller et Schaeffer, HPA*](https://webdocs.cs.ualberta.ca/~jonathan/PREVIOUS/Grad/Papers/jogd.pdf) ·
+  [Mercuna, régions hiérarchiques et données tuilées](https://mercuna.com/documentation/unreal-user-guide/) ·
+  [LCM, squelettes précalculé et en mémoire](https://lcmnav3d.github.io/settings.html).
+- **Champs de destination partagés à l'échelle d'une foule.** Mesurer si les
+  champs Ground/Volume actuels amortissent les requêtes indépendantes pour des
+  objectifs réellement communs. Partager uniquement sous révision, objectif et
+  profil compatibles. Conserver le chemin individuel pour les contraintes
+  distinctes. Le guidage collectif garde l'évitement et l'admission actuels.
+  [Champs RGN](build.md#jni-volume-destination-field) ·
+  [LCM, foules à champ partagé](https://lcmnav3d.github.io/mass-entity-crowds.html) ·
+  [Treuille, Cooper et Popović, Continuum Crowds](https://grail.cs.washington.edu/projects/crowd-flows/78-treuille.pdf) ·
+  [Van den Berg et al., ORCA](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf).
+- **Coûts et exclusions spatiales par profil.** Évaluer une donnée spatiale
+  commune qui compose les objectifs de corridor existants. Séparer exclusion
+  physique ou réglementaire et préférence pondérée. Comparer au scorer hôte
+  actuel. Les coûts restent non négatifs et les hypothèses d'heuristique sont
+  vérifiées après modification de la règle.
+  [LCM, zones et filtres](https://lcmnav3d.github.io/nav-links-and-areas.html) ·
+  [Detour, filtre et coûts](https://recastnav.com/classdtQueryFilter.html) ·
+  [OMPL, objectifs d'optimisation](https://ompl.kavrakilab.org/core/optimizationObjectivesTutorial.html).
+- **Requêtes tactiques en 3D.** Étudier des scores composables de visibilité,
+  d'exposition et de dégagement sur le classement de destinations existant.
+  Comparer à un score entièrement fourni par l'hôte avec le même ensemble
+  de candidats et le même quota. Les observations et la définition d'une
+  menace restent fournies par l'application.
+  [Classement RGN](#ranked-navigation-destinations) ·
+  [LCM, EQS volumique](https://lcmnav3d.github.io/tactical-eqs.html) ·
+  [Epic, Environment Query System](https://dev.epicgames.com/documentation/en-us/unreal-engine/environment-query-system-in-unreal-engine) ·
+  [OMPL, objectifs composés](https://ompl.kavrakilab.org/core/optimizationObjectivesTutorial.html).
+- **Sobriété et diagnostics Studio.** Exposer les raisons d'attente, les
+  réservations et la résidence via les rapports existants. Tester ensuite un
+  comparateur de réglages en mode développement qui rejoue les mêmes trajets
+  sous plusieurs configurations et montre temps, mémoire et trajets refusés.
+  Comparer à un banc CLI avant d'ajouter une interface de réglage. Les choix
+  restent visibles dans la configuration de l'appelant.
+  [LCM, diagnostic et auto-tuner](https://lcmnav3d.github.io/editor-tools.html) ·
+  [Google Benchmark, maîtrise de la variance](https://google.github.io/benchmark/user_guide.html#reducing-variance-in-benchmarks) ·
+  [Brendan Gregg, FlameGraph](https://www.brendangregg.com/flamegraphs.html).
+- **Any-angle en Volume.** Comparer Lazy Theta* à A* suivi du lissage existant
+  sur une source compatible. Compter coût et mémoire des contrôles de segment.
+  La visibilité géométrique doit être suivie de la préparation d'un mouvement
+  exécutable par l'hôte. Une extension appartient au registre existant si elle
+  préserve ses garanties et si les mesures justifient le coût de maintenance.
+  [Nash, Koenig et Tovey, Lazy Theta*](https://ojs.aaai.org/index.php/SOCS/article/view/18152) ·
+  [LCM, solveurs et lissage](https://lcmnav3d.github.io/core-concepts.html) ·
+  [OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html).
+- **Voxelisation accélérée.** Réexaminer CPU parallèle, précompilation et GPU
+  seulement si la construction domine les profils après mutualisation et
+  chargement asynchrone. Les critères comprennent parité de couverture,
+  repli CPU, coût des transferts, mémoire et reproductibilité.
+  [LCM, voxelisation et repli](https://lcmnav3d.github.io/core-concepts.html) ·
+  [Recast, construction et tuiles](https://recastnav.com/md_Docs_2__2__BuildingAndIntegrating.html) ·
+  [Laine et Karras, octrees clairsemés](https://research.nvidia.com/publication/2010-02_efficient-sparse-voxel-octrees).
+
+Les intégrations Unreal, la réplication réseau et les locomotions spécifiques
+illustrent le périmètre d'un plugin hôte. RGN garde la physique et les mouvements
+fournis par l'application. La qualification multiplateforme U30 se poursuit
+selon [sa matrice](build.md#native-platform-matrix).
+
+### Protocole de qualification
+
+Comparer les mêmes géométries, parcours, corps, révisions, limites et conditions
+d'exécution. La référence est le chargement synchrone actuel. Mesurer à froid et
+à chaud la médiane et le p95 du temps propriétaire, l'attente des agents et le
+temps de service des workers. Compter les chargements uniques, les candidats
+rejetés et les pics d'octets résidents, empruntés et réservés en vol. Distinguer
+les octets sous quota du RSS. Publier le nombre de répétitions, les conditions
+et la dispersion. Utiliser les crédits comme mesures de travail, avec des
+chronométrages séparés. Fixer les seuils comparatifs après la référence et
+avant d'ajuster la politique. Relever les piles CPU ou d'allocation uniquement
+pour les coûts dominants. Garder les commandes et les résumés.
+[Protocole RGN](kernel.md#u07-performance-qualification) ·
+[Google Benchmark, répétitions](https://google.github.io/benchmark/user_guide.html) ·
+[ISO C++, mesure avant optimisation](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#per6-dont-make-claims-about-performance-without-measurements).
+
+Les cinq catégories ciblées sont les suivantes.
+
+1. Détail déjà résident, délai contrôlé et arrivée tardive avec reprise.
+2. Édition ou annulation pendant un chargement, réponse périmée et réouverture.
+3. Plusieurs agents partagent la même demande, avec un cas de profil incompatible.
+4. Plafonds de travail, de file et de mémoire, dont toutes les entrées empruntées.
+5. Parcours Ground/Volume et mixte, avec continuité des protections d'exécution
+   et parité C++/JNI dans le périmètre exposé.
+
+Les tests injectent les fins de chargement et leurs révisions dans un ordre
+rejouable. La qualification avec de vrais workers contrôle aussi les courses
+et les durées de vie. L'ordre temporel des fins de travail de l'OS fait partie
+des observations du banc.
