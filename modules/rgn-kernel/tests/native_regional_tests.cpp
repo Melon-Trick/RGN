@@ -11,6 +11,7 @@
 #include "support/volume_scene.h"
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
@@ -143,6 +144,10 @@ struct SharedDetails {
     }
 };
 
+struct RegionalTiming {
+    std::chrono::nanoseconds provider{}, preparation{};
+};
+
 struct Atlas final : RegionalMovementProvider {
     Domain domain;
     bool moving;
@@ -155,6 +160,7 @@ struct Atlas final : RegionalMovementProvider {
     std::uint64_t loadWork{};
     MovementBody actor = body;
     SharedDetails* shared{};
+    RegionalTiming* timing{};
     bool catalogued{};
     bool substituteSelection{};
 
@@ -367,13 +373,22 @@ struct Atlas final : RegionalMovementProvider {
                                          std::span<const MovementChoice> choices,
                                          WorkBudget& work,
                                          std::pmr::memory_resource& memory) {
-        if (revision.identity < firstRegion || revision.identity == absent)
-            return {Status::missingData, {}};
-        if (revision.revision != 1)
-            return {Status::stale, {}};
-        const auto before = work.used();
-        auto loaded = loadTile(revision, choices, work, memory);
-        loadWork += work.used() - before;
+        const auto acquire = [&]() -> RegionalMovementLoad {
+            if (revision.identity < firstRegion || revision.identity == absent)
+                return {Status::missingData, {}};
+            if (revision.revision != 1)
+                return {Status::stale, {}};
+            const auto before = work.used();
+            auto loaded = loadTile(revision, choices, work, memory);
+            loadWork += work.used() - before;
+            return loaded;
+        };
+        if (!timing)
+            return acquire();
+        const auto start = std::chrono::steady_clock::now();
+        auto loaded = acquire();
+        timing->provider += std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - start);
         return loaded;
     }
 };
@@ -1336,6 +1351,7 @@ struct MovingRouteSettings {
     double roundTripError = 1e-10;
     std::optional<std::uint64_t> unavailableAfter;
     RegionalDeviation deviation{};
+    RegionalTiming* timing{};
 };
 
 template <typename Operation>
@@ -1359,6 +1375,7 @@ MovingMetrics movingRoute(Domain domain,
                           bool repairRoute = false,
                           MovingRouteSettings settings = {}) {
     Atlas atlas(domain, true, settings.translation, settings.roundTripError);
+    atlas.timing = settings.timing;
     PhysicalWorld world(domain, false, settings.translation);
     TrackingResource memory;
     WorkBudget work(settings.maximumWork);
@@ -1417,10 +1434,17 @@ MovingMetrics movingRoute(Domain domain,
     const auto prepare = [&](std::uint64_t index,
                              std::size_t cap) -> std::unique_ptr<NavigationPlan> {
         auto before = work.used(), beforeLoad = atlas.loadWork;
+        const auto start = settings.timing ? std::chrono::steady_clock::now()
+                                           : std::chrono::steady_clock::time_point{};
         const auto recordPreparation = [&] {
             const auto load = atlas.loadWork - beforeLoad;
             metrics.load += load;
             metrics.preparation += work.used() - before - load;
+            if (settings.timing) {
+                settings.timing->preparation +=
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(
+                        std::chrono::steady_clock::now() - start);
+            }
         };
         if (repair) {
             const auto refine = [&](SourceRevision revision) {
@@ -1800,6 +1824,11 @@ MovingMetrics movingRoute(Domain domain,
             static_cast<unsigned long long>(metrics.execution),
             static_cast<unsigned long long>(metrics.replan));
     }
+    if (settings.timing)
+        std::printf("regional-timing loads=%zu provider_ns=%lld preparation_ns=%lld\n",
+                    atlas.loads,
+                    static_cast<long long>(settings.timing->provider.count()),
+                    static_cast<long long>(settings.timing->preparation.count()));
     return metrics;
 }
 
@@ -1813,7 +1842,8 @@ enum class StoppedRouteCase {
 
 MovingMetrics resumeStoppedRoute(Domain domain,
                                  std::uint64_t count,
-                                 StoppedRouteCase scenario = StoppedRouteCase::alternate) {
+                                 StoppedRouteCase scenario = StoppedRouteCase::alternate,
+                                 std::size_t waitingTicks = 1) {
     const bool restored = scenario == StoppedRouteCase::restored;
     const bool stationary = scenario == StoppedRouteCase::editedAtAnchor;
     const bool edited = stationary || scenario == StoppedRouteCase::edited;
@@ -1914,11 +1944,13 @@ MovingMetrics resumeStoppedRoute(Domain domain,
         const auto resident = memory.live;
         auto missing = refine(1, windowBytes - outgoing->regionalResidentBytes());
         require(missing.report().problem.source == Status::missingData && !missing.takePlan()
+                    && missing.missingRegion() == SourceRevision{firstRegion + 2, 1}
                     && memory.live == resident && !outgoing->arrival(),
                 "unavailable successor detail leaves the confirmed prefix and active leases");
         topology.partial = true;
         topology.missingFrom = SearchState{1};
         ++topology.version.revision;
+        require(!missing.missingRegion(), "a superseded topology retires the missing-region hint");
         host.permit->available = false;
         outgoing->requestInterruption();
     } else {
@@ -2024,9 +2056,18 @@ MovingMetrics resumeStoppedRoute(Domain domain,
                     && repair->refreshTopology(unpublished) == Status::stale && atlas.loads == loads
                     && work.used() == waitingWork && !summaryMemory.live && !memory.live,
                 "waiting and out-of-order events consume no search credits and retain no detail");
-        // The host publishes a later rest observation and restores the
-        // missing region through a newer topology snapshot.
-        hold(host.observed, world);
+        const auto waitingFrom = host.observed.time;
+        const auto stoppedState = host.observed.state;
+        for (std::size_t tick = 0; tick < waitingTicks; ++tick)
+            hold(host.observed, world);
+        require(host.observed.state == stoppedState && !host.observed.owner
+                    && host.observed.time - waitingFrom == waitingTicks * step
+                    && work.used() == waitingWork && atlas.loads == loads && memory.live == 0,
+                "the stopped agent waits without another purchase of work or regional detail");
+        std::printf("regional-wait domain=%s ticks=%zu simulation_time=%.1f\n",
+                    domain == Domain::ground ? "ground" : "volume",
+                    waitingTicks,
+                    host.observed.time - waitingFrom);
         departure.observation = host.observed;
         atlas.absent.reset();
         topology.partial = false;
@@ -2212,10 +2253,12 @@ void routedArrival(Domain domain, std::string_view strategy) {
 
 constexpr MovingRouteSettings scaleSettings{120'000'000, {256, 512, windowBytes}};
 
-MovingMetrics scaledRun(Domain domain, std::uint64_t count) {
+MovingMetrics scaledRun(Domain domain, std::uint64_t count, RegionalTiming* timing = nullptr) {
     const bool ground = domain == Domain::ground;
     const auto strategy = ground ? searchAlgorithms::aStar : searchAlgorithms::dijkstra;
-    const auto result = movingRoute(domain, count, RouteEnd::local, strategy, false, scaleSettings);
+    auto settings = scaleSettings;
+    settings.timing = timing;
+    const auto result = movingRoute(domain, count, RouteEnd::local, strategy, false, settings);
     // Absolute ceilings complement the invariant peak across route lengths.
     // The abstract summary, live windows and aggregate physical PMR are distinct.
     require(result.work <= (ground ? 100'000'000U : 4'500'000U),
@@ -2479,15 +2522,28 @@ void repairRefusals() {
         return builder.refineRegional(
             repair, route, path, 0, atlas, revision, {windowBytes, loadCap}, memory);
     };
+    topology.fault = LookupFault::unavailable;
+    const auto missingPort = refine({53, 1}, windowBytes);
+    require(missingPort.report().problem.source == Status::missingData
+                && !missingPort.missingRegion() && atlas.loads == 0,
+            "the unavailable abstract port supplies no provider request");
+    topology.fault = LookupFault::none;
+    atlas.absent = firstRegion;
+    const auto missingFirst = refine({53, 2}, windowBytes);
+    require(missingFirst.report().problem.source == Status::missingData
+                && missingFirst.missingRegion() == SourceRevision{firstRegion, 1}
+                && atlas.loads == 0,
+            "report the first requested revision before consulting the next region");
     atlas.absent = firstRegion + 1;
-    const auto missing = refine({53, 1}, windowBytes);
+    const auto missing = refine({53, 3}, windowBytes);
     require(missing.report().problem.source == Status::missingData
+                && missing.missingRegion() == SourceRevision{firstRegion + 1, 1} && atlas.loads == 1
                 && repair.exclude(missing) == Status::invalid
                 && repair.revision() == route.revision,
             "missing detail cannot produce an exclusion");
     atlas.absent.reset();
-    const auto limited = refine({53, 2}, 512);
-    require(limited.report().problem.source == Status::memoryLimit
+    const auto limited = refine({53, 4}, 512);
+    require(limited.report().problem.source == Status::memoryLimit && !limited.missingRegion()
                 && repair.exclude(limited) == Status::invalid
                 && repair.revision() == route.revision,
             "a byte refusal leaves both ports open");
@@ -2495,7 +2551,7 @@ void repairRefusals() {
         require(path[1].action
                     == (index == 0 ? AtlasTopology::preferred : AtlasTopology::alternate),
                 "only the specific failed action has been excluded");
-        auto blocked = refine({53, index + 3}, windowBytes);
+        auto blocked = refine({53, index + 5}, windowBytes);
         require(repair.exclude(blocked) == Status::invalid,
                 "a plan in progress is not exclusion evidence");
         require(blocked.advance(4096).search.status == SearchStatus::noPath
@@ -2530,7 +2586,7 @@ void repairRevisions() {
     auto ready = builder.refineRegional(
         repair, route, path, 0, atlas, {53, 1}, {windowBytes, windowBytes}, memory);
     require(ready.lookupWork() == 3 && ready.advance(4096).phase == NavigationPhase::ready
-                && repair.exclude(ready) == Status::invalid,
+                && !ready.missingRegion() && repair.exclude(ready) == Status::invalid,
             "two anchors and one link are charged separately from preparation");
     ++world.version.revision;
     require(!ready.takePlan() && ready.advance(4096).problem.source == Status::stale
@@ -2750,7 +2806,8 @@ void resources() {
                 "native geometry allocations obey the window byte grant");
         auto workRefusal =
             RegionalMovementWindow::build(atlas, atlas.request(0), windowBytes, limited, memory);
-        require(workRefusal.status == Status::workLimit && !workRefusal.window && memory.live == 0,
+        require(workRefusal.status == Status::workLimit && !workRefusal.missingRegion
+                    && !workRefusal.window && memory.live == 0,
                 "native geometry construction obeys the window work grant");
     }
 }
@@ -2758,15 +2815,19 @@ void resources() {
 
 int main(int argc, char** argv) {
     try {
-        if (argc == 4 && std::string_view(argv[1]) == "profile") {
+        if (argc == 4
+            && (std::string_view(argv[1]) == "profile"
+                || std::string_view(argv[1]) == "profile-streaming")) {
             const std::string_view domain = argv[2], length = argv[3];
             if ((domain != "ground" && domain != "volume")
                 || (length != "12" && length != "32" && length != "128"))
                 return 2;
+            RegionalTiming timing;
             scaledRun(domain == "ground" ? Domain::ground : Domain::volume,
                       length == "12"   ? 12
                       : length == "32" ? 32
-                                       : 128);
+                                       : 128,
+                      std::string_view(argv[1]) == "profile-streaming" ? &timing : nullptr);
             return 0;
         }
         if (argc != 2)
@@ -2839,7 +2900,7 @@ int main(int argc, char** argv) {
         } else if (category == "availability-ground" || category == "availability-volume") {
             const auto domain = category == "availability-ground" ? Domain::ground : Domain::volume;
             const auto shorter = resumeStoppedRoute(domain, 4, StoppedRouteCase::restored);
-            const auto longer = resumeStoppedRoute(domain, 12, StoppedRouteCase::restored);
+            const auto longer = resumeStoppedRoute(domain, 12, StoppedRouteCase::restored, 3);
             require(shorter.peak == longer.peak && shorter.jointResidence == longer.jointResidence
                         && shorter.work < longer.work,
                     "the resumed suffix grows in work while physical residence stays bounded");

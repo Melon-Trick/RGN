@@ -99,6 +99,9 @@ public:
     }
     // Retained window payload while the refinement owns its plan.
     std::size_t regionalResidentBytes() const noexcept;
+    // A failed acquisition under the still-current selection. This identifies
+    // the requested detail, independent of any movement permission or coverage.
+    [[nodiscard]] std::optional<SourceRevision> missingRegion() const noexcept;
     [[nodiscard]] std::unique_ptr<NavigationPlan> takePlan() noexcept;
 
 private:
@@ -108,12 +111,14 @@ private:
                             SourceRevision,
                             std::optional<RegionalRouteEdge>,
                             NavigationBuild,
-                            std::uint64_t lookupWork) noexcept;
+                            std::uint64_t lookupWork,
+                            std::optional<SourceRevision> missingRegion = {}) noexcept;
 
     RegionalRouteRepair& repair_;
     SourceRevision revision_;
     std::optional<RegionalRouteEdge> edge_;
     NavigationBuild build_;
     std::uint64_t lookupWork_;
+    std::optional<SourceRevision> missingRegion_;
 };
 } // namespace rgn

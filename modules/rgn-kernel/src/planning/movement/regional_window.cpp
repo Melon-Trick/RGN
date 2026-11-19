@@ -193,6 +193,8 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
                               ? provider.loadSelected(region, *selection, work, storage->memory)
                               : provider.load(region, work, storage->memory);
             healthy();
+            if (loaded.status == Status::missingData)
+                result.missingRegion = region;
             require(loaded.status == Status::ready, loaded.status);
             require(loaded.region && loaded.region->source, Status::invalid);
             require(loaded.region->source->revision() == region, Status::stale);

@@ -202,16 +202,24 @@ Status RegionalRouteRepair::refreshTopology(SourceRevision published) noexcept {
     return Status::ready;
 }
 
-RegionalRouteRefinement::RegionalRouteRefinement(RegionalRouteRepair& repair,
-                                                 SourceRevision revision,
-                                                 std::optional<RegionalRouteEdge> edge,
-                                                 NavigationBuild build,
-                                                 std::uint64_t lookupWork) noexcept
+RegionalRouteRefinement::RegionalRouteRefinement(
+    RegionalRouteRepair& repair,
+    SourceRevision revision,
+    std::optional<RegionalRouteEdge> edge,
+    NavigationBuild build,
+    std::uint64_t lookupWork,
+    std::optional<SourceRevision> missingRegion) noexcept
     : repair_(repair), revision_(revision), edge_(edge), build_(std::move(build)),
-      lookupWork_(lookupWork) {}
+      lookupWork_(lookupWork), missingRegion_(missingRegion) {}
 
 std::size_t RegionalRouteRefinement::regionalResidentBytes() const noexcept {
     return build_.plan ? build_.plan->regionalResidentBytes() : 0;
+}
+
+std::optional<SourceRevision> RegionalRouteRefinement::missingRegion() const noexcept {
+    if (missingRegion_ && repair_.revision() == revision_)
+        return missingRegion_;
+    return {};
 }
 
 NavigationReport RegionalRouteRefinement::report() const noexcept {
@@ -312,8 +320,10 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
     if (windowStatistics)
         *windowStatistics = {};
     std::uint64_t lookupWork{};
-    const auto failure = [&](NavigationProblem problem) {
-        return RegionalRouteRefinement(repair, search.revision, {}, {problem, {}}, lookupWork);
+    const auto failure = [&](NavigationProblem problem,
+                             std::optional<SourceRevision> missing = {}) {
+        return RegionalRouteRefinement(
+            repair, search.revision, {}, {problem, {}}, lookupWork, missing);
     };
     if (busy_) {
         fault_ = true;
@@ -381,7 +391,7 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
         if (repair.revision() != search.revision)
             return failure(sourceProblem(Status::stale));
         if (loaded.status != Status::ready)
-            return failure(sourceProblem(loaded.status));
+            return failure(sourceProblem(loaded.status), loaded.missingRegion);
         window = std::move(loaded.window);
     }
     std::optional<RegionalRouteEdge> edge;

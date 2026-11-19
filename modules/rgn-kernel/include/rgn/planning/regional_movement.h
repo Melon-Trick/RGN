@@ -134,5 +134,7 @@ struct RegionalMovementBuild {
     SearchSourceStatus status;
     std::optional<RegionalMovementWindow> window;
     RegionalMovementStatistics statistics;
+    // Present only for a missing region reported by the provider itself.
+    std::optional<SourceRevision> missingRegion{};
 };
 } // namespace rgn
