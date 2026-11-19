@@ -1536,7 +1536,7 @@ séparément du temps de recherche.
 | --- | --- | --- |
 | 1. Référence et demande | Rejouer le fournisseur synchrone Ground/Volume avec un hôte déterministe. Vérifier où le raffinement connaît la région et la révision manquantes. Réutiliser les rapports si suffisants et compléter la demande observable au même point sinon. | Distinguer absence, donnée périmée et saturation. Aucune interrogation hôte supplémentaire sur un parcours déjà résident. Comparatif et scénarios rejouables. |
 | 2. Résidence partagée | Ajouter un dépôt mémoire borné de résultats immuables derrière le fournisseur existant. Partager la géométrie indépendante du profil. Séparer les sources préparées si elles dépendent du corps, du modèle ou de la configuration. Garder le détail emprunté jusqu'à libération et n'évincer que les entrées libres. | Une seule construction pour une demande identique en cours. Révisions et profils incompatibles isolés. Dépôt, candidats en vol et détail retenu sous plafonds explicites, y compris si toutes les régions sont empruntées. |
-| 3. Chargement et préchargement | L'hôte soumet les travaux via un exécuteur substituable. Donner priorité à la région attendue, puis précharger le corridor annoncé selon l'horizon du profil et le plafond commun. Borner demandes, travaux et résultats en vol. Publier sur le thread propriétaire par lots bornés. | Acquisition du détail résident sans attente de worker. Un résultat en retard, annulé ou supplanté est écarté. La saturation reporte la spéculation avant la demande urgente. La concurrence, le désabonnement et la fermeture sont exercés. |
+| 3. Streaming automatique et budget par frame | L'hôte soumet les travaux via un exécuteur substituable. Prioriser la région attendue, précharger automatiquement le corridor annoncé et évincer le détail libre. Un passage du propriétaire applique les plafonds explicites de soumission, de publication et de travail partagés entre agents à chaque frame. | Acquisition du détail résident sans attente de worker. Les résultats en retard, annulés ou supplantés sont écartés. Sous pression, la spéculation cède devant la demande urgente. Vérifier la concurrence, les plafonds par frame, la saturation, le désabonnement et la fermeture. |
 | 4. Révisions et exécution | Coalescer les régions sales sur une période configurée, avec barrière de révision sur les travaux en vol. Relier les mises à jour aux révisions et aux contrats de reprise existants. Garder la validation du monde courant et la même autorité d'exécution. | Fermeture puis réouverture à la frontière sans admission périmée. Le préfixe validé reste utilisable dans sa couverture. En cas de lacune persistante, l'autorité existante confirme l'attente ou l'arrêt au moyen de ses propres protections. |
 | 5. Qualification et intégration | Exercer le même service sur Ground, Volume et leurs jonctions. Donner accès à la même composition par le DSL C++ et, si un nouveau contrat public est nécessaire, par une projection JNI groupée. Exposer les compteurs au banc et à l'inspection Studio. | Tests C++ et JNI ciblés, preuve A/B, périmètre et limites documentés. Si le binding change, remplacer `1.0.0` dans Maven Local après qualification des paquets qui l'alimentent. L'intégration applicative se fait côté RGN. |
 
@@ -1560,6 +1560,44 @@ avec leur complexité en temps, mémoire et contention documentée.
 [C++ Core Guidelines, transfert par valeur entre threads](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp31-pass-small-amounts-of-data-between-threads-by-value) ·
 [Paper, instantané de chunk](https://jd.papermc.io/paper/26.1.2/org/bukkit/ChunkSnapshot.html) ·
 [Koenig et Likhachev, D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf).
+
+Le budget par frame demandé borne le travail admis par le passage du propriétaire.
+Il est distinct du plafond de mémoire résidente et des crédits cumulatifs déjà
+accordés au plan. L'hôte fournit l'instant du passage et les limites. Les travaux
+restants demeurent sous les plafonds de file et de mémoire déjà réservés. Un
+budget de travail coopératif permet de comparer et de rejouer les décisions.
+Un plafond basé uniquement sur l'horloge dépendrait de la durée des callbacks.
+Le temps réel du passage reste une mesure, avec la durée des appels hôtes
+rapportée séparément. Le scénario de saturation mesure sur plusieurs frames la
+priorité et le progrès des demandes urgentes.
+[LCM, plafonds de génération et de requêtes par frame](https://lcmnav3d.github.io/settings.html) ·
+[Epic, concurrence de génération](https://dev.epicgames.com/documentation/unreal-engine/navigation-mesh-settings-in-the-unreal-engine-project-settings) ·
+[Detour, mises à jour incrémentales de tuiles](https://recastnav.com/classdtTileCache.html).
+
+### Suite requise après le streaming — Theta* et Lazy Theta*
+
+Implémenter et qualifier les deux recherches any-angle, chacune dans son
+fichier sous `planning/search/algorithms/` et chacune sélectionnable dans le
+registre public puis dans le DSL. Partager les mécanismes de recherche utiles.
+Commencer par une source Volume compatible. La source doit fournir un raccord
+direct orienté, sous révision et quotas, avec une action exécutable et un coût
+cohérent. Un test de visibilité ponctuel sert de filtre, puis le raccord est
+préparé et vérifié pour le corps et le modèle. Theta* essaie le raccord parent
+pendant la relaxation. Lazy Theta* diffère la vérification et corrige le parent
+avant de s'appuyer sur un raccord refusé. Les états, les coûts et les crédits
+restent dans le contrat du solveur. Une source arbitraire exige une capacité
+explicite pour fournir le raccord. L'amélioration sur A* et le lissage existant
+est mesurée à géométrie et budgets égaux.
+
+Qualifier cinq catégories. Raccourci dégagé, obstacle qui oblige la correction
+du parent différé, corps qui ne passe pas malgré la visibilité ponctuelle,
+coûts orientés et profils, puis quota et révision pendant un contrôle. Relever
+longueur, coût, requêtes de raccord, latence et pic mémoire. Décrire les
+garanties dans les hypothèses retenues avant d'étendre les sources utilisables.
+[Daniel et al., Theta*](https://arxiv.org/abs/1401.3843) ·
+[Nash, Koenig et Tovey, Lazy Theta* en 3D](https://ojs.aaai.org/index.php/SOCS/article/view/18152) ·
+[OMPL, validation de mouvement](https://ompl.kavrakilab.org/core/stateValidation.html) ·
+[LCM, solveurs et lissage](https://lcmnav3d.github.io/core-concepts.html).
 
 ### Extensions à évaluer après le socle
 
@@ -1607,14 +1645,6 @@ avec leur complexité en temps, mémoire et contention documentée.
   [LCM, diagnostic et auto-tuner](https://lcmnav3d.github.io/editor-tools.html) ·
   [Google Benchmark, maîtrise de la variance](https://google.github.io/benchmark/user_guide.html#reducing-variance-in-benchmarks) ·
   [Brendan Gregg, FlameGraph](https://www.brendangregg.com/flamegraphs.html).
-- **Any-angle en Volume.** Comparer Lazy Theta* à A* suivi du lissage existant
-  sur une source compatible. Compter coût et mémoire des contrôles de segment.
-  La visibilité géométrique doit être suivie de la préparation d'un mouvement
-  exécutable par l'hôte. Une extension appartient au registre existant si elle
-  préserve ses garanties et si les mesures justifient le coût de maintenance.
-  [Nash, Koenig et Tovey, Lazy Theta*](https://ojs.aaai.org/index.php/SOCS/article/view/18152) ·
-  [LCM, solveurs et lissage](https://lcmnav3d.github.io/core-concepts.html) ·
-  [OMPL, validation de mouvement](https://ompl.kavrakilab.org/stateValidation.html).
 - **Voxelisation accélérée.** Réexaminer CPU parallèle, précompilation et GPU
   seulement si la construction domine les profils après mutualisation et
   chargement asynchrone. Les critères comprennent parité de couverture,
@@ -1657,3 +1687,71 @@ Les tests injectent les fins de chargement et leurs révisions dans un ordre
 rejouable. La qualification avec de vrais workers contrôle aussi les courses
 et les durées de vie. L'ordre temporel des fins de travail de l'OS fait partie
 des observations du banc.
+
+<a id="regional-detail-observation"></a>
+
+### Demande de détail du raffinement régional
+
+Le `NavigationReport` conserve la cause de l'échec. Le fournisseur reçoit déjà
+la région et sa révision sur le thread propriétaire, mais son diagnostic ne
+remontait que le statut. `RegionalMovementBuild::missingRegion` conserve la
+révision effectivement demandée quand le fournisseur répond `missingData`.
+`RegionalRouteRefinement::missingRegion()` l'expose tant que les révisions
+du raffinement concordent encore avec la vue de réparation. Les budgets sont
+contrôlés avant de retenir cette demande. Un port abstrait inconnu ou une
+lacune de couverture physique suivent leurs rapports existants.
+
+Cette projection tient une valeur de taille fixe et ne fait aucune allocation
+ni consultation supplémentaire du fournisseur. Sur une demande retenue, elle
+relit la révision de la topologie et du monde courant. Ce coût hôte est distinct
+du coût O(1) de conservation et de lecture du diagnostic. Une notification du
+fournisseur pendant le chargement aurait exposé une demande avant les contrôles
+de quota et de révision. La projection permet au futur chargeur de traiter le
+besoin après le retour du planificateur. L'admission reste soumise aux contrôles
+du monde courant.
+[Fenêtre régionale](../modules/rgn-kernel/include/rgn/planning/regional_movement.h) ·
+[Raffinement régional](../modules/rgn-kernel/include/rgn/navigation/regional_route.h) ·
+[LCM, préchargement régional](https://lcmnav3d.github.io/settings.html) ·
+[Epic, résidence par tuiles](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partitioned-navigation-mesh) ·
+[Recast, référence du cache de tuiles](https://recastnav.com/classdtTileCache.html).
+
+Le banc exerce l'absence du premier ou du second détail, une lacune de
+topologie, la limite d'octets, l'épuisement des crédits et le changement de
+révision. Après le préfixe confirmé, l'hôte injecte une disponibilité tardive
+au terme d'un ou trois pas de simulation. L'agent attend à l'arrêt, le crédit
+et le nombre de chargements restent identiques pendant l'attente, puis la
+nouvelle observation permet la reprise vers la destination initiale.
+
+### Référence synchrone mesurée
+
+Windows x64 Release, 21 processus par cas après un passage d'échauffement
+par cas, ordre tournant. Chaque requête part d'une résidence régionale vide.
+Deux compteurs à temps monotone mesurent le cumul des appels au fournisseur
+et le cumul de la préparation sur le thread propriétaire, qui inclut ces
+appels. Le démarrage du processus, la recherche abstraite initiale et le rejeu
+physique sont hors du chronométrage de préparation. Les compteurs restent
+identiques d'une répétition à l'autre. Les pics PMR distinguent préparation
+physique et résumé. Ils mesurent les allocations suivies, pas le RSS.
+
+| Domaine | Fenêtres | Chargements | Crédits chargement / total | Pic PMR physique / résumé (o) | Fournisseur médiane / p95 [min–max] (ms) | Préparation propriétaire médiane / p95 [min–max] (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ground | 12 | 23 | 6 389 538 / 7 744 224 | 93 896 / 1 696 | 43,540 / 49,705 [41,160–54,449] | 172,731 / 200,063 [165,809–217,739] |
+| Volume | 12 | 23 | 12 190 / 378 691 | 11 960 / 1 696 | 0,267 / 0,337 [0,252–0,435] | 14,232 / 17,916 [13,685–22,828] |
+| Ground | 128 | 255 | 70 840 530 / 85 739 840 | 93 896 / 16 640 | 487,721 / 585,666 [465,107–610,584] | 1 925,732 / 2 264,678 [1 836,588–2 265,892] |
+| Volume | 128 | 255 | 135 150 / 4 067 607 | 11 960 / 16 640 | 2,705 / 3,058 [2,541–3,104] | 151,425 / 166,100 [146,885–166,183] |
+
+Le rapport des médianes situe le chargement de Ground à environ 25 % du
+temps de préparation à 128 fenêtres et celui de Volume à moins de 2 %.
+Les crédits donnent une autre répartition. La résidence partagée devra
+être comparée à froid et sur les régions réutilisées par les agents. Le banc
+déterministe de reprise fixe l'attente à un ou trois pas, soit une ou trois
+unités de temps simulé. La latence réelle de chargement reste une mesure du
+lot asynchrone.
+
+Les huit CTest régionaux du périmètre passent sur Windows x64 Release.
+Rejouer le [scope ciblé](../tools/test/DEVELOPMENT.md) et utiliser
+`python -B tools/test/regional_streaming_profile.py <exécutable> --repetitions 21 --windows 12 128`.
+Le pilote imprime le résumé sur la sortie standard.
+[ISO C++, horloge monotone](https://eel.is/c++draft/time.clock.steady) ·
+[Google Benchmark, réduction de variance](https://google.github.io/benchmark/user_guide.html#reducing-variance-in-benchmarks) ·
+[Brendan Gregg, profils de coûts](https://www.brendangregg.com/flamegraphs.html).

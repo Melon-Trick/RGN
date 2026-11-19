@@ -1,3 +1,15 @@
+<!-- Scope : demande de détail et référence de streaming régional -->
+
+Reconstruire uniquement `rgn.native-regional-contracts` dans l'arbre Release
+existant. Cibler `rgn.native-regional-availability-{ground,volume,refusals}`,
+`rgn.native-regional-repair-{refusals,revisions}`, `rgn.native-regional-resources`
+et `rgn.native-regional-scale-{ground,volume}`. Vérifier que le port abstrait
+indisponible, l'épuisement et une sélection obsolète ne fournissent aucune
+demande de région. Exerciser le premier et le second chargement manquants
+ainsi que l'attente physique avec publication du détail à un pas fixé.
+`python -B tools/test/regional_streaming_profile.py <exécutable> --repetitions 21 --windows 12 128`
+imprime la référence synchrone sans fichier de rapport.
+
 <!-- Scope T180 : cadre actif du parcours Volume -->
 
 Rejouer les contrats du parcours Volume ci-dessous. Vérifier que deux

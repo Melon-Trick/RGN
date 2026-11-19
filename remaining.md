@@ -7,17 +7,27 @@ L'[objectif](objectif.md) expose le lot d'implémentation courant.
 
 ## Streaming régional sous quotas
 
-- [ ] Référence synchrone et demande de détail observable.
+- [x] Référence synchrone et demande de détail observable.
+  [Contrat et mesures de référence](docs/navigation.md#regional-detail-observation).
 - [ ] Résidence partagée, révisions, emprunts et éviction sous plafond.
-- [ ] Chargement asynchrone, regroupement des demandes et préchargement sous budget.
+- [ ] Streaming automatique, regroupement des demandes et budget partagé par frame.
 - [ ] Mises à jour regroupées, annulation, admission et reprise au changement de région.
 - [ ] Qualification Ground/Volume/mixte, intégration DSL et projection JNI ciblée.
 
 Le [plan d'implémentation](docs/navigation.md#regional-streaming-plan)
 définit les critères de sortie et les extensions à évaluer sur preuves
 après ces lots. Le résumé topologique, les foules à destination partagée,
-les coûts et requêtes tactiques 3D, l'auto-tuner, l'any-angle et la
-voxelisation accélérée restent des candidats hors objectif courant.
+les coûts et requêtes tactiques 3D, l'auto-tuner et la voxelisation accélérée
+restent des candidats à évaluer. Theta* et Lazy Theta* sont requis à la suite
+du socle de streaming.
+
+## Recherche any-angle en Volume
+
+- [ ] Theta* dans le registre et le DSL, avec raccords physiques validés.
+- [ ] Lazy Theta* dans le même registre, avec validation différée et correction.
+
+Le [plan de navigation](docs/navigation.md#regional-streaming-plan) fixe
+les préconditions de source et la comparaison avec A* suivi du lissage.
 
 ## Nouvelles capacités
 
