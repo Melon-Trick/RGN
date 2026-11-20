@@ -15,7 +15,7 @@
     ".clang-format": "78508518e1127f0b30be45692f202fae1da5f71cfbeceb091e1f9a4e7f042733",
     ".clang-format-version": "b142d5574981f749fa36d1c345f626c01fcebc09cf188a34c33306c5b1119f76",
     "modules/rgn-kernel/include/rgn/planning/search.h": "e97bed14d92de61a940eeb835343a42eda5057dc6c1b006d8ebf0dec31ca8f48",
-    "modules/rgn-kernel/include/rgn/planning/search_registry.h": "3de26a2b64e65e4ec723e0e88bba535ba39ced49801c677675d8e4ee88082f97",
+    "modules/rgn-kernel/include/rgn/planning/search_registry.h": "d42c0713b0bca3ca7d22ae01213347bc10c80bb4cd8f0dbe07b07e38f631caf5",
     "modules/rgn-kernel/include/rgn/support/source_revision.h": "09e8cba6209b9a17b7368eba8aa064e2f86cc8e36834ea457154ebba22505e26",
     "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java": "7b628801ad4d7f0ae995786d60f6816eb8b8ff864ee7eb35fcf6ad1ccc73ebbe",
     "modules/rgn-java-bindings/src/main/java/rgn/support/Status.java": "5d290a12a6c89d9405830768e417afd64bcc66192ef89d360d72614f9f622233",

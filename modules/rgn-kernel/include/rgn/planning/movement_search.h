@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/planning/search_graph.h>
+#include <rgn/planning/search_shortcut.h>
 #include <rgn/planning/movement_route.h>
 #include <rgn/movement/movement.h>
 #include <memory>
@@ -58,6 +59,15 @@ public:
         return SearchSourceStatus::ready;
     }
 };
+// Optional map of directed, on-demand proposals. Ordinary adjacency remains
+// independent. describe() on the paired MovementSource reproduces each offer.
+class MovementShortcutSource {
+public:
+    virtual ~MovementShortcutSource() = default;
+    virtual bool supportsShortcuts() const noexcept = 0;
+    virtual SearchSourceStatus
+    shortcuts(SearchState from, SearchState target, MovementTransitionSink&, WorkContext&) = 0;
+};
 struct MovementSearchStatistics {
     std::uint64_t proposed{}, accepted{}, refused{};
     MovementRefusal lastRefusal{MovementRefusal::none};
@@ -91,7 +101,7 @@ struct MovementSearchCoverage {
 // Source/world outlive this adapter; it outlives its query. No concurrent/reentrant
 // calls, hidden retry or reuse after source/world changes. Checks configure each
 // preparation scratch quota; it is nested inside the query callback's resource.
-class MovementSearchSpace final : public SearchSpace {
+class MovementSearchSpace final : public SearchSpace, public SearchShortcutSource {
 public:
     // Composition-owned revision covers source, goal and effective check policy.
     MovementSearchSpace(MovementSource&,
@@ -104,6 +114,8 @@ public:
     SourceRevision revision() const noexcept override;
     SearchEvaluation evaluate(SearchState, WorkContext&) override;
     SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) override;
+    bool supportsShortcuts() const noexcept override;
+    SearchShortcutLookup shortcut(SearchState from, SearchState target, WorkContext&) override;
     // Same physical validator for both directions; incoming keeps the original
     // request. Source presence/incoming capabilities are optional, not inferred.
     SearchSourceStatus arcs(SearchState, SearchAdjacency, SearchArcSink&, WorkContext&);
@@ -128,6 +140,7 @@ private:
     bool current() const noexcept;
     SearchSourceStatus health(const WorkContext&) const noexcept;
     MovementSource& source_;
+    MovementShortcutSource* const shortcuts_;
     MovementWorld& world_;
     SearchState goal_;
     MovementChecks checks_;

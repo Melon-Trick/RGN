@@ -1,3 +1,13 @@
+<!-- Scope : Theta* natif en Volume -->
+
+Reconstruire `rgn.volume-movement-contracts`, `rgn.volume-search-contracts`,
+`rgn.search-contracts` et `rgn.navigation-contracts` dans l'arbre Release.
+Cibler `rgn.volume-movement-theta-*` et `rgn.navigation-theta-volume`, puis
+les régressions de recherche statique et des sources Volume. Lancer
+`rgn.volume-movement-contracts theta-actions` pour comparer les actions,
+coûts, crédits et pics du même trajet. Les deux modes revalident leurs
+actions avant de vérifier le coût final.
+
 <!-- Scope : raccord du streaming au parcours régional Studio -->
 
 Reconstruire `rgn.studio-force-regional` et `rgn.studio` dans l'arbre

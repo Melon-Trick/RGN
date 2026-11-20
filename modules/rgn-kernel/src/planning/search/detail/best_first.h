@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/planning/search.h>
+#include <rgn/planning/search_shortcut.h>
 #include <rgn/planning/destination_field.h>
 #include <rgn/support/quota_resource.h>
 #include "../../../support/binary_cost.h"
@@ -15,12 +16,31 @@ namespace rgn::search_detail {
 using SearchRanking = std::optional<detail::BinaryCost> (*)(const detail::BinaryCost&,
                                                             double heuristic,
                                                             std::pmr::memory_resource&);
+struct ParentLabel {
+    SearchState state;
+    const detail::BinaryCost& cost;
+};
+struct Relaxation {
+    detail::BinaryCost cost;
+    SearchState parent;
+    SearchAction action;
+    int priority;
+};
+using ParentRelaxation = SearchSourceStatus (*)(
+    SearchShortcutSource&, ParentLabel, SearchState target, WorkContext&, Relaxation&);
+struct ShortcutPolicy {
+    ParentRelaxation relax{};
+    SearchShortcutSource* source{};
+};
+std::optional<detail::BinaryCost>
+estimatedTotal(const detail::BinaryCost&, double heuristic, std::pmr::memory_resource&);
 std::unique_ptr<SearchQuery> makeBestFirst(SearchRanking,
                                            SearchSpace&,
                                            SearchState,
                                            WorkBudget&,
                                            SearchLimits,
-                                           std::pmr::memory_resource&);
+                                           std::pmr::memory_resource&,
+                                           ShortcutPolicy = {});
 struct DestinationEntry {
     SearchState state;
     DestinationStep step;

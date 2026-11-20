@@ -17,7 +17,7 @@ struct Record {
     detail::BinaryCost cost;
     std::optional<SearchState> parent;
     std::optional<SearchAction> action;
-    bool goal;
+    bool goal, closed{};
 };
 struct Entry {
     SearchState state;
@@ -45,12 +45,15 @@ public:
               WorkBudget& work,
               SearchLimits limits,
               std::pmr::memory_resource& upstream,
-              QuotaResource* sharedMemory = nullptr)
-        : ranking_(ranking), source_(source), start_(start), work_(work), limits_(limits),
-          localMemory_(limits.maximumBytes, upstream),
+              QuotaResource* sharedMemory = nullptr,
+              ShortcutPolicy shortcut = {})
+        : ranking_(ranking), shortcut_(shortcut), source_(source), start_(start), work_(work),
+          limits_(limits), localMemory_(limits.maximumBytes, upstream),
           memory_(sharedMemory ? *sharedMemory : localMemory_), records_(&memory_),
           frontier_(&memory_), scratch_(&memory_) {
         result_.revision = source_.revision();
+        if (shortcut_.relax && (!shortcut_.source || !shortcut_.source->supportsShortcuts()))
+            result_.status = SearchStatus::unsupported;
     }
     SearchReport report() const noexcept override {
         auto result = result_;
@@ -142,6 +145,9 @@ private:
                     finish(next.state);
                     break;
                 }
+                const auto parent = current->second.parent;
+                if (shortcut_.relax)
+                    current->second.closed = true;
                 scratch_.clear();
                 if (!charge())
                     break;
@@ -169,18 +175,50 @@ private:
                 // callbacks. For outdegree D, scratch is O(D) time/storage and
                 // charged to the same byte/work quotas; capacity is retained
                 // between expansions. Source computation is not included in D.
-                for (const auto& transition : scratch_) {
-                    const auto cost = detail::BinaryCost::sum(
+                for (auto row = scratch_.cbegin(); row != scratch_.cend();) {
+                    const auto* best = &*row++;
+                    if (shortcut_.relax) {
+                        // Volume groups model/duration alternatives per target.
+                        // Reduce each consecutive group in one O(D) pass, O(1)
+                        // scratch over the already charged rows. This avoids
+                        // repeating the same directed validation per ordinary
+                        // choice. Nonconsecutive groups remain valid.
+                        while (row != scratch_.cend() && row->target == best->target) {
+                            if (row->cost < best->cost)
+                                best = &*row;
+                            ++row;
+                        }
+                        const auto target = records_.find(best->target.value);
+                        if (target != records_.end() && target->second.closed)
+                            continue;
+                    }
+                    const auto& transition = *best;
+                    auto cost = detail::BinaryCost::sum(
                         next.cost, detail::BinaryCost(transition.cost), memory_);
                     if (!cost) {
                         fail(SearchStatus::numericRange);
                         break;
                     }
+                    Relaxation candidate{
+                        std::move(*cost), next.state, transition.action, transition.priority};
+                    if (shortcut_.relax && parent) {
+                        if (!charge())
+                            break;
+                        const auto ancestor = records_.find(parent->value);
+                        assert(ancestor != records_.end() && ancestor->second.closed);
+                        ++result_.statistics.sourceCalls;
+                        if (!accept(shortcut_.relax(*shortcut_.source,
+                                                    {*parent, ancestor->second.cost},
+                                                    transition.target,
+                                                    context,
+                                                    candidate)))
+                            break;
+                    }
                     if (!relax(transition.target,
-                               *cost,
-                               next.state,
-                               transition.action,
-                               transition.priority))
+                               std::move(candidate.cost),
+                               candidate.parent,
+                               candidate.action,
+                               candidate.priority))
                         break;
                 }
                 scratch_.clear();
@@ -424,7 +462,8 @@ private:
         if (!charge())
             return false;
         const auto previous = records_.find(state.value);
-        if (previous != records_.end() && cost >= previous->second.cost)
+        if (previous != records_.end()
+            && (previous->second.closed || cost >= previous->second.cost))
             return true;
         if (previous == records_.end() && records_.size() >= limits_.maximumStates) {
             fail(SearchStatus::stateLimit);
@@ -495,6 +534,7 @@ private:
         result_.status = SearchStatus::found;
     }
     const SearchRanking ranking_;
+    const ShortcutPolicy shortcut_;
     SearchSpace& source_;
     SearchState start_;
     WorkBudget& work_;
@@ -516,9 +556,11 @@ std::unique_ptr<SearchQuery> makeBestFirst(SearchRanking ranking,
                                            SearchState start,
                                            WorkBudget& work,
                                            SearchLimits limits,
-                                           std::pmr::memory_resource& upstream) {
+                                           std::pmr::memory_resource& upstream,
+                                           ShortcutPolicy shortcut) {
     assert(ranking);
-    return std::make_unique<BestFirst>(ranking, source, start, work, limits, upstream);
+    return std::make_unique<BestFirst>(
+        ranking, source, start, work, limits, upstream, nullptr, shortcut);
 }
 SearchReport exhaustBestFirst(SearchRanking ranking,
                               SearchSpace& source,

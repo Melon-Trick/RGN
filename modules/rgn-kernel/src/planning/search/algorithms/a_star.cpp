@@ -3,7 +3,6 @@
 #include "../detail/best_first.h"
 
 namespace rgn::search_detail {
-namespace {
 std::optional<detail::BinaryCost> estimatedTotal(const detail::BinaryCost& cost,
                                                  double heuristic,
                                                  std::pmr::memory_resource& memory) {
@@ -12,7 +11,6 @@ std::optional<detail::BinaryCost> estimatedTotal(const detail::BinaryCost& cost,
     // graph callbacks, quota ownership and allocator costs belong to the common
     // backend. Admissibility is a graph contract; reopening stays shared.
     return detail::BinaryCost::sum(cost, detail::BinaryCost(heuristic), memory);
-}
 }
 std::unique_ptr<SearchQuery> makeAStar(SearchSpace& source,
                                        SearchState start,

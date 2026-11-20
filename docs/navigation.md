@@ -1608,6 +1608,64 @@ garanties dans les hypothèses retenues avant d'étendre les sources utilisables
 [OMPL, validation de mouvement](https://ompl.kavrakilab.org/core/stateValidation.html) ·
 [LCM, solveurs et lissage](https://lcmnav3d.github.io/core-concepts.html).
 
+<a id="theta-star-volume"></a>
+
+### Theta* sur le mouvement Volume
+
+Le registre natif expose `searchAlgorithms::thetaStar` (`rgn.thetastar`).
+La requête partage la file, les coûts exacts et les quotas best-first.
+À chaque cible, elle compare le coût de l'arête ordinaire à celui du
+raccord depuis le parent de l'état développé. Les étiquettes fermées
+conservent leurs coûts et les actions de leurs enfants. La recherche
+prend en compte les mouvements directionnels et les coûts du profil.
+Une étiquette par état ne représente pas toutes les arrivées possibles
+via des parents différents. Le résultat est un trajet exécutable dans
+la révision de départ et sa qualité se mesure face à A* lissé.
+[Basic Theta* et coûts non uniformes](https://s.aaai.org/Papers/JAIR/Vol39/JAIR-3912.pdf) ·
+[Incremental Phi*, étiquettes et dépendances](https://ijcai.org/proceedings/2009/303) ·
+[Comparaison des modes Volume chez LCM](https://lcmnav3d.github.io/core-concepts.html).
+
+La source Volume encode les deux états canoniques et le choix de mouvement
+dans une plage d'actions distincte, sous une borne d'identifiants annoncée
+par le volume. Le codec utilise O(1) espace et opérations par action.
+Un volume externe doit annoncer cette borne et le produit des capacités
+doit tenir sur 64 bits pour offrir cette stratégie. Les alternatives auraient
+été un cache de toutes les actions essayées, dont la taille dépend du nombre
+de relaxations, ou une preuve renvoyée à la seule fin de recherche.
+
+Le filtre du segment inspecte les feuilles de sa boîte englobante. Il
+emploie des intervalles fermés élargis et écarte les cellules bloquées
+ou inconnues qui peuvent toucher le segment. Un raccord encore possible
+passe par la préparation commune du modèle, du corps et de l'objectif de
+corridor. La construction finale relit et vérifie son action sous la même
+révision. Le coût de la visibilité dépend des feuilles visitées. Une
+traversée dont la boîte contient beaucoup de cellules latérales peut donc
+demander plus de travail. Les sources dépourvues de raccord dirigé
+retournent `unsupported` quand Theta* est sélectionné.
+[Intersection d'une boîte](https://people.csail.mit.edu/amy/papers/box-jgt.pdf) ·
+[Goldberg, inclusion et arrondis](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html) ·
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/core/stateValidation.html).
+
+Windows x64 Release. Les 41 contrats ciblés incluent cinq nouveaux cas.
+Le banc dégage un raccourci, force un détour, refuse le corps autour d'un
+segment visible, compare des coûts orientés et vérifie les quotas et la
+révision. Le DSL exécute une paire de parcours jusqu'au même but.
+
+| Détour Volume | Phases | Longueur des cordes | Coût physique préparé | Travail | Pic PMR (o) | Médiane / p95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A* + lissage greedy | 3 | 27,109 | 22 | 107 914 | 23 472 | 5,960 / 7,962 |
+| Theta* | 3 | 30,754 | 6 | 157 141 | 23 248 | 9,303 / 11,367 |
+
+21 paires après échauffement. Le temps mesure l'ouverture et la préparation,
+y compris le lissage du témoin. Le pic inclut la scène Volume de ce banc.
+Le coût du modèle récompense ici les phases de courte durée. Theta* améliore
+ce coût, avec davantage de travail et un détour géométriquement plus long.
+Sur le cas dégagé `theta-actions`, la séquence passe de 4 à 1 action
+et son coût de 8 à 2. Le travail de recherche et de relecture passe de
+10 712 à 13 996 crédits pour un même pic de requête de 4 512 octets.
+Theta* interroge 64 raccords et n'en retient qu'un dans cette séquence.
+[Commandes et autres cas](../tools/test/DEVELOPMENT.md).
+
 <a id="adaptive-steering-plan"></a>
 
 ### Steering automatique sur trajet

@@ -11,6 +11,7 @@
 #include "simulation/box_world.h"
 #include "simulation/movement_descriptions.h"
 #include <array>
+#include <chrono>
 #include <algorithm>
 #include <cstdio>
 #include <deque>
@@ -165,28 +166,57 @@ struct Route {
     SearchReport report;
     std::vector<SearchPathStep> path;
     MovementSearchStatistics movements;
+    std::size_t shortcutRequests{};
+};
+struct MeasuredSpace final : SearchSpace, SearchShortcutSource {
+    MovementSearchSpace& space;
+    std::size_t requests{};
+    explicit MeasuredSpace(MovementSearchSpace& space) : space(space) {}
+    SourceRevision revision() const noexcept override {
+        return space.revision();
+    }
+    SearchEvaluation evaluate(SearchState state, WorkContext& context) override {
+        return space.evaluate(state, context);
+    }
+    SearchSourceStatus
+    expand(SearchState state, SearchTransitionSink& sink, WorkContext& context) override {
+        return space.expand(state, sink, context);
+    }
+    SearchSourceStatus exhaustionStatus() const noexcept override {
+        return space.exhaustionStatus();
+    }
+    bool supportsShortcuts() const noexcept override {
+        return space.supportsShortcuts();
+    }
+    SearchShortcutLookup
+    shortcut(SearchState from, SearchState target, WorkContext& context) override {
+        ++requests;
+        return space.shortcut(from, target, context);
+    }
 };
 Route solve(VolumeMovementBuild& source,
             Host& host,
             WorkBudget& work,
             Memory& memory,
-            std::uint64_t slice = 7) {
+            std::uint64_t slice = 7,
+            std::string_view strategy = searchAlgorithms::aStar) {
     require(source.status == SearchSourceStatus::ready && source.source, "source publication");
     MovementSearchSpace space(
         *source.source, host, source.goalState, {1 << 20, 1e-7, 1e-7}, {26, 1});
+    MeasuredSpace measured(space);
+    SearchSpace* graph = &space;
+    if (strategy == searchAlgorithms::thetaStar)
+        graph = &measured;
     SearchRegistry registry;
-    auto search = registry.create(searchAlgorithms::aStar,
-                                  space,
-                                  source.initialState,
-                                  work,
-                                  {1 << 16, 1 << 18, 1 << 26},
-                                  memory);
+    auto search = registry.create(
+        strategy, *graph, source.initialState, work, {1 << 16, 1 << 18, 1 << 26}, memory);
     require(search.query && search.status == SearchCreationStatus::ready, "common query");
     Route route;
     do {
         route.report = search.query->advance(slice);
     } while (route.report.status == SearchStatus::inProgress);
     route.movements = space.statistics();
+    route.shortcutRequests = measured.requests;
     if (route.report.status == SearchStatus::found) {
         route.path.resize(route.report.pathSize);
         require(search.query->copyPath(route.path) == SearchCopyStatus::copied, "owned path");
@@ -470,13 +500,19 @@ void availability() {
 struct Model final : MovementModel {
     std::shared_ptr<const MovementModel> base;
     SourceRevision version{70, 1};
+    bool priceDirectedRange{};
     explicit Model(std::shared_ptr<const MovementModel> base) : base(std::move(base)) {}
     SourceRevision revision() const noexcept override {
         return version;
     }
     MovementPrediction
     predict(const MovementRequest& r, Vec3 gravity, WorkContext& c) const override {
-        return base->predict(r, gravity, c);
+        auto prediction = base->predict(r, gravity, c);
+        if (priceDirectedRange && prediction.status == MovementStatus::ready
+            && r.initial.position.x < r.terminal.position.x
+            && (r.terminal.position - r.initial.position).length() > 10)
+            prediction.program.cost = 100;
+        return prediction;
     }
     MovementSampleResult
     sample(const MovementCandidate& m, double t, WorkContext& c) const override {
@@ -487,6 +523,134 @@ struct Model final : MovementModel {
         return base->bounds(m, a, b, c);
     }
 };
+void thetaActions() {
+    Scene scene;
+    scene.geometry.solids = {box({7, 0, 13}, {9, 2, 15})};
+    scene.build();
+    using Clock = std::chrono::steady_clock;
+    const auto compare = [&](std::string_view strategy) {
+        WorkBudget work(credits);
+        auto built = scene.source(work, caps, at({1, 4, 3}), at({15, 7, 10}));
+        const auto start = Clock::now();
+        auto route = solve(built, scene.host, work, scene.memory, 7, strategy);
+        const auto elapsed = std::chrono::duration<double, std::milli>(Clock::now() - start);
+        std::printf(
+            "any-angle mode=%.*s steps=%zu cost=%.17g work=%llu peak=%zu shortcuts=%zu elapsed_ms=%.3f\n",
+            static_cast<int>(strategy.size()),
+            strategy.data(),
+            route.path.size(),
+            route.report.cost,
+            static_cast<unsigned long long>(work.used()),
+            route.report.statistics.peakBytes,
+            route.shortcutRequests,
+            elapsed.count());
+        return route;
+    };
+    const auto ordinary = compare(searchAlgorithms::aStar);
+    const auto theta = compare(searchAlgorithms::thetaStar);
+    require(ordinary.report.status == SearchStatus::found && ordinary.path.size() > 2
+                && theta.report.status == SearchStatus::found && theta.path.size() == 2
+                && theta.report.cost < ordinary.report.cost && theta.shortcutRequests > 0,
+            "clear diagonal uses a stable and physically executable any-angle action");
+}
+
+void thetaClearance() {
+    Scene scene;
+    scene.build();
+    WorkBudget work(credits);
+    WorkContext context{work, scene.memory};
+    auto built = scene.source(work);
+    MovementSearchSpace clear(
+        *built.source, scene.host, built.goalState, {1 << 20, 1e-7, 1e-7}, {27, 1});
+    require(bool(clear.shortcut(built.initialState, built.goalState, context).transition),
+            "open volume admits the full body");
+    scene.host.obstacles = {box({7, 7, 8.1}, {9, 9, 8.3})};
+    ++scene.host.version.revision;
+    MovementSearchSpace blocked(
+        *built.source, scene.host, built.goalState, {1 << 20, 1e-7, 1e-7}, {27, 2});
+    const auto refused = blocked.shortcut(built.initialState, built.goalState, context);
+    require(refused.status == SearchSourceStatus::ready && !refused.transition
+                && blocked.statistics().refused == 1,
+            "visible center line cannot bypass a body collision");
+
+    Scene detour;
+    detour.geometry.solids = {box({7, 0, 0}, {9, 12, 12})};
+    detour.build();
+    auto alternative = detour.source(work);
+    MovementSearchSpace covered(
+        *alternative.source, detour.host, alternative.goalState, {1 << 20, 1e-7, 1e-7}, {28, 1});
+    const auto straight =
+        covered.shortcut(alternative.initialState, alternative.goalState, context);
+    require(straight.status == SearchSourceStatus::ready && !straight.transition
+                && covered.statistics().proposed == 0,
+            "occupied leaves eliminate the geometric shortcut before physics");
+    const auto route =
+        solve(alternative, detour.host, work, detour.memory, 7, searchAlgorithms::thetaStar);
+    require(route.report.status == SearchStatus::found && route.path.size() > 2,
+            "ordinary transitions still allow a validated detour");
+}
+
+void thetaCosts() {
+    Scene scene;
+    scene.geometry.solids = {box({7, 0, 13}, {9, 2, 15})};
+    scene.build();
+    auto model = std::make_shared<Model>(scene.model);
+    model->priceDirectedRange = true;
+    scene.choices.front().model = model;
+    const auto route = [&](MovementState from, MovementState target) {
+        WorkBudget work(credits);
+        auto source = scene.source(work, caps, from, target);
+        WorkContext context{work, scene.memory};
+        MovementSearchSpace space(
+            *source.source, scene.host, source.goalState, {1 << 20, 1e-7, 1e-7}, {27, 1});
+        const auto direct = space.shortcut(source.initialState, source.goalState, context);
+        require(direct.status == SearchSourceStatus::ready && direct.transition,
+                "the geometrically available chord has a real model cost in both directions");
+        return std::pair{
+            direct.transition->cost,
+            solve(source, scene.host, work, scene.memory, 7, searchAlgorithms::thetaStar)};
+    };
+    const auto first = at({1, 4, 3}), last = at({15, 7, 10});
+    const auto [expensive, forward] = route(first, last);
+    const auto [cheap, backward] = route(last, first);
+    require(forward.report.status == SearchStatus::found
+                && backward.report.status == SearchStatus::found && forward.report.cost < expensive
+                && forward.path.size() > 2 && backward.report.cost == cheap
+                && backward.path.size() == 2,
+            "a viable shortcut only replaces the ordinary path when its directed cost improves it");
+}
+
+void thetaLimits() {
+    Scene scene;
+    scene.build();
+    WorkBudget build(credits);
+    auto source = scene.source(build);
+    MovementSearchSpace space(
+        *source.source, scene.host, source.goalState, {1 << 20, 1e-7, 1e-7}, {27, 1});
+    SearchRegistry registry;
+    const auto open = [&](SearchSpace& graph, WorkBudget& work) {
+        auto query = registry.create(searchAlgorithms::thetaStar,
+                                     graph,
+                                     source.initialState,
+                                     work,
+                                     {32, 64, 1 << 16},
+                                     scene.memory);
+        require(bool(query.query), "Theta* registry returns a query with typed results");
+        return std::move(query.query);
+    };
+    WorkBudget none(0);
+    require(open(space, none)->advance(1).status == SearchStatus::workLimit,
+            "Theta* shares the caller's work grant");
+    VolumeSearchSpace geometric(*scene.volume, {1, 8, 8}, {15, 8, 8}, 1 << 20, {29, 1});
+    require(open(geometric, build)->advance(1).status == SearchStatus::unsupported,
+            "a source without an executable shortcut capability refuses the strategy");
+    auto query = open(space, build);
+    require(query->advance(1).status == SearchStatus::inProgress,
+            "query can suspend between frames");
+    ++scene.host.version.revision;
+    require(query->advance(1).status == SearchStatus::stale && query->report().pathSize == 0,
+            "world revision retires the search before an old action can publish");
+}
 void validity() {
     Scene scene;
     scene.build();
@@ -1187,6 +1351,14 @@ int main(int argc, char** argv) {
             portsResources();
         else if (category == "ports-epochs")
             portsEpochs();
+        else if (category == "theta-actions")
+            thetaActions();
+        else if (category == "theta-clearance")
+            thetaClearance();
+        else if (category == "theta-costs")
+            thetaCosts();
+        else if (category == "theta-limits")
+            thetaLimits();
         else
             throw std::runtime_error("unknown category");
         std::printf("volume movement %s: passed\n", argv[1]);

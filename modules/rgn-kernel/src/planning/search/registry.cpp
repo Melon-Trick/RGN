@@ -8,6 +8,7 @@ namespace rgn {
 SearchRegistry::SearchRegistry() {
     factories_.emplace(searchAlgorithms::aStar, search_detail::makeAStar);
     factories_.emplace(searchAlgorithms::dijkstra, search_detail::makeDijkstra);
+    factories_.emplace(searchAlgorithms::thetaStar, search_detail::makeThetaStar);
 }
 bool SearchRegistry::add(std::string key, SearchFactory factory) {
     if (key.empty() || !factory)

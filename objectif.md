@@ -37,8 +37,31 @@ de coût par unité de distance n'est établi.
 [LCM, choix du solveur et lissage](https://lcmnav3d.github.io/core-concepts.html) ·
 [Nash et al., Lazy Theta* en 3D](https://idm-lab.org/bib/abstracts/Koen10j.html).
 
+### Contrat retenu et validation native
+
+Le raccord encode départ, arrivée et variante de modèle/durée après la plage
+des actions ordinaires. Le volume natif expose une borne d'identifiants sous
+révision. Si le codage complet dépasse 64 bits, la stratégie reçoit un refus
+de capacité. Une table d'actions essayées aurait une consommation liée au
+nombre de raccords testés. Le filtre vérifie le segment sur des cellules
+fermées avec des intervalles élargis. La préparation commune vérifie la
+trajectoire et la marge réelle du corps.
+
+Basic Theta* conserve les étiquettes déjà développées afin que leurs enfants
+puissent reproduire leur coût exact sans stocker d'anciens parents. Les deux
+options de relaxation comparent leurs coûts orientés et validés. Le mode
+garde une seule étiquette par état et ne garantit pas le meilleur trajet dans
+l'ensemble des raccords possibles. Les cinq catégories et les 36 régressions
+directes passent sur Windows x64 Release. Le coût, le travail, la longueur
+et la mémoire sont mesurés avec A* lissé comme témoin.
+[Résultats](docs/navigation.md#theta-star-volume).
+[Filtre conservateur et validité](https://ompl.kavrakilab.org/core/stateValidation.html) ·
+[Daniel et al., coûts non uniformes et états fermés](https://s.aaai.org/Papers/JAIR/Vol39/JAIR-3912.pdf) ·
+[LCM, coûts comparés des solveurs Volume](https://lcmnav3d.github.io/core-concepts.html).
+
 ### Prochaine action
 
-Auditer la relaxation best-first et la description des actions Volume.
-Définir le plus petit contrat qui décrit un raccord stable et exerce sa
-préparation sous le même crédit, puis implémenter la relaxation native.
+Qualifier la sélection `rgn.thetastar` dans le sous-chaînage Java de profil.
+La clé utilise le registre C++ existant et la préparation Volume du même
+DSL. Vérifier les paquets Windows et Linux et republier leur assemblage
+Maven Local avant de passer à Lazy Theta*.

@@ -104,7 +104,7 @@ Region join(Region a, Region b) {
         return Region::mixedUnknown;
     return Region::mixed;
 }
-class Tree final : public Volume {
+class Tree final : public Volume, public VolumeCellIdBound {
 public:
     Tree(VolumeBuildInput input,
          VolumeSettings settings,
@@ -128,6 +128,9 @@ public:
     }
     const VolumeBuildStatistics& statistics() const noexcept override {
         return stats;
+    }
+    std::uint64_t cellIdLimit() const noexcept override {
+        return stats.cells;
     }
     VolumeCellResult locate(Vec3, WorkContext&) const override;
     VolumeCellResult cell(VolumeCellId, std::size_t, WorkContext&) const override;

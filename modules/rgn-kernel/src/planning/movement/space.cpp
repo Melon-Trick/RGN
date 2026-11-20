@@ -15,6 +15,10 @@ struct Leave {
         busy = false;
     }
 };
+struct Endpoint {
+    SearchState id;
+    MovementState state;
+};
 class ValidatingSink final : public MovementTransitionSink {
 public:
     ValidatingSink(SearchState state,
@@ -24,9 +28,10 @@ public:
                    MovementWorld& world,
                    MovementChecks checks,
                    WorkContext& context,
-                   MovementSearchStatistics& statistics)
+                   MovementSearchStatistics& statistics,
+                   const Endpoint* terminal = nullptr)
         : state_(state), canonical_(canonical), direction_(direction), sink_(sink), world_(world),
-          checks_(checks), context_(context), stats_(statistics) {}
+          checks_(checks), context_(context), stats_(statistics), terminal_(terminal) {}
     bool offer(const MovementTransition& transition) override {
         if (stopped_)
             return false;
@@ -38,7 +43,10 @@ public:
         if (!transition.model
             || (direction_ == SearchAdjacency::outgoing
                     ? transition.from != state_ || transition.request.initial != canonical_
-                    : transition.target != state_ || transition.request.terminal != canonical_))
+                    : transition.target != state_ || transition.request.terminal != canonical_)
+            || (terminal_
+                && (transition.target != terminal_->id
+                    || transition.request.terminal != terminal_->state)))
             return fail(SearchSourceStatus::invalid);
         const auto prepared = prepareMovement(
             *transition.model, transition.request, world_, checks_, context_.work, context_.memory);
@@ -78,8 +86,40 @@ private:
     MovementChecks checks_;
     WorkContext& context_;
     MovementSearchStatistics& stats_;
+    const Endpoint* terminal_;
     SearchSourceStatus status_{SearchSourceStatus::ready};
     bool stopped_{};
+};
+struct ArcProjection final : MovementLinkSink {
+    SearchArcSink& sink;
+    MovementWorld& world;
+    WorkContext& context;
+    const std::optional<MovementRouteSelection>& route;
+    SearchSourceStatus status{SearchSourceStatus::ready};
+    ArcProjection(SearchArcSink& output,
+                  MovementWorld& physical,
+                  WorkContext& work,
+                  const std::optional<MovementRouteSelection>& mode)
+        : sink(output), world(physical), context(work), route(mode) {}
+    bool offer(const MovementTransition& transition, const MovementPreparation& prepared) override {
+        if (prepared.status == MovementStatus::refused)
+            return true;
+        const auto& candidate = *prepared.candidate;
+        auto cost = candidate.program().cost;
+        if (route) {
+            const auto score =
+                movementRouteCost(*route, candidate, *transition.model, world, context);
+            status = score.status;
+            if (status != SearchSourceStatus::ready)
+                return false;
+            cost = score.value;
+        }
+        return sink.offer({transition.from,
+                           transition.target,
+                           transition.action,
+                           cost,
+                           candidate.program().priority});
+    }
 };
 }
 MovementSearchSpace::MovementSearchSpace(MovementSource& source,
@@ -89,9 +129,10 @@ MovementSearchSpace::MovementSearchSpace(MovementSource& source,
                                          SourceRevision revision,
                                          std::optional<MovementRouteSelection> route,
                                          MovementSearchCoverage coverage) noexcept
-    : source_(source), world_(world), goal_(goal), checks_(checks),
-      sourceRevision_(source.revision()), worldRevision_(world.revision()),
-      attemptRevision_(revision), route_(std::move(route)), coverage_(coverage) {}
+    : source_(source), shortcuts_(dynamic_cast<MovementShortcutSource*>(&source)), world_(world),
+      goal_(goal), checks_(checks), sourceRevision_(source.revision()),
+      worldRevision_(world.revision()), attemptRevision_(revision), route_(std::move(route)),
+      coverage_(coverage) {}
 bool MovementSearchSpace::current() const noexcept {
     return source_.revision() == sourceRevision_ && world_.revision() == worldRevision_;
 }
@@ -182,42 +223,77 @@ MovementSearchSpace::expand(SearchState state, SearchTransitionSink& sink, WorkC
     } forward{sink};
     return arcs(state, SearchAdjacency::outgoing, forward, context);
 }
+
+bool MovementSearchSpace::supportsShortcuts() const noexcept {
+    return shortcuts_ && shortcuts_->supportsShortcuts();
+}
+
+SearchShortcutLookup
+MovementSearchSpace::shortcut(SearchState from, SearchState target, WorkContext& context) {
+    using Status = SearchSourceStatus;
+    if (busy_) {
+        fault_ = Status::invalid;
+        return {fault_, {}};
+    }
+    busy_ = true;
+    Leave leave{busy_};
+    if (const auto status = health(context); status != Status::ready)
+        return {status, {}};
+    if (!supportsShortcuts())
+        return {Status::unsupported, {}};
+    if (!context.work.consume(1))
+        return {Status::workLimit, {}};
+    const auto initial = source_.state(from, context);
+    if (const auto status = health(context); status != Status::ready)
+        return {status, {}};
+    if (initial.status != Status::ready)
+        return {initial.status, {}};
+    const auto terminal = source_.state(target, context);
+    if (const auto status = health(context); status != Status::ready)
+        return {status, {}};
+    if (terminal.status != Status::ready)
+        return {terminal.status, {}};
+    if (!initial.state || !terminal.state || !finite(*initial.state) || !finite(*terminal.state))
+        return {Status::invalid, {}};
+
+    struct Best final : SearchArcSink {
+        std::optional<SearchTransition> transition;
+        bool offer(const SearchArc& arc) override {
+            if (!std::isfinite(arc.cost) || arc.cost < 0)
+                return false;
+            if (!transition || arc.cost < transition->cost)
+                transition = SearchTransition{arc.target, arc.action, arc.cost, arc.priority};
+            return true;
+        }
+    } best;
+    ArcProjection arcs{best, world_, context, route_};
+    const Endpoint endpoint{target, *terminal.state};
+    ValidatingSink validated(from,
+                             *initial.state,
+                             SearchAdjacency::outgoing,
+                             arcs,
+                             world_,
+                             checks_,
+                             context,
+                             statistics_,
+                             &endpoint);
+    const auto submitted = shortcuts_->shortcuts(from, target, validated, context);
+    if (const auto status = health(context); status != Status::ready)
+        return {status, {}};
+    if (validated.status() != Status::ready)
+        return {validated.status(), {}};
+    if (arcs.status != Status::ready)
+        return {arcs.status, {}};
+    if (validated.stopped())
+        return {Status::invalid, {}};
+    return {submitted, submitted == Status::ready ? best.transition : std::nullopt};
+}
+
 SearchSourceStatus MovementSearchSpace::arcs(SearchState state,
                                              SearchAdjacency direction,
                                              SearchArcSink& sink,
                                              WorkContext& context) {
-    struct Arcs final : MovementLinkSink {
-        SearchArcSink& sink;
-        MovementWorld& world;
-        WorkContext& context;
-        const std::optional<MovementRouteSelection>& route;
-        SearchSourceStatus status{SearchSourceStatus::ready};
-        Arcs(SearchArcSink& output,
-             MovementWorld& physical,
-             WorkContext& work,
-             const std::optional<MovementRouteSelection>& mode)
-            : sink(output), world(physical), context(work), route(mode) {}
-        bool offer(const MovementTransition& transition,
-                   const MovementPreparation& prepared) override {
-            if (prepared.status == MovementStatus::refused)
-                return true;
-            const auto& candidate = *prepared.candidate;
-            auto cost = candidate.program().cost;
-            if (route) {
-                const auto score =
-                    movementRouteCost(*route, candidate, *transition.model, world, context);
-                status = score.status;
-                if (status != SearchSourceStatus::ready)
-                    return false;
-                cost = score.value;
-            }
-            return sink.offer({transition.from,
-                               transition.target,
-                               transition.action,
-                               cost,
-                               candidate.program().priority});
-        }
-    } arcs{sink, world_, context, route_};
+    ArcProjection arcs{sink, world_, context, route_};
     const auto visited = inspect(state, direction, arcs, context);
     // The downstream search sink owns its refusal.
     return visited.stopped ? (arcs.status == SearchSourceStatus::ready ? SearchSourceStatus::invalid

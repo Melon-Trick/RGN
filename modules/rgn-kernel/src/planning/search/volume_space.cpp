@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/volume_search.h>
 #include "detail/volume_anchor.h"
+#include "../volume_status.h"
 #include <algorithm>
 #include <array>
 #include <cfenv>
@@ -16,34 +17,6 @@ struct Failure {
 void require(bool condition, Status status) {
     if (!condition)
         throw Failure{status};
-}
-Status mapped(VolumeStatus status) {
-    switch (status) {
-        case VolumeStatus::ready:
-            return Status::ready;
-        case VolumeStatus::workLimit:
-            return Status::workLimit;
-        case VolumeStatus::cellLimit:
-            return Status::stateLimit;
-        case VolumeStatus::temporaryMemoryLimit:
-        case VolumeStatus::retainedMemoryLimit:
-            return Status::memoryLimit;
-        case VolumeStatus::allocationFailure:
-            return Status::allocationFailure;
-        case VolumeStatus::numericRange:
-            return Status::numericRange;
-        case VolumeStatus::stale:
-            return Status::stale;
-        case VolumeStatus::missingData:
-            return Status::missingData;
-        case VolumeStatus::unsupported:
-            return Status::unsupported;
-        case VolumeStatus::resourceFailure:
-        case VolumeStatus::callbackFailure:
-            return Status::callbackFailure;
-        default:
-            return Status::invalid;
-    }
 }
 template <class F>
 Status attempt(WorkContext& context, F&& operation) {
@@ -92,7 +65,8 @@ freeAnchor(const Volume& volume, Vec3 point, SourceRevision revision, WorkContex
         require(volume.bounds().classify(point) != PointRelation::inside, Status::invalid);
         return {};
     }
-    require(located.status == VolumeStatus::ready, mapped(located.status));
+    require(located.status == VolumeStatus::ready,
+            planning_detail::volumeSourceStatus(located.status));
     require(bool(located.cell), Status::invalid);
     valid(volume, *located.cell);
     require(located.cell->bounds.classify(point) == PointRelation::inside, Status::invalid);
@@ -160,14 +134,14 @@ void VolumeSearchSpace::prepare(WorkContext& context) {
         return;
     const auto from = volume_.locate(start_, context);
     guard(context);
-    require(from.status == VolumeStatus::ready, mapped(from.status));
+    require(from.status == VolumeStatus::ready, planning_detail::volumeSourceStatus(from.status));
     require(bool(from.cell), Status::invalid);
     valid(volume_, *from.cell);
     requireFree(from.cell->region);
     require(from.cell->bounds.classify(start_) == PointRelation::inside, Status::invalid);
     const auto to = volume_.locate(goal_, context);
     guard(context);
-    require(to.status == VolumeStatus::ready, mapped(to.status));
+    require(to.status == VolumeStatus::ready, planning_detail::volumeSourceStatus(to.status));
     require(bool(to.cell), Status::invalid);
     valid(volume_, *to.cell);
     requireFree(to.cell->region);
@@ -211,7 +185,8 @@ SearchSourceStatus VolumeSearchSpace::indexPorts(std::pmr::memory_resource& reta
             const auto located = anchor(ordinal, context);
             const auto canonical = volume_.cell(located.cell.id, maximumScratch_, context);
             guard(context);
-            require(canonical.status == VolumeStatus::ready, mapped(canonical.status));
+            require(canonical.status == VolumeStatus::ready,
+                    planning_detail::volumeSourceStatus(canonical.status));
             require(canonical.cell && canonical.cell->id == located.cell.id && canonical.cell->leaf
                         && canonical.cell->region == VolumeRegion::free
                         && same(canonical.cell->bounds, located.cell.bounds),
@@ -236,7 +211,8 @@ VolumeSearchSpace::Resolved VolumeSearchSpace::resolve(SearchState identity, Wor
     const VolumeCellId cell{static_cast<std::uint32_t>(identity.value - count)};
     const auto result = volume_.cell(cell, maximumScratch_, context);
     guard(context);
-    require(result.status == VolumeStatus::ready, mapped(result.status));
+    require(result.status == VolumeStatus::ready,
+            planning_detail::volumeSourceStatus(result.status));
     require(result.cell && result.cell->id == cell, Status::invalid);
     valid(volume_, *result.cell);
     requireFree(result.cell->region);
@@ -270,7 +246,8 @@ SearchPresence VolumeSearchSpace::presence(SearchState identity, WorkContext& co
         const auto result = volume_.cell(
             {static_cast<std::uint32_t>(identity.value - count)}, maximumScratch_, context);
         guard(context);
-        require(result.status == VolumeStatus::ready, mapped(result.status));
+        require(result.status == VolumeStatus::ready,
+                planning_detail::volumeSourceStatus(result.status));
         require(result.cell && result.cell->id.value == identity.value - count, Status::invalid);
         if (!result.cell->leaf || result.cell->region == VolumeRegion::blocked)
             return;
@@ -509,7 +486,8 @@ SearchSourceStatus VolumeSearchSpace::enumerate(SearchState identity,
                 const auto visited = volume_.visit(*face, sink, maximumScratch_, context);
                 guard(context);
                 require(sink.failure == Status::ready, sink.failure);
-                require(visited.status == VolumeStatus::ready, mapped(visited.status));
+                require(visited.status == VolumeStatus::ready,
+                        planning_detail::volumeSourceStatus(visited.status));
             }
     });
 }

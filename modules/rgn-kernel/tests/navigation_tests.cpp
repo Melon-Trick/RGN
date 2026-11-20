@@ -1109,10 +1109,16 @@ void snapshotLifetime() {
     worldOwner.reset();
     require(weak.expired(), "last root pin releases all dependencies without owner cycle");
 }
+enum class VolumeComparison {
+    none,
+    direct,
+    smoothed
+};
 Counts volumeCase(std::optional<double> stopAt,
                   bool edited,
                   std::string_view strategy = searchAlgorithms::aStar,
-                  JourneyGoal goal = JourneyGoal::fixed) {
+                  JourneyGoal goal = JourneyGoal::fixed,
+                  VolumeComparison comparison = VolumeComparison::none) {
     rgn_tests::TrackingResource memory;
     rgn_tests::BoxVolumeGeometry geometry;
     geometry.solids = {rgn_tests::box({7, 0, 0}, {9, 12, 12})};
@@ -1136,10 +1142,15 @@ Counts volumeCase(std::optional<double> stopAt,
     const std::array<VolumeMovementVariant, 1> variants{{{{}, 0}}};
     auto values = settings();
     values.strategy = strategy;
+    if (comparison == VolumeComparison::smoothed)
+        values.smoothing = SmoothingSettings{
+            std::string(smoothingAlgorithms::greedyShortcut), 64, 16, 4, 4, 1 << 20, 1 << 20};
     auto config = resolved(values);
     SearchRegistry registry;
     MovementState initial{{2, 4, 4}, {}, {}, 0},
         terminal{journeyGoal(goal, {14, 4, 4}, {8, 4, 4}, work), {}, {}, 0};
+    const auto before = work.used();
+    const auto start = std::chrono::steady_clock::now();
     auto planned = NavigationBuilder()
                        .body({1}, world)
                        .configuration(config)
@@ -1152,6 +1163,36 @@ Counts volumeCase(std::optional<double> stopAt,
         return {};
     }
     require(bool(planned.plan), "Volume movement provider composed");
+    if (comparison != VolumeComparison::none) {
+        ready(*planned.plan);
+        if (comparison == VolumeComparison::smoothed) {
+            SmoothingRegistry smoothing;
+            const std::array models{model};
+            const SmoothingPermissions permissions{
+                {63, 1}, models, {}, planned.plan->prepared()->revision()};
+            const auto result = planned.plan->smooth(smoothing, permissions, {63, 2}, work);
+            require(result.report.status == MovementStatus::ready,
+                    "paired A* executes the configured smoothing pass");
+        }
+        const auto elapsed =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start);
+        const auto phases = planned.plan->prepared()->phases();
+        double length{}, cost{};
+        for (const auto& phase : phases) {
+            const auto& request = phase.candidate.request();
+            length += (request.terminal.position - request.initial.position).length();
+            cost += phase.candidate.program().cost;
+        }
+        std::printf(
+            "volume-comparison mode=%s phases=%zu chord=%.6f cost=%.17g work=%llu peak=%zu elapsed_ms=%.3f\n",
+            comparison == VolumeComparison::smoothed ? "astar-smoothed" : "theta",
+            phases.size(),
+            length,
+            cost,
+            static_cast<unsigned long long>(work.used() - before),
+            memory.peak,
+            elapsed.count());
+    }
     NoContacts contacts;
     ForceHost host(world,
                    contacts,
@@ -2534,7 +2575,18 @@ int main(int argc, char** argv) {
             selection();
         else if (category == "journeys")
             journeys();
-        else if (category == "random-point-journeys")
+        else if (category == "theta-volume") {
+            static_cast<void>(volumeCase({},
+                                         false,
+                                         searchAlgorithms::aStar,
+                                         JourneyGoal::fixed,
+                                         VolumeComparison::smoothed));
+            static_cast<void>(volumeCase({},
+                                         false,
+                                         searchAlgorithms::thetaStar,
+                                         JourneyGoal::fixed,
+                                         VolumeComparison::direct));
+        } else if (category == "random-point-journeys")
             randomPointJourneys();
         else if (category == "waypoint-order")
             waypointOrder();

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/volume_movement.h>
+#include "detail/volume_shortcut.h"
 #include <rgn/planning/volume_search.h>
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
@@ -28,7 +29,7 @@ struct Leave {
         busy = false;
     }
 };
-class Source final : public MovementSource {
+class Source final : public MovementSource, public MovementShortcutSource {
 public:
     Source(const Volume& volume,
            MovementState initial,
@@ -44,7 +45,8 @@ public:
                                                        initial.position,
                                                        terminal.position,
                                                        limits.maximumScratchBytes,
-                                                       revision) {}
+                                                       revision),
+          volume_(volume) {}
     SourceRevision revision() const noexcept override {
         return fault == Status::ready && geometry->revision() == identity
                    ? identity
@@ -110,6 +112,7 @@ public:
     }
     MovementState resolve(SearchState id, WorkContext& context) {
         require(context.work.consume(1), Status::workLimit);
+        require(!shortcutActions_ || shortcutActions_->represents(id), Status::invalid);
         SearchState geometric = id;
         const auto count = anchorCount();
         std::size_t variant{};
@@ -263,6 +266,47 @@ public:
             });
         });
     }
+    void initializeShortcuts(std::uint64_t maximumCells) noexcept {
+        const auto* bound = dynamic_cast<const VolumeCellIdBound*>(&volume_);
+        if (!bound)
+            return;
+        const auto cells = bound->cellIdLimit();
+        if (cells && cells <= maximumCells)
+            shortcutActions_ =
+                movement_detail::VolumeShortcutActions::fit(anchorCount() + cells * variants.size(),
+                                                            choices.size(),
+                                                            limits.maximumProposalsPerState);
+    }
+    bool supportsShortcuts() const noexcept override {
+        return bool(shortcutActions_);
+    }
+
+    Status shortcuts(SearchState from,
+                     SearchState target,
+                     MovementTransitionSink& sink,
+                     WorkContext& context) override {
+        return run(context, [&](WorkContext& local) {
+            require(bool(shortcutActions_), Status::unsupported);
+            require(shortcutActions_->represents(from, target), Status::invalid);
+            if (from == target || (!multiplePorts && (from.value == 1 || target.value == 0)))
+                return;
+            const auto first = resolve(from, local);
+            const auto last = resolve(target, local);
+            if (!shortcutVisible(first, last, local))
+                return;
+            const auto distance = (last.position - first.position).length();
+            require(std::isfinite(distance), Status::numericRange);
+            for (std::size_t index = 0; index < choices.size(); ++index) {
+                const movement_detail::VolumeShortcut link{from, target, index};
+                if (const auto proposal = makeShortcut(link, first, last, distance, local)) {
+                    require(sink.offer(*proposal), Status::invalid);
+                    healthy(local);
+                    require(choices[index].model->revision() == choices[index].revision,
+                            Status::stale);
+                }
+            }
+        });
+    }
     Status
     incoming(SearchState target, MovementTransitionSink& sink, WorkContext& context) override {
         return run(context, [&](WorkContext& local) {
@@ -315,6 +359,20 @@ public:
     MovementLookup describe(SearchAction action, WorkContext& context) override {
         std::optional<MovementTransition> result;
         const auto status = run(context, [&](WorkContext& local) {
+            if (shortcutActions_ && shortcutActions_->contains(action)) {
+                const auto link = shortcutActions_->decode(action);
+                require(link && link->from != link->target, Status::invalid);
+                require(multiplePorts || (link->from.value != 1 && link->target.value != 0),
+                        Status::invalid);
+                const auto first = resolve(link->from, local);
+                const auto last = resolve(link->target, local);
+                require(shortcutVisible(first, last, local), Status::invalid);
+                const auto distance = (last.position - first.position).length();
+                require(std::isfinite(distance), Status::numericRange);
+                result = makeShortcut(*link, first, last, distance, local);
+                require(bool(result), Status::invalid);
+                return;
+            }
             const SearchState from{action.value / limits.maximumProposalsPerState};
             enumerate(from, local, [&](const MovementTransition& proposal) {
                 if (proposal.action == action)
@@ -345,6 +403,33 @@ public:
     bool multiplePorts{};
     mutable bool busy{};
     mutable Status fault{Status::ready};
+
+private:
+    const Volume& volume_;
+    bool
+    shortcutVisible(const MovementState& first, const MovementState& last, WorkContext& context) {
+        const auto visibility = movement_detail::volumeVisibility(
+            volume_, first.position, last.position, limits.maximumScratchBytes, context);
+        require(visibility.status == Status::ready, visibility.status);
+        return visibility.visible;
+    }
+    std::optional<MovementTransition> makeShortcut(const movement_detail::VolumeShortcut& link,
+                                                   const MovementState& first,
+                                                   const MovementState& last,
+                                                   double distance,
+                                                   WorkContext& context) {
+        require(context.work.consume(1), Status::workLimit);
+        const auto& choice = choices[link.choice];
+        require(choice.model->revision() == choice.revision, Status::stale);
+        if (distance > choice.distance)
+            return {};
+        return MovementTransition{link.from,
+                                  link.target,
+                                  shortcutActions_->encode(link.from, link.target, link.choice),
+                                  choice.model,
+                                  {first, last, body, choice.duration}};
+    }
+    std::optional<movement_detail::VolumeShortcutActions> shortcutActions_;
 };
 VolumeMovementBuild buildSource(const Volume& volume,
                                 MovementState initial,
@@ -429,6 +514,7 @@ VolumeMovementBuild buildSource(const Volume& volume,
                             / limits.maximumProposalsPerState,
                 Status::numericRange);
         require(c == 0 || v <= maximum / c, Status::numericRange);
+        source->initializeShortcuts(cells);
         WorkContext context{work, upstream};
         source->healthy(context);
         result.status = Status::ready;

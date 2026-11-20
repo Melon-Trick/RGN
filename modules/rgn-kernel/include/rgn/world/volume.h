@@ -142,6 +142,13 @@ public:
     virtual VolumeRegionResult
     classify(const Aabb& local, std::size_t maximumScratchBytes, WorkContext&) const = 0;
 };
+// Optional metadata for consumers that encode pairs of opaque cell IDs.
+// Exclusive bound under the volume revision, independent of diagnostics.
+class VolumeCellIdBound {
+public:
+    virtual ~VolumeCellIdBound() = default;
+    virtual std::uint64_t cellIdLimit() const noexcept = 0;
+};
 struct VolumeBuildResult {
     VolumeStatus status;
     std::unique_ptr<Volume> volume;
