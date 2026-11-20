@@ -8,6 +8,7 @@ import java.util.Set;
 import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing.FacingTarget;
 import rgn.motion.following.OrientedFollowing;
+import rgn.motion.following.PathFollowing.AdaptiveSettings;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.Steering.CompositionSettings;
 import rgn.motion.steering.Steering.Settings;
@@ -194,7 +195,31 @@ public record
                   double maximumPhaseCost, long maximumLookAheadPhases, long maximumModels,
                   long maximumFixedJunctions, long maximumCandidates, long maximumKeyBytes,
                   long scratchBytes, long policyBytes, long maximumRecoveryPhases,
-                  Optional<Axes> axes, Optional<Avoidance> avoidance, boolean useSteeringProgram) {
+                  Optional<Axes> axes, Optional<Avoidance> avoidance, boolean useSteeringProgram,
+                  Optional<AdaptiveSettings> adaptive) {
+        public Following(Optional<String> strategy, List<Double> weights, double lookAheadDistance,
+                         double maximumPhaseCost, long maximumLookAheadPhases, long maximumModels,
+                         long maximumFixedJunctions, long maximumCandidates, long maximumKeyBytes,
+                         long scratchBytes, long policyBytes, long maximumRecoveryPhases,
+                         Optional<Axes> axes, Optional<Avoidance> avoidance,
+                         boolean useSteeringProgram) {
+            this(strategy,
+                 weights,
+                 lookAheadDistance,
+                 maximumPhaseCost,
+                 maximumLookAheadPhases,
+                 maximumModels,
+                 maximumFixedJunctions,
+                 maximumCandidates,
+                 maximumKeyBytes,
+                 scratchBytes,
+                 policyBytes,
+                 maximumRecoveryPhases,
+                 axes,
+                 avoidance,
+                 useSteeringProgram,
+                 Optional.empty());
+        }
         public Following(Optional<String> strategy, List<Double> weights, double lookAheadDistance,
                          double maximumPhaseCost, long maximumLookAheadPhases, long maximumModels,
                          long maximumFixedJunctions, long maximumCandidates, long maximumKeyBytes,
@@ -209,6 +234,7 @@ public record
             weights = List.copyOf(weights);
             Objects.requireNonNull(axes);
             Objects.requireNonNull(avoidance);
+            Objects.requireNonNull(adaptive);
             requireNonnegative(maximumLookAheadPhases, maximumModels, maximumFixedJunctions,
                                maximumCandidates, maximumKeyBytes, scratchBytes, policyBytes,
                                maximumRecoveryPhases);

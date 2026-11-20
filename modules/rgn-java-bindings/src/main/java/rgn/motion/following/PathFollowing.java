@@ -42,9 +42,26 @@ public final class PathFollowing {
         }
     }
 
+    /** World length, time and length per second squared. The fixed distance becomes the cap. */
+    public record AdaptiveSettings(double minimumLookAheadDistance, double lookAheadTime,
+                                   double maximumLateralAcceleration) {}
+
     /** Weights and their order are explicit. Zero recovery phases disables reconnection. */
     public record Settings(String strategy, double lookAheadDistance, double maximumPhaseCost,
-                           List<Double> weights, VelocityLimits velocity, Limits limits) {}
+                           List<Double> weights, VelocityLimits velocity, Limits limits,
+                           Optional<AdaptiveSettings> adaptive) {
+        public Settings(String strategy, double lookAheadDistance, double maximumPhaseCost,
+                        List<Double> weights, VelocityLimits velocity, Limits limits) {
+            this(strategy,
+                 lookAheadDistance,
+                 maximumPhaseCost,
+                 weights,
+                 velocity,
+                 limits,
+                 Optional.empty());
+        }
+        public Settings { Objects.requireNonNull(adaptive); }
+    }
 
     public record Guide(Revision revision, long phaseCount, long episode) {}
 

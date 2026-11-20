@@ -4,6 +4,7 @@ package rgn.motion.following;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import rgn.motion.following.PathFollowing.AdaptiveSettings;
 import rgn.navigation.configuration.NavigationSections.Axes;
 import rgn.navigation.configuration.NavigationSections.Avoidance;
 import rgn.navigation.profile.NavigationProfile;
@@ -31,6 +32,8 @@ public interface ProfileFollowing {
     ProfileFollowing useSteeringProgram();
     ProfileFollowing weights(List<Double> values);
     ProfileFollowing axes(Axes value);
+    /** Opt in to speed-dependent look-ahead and corner speed regulation. */
+    ProfileFollowing adaptive(AdaptiveSettings settings);
     /** Zero disables guide bridges; no global search or implicit grant. */
     ProfileFollowing guideRecovery(long maximumPhases);
     NavigationProfile.Builder end();

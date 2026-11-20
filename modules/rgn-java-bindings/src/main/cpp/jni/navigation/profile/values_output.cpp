@@ -287,10 +287,18 @@ jobject following(JNIEnv& env, const rgn::NavigationFollowingSettings& v) {
             optional(env, a.reversalAxis ? geometry::vector(env, *a.reversalAxis) : nullptr),
             optional(env, a.frame ? movement::revision(env, *a.frame) : nullptr));
     }
+    const auto adaptive = p.adaptive
+                              ? construct(env,
+                                          "rgn/motion/following/PathFollowing$AdaptiveSettings",
+                                          "(DDD)V",
+                                          p.adaptive->minimumLookAheadDistance,
+                                          p.adaptive->lookAheadTime,
+                                          p.adaptive->maximumLateralAcceleration)
+                              : nullptr;
     return construct(
         env,
         "rgn/navigation/configuration/NavigationSections$Following",
-        "(Ljava/util/Optional;Ljava/util/List;DDJJJJJJJJLjava/util/Optional;Ljava/util/Optional;Z)V",
+        "(Ljava/util/Optional;Ljava/util/List;DDJJJJJJJJLjava/util/Optional;Ljava/util/Optional;ZLjava/util/Optional;)V",
         optional(env, p.strategy.empty() ? nullptr : textValue(env, p.strategy)),
         movement::catalogue::durations(env, v.weights),
         p.lookAheadDistance,
@@ -305,7 +313,8 @@ jobject following(JNIEnv& env, const rgn::NavigationFollowingSettings& v) {
         static_cast<jlong>(p.maximumRecoveryPhases),
         optional(env, axes),
         optional(env, p.avoidance ? avoidance(env, *p.avoidance) : nullptr),
-        jboolean(v.useSteeringProgram));
+        jboolean(v.useSteeringProgram),
+        optional(env, adaptive));
 }
 }
 jobject origin(JNIEnv& env, rgn::ConfigurationOrigin value) {

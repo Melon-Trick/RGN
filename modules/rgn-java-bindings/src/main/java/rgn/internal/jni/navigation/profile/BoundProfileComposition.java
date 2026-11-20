@@ -11,6 +11,7 @@ import java.util.function.Supplier;
 import rgn.internal.jni.motion.steering.NativeChoice;
 import rgn.internal.navigation.AlgorithmKey;
 import rgn.internal.navigation.SmoothingSelection;
+import rgn.motion.following.PathFollowing.AdaptiveSettings;
 import rgn.motion.following.ProfileFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.PlanSmoothing.Strategy;
@@ -66,6 +67,7 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
     private List<Double> followingWeights = List.of();
     private boolean followingWeightsSpecified;
     private Axes followingAxes;
+    private AdaptiveSettings followingAdaptive;
     private long guideRecovery;
     private Execution execution;
     private boolean sealed, busy, fault;
@@ -358,6 +360,16 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
         return this;
     }
     @Override
+    public ProfileFollowing adaptive(AdaptiveSettings value) {
+        mutate(() -> {
+            requireFollowing();
+            if (followingAdaptive != null)
+                throw new IllegalStateException("Adaptive following is already declared");
+            followingAdaptive = Objects.requireNonNull(value);
+        });
+        return this;
+    }
+    @Override
     public ProfileFollowing guideRecovery(long maximumPhases) {
         mutate(() -> {
             requireFollowing();
@@ -402,12 +414,22 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
                 axes = new Axes(axes.radial(), axes.tangential(), axes.facing(),
                                 axes.facingTarget(), axes.tangentNormal(), axes.facingNormal(),
                                 axes.reversalAxis(), Optional.of(parent.orientation.frame()));
-            values.following(new Following(
-                Optional.ofNullable(followingKey), followingWeights, following.lookAheadDistance(),
-                following.maximumPhaseCost(), caps.maximumLookAheadPhases(), caps.maximumModels(),
-                caps.maximumFixedJunctions(), caps.maximumCandidates(), caps.maximumKeyBytes(),
-                caps.scratchBytes(), caps.policyBytes(), guideRecovery, Optional.ofNullable(axes),
-                following.avoidance(), followingProgram));
+            values.following(new Following(Optional.ofNullable(followingKey),
+                                           followingWeights,
+                                           following.lookAheadDistance(),
+                                           following.maximumPhaseCost(),
+                                           caps.maximumLookAheadPhases(),
+                                           caps.maximumModels(),
+                                           caps.maximumFixedJunctions(),
+                                           caps.maximumCandidates(),
+                                           caps.maximumKeyBytes(),
+                                           caps.scratchBytes(),
+                                           caps.policyBytes(),
+                                           guideRecovery,
+                                           Optional.ofNullable(axes),
+                                           following.avoidance(),
+                                           followingProgram,
+                                           Optional.ofNullable(followingAdaptive)));
         }
         if (execution != null)
             values.execution(execution);

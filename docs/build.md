@@ -29452,6 +29452,25 @@ Gradle WSL distinct. Le test Linux du fichier invalide peut afficher un
 avertissement HotSpot sur le JAR testé comme binaire. Le `PT_GNU_STACK`
 de `librgn_java.so` porte les flags `RW`.
 
+<a id="adaptive-following-java"></a>
+
+### Suivi adaptatif dans le DSL Java
+
+`following(parameters).adaptive(new AdaptiveSettings(minimumDistance,
+lookAheadTime, maximumLateralAcceleration))` active la politique.
+Les trois valeurs utilisent les unités du modèle. Le builder JNI appelle
+le sous-chaînage C++ et la configuration résolue expose `adaptive()`.
+Les anciens constructeurs créent une option vide. Les couches communes,
+de profil et de requête gardent leurs règles de remplacement et
+d'autorisation du suivi.
+[Contrat C++ et bilan du banc](navigation.md#adaptive-steering-plan).
+
+Le contrat du paquet compare deux profils actifs sur les mêmes parcours
+au sol et constate que l'option change la cible acquise depuis le noyau.
+Le test de programme vérifie l'option résolue pour le plan et la réparation.
+Les quatre contrats ciblés passent sous Windows x64 avec JDK25 et
+`-Xcheck:jni`. [Commandes](../tools/test/DEVELOPMENT.md).
+
 <a id="lazy-theta-star-java"></a>
 
 ### Sélection de Lazy Theta* dans un profil Volume Java

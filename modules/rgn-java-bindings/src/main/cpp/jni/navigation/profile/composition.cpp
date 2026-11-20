@@ -80,6 +80,7 @@ void compose(rgn::NavigationProfileBuilder& builder, rgn::NavigationOverrides in
         const auto& selected = *input.following;
         auto parameters = selected.selection;
         parameters.strategy.clear();
+        parameters.adaptive.reset();
         auto chain = builder.following(parameters, selected.maximumPolicyBytes);
         if (selected.useSteeringProgram)
             chain.useSteeringProgram();
@@ -88,6 +89,8 @@ void compose(rgn::NavigationProfileBuilder& builder, rgn::NavigationOverrides in
         chain.weights(selected.weights).guideRecovery(selected.selection.maximumRecoveryPhases);
         if (selected.oriented)
             chain.axes(*selected.oriented);
+        if (selected.selection.adaptive)
+            chain.adaptive(*selected.selection.adaptive);
     }
     if (input.execution) {
         auto parameters = *input.execution;

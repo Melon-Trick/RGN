@@ -8,6 +8,7 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.motion.following.ProfileFollowing;
+import rgn.motion.following.PathFollowing.AdaptiveSettings;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringChoice;
 import rgn.motion.steering.SteeringGuard;
@@ -189,6 +190,7 @@ public final class ProfileProgramContract {
     }
     private static void followingLayers() {
         var weights = List.of(1., .5, 0.);
+        var adaptive = new AdaptiveSettings(.125, .25, 2);
         var following = conditionalFollowing(Optional.empty(), weights);
         var limits = new NavigationProfile.ConfigurationLimits(128, 8, 65536);
         var base = ProfileCompositionContract.settings();
@@ -221,6 +223,7 @@ public final class ProfileProgramContract {
                             new ProfileFollowing.Parameters(1, 64, nativeLimits, Optional.empty()))
                         .useSteeringProgram()
                         .weights(weights)
+                        .adaptive(adaptive)
                         .end();
                 }
                 value.close();
@@ -231,6 +234,10 @@ public final class ProfileProgramContract {
                         var policy = config.following().orElseThrow();
                         require(policy.useSteeringProgram() && policy.weights().equals(weights),
                                 "both native snapshots keep the layer's following selection");
+                        require(
+                            policy.adaptive().equals(layer == 2 ? Optional.of(adaptive)
+                                                                : Optional.empty()),
+                            "the native profile reports an explicit opt-in and an absent default");
                         checkSnapshot(snapshot(config), "rgn.seek");
                     }
                     var patch = NavigationSections.builder()

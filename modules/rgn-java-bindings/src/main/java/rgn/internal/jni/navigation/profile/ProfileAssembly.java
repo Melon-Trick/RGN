@@ -93,12 +93,22 @@ final class ProfileAssembly {
             value.weights(),
             Math.min(limits.maximumCandidates(),
                      Math.min(limits.maximumWireBytes(), maximumWire) / Double.BYTES));
-        return new NavigationSections.Following(
-            Optional.ofNullable(value.strategy()), weights, value.lookAheadDistance(),
-            value.maximumPhaseCost(), limits.maximumLookAheadPhases(), limits.maximumModels(),
-            limits.maximumFixedJunctions(), limits.maximumCandidates(), limits.maximumKeyBytes(),
-            limits.maximumScratchBytes(), limits.maximumPolicyBytes(),
-            limits.maximumRecoveryPhases(), nativeAxes, avoidance);
+        return new NavigationSections.Following(Optional.ofNullable(value.strategy()),
+                                                weights,
+                                                value.lookAheadDistance(),
+                                                value.maximumPhaseCost(),
+                                                limits.maximumLookAheadPhases(),
+                                                limits.maximumModels(),
+                                                limits.maximumFixedJunctions(),
+                                                limits.maximumCandidates(),
+                                                limits.maximumKeyBytes(),
+                                                limits.maximumScratchBytes(),
+                                                limits.maximumPolicyBytes(),
+                                                limits.maximumRecoveryPhases(),
+                                                nativeAxes,
+                                                avoidance,
+                                                false,
+                                                value.adaptive());
     }
     static NavigationSections.SteeringSettings steering(PathFollowing.Settings following,
                                                         OrientedFollowing.Policy oriented) {

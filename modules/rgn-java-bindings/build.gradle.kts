@@ -834,6 +834,8 @@ val followingRegistryContracts = listOf("journeys", "admission", "callbacks", "r
     bindingTest("${name}Package", "rgn.FollowingRegistryContract", packaged = true, category = category)
     bindingTest("${name}Java", "rgn.FollowingRegistryContract", category = category)
 }
+bindingTest("testFollowingAdaptivePackage", "rgn.FollowingRegistryContract",
+    packaged = true, category = "adaptive-guide")
 val steeringPhaseRegistryContracts = listOf("realization", "validity", "callbacks", "resources", "continuation").map { category ->
     val name = "testSteeringPhaseRegistry${category.replaceFirstChar { it.uppercase() }}"
     bindingTest("${name}Package", "rgn.SteeringPhaseRegistryContract", packaged = true, category = category)

@@ -439,6 +439,13 @@ rgn::NavigationFollowingSettings ValuesReader::following(jobject source) {
                                             {},
                                             amount(v, "policyBytes")};
     result.useSteeringProgram = v.flag("useSteeringProgram");
+    if (auto value = option(env_, v, "adaptive")) {
+        Record parameters(env_, value);
+        result.selection.adaptive =
+            rgn::AdaptiveFollowingSettings{parameters.number("minimumLookAheadDistance"),
+                                           parameters.number("lookAheadTime"),
+                                           parameters.number("maximumLateralAcceleration")};
+    }
     if (auto value = option(env_, v, "avoidance"))
         result.selection.avoidance = avoidance(env_, value);
     if (auto value = option(env_, v, "axes")) {

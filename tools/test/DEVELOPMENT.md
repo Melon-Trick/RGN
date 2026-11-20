@@ -1,3 +1,16 @@
+<!-- Scope : steering adaptatif optionnel -->
+
+Reconstruire `rgn.path-following-contracts`, `rgn.oriented-following-contracts`
+et `rgn.navigation-following-contracts`. Cibler
+`rgn.path-following-adaptive-*` et `rgn.oriented-following-adaptive-guide-*`.
+Les régressions directes couvrent les deux familles de suivi, le suivi via
+navigation et les deux compositions `rgn.navigation-recovery-policy-configuration`
+et `rgn.navigation-profile-following-consumers`. Le mode `adaptive-corner`
+compare le suivi fixe et adaptatif sur les mêmes observations au sol.
+Cibler les paquets `testFollowingAdaptivePackage`,
+`testFollowingRegistryJourneysPackage`, `testFollowingRegistryResourcesPackage`
+et `testProfileProgramPackage` avec `-Xcheck:jni`.
+
 <!-- Scope : Lazy Theta* natif en Volume -->
 
 Reconstruire `rgn.volume-movement-contracts`, `rgn.navigation-contracts`,

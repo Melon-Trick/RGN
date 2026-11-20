@@ -10,6 +10,7 @@ import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Vec3;
 import rgn.motion.following.PathFollowing;
+import rgn.motion.following.PathFollowing.AdaptiveSettings;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringAlgorithm;
 import rgn.motion.steering.SteeringGuard;
@@ -117,6 +118,7 @@ public final class FollowingRegistryContract {
     }
     private static final class Source implements PathFollowing.ProgramCallbacks {
         int calls;
+        Vec3 firstGuide;
         boolean stale;
         RuntimeException error;
         @Override
@@ -127,6 +129,8 @@ public final class FollowingRegistryContract {
         public PathFollowing.ProgramObservation acquire(PathFollowing.ProgramQuery query,
                                                         SteeringProgram.Acquisition selected) {
             ++calls;
+            if (firstGuide == null)
+                firstGuide = query.guidePoint();
             if (error != null)
                 throw error;
             var recipe = selected.recipe();
@@ -157,6 +161,10 @@ public final class FollowingRegistryContract {
         }
         Setup(boolean flying, boolean repairing, SteeringRegistry registry, boolean useProgram,
               IncrementalStrategy repairStrategy) {
+            this(flying, repairing, registry, useProgram, repairStrategy, null);
+        }
+        Setup(boolean flying, boolean repairing, SteeringRegistry registry, boolean useProgram,
+              IncrementalStrategy repairStrategy, AdaptiveSettings adaptive) {
             this.flying = flying;
             this.repairing = repairing;
             host.upperVolumeBlocked = flying;
@@ -179,6 +187,8 @@ public final class FollowingRegistryContract {
                     following.useSteeringProgram();
                 else
                     following.linear("host.preference");
+                if (adaptive != null)
+                    following.adaptive(adaptive);
                 following.weights(List.of(1.))
                     .guideRecovery(4)
                     .end()
@@ -260,6 +270,25 @@ public final class FollowingRegistryContract {
                 plan.close();
             request.close();
             context.close();
+        }
+    }
+    private static void adaptiveGuide() {
+        var algorithm = new Algorithm();
+        var manual = new Source();
+        var automatic = new Source();
+        try (var registry = registry(algorithm);
+             var fixed = new Setup(false, false, registry, true);
+             var adapted = new Setup(false,
+                                     false,
+                                     registry,
+                                     true,
+                                     IncrementalStrategy.LPA_STAR,
+                                     new AdaptiveSettings(.125, .125, 3))) {
+            NavigationContextContract.drive(fixed.admit(registry, manual), fixed.physical());
+            NavigationContextContract.drive(adapted.admit(registry, automatic), adapted.physical());
+            require(manual.firstGuide != null && automatic.firstGuide != null &&
+                        !manual.firstGuide.equals(automatic.firstGuide),
+                    "Java opt-in changes the native guide sampled by the existing program");
         }
     }
     private static void journeys() {
@@ -598,6 +627,7 @@ public final class FollowingRegistryContract {
         NavigationContext.load(Path.of(args[0]));
         var category = args[args.length - 1];
         switch (category) {
+        case "adaptive-guide" -> adaptiveGuide();
         case "journeys" -> journeys();
         case "admission" -> admission();
         case "callbacks" -> callbacks();
