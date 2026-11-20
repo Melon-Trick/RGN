@@ -41,12 +41,30 @@ bool sortDeclarations(std::pmr::vector<Entry>& entries, WorkBudget& work) noexce
     return std::ranges::adjacent_find(entries, {}, &Entry::id) == entries.end();
 }
 
+bool resolveTimers(MachineStorage& machine, WorkBudget& work) noexcept {
+    for (auto& timer : machine.timers) {
+        const auto state = findSlot(machine.states, timer.owner, work);
+        const auto event = findSlot(machine.events, timer.event, work);
+        if (!state || !event || machine.states[*state].terminal
+            || machine.events[*event].kind != MissionValueKind::unit)
+            return false;
+        timer.ownerSlot = *state;
+    }
+    if (!chargeSort(machine.timers.size(), work))
+        return false;
+    std::ranges::sort(machine.timers, {}, &TimerEntry::ownerSlot);
+    return true;
+}
+
 bool resolveTransition(MachineStorage& data, TransitionEntry& entry, WorkBudget& work) noexcept {
     const auto& transition = entry.transition;
     const auto origin = findSlot(data.states, transition.from, work);
     const auto destination = findSlot(data.states, transition.to, work);
     const auto event = findSlot(data.events, transition.event, work);
     if (!origin || !destination || !event || data.states[*origin].terminal)
+        return false;
+    if (transition.entry == MissionEntry::history
+        && (data.hierarchy.empty() || data.hierarchy[*destination].historySlot == noState))
         return false;
     entry.destination = *destination;
     if (transition.match) {
@@ -70,20 +88,31 @@ bool resolveTransition(MachineStorage& data, TransitionEntry& entry, WorkBudget&
     return true;
 }
 
-bool compile(MachineStorage& data, MissionStateId initial, WorkBudget& work) noexcept {
+DecisionStatus compile(MachineStorage& data,
+                       MissionStateId initial,
+                       std::size_t maximumNesting,
+                       WorkBudget& work) {
+    auto refusal = [&] {
+        return work.exhausted() ? DecisionStatus::workLimit : DecisionStatus::invalidInput;
+    };
     if (!sortDeclarations(data.states, work) || !sortDeclarations(data.events, work)
         || !sortDeclarations(data.facts, work))
-        return false;
+        return refusal();
     const auto start = findSlot(data.states, initial, work);
     if (!start)
-        return false;
+        return refusal();
     data.initial = *start;
+    const auto hierarchy = compileHierarchy(data, maximumNesting, work);
+    if (hierarchy != DecisionStatus::ready)
+        return hierarchy;
+    if (!resolveTimers(data, work))
+        return refusal();
     for (auto& entry : data.transitions) {
         if (!resolveTransition(data, entry, work))
-            return false;
+            return refusal();
     }
     if (!chargeSort(data.transitions.size(), work))
-        return false;
+        return refusal();
     // T transitions occupy O(T) retained records, even on sparse graphs.
     // O(T log T) sorting with a total order avoids a second T-entry stable
     // sort buffer. Ordinal order breaks equal priorities deterministically.
@@ -94,7 +123,7 @@ bool compile(MachineStorage& data, MissionStateId initial, WorkBudget& work) noe
             return left.transition.priority > right.transition.priority;
         return left.ordinal < right.ordinal;
     });
-    return true;
+    return DecisionStatus::ready;
 }
 }
 
@@ -143,8 +172,36 @@ StateMachineBuilder& StateMachineBuilder::initial(MissionStateId id) noexcept {
 }
 
 StateMachineBuilder& StateMachineBuilder::state(MissionStateId id, bool terminal) noexcept {
-    if (enter() && reserve(data_->states.size(), limits_.maximumStates))
-        changeSetup(busy_, status_, *memory_, [&] { data_->states.push_back({id, terminal}); });
+    return declareState(id, terminal, {}, {}, MissionHistory::none);
+}
+
+StateMachineBuilder&
+StateMachineBuilder::child(MissionStateId parent, MissionStateId id, bool terminal) noexcept {
+    return declareState(id, terminal, parent, {}, MissionHistory::none);
+}
+
+StateMachineBuilder& StateMachineBuilder::compound(MissionStateId id,
+                                                   MissionStateId initialChild,
+                                                   MissionHistory history,
+                                                   std::optional<MissionStateId> parent) noexcept {
+    return declareState(id, false, parent, initialChild, history);
+}
+
+StateMachineBuilder& StateMachineBuilder::declareState(MissionStateId id,
+                                                       bool terminal,
+                                                       std::optional<MissionStateId> parent,
+                                                       std::optional<MissionStateId> initialChild,
+                                                       MissionHistory history) noexcept {
+    if (!enter())
+        return *this;
+    if (history < MissionHistory::none || history > MissionHistory::deep)
+        status_ = DecisionStatus::invalidInput;
+    else if (reserve(data_->states.size(), limits_.maximumStates))
+        changeSetup(busy_, status_, *memory_, [&] {
+            data_->states.push_back({id, terminal});
+            if (parent || initialChild)
+                data_->hierarchyDeclarations.push_back({id, parent, initialChild, history});
+        });
     return *this;
 }
 
@@ -155,6 +212,19 @@ StateMachineBuilder& StateMachineBuilder::event(MissionEventId id, MissionValueK
         status_ = DecisionStatus::invalidInput;
     else if (reserve(data_->events.size(), limits_.maximumEvents))
         changeSetup(busy_, status_, *memory_, [&] { data_->events.push_back({id, kind}); });
+    return *this;
+}
+
+StateMachineBuilder&
+StateMachineBuilder::after(MissionStateId owner, MissionEventId event, MissionTime delay) noexcept {
+    if (!enter())
+        return *this;
+    if (delay <= MissionTime::zero())
+        status_ = DecisionStatus::invalidInput;
+    else if (reserve(data_->timers.size(), limits_.maximumTimers))
+        changeSetup(busy_, status_, *memory_, [&] {
+            data_->timers.push_back({owner, event, delay, data_->timers.size()});
+        });
     return *this;
 }
 
@@ -175,7 +245,8 @@ StateMachineBuilder::transition(MissionTransition transition,
                                 std::span<const MissionFactWrite> writes) noexcept {
     if (!enter())
         return *this;
-    if (transition.guard && !transition.guard->data_)
+    if ((transition.guard && !transition.guard->data_)
+        || (transition.entry != MissionEntry::initial && transition.entry != MissionEntry::history))
         status_ = DecisionStatus::invalidInput;
     else if (reserve(data_->transitions.size(), limits_.maximumTransitions)
              && reserve(data_->writes.size(), limits_.maximumWrites, writes.size())) {
@@ -202,10 +273,16 @@ StateMachineBuild StateMachineBuilder::build() noexcept {
     sealed_ = true;
     if (!work_.consume(1))
         return {status_ = DecisionStatus::workLimit, {}};
-    if (!initial_ || !compile(*data_, *initial_, work_)) {
-        status_ = work_.exhausted() ? DecisionStatus::workLimit : DecisionStatus::invalidInput;
+    if (!initial_)
+        return {status_ = DecisionStatus::invalidInput, {}};
+    // Seal before compilation, including while an upstream allocator runs.
+    changeSetup(busy_, status_, *memory_, [&] {
+        const auto compiled = compile(*data_, *initial_, limits_.maximumNesting, work_);
+        if (status_ == DecisionStatus::ready)
+            status_ = compiled;
+    });
+    if (status_ != DecisionStatus::ready)
         return {status_, {}};
-    }
     return {DecisionStatus::ready, StateMachine(std::move(data_))};
 }
 }

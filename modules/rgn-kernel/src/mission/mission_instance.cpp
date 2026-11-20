@@ -5,12 +5,15 @@
 namespace rgn {
 using namespace mission_detail;
 
-MissionOpen StateMachine::open(MissionInstanceLimits limits, WorkContext& context) const noexcept {
+MissionOpen StateMachine::open(MissionInstanceLimits limits,
+                               WorkContext& context,
+                               MissionTime start) const noexcept {
     const auto machine = data_;
-    if (!machine)
+    if (!machine || start < MissionTime::zero())
         return {DecisionStatus::invalidInput, {}};
     if (!context.work.consume(1) || !context.work.consume(limits.maximumQueuedEvents)
-        || !context.work.consume(machine->facts.size()))
+        || !context.work.consume(machine->facts.size())
+        || !context.work.consume(machine->historySlots))
         return {DecisionStatus::workLimit, {}};
     std::shared_ptr<QuotaResource> memory;
     std::shared_ptr<InstanceStorage> instance;
@@ -22,15 +25,25 @@ MissionOpen StateMachine::open(MissionInstanceLimits limits, WorkContext& contex
     try {
         instance->machine = machine;
         instance->active = machine->initial;
+        instance->time = start;
         instance->maximumScratchBytes = limits.maximumScratchBytes;
+        instance->maximumActiveTimers =
+            std::min(limits.maximumActiveTimers, machine->timers.size());
         instance->memory = memory.get();
         // F facts, Q queued events: O(F + Q) initialization and retained
         // arrays, plus one shared pointer to the definition. The buffers
         // never grow during live steps or writes.
         instance->queue.resize(limits.maximumQueuedEvents);
+        instance->history.resize(machine->historySlots, noState);
+        instance->timers.reserve(instance->maximumActiveTimers);
         instance->facts.reserve(machine->facts.size());
         for (const auto& fact : machine->facts)
             instance->facts.push_back(fact.initial);
+        const StateChange entry{instance->active, noState};
+        const auto schedule = prepareTimers(*instance, entry, noState, start, context.work);
+        if (schedule != DecisionStatus::ready)
+            return {schedule, {}};
+        commitTimers(*instance, entry, noState, start);
     } catch (const std::bad_alloc&) {
         return {allocationStatus(memory.get()), {}};
     } catch (...) {
@@ -47,7 +60,8 @@ MissionStateId MissionInstance::state() const noexcept {
 }
 
 bool MissionInstance::terminal() const noexcept {
-    return data_->machine->states[data_->active].terminal;
+    return data_->machine->states[data_->active].terminal
+           && data_->machine->parent(data_->active) == noState;
 }
 
 std::uint64_t MissionInstance::revision() const noexcept {
@@ -55,7 +69,11 @@ std::uint64_t MissionInstance::revision() const noexcept {
 }
 
 MissionInstanceStatistics MissionInstance::statistics() const noexcept {
-    return {data_->count, data_->memory->resident(), data_->memory->peak()};
+    const auto next = data_->nextTimer == noState
+                          ? std::nullopt
+                          : std::optional{data_->timers[data_->nextTimer].deadline};
+    return {
+        data_->count, data_->memory->resident(), data_->memory->peak(), data_->timers.size(), next};
 }
 
 MissionPostStatus MissionInstance::post(MissionEvent event, WorkBudget& work) noexcept {
@@ -100,7 +118,7 @@ MissionStep MissionInstance::advance(MissionTime time,
                                      MissionObservation& observation,
                                      WorkContext& context) noexcept {
     const auto startWork = context.work.used();
-    MissionStep step{MissionOutcome::blocked, DecisionStatus::ready, state(), {}, {}, {}};
+    MissionStep step{MissionOutcome::blocked, DecisionStatus::ready, state(), {}, {}, {}, {}};
     auto finish = [&](DecisionStatus status) {
         step.status = status;
         step.statistics.work = context.work.used() - startWork;
@@ -117,7 +135,11 @@ MissionStep MissionInstance::advance(MissionTime time,
         data_->time = time;
         return finish(DecisionStatus::ready);
     }
-    if (!data_->count) {
+    // A cached index makes idle ticks O(1), independent of the number of
+    // declared or armed timers. One deadline takes precedence over the FIFO.
+    const auto next = data_->nextTimer;
+    const auto fired = next != noState && data_->timers[next].deadline <= time ? next : noState;
+    if (fired == noState && !data_->count) {
         step.outcome = MissionOutcome::idle;
         data_->time = time;
         return finish(DecisionStatus::ready);
@@ -125,10 +147,19 @@ MissionStep MissionInstance::advance(MissionTime time,
 
     data_->advancing = true;
     LeaveSetup leave{data_->advancing};
-    const auto& event = data_->queue[data_->head];
-    step.event = event.id;
+    MissionEvent timerEvent{};
+    const MissionEvent* input{};
+    if (fired != noState) {
+        const auto& declaration = data_->machine->timers[data_->timers[fired].definition];
+        timerEvent.id = declaration.event;
+        step.timer = declaration.ordinal;
+        input = &timerEvent;
+    } else {
+        input = &data_->queue[data_->head];
+    }
+    step.event = input->id;
     const auto [selection, peakScratchBytes] =
-        selectTransition(*data_, {*this, event, time}, observation, context);
+        selectTransition(*data_, {*this, *input, time, step.timer}, observation, context);
     step.statistics.peakScratchBytes = peakScratchBytes;
     const auto* transition =
         selection.index ? &data_->machine->transitions[*selection.index] : nullptr;
@@ -139,6 +170,15 @@ MissionStep MissionInstance::advance(MissionTime time,
     const auto writes = transition ? transition->lastWrite - transition->firstWrite : 0;
     if (!context.work.consume(writes + 1))
         return finish(DecisionStatus::workLimit);
+    std::optional<StateChange> change;
+    if (transition) {
+        change = prepareStateChange(*data_, *transition, context.work);
+        if (!change)
+            return finish(DecisionStatus::workLimit);
+    }
+    const auto schedule = prepareTimers(*data_, change, fired, time, context.work);
+    if (schedule != DecisionStatus::ready)
+        return finish(schedule);
 
     // W prevalidated writes: O(W) time and O(1) scratch. Fixed-size value
     // copies cannot throw, and no callback runs after this commit boundary.
@@ -148,12 +188,15 @@ MissionStep MissionInstance::advance(MissionTime time,
             const auto& write = data_->machine->writes[index];
             data_->facts[write.slot] = write.write.value;
         }
-        data_->active = transition->destination;
+        commitStateChange(*data_, *change);
         step.state = state();
         step.outcome = MissionOutcome::transitioned;
     }
-    data_->head = (data_->head + 1) % data_->queue.size();
-    --data_->count;
+    commitTimers(*data_, change, fired, time);
+    if (fired == noState) {
+        data_->head = (data_->head + 1) % data_->queue.size();
+        --data_->count;
+    }
     data_->time = time;
     return finish(DecisionStatus::ready);
 }

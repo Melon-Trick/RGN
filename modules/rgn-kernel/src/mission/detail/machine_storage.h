@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
-#include <rgn/mission/state_machine.h>
+#include "timer_schedule.h"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -41,7 +41,8 @@ struct TransitionEntry {
 
 struct MachineStorage {
     explicit MachineStorage(std::pmr::memory_resource& memory)
-        : states(&memory), events(&memory), facts(&memory), transitions(&memory), writes(&memory) {}
+        : states(&memory), events(&memory), facts(&memory), transitions(&memory), writes(&memory),
+          hierarchyDeclarations(&memory), hierarchy(&memory), timers(&memory) {}
     std::uint64_t revision{};
     std::size_t initial{};
     std::pmr::vector<StateEntry> states;
@@ -49,6 +50,17 @@ struct MachineStorage {
     std::pmr::vector<FactEntry> facts;
     std::pmr::vector<TransitionEntry> transitions;
     std::pmr::vector<FactWriteEntry> writes;
+    std::pmr::vector<HierarchyDeclaration> hierarchyDeclarations;
+    std::pmr::vector<HierarchyEntry> hierarchy;
+    std::pmr::vector<TimerEntry> timers;
+    std::size_t historySlots{};
+
+    std::size_t parent(std::size_t index) const noexcept {
+        return hierarchy.empty() ? noState : hierarchy[index].parent;
+    }
+    std::size_t depth(std::size_t index) const noexcept {
+        return hierarchy.empty() ? 0 : hierarchy[index].depth;
+    }
 };
 
 constexpr bool validKind(MissionValueKind kind) noexcept {

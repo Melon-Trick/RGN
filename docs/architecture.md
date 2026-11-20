@@ -16387,3 +16387,66 @@ seule transition. La vérification de format utilise clang-format
 22.1.8. L'audit de nommage analyse toutes les sources modifiées et
 couvre 18 fichiers. Les 744 autres fichiers sont hors de ce contrôle.
 [Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
+
+<a id="mission-hierarchy"></a>
+
+### États composés, historique et échéances
+
+`StateMachineBuilder` déclare les enfants, l'enfant initial de chaque
+état composé et la profondeur maximale. La compilation résout les
+parents, vérifie les cycles et calcule la feuille initiale de chaque état.
+L'instance conserve une seule feuille active. Pour chaque événement,
+elle examine d'abord les transitions de cette feuille, puis remonte
+vers la racine. Chaque niveau conserve son ordre de priorité et de
+déclaration. Une garde indéterminée maintient la préséance de sa
+transition. Une feuille terminale imbriquée laisse les ancêtres
+traiter les événements. Une feuille terminale à la racine clôt la
+mission.
+
+`MissionEntry::history` demande la reprise d'un état composé. En mode
+direct, la reprise recharge son dernier enfant puis suit l'initiale
+de cet enfant. En mode profond, elle retrouve la dernière feuille
+active sous l'état. Le premier accès suit la déclaration initiale.
+Un pas conserve les ancêtres communs aux chemins de départ et
+d'arrivée. Il écrit l'historique des états quittés et conserve une
+case par historique configuré. La préparation réserve le travail
+avant que le pas publie les faits, l'état et l'historique.
+[Harel, Statecharts](https://www.weizmann.ac.il/math/harel/sites/math.harel/files/users/user50/Statecharts.pdf) ·
+[W3C SCXML, historique](https://www.w3.org/TR/scxml/#history) ·
+[Boost Statechart, états et historique](https://www.boost.org/doc/libs/latest/libs/statechart/doc/tutorial.html).
+
+`after` arme un événement unitaire à l'entrée de son état, depuis la
+date fournie à l'ouverture ou au pas. Chaque appel peut traiter une
+échéance. Les échéances dues passent avant le FIFO externe. La date
+les départage, puis leur ordre de déclaration. La sortie annule les
+échéances restantes de l'état quitté. Une échéance bloquée par une
+garde ou un quota reste disponible. L'instance expose la prochaine
+date et le nombre d'échéances actives. Le noyau contrôle le plafond et
+la représentabilité des additions avant de publier la moindre mutation.
+La simulation et l'hôte utilisent le même contrat de temps monotone.
+[W3C SCXML, délai et annulation](https://www.w3.org/TR/scxml/#send) ·
+[libuv, timers ponctuels](https://docs.libuv.org/en/v1.x/timer.html) ·
+[ROS 2, abstraction du temps](https://design.ros2.org/articles/clock_and_time.html).
+
+Pour H états actifs, T transitions et K candidats examinés, la sélection
+prend O(H log T + K), hors lecture des gardes. La préparation d'une
+sortie prend un travail linéaire en la longueur des chemins parcourus
+et O(1) de mémoire temporaire. La table des échéances conserve une
+entrée par déclaration. L'instance borne son vecteur d'échéances
+armées et mémorise l'indice de la prochaine. Un pas sans événement
+ni échéance prête demande O(1) et un crédit. Une mise à jour du
+calendrier visite le vecteur actif et les échéances des états entrés.
+Pour A échéances actives, E états entrés, M déclarations et N nouvelles
+échéances, elle prend O(A + E log M + N) et O(1) de mémoire temporaire.
+Un tas indexé économiserait le balayage complet sur des calendriers
+denses au prix d'une structure supplémentaire. Le plafond actif fixe
+la taille maximale du balayage.
+
+Les tests ciblés vérifient quatre catégories et les dix régressions
+du DSL de conditions et du graphe plat. Le scénario de référence
+à profondeur deux publie une sortie sous 32 crédits et zéro octet
+de scratch. L'instance retient 384 octets dans sa configuration à
+quatre places en file, un fait et un historique. La vérification
+du calendrier couvre aussi l'égalité des dates, l'annulation, la
+suspension et le refus sans écriture.
+[Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).

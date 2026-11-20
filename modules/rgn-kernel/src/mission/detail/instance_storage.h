@@ -5,10 +5,15 @@
 
 namespace rgn::mission_detail {
 struct InstanceStorage {
-    explicit InstanceStorage(std::pmr::memory_resource& memory) : queue(&memory), facts(&memory) {}
+    explicit InstanceStorage(std::pmr::memory_resource& memory)
+        : queue(&memory), facts(&memory), history(&memory), timers(&memory) {}
     std::shared_ptr<const MachineStorage> machine;
     std::pmr::vector<MissionEvent> queue;
     std::pmr::vector<std::optional<MissionValue>> facts;
+    std::pmr::vector<std::size_t> history;
+    std::pmr::vector<ActiveTimer> timers;
+    std::size_t nextTimer{noState};
+    std::size_t maximumActiveTimers{};
     std::size_t active{}, head{}, tail{}, count{};
     MissionTime time{};
     std::size_t maximumScratchBytes{};

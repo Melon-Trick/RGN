@@ -31,30 +31,28 @@ ConditionTruth matchValue(const TransitionEntry& entry,
     }
     return event.value == expected ? ConditionTruth::trueValue : ConditionTruth::falseValue;
 }
-}
-
-TransitionSelection selectTransition(const InstanceStorage& instance,
-                                     const MissionObservationView& view,
-                                     MissionObservation& observation,
-                                     WorkContext& context) noexcept {
+OrderedSelection selectFromState(std::size_t state,
+                                 const InstanceStorage& instance,
+                                 const MissionEvent& event,
+                                 ObservationSource& source,
+                                 WorkContext& context,
+                                 std::size_t& peakScratchBytes) noexcept {
     const auto& transitions = instance.machine->transitions;
     // T transitions and K candidates for this key: O(log T + K) dispatch
     // time and O(1) index/snapshot scratch. Predicate evaluation adds O(V)
     // for visited condition nodes and peak O(D) for the deepest visited
     // condition. The host's reads are metered separately in that same context.
     if (!context.work.consume(2 * std::bit_width(transitions.size()) + 1))
-        return {{DecisionStatus::workLimit, {}}, 0};
-    const auto key = std::pair{view.instance.state(), view.event.id};
+        return {DecisionStatus::workLimit, {}};
+    const auto key = std::pair{instance.machine->states[state].id, event.id};
     const auto candidates = std::ranges::equal_range(transitions, key, {}, &TransitionEntry::key);
     const auto first = static_cast<std::size_t>(candidates.begin() - transitions.begin());
     const auto last = static_cast<std::size_t>(candidates.end() - transitions.begin());
-    ObservationSource source(observation, view);
-    std::size_t peakScratchBytes{};
-    const auto selection = selectOrdered(first, last, [&](auto index) {
+    return selectOrdered(first, last, [&](auto index) {
         if (!context.work.consume(1))
             return ConditionReading{DecisionStatus::workLimit, {}};
         const auto& candidate = transitions[index];
-        const auto truth = matchValue(candidate, instance, view.event);
+        const auto truth = matchValue(candidate, instance, event);
         if (truth != ConditionTruth::trueValue || !candidate.transition.guard)
             return ConditionReading{DecisionStatus::ready, truth};
         const auto evaluated =
@@ -62,6 +60,24 @@ TransitionSelection selectTransition(const InstanceStorage& instance,
         peakScratchBytes = std::max(peakScratchBytes, evaluated.statistics.peakScratchBytes);
         return evaluated.result;
     });
-    return {selection, peakScratchBytes};
+}
+}
+
+TransitionSelection selectTransition(const InstanceStorage& instance,
+                                     const MissionObservationView& view,
+                                     MissionObservation& observation,
+                                     WorkContext& context) noexcept {
+    ObservationSource source(observation, view);
+    std::size_t peakScratchBytes{};
+    // For H active states, T transitions and K visited candidates, lookup
+    // and scan cost O(H log T + K). The leaf and its nearest ancestors are
+    // examined lazily with constant scratch outside guard evaluation.
+    for (auto state = instance.active; state != noState; state = instance.machine->parent(state)) {
+        const auto selected =
+            selectFromState(state, instance, view.event, source, context, peakScratchBytes);
+        if (selected.status != DecisionStatus::ready || selected.index)
+            return {selected, peakScratchBytes};
+    }
+    return {{DecisionStatus::ready, {}}, peakScratchBytes};
 }
 }

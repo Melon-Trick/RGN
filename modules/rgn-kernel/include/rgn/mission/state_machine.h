@@ -54,6 +54,16 @@ struct MissionValueMatch {
     MissionValue equals;
 };
 
+enum class MissionHistory {
+    none,
+    shallow,
+    deep
+};
+enum class MissionEntry {
+    initial,
+    history
+};
+
 struct MissionTransition {
     MissionStateId from;
     MissionEventId event;
@@ -61,15 +71,20 @@ struct MissionTransition {
     std::int32_t priority{};
     std::optional<MissionValueMatch> match;
     std::optional<Condition> guard;
+    MissionEntry entry{MissionEntry::initial};
 };
 
 struct StateMachineLimits {
     std::size_t maximumStates, maximumEvents, maximumFacts, maximumTransitions, maximumWrites;
     std::size_t maximumBytes;
+    // Number of parent links above a leaf. Zero permits flat definitions.
+    std::size_t maximumNesting{};
+    std::size_t maximumTimers{};
 };
 
 struct MissionInstanceLimits {
     std::size_t maximumQueuedEvents, maximumBytes, maximumScratchBytes;
+    std::size_t maximumActiveTimers{};
 };
 
 enum class MissionOutcome {
@@ -96,6 +111,8 @@ struct MissionStep {
     // Declaration index in the immutable definition, even for a suspended guard.
     std::optional<std::size_t> transition;
     DecisionStatistics statistics;
+    // Declaration index of an internal timer, absent for an external event.
+    std::optional<std::size_t> timer;
 };
 
 struct MissionFactReading {
@@ -105,6 +122,8 @@ struct MissionFactReading {
 
 struct MissionInstanceStatistics {
     std::size_t queuedEvents, residentBytes, peakBytes;
+    std::size_t activeTimers;
+    std::optional<MissionTime> nextDeadline;
 };
 
 class MissionInstance;
@@ -113,6 +132,7 @@ struct MissionObservationView {
     const MissionInstance& instance;
     const MissionEvent& event;
     MissionTime time;
+    std::optional<std::size_t> timer;
 };
 
 // Read-only, synchronous observation. Neither view nor work context may escape.
@@ -130,6 +150,7 @@ class MissionInstance {
 public:
     MissionInstance(MissionInstance&&) noexcept = default;
     MissionInstance& operator=(MissionInstance&&) = delete;
+    // The active leaf. A terminal child still permits ancestor transitions.
     [[nodiscard]] MissionStateId state() const noexcept;
     [[nodiscard]] bool terminal() const noexcept;
     [[nodiscard]] std::uint64_t revision() const noexcept;
@@ -137,7 +158,8 @@ public:
     [[nodiscard]] MissionPostStatus post(MissionEvent, WorkBudget&) noexcept;
     [[nodiscard]] MissionFactReading fact(MissionFactId, WorkBudget&) const noexcept;
     [[nodiscard]] DecisionStatus setFact(MissionFactWrite, WorkBudget&) noexcept;
-    // At most one external event. A blocked step preserves both memory and head.
+    // At most one due timer or external event. A blocked step preserves the
+    // selected input and memory. Due timers precede the external FIFO.
     // Time is nonnegative and monotone across successful calls. A terminal
     // instance closes input and preserves any remaining queued event count.
     [[nodiscard]] MissionStep advance(MissionTime, MissionObservation&, WorkContext&) noexcept;
@@ -157,7 +179,8 @@ struct MissionOpen {
 // copies and their instances. Quota controllers use their respective upstream.
 class StateMachine {
 public:
-    [[nodiscard]] MissionOpen open(MissionInstanceLimits, WorkContext&) const noexcept;
+    [[nodiscard]] MissionOpen
+    open(MissionInstanceLimits, WorkContext&, MissionTime start = {}) const noexcept;
     [[nodiscard]] std::uint64_t revision() const noexcept;
 
 private:
@@ -178,7 +201,14 @@ public:
     StateMachineBuilder& operator=(const StateMachineBuilder&) = delete;
     StateMachineBuilder& initial(MissionStateId) noexcept;
     StateMachineBuilder& state(MissionStateId, bool terminal = false) noexcept;
+    StateMachineBuilder&
+    child(MissionStateId parent, MissionStateId, bool terminal = false) noexcept;
+    StateMachineBuilder& compound(MissionStateId,
+                                  MissionStateId initialChild,
+                                  MissionHistory = MissionHistory::none,
+                                  std::optional<MissionStateId> parent = {}) noexcept;
     StateMachineBuilder& event(MissionEventId, MissionValueKind) noexcept;
+    StateMachineBuilder& after(MissionStateId owner, MissionEventId, MissionTime delay) noexcept;
     StateMachineBuilder&
     fact(MissionFactId, MissionValueKind, std::optional<MissionValue> initial = {}) noexcept;
     StateMachineBuilder& transition(MissionTransition,
@@ -186,6 +216,11 @@ public:
     [[nodiscard]] StateMachineBuild build() noexcept;
 
 private:
+    StateMachineBuilder& declareState(MissionStateId,
+                                      bool,
+                                      std::optional<MissionStateId> parent,
+                                      std::optional<MissionStateId> initialChild,
+                                      MissionHistory) noexcept;
     bool enter() noexcept;
     bool reserve(std::size_t size, std::size_t limit, std::size_t count = 1) noexcept;
     StateMachineLimits limits_;
