@@ -1,3 +1,10 @@
+<!-- Scope : décisions de mission en Java -->
+
+Cibler `:rgn-java-bindings:testJniMissionDecision{Logic,Order,Branches,Resources,Ownership}Package`
+sur les paquets Windows et Linux x64. Chaque contrat utilise `-Xcheck:jni`.
+Les cas vérifient la logique à trois valeurs, l'ordre de lecture,
+les issues conditionnelles, les quotas et les durées de vie JNI.
+
 <!-- Scope : Robot et autorité de navigation -->
 
 Construire `rgn.navigation-session-contracts` et les quatre cibles de

@@ -16388,6 +16388,34 @@ seule transition. La vérification de format utilise clang-format
 couvre 18 fichiers. Les 744 autres fichiers sont hors de ce contrôle.
 [Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
 
+<a id="mission-decisions-java"></a>
+
+### Conditions et décisions de mission en Java
+
+Les builders `MissionCondition` et `MissionDecision` possèdent les
+builders C++ et leur crédit cumulé. Les opérateurs et branches sont
+transmis à leur propriétaire à mesure de leur déclaration. Un tableau
+Java d'opérations aurait à retenir le plan de déclaration et les vues
+des conditions avant de construire les mêmes objets natifs. Les appels
+fins évitent ce stockage et transmettent une déclaration de taille fixe
+à la fois. Leur nombre est proportionnel à la taille de la définition.
+Une décision capte les conditions natives immuables. La fermeture du
+builder ou de la vue Java d'une condition laisse cette capture utilisable.
+[Oracle, références et appels JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
+[Android NDK, possession des références JNI](https://developer.android.com/ndk/guides/jni-tips) ·
+[W3C SCXML, évaluation ordonnée des conditions](https://www.w3.org/TR/scxml/#AlgorithmforSCXMLInterpretation).
+
+Le résultat expose la vérité, la branche ou le refus du noyau, avec
+les crédits consommés et le pic de scratch. Les rappels empruntent le
+crédit et le scratch du calcul et expirent au retour de chaque lecture.
+La première exception hôte reste attachée au résultat. Les identités
+de prédicat et de branche conservent leurs 64 bits.
+
+Les cinq contrats ciblés passent sur le paquet Windows x64 avec
+`-Xcheck:jni`. Le test d'exports JNI passe. Le format clang-format
+22.1.8 et le nommage des six fichiers C++ du lot sont vérifiés.
+[Périmètre reproductible](../tools/test/DEVELOPMENT.md).
+
 <a id="mission-hierarchy"></a>
 
 ### États composés, historique et échéances

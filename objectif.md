@@ -41,7 +41,51 @@ bornés d'une même mission, y compris ses preuves de mouvement.
 [ROS 2 IDL, mappage typé et limites](https://design.ros2.org/articles/idl_interface_definition.html) ·
 [W3C SCXML, traitement des entrées](https://www.w3.org/TR/scxml/#AlgorithmforSCXMLInterpretation).
 
+Pour les conditions et décisions, les builders sont des propriétaires JNI
+confinés. Chaque ajout consomme le même crédit C++ et valide la même
+structure qu'un ajout natif. Un lot Java exigerait de stocker les
+opérations avant leur décodage, ainsi qu'une seconde gestion des refus
+et des références entre builders. Les appels fins gardent un coût JNI
+linéaire dans le nombre de déclarations et une seule structure résidente.
+L'évaluation emprunte le crédit et la mémoire de rappel existants.
+Le résultat conserve le statut natif et, le cas échéant, la première
+exception du rappel. Une décision capture une condition immuable sous
+son propriétaire natif et peut l'utiliser après la fermeture de sa vue Java.
+
+Le graphe conserve des identités distinctes pour états, événements et
+faits. Les valeurs à largeur fixe reprennent les quatre variantes C++.
+L'absence d'un fait se représente par une option vide et l'unité par une
+valeur distincte. Les règles de type, de finitude et de publication sont
+appliquées par le graphe natif à la déclaration et à l'exécution.
+
+Les déclarations à taille variable sont des tableaux typés empruntés
+pendant l'appel. Un tableau permet de déterminer le nombre de valeurs
+avant la première lecture, y compris pour une écriture déclarée par
+varargs. Une liste ouverte demanderait une itération dont la taille et les
+callbacks viendraient de l'appelant. Le transport impose un plafond
+explicite pour le scratch de traduction et prélève un crédit par valeur
+traduite du crédit de construction. Le builder natif vérifie ensuite les
+plafonds cumulatifs de la définition, et garde la première erreur. Les
+allocations JVM et la construction du tableau par l'appelant sont
+extérieures au quota natif.
+
+Une observation Java reçoit l'entrée sélectionnée et un accès en lecture
+aux faits de l'instance concernée. Le jeton de portée JNI existant protège
+l'emprunt. Les accès aux faits utilisent le même crédit que la garde et
+suivent la portée native jusque dans une sous-machine. Une copie complète
+de tous les faits imposerait un coût proportionnel à leur nombre à chaque
+garde, y compris si la garde ne lit aucun fait.
+[Oracle, tableaux et références JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#array-operations) ·
+[ROS 2 IDL, types de largeur fixe et séquences bornées](https://design.ros2.org/articles/idl_interface_definition.html) ·
+[W3C SCXML, modèle d'événement et traitement ordonné](https://www.w3.org/TR/scxml/#events).
+
 ### Validation et prochaine action
+
+Les cinq catégories des conditions et décisions passent sur Windows
+x64 sous `-Xcheck:jni`, ainsi que l'inventaire des exports.
+Le contrôle Linux x64 est lancé dans l'arbre existant. Les familles
+du graphe, des actions et du Robot restent à qualifier.
+[Contrat JNI des conditions et décisions](docs/architecture.md#mission-decisions-java).
 
 Inventorier les propriétaires Java et les délais de vie de leurs
 captures en commençant par les valeurs et les conditions de mission.
