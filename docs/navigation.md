@@ -1907,7 +1907,8 @@ les profils montrent que les comparaisons y dominent.
 [Detour, mises à jour progressives](https://recastnav.com/classdtTileCache.html) ·
 [C++ Core Guidelines, données transférées entre threads](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp31-pass-small-amounts-of-data-between-threads-by-value).
 
-Quinze tests ciblés passent sous Windows x64 Release. Quatre catégories
+Quinze tests ciblés passent sous Windows x64 Release et Linux x64 Debug.
+Quatre catégories
 ciblent priorité, déduplication et réception hors ordre,
 retrait et saturation de la file, pression et refus, puis construction
 Ground et Volume sur un worker distinct. Les régressions couvrent les baux,
@@ -1936,3 +1937,66 @@ restent à qualifier.
 
 Rejouer le [scope CTest](../tools/test/DEVELOPMENT.md) et
 `python -B tools/test/regional_streaming_profile.py <exécutable> --frames --repetitions 21`.
+
+<a id="regional-streaming-revisions"></a>
+
+### Révisions régionales et reprise observée
+
+Le cache dynamique emprunte un `RegionalGeometryRevisionView` de l'hôte.
+Cette vue reste cohérente pendant chaque opération propriétaire. Elle
+vérifie la clé complète du monde, du détail et de la construction. Le
+cache refuse les nouvelles acquisitions d'une clé retirée, même si
+ses octets restent résidents sous un bail. La collecte de frame vérifie
+les clés avant réception des travaux. Une clé retirée ou inconnue ne
+renouvelle pas l'intérêt d'un ancien ticket. Une collecte interrompue
+suspend les publications. Les motifs restent distincts dans le rapport
+de frame et dans le résultat d'acquisition.
+
+L'hôte fournit la dernière frame d'édition du détail courant. Le
+planificateur applique la fenêtre de stabilité configurée à ce seul
+candidat. Chaque nouvelle édition repousse la construction. Le calcul
+du délai est O(1) en temps et en scratch par clé, hors accès à la vue
+facturé sur le crédit du propriétaire. La mémoire additionnelle du
+planificateur se limite à ses compteurs et à la dernière frame. Un
+journal de toutes les révisions dans le cache dupliquerait la vue de
+l'hôte et croîtrait avec le monde. La construction immédiate reste
+disponible avec une fenêtre nulle. En cas d'édition continue, l'hôte
+observe la stabilisation et peut conserver l'attente physique.
+[Detour, regroupement des mises à jour de tuiles](https://recastnav.com/classdtTileCache.html) ·
+[Linux RCU, retrait distinct de la récupération mémoire](https://docs.kernel.org/RCU/whatisRCU.html) ·
+[OMPL, validation des mouvements](https://ompl.kavrakilab.org/core/stateValidation.html) ·
+[Nav2, arrêt si les observations deviennent indisponibles](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/collision_monitor/configuring_collision_monitor_node/).
+
+Sur Ground et Volume, le banc construit trois régions par le chemin
+worker et atteint un préfixe sous le permis initial. Une révision retire
+le détail de la région suivante, le permis est refusé à la frontière et
+le mouvement freine sous son propriétaire initial. Le reçu observé
+libère l'autorité et les fenêtres. Après deux pas d'attente, une nouvelle
+topologie permet de rechercher le suffixe vers le même but. Tant que
+le worker prépare la région rouverte, le raffinement retourne sa
+révision manquante. Après publication, le départ observé reprend via
+`RegionalStoppedDeparture` et le parcours atteint le but initial sous
+une seule autorité à la fois. Les régressions rejouent aussi l'admission
+après changement du monde physique et refusent l'observation périmée.
+
+Le comparatif déterministe `rgn.native-regional-contracts streaming-edits`
+modifie la même région de la frame 10 à la frame 13. Les modes publient
+exactement une fois la dernière révision et gardent le même pic réservé.
+Les crédits du worker et ceux du passage propriétaire sont distincts.
+
+| Domaine | Fenêtre (frames) | Constructions / écartées | Crédits propriétaire / construction | Pic cache (o) | Frame de disponibilité |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ground | 0 | 4 / 3 | 90 / 1 109 264 | 1 050 016 | 14 |
+| Ground | 2 | 1 / 0 | 52 / 277 316 | 1 050 016 | 16 |
+| Volume | 0 | 4 / 3 | 90 / 2 108 | 1 050 016 | 14 |
+| Volume | 2 | 1 / 0 | 52 / 527 | 1 050 016 | 16 |
+
+Vingt-sept tests ciblés passent sous Windows x64 Release. Les cinq
+nouveaux cas couvrent les éditions répétées, la publication tardive
+avec des demandes périmées et un crédit insuffisant, la pression avec
+un bail retiré et la reprise effective dans chacun des deux domaines.
+La vue de révision et la révocation du permis relèvent de l'hôte.
+Le contrôle de nommage clang-tidy 22 couvre les cinq fichiers C++
+modifiés à partir de la base CMake Linux, sans diagnostic.
+La suite qualifie la composition publique, le trajet mixte et la
+projection JNI. [Périmètre et commandes](../tools/test/DEVELOPMENT.md).

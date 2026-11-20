@@ -1,57 +1,59 @@
 # Objectif RGN
 
-## Tâche courante — Révisions régionales et reprise observée
+## Tâche courante — Composition publique, parcours mixte et JNI du streaming
 
-U07, U08, U11, U18, U25 et U31. Le [plan](docs/navigation.md#regional-streaming-plan)
-demande de regrouper les modifications régionales, leur appliquer une
-barrière de révision et relier la disponibilité du détail à la reprise physique.
-Le [streaming](docs/navigation.md#regional-frame-streaming) regroupe déjà
-les demandes par clé dans la frame et retire les travaux qui ne sont plus
-demandés. Une édition du monde doit aussi retirer le détail concerné lorsque
-plusieurs consommateurs gardent un ancien corridor.
+U07, U08, U10, U18, U25 et U31. Le [plan de streaming](docs/navigation.md#regional-streaming-plan)
+fixe le dernier lot. Le service natif charge les détails sous quotas,
+regroupe les edits et les vérifie sur le snapshot courant. Les parcours
+Ground et Volume atteignent leur but après une réouverture observée.
+Il faut qualifier la composition publique du même service et une jonction
+mixte puis exposer son contrat dans les bindings.
+[Révisions et preuves natives](docs/navigation.md#regional-streaming-revisions).
 
-### Choix à implémenter
+### Contrats à qualifier
 
-- Appliquer l'invalidation avant la publication des résultats et regrouper
-  le travail de reconstruction des régions sales par identité. Seule la
-  construction attend la période de consolidation configurable. Une région
-  qui change à nouveau remplace le candidat à construire, avec un stockage
-  borné et une saturation observable. Les révisions viennent de l'hôte.
-  Reconstruire immédiatement chaque changement dupliquerait le calcul en
-  rafale. Différer l'invalidation ouvrirait une fenêtre de publication
-  périmée.
-- Retirer la disponibilité de l'ancienne révision tout en conservant les
-  octets et baux existants jusqu'à leur libération. Un retour de worker
-  passe par la même barrière même si un consommateur redemande l'ancien
-  détail. Distinguer le retrait explicite du délai de construction et de
-  la pression mémoire. La mutation en place du détail exposerait ses
-  lecteurs à un changement pendant une validation.
-- Composer avec `RegionalRouteRepair`, `RegionalStoppedDeparture` et
-  `MovementExecution`. Le détail publié rend le raffinement possible.
-  Le transfert continue à exiger la couverture, le permis, l'observation
-  et la validation du monde courant. La reprise adopte les révisions sous
-  le même propriétaire de mouvement. Un permis périmé conduit aux protections
-  de maintien ou d'arrêt existantes, selon l'observation.
+- Le fournisseur raccorde le détail résident au préparateur régional Ground
+  ou Volume selon le contrat déjà utilisé par le DSL. Les entrées de
+  préparation, les budgets du corps et les validations du monde restent
+  associés à la demande physique. Le worker possède les données nécessaires
+  à la géométrie et le propriétaire forme la source de mouvement. Une
+  composition par domaine conserverait des caches et des politiques
+  d'admission concurrents pour une jonction.
+- Projeter vers Java la demande de détail manquante, les limites par frame,
+  la résidence et les résultats d'admission. La composition réutilise
+  les propriétaires de `RegionalWorld` et du plan. Les callbacks JNI
+  actuels de `RegionalGeometry.Provider` empruntent leurs entrées pendant
+  un appel. Leur projection asynchrone demande des données possédées ou
+  des poignées à durée de vie explicite et un exécuteur borné. Capturer
+  un `JNIEnv` ou les références locales du fournisseur dans le travail
+  rendrait les accès invalides sur un worker.
+- Les diagnostics Studio et le banc partagent les compteurs natifs.
+  Les rapports de mesure portent sur une comparaison identique et
+  reposent sur des sorties explicites. Le comportement de production
+  reste mémoire seule.
 
-[Detour, consolidation des tuiles modifiées](https://recastnav.com/classdtTileCache.html) ·
-[Linux RCU, retrait et récupération séparés](https://docs.kernel.org/RCU/whatisRCU.html) ·
-[OMPL, validation du mouvement](https://ompl.kavrakilab.org/core/stateValidation.html) ·
-[Nav2, arrêt en absence d'observation actuelle](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/collision_monitor/configuring_collision_monitor_node/).
+[JNI, confinement du pointeur d'interface](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
+[C++ Core Guidelines, transfert par valeur entre threads](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp31-pass-small-amounts-of-data-between-threads-by-value) ·
+[OMPL, propriétaires de la validation du mouvement](https://ompl.kavrakilab.org/core/stateValidation.html) ·
+[LCM, diagnostics de streaming](https://lcmnav3d.github.io/editor-tools.html).
 
 ### Validation et prochaine action
 
-La référence Windows x64 Release passe `repair-revisions`, `moving-revoked`,
-`renew-revoked` et `restart-refusals`. `refreshTopology` conserve le
-crédit cumulatif et requiert le même monde. Après édition du monde, le
-raffinement repart de l'arrêt observé via `RegionalStoppedDeparture`,
-avec un connecteur validé dans le nouveau monde.
+La référence mixte Windows x64 Release passe les quatre cas
+`rgn.joined-movement-regional*`. Dans `regional-relay`, le parcours
+Ground–Volume–Ground atteint le but en 8 unités de temps simulé. Le cas
+`regional-revoked` confirme un arrêt en vol à 6 unités sous le permis
+initial. Le pic conjoint des baux de ces deux fenêtres est de 160 octets
+hors géométrie de la scène. Réutiliser ces trajets en raccordant le
+fournisseur résident et les préparateurs du DSL.
 
-Prochaine action. Fixer le lot borné de révisions à appliquer avant la
-réception des travaux et son raccord au fournisseur. Tester cinq catégories.
-Éditions rapprochées sous fenêtre configurée, résultat tardif d'une
-révision retirée, saturation avec baux en cours, attente ou arrêt confirmé
-à la frontière fermée, puis réouverture et reprise sur observation fraîche.
-Comparer le nombre de constructions et les pics réservés avec et sans
-regroupement sur des éditions répétées. La qualification mixte et JNI
-reste au lot suivant. Les extensions any-angle et steering adaptatif
-sont suivies dans [remaining.md](remaining.md).
+`NativeRegionalWorld.RouteBuild` projette le
+statut et les octets. Le résultat de raffinement natif peut identifier
+une région exacte manquante, l'information doit parvenir au demandeur
+Java avec l'échec correspondant. Tester chargement froid et chaud,
+révision et pression, jonction physique, parité des résultats et cycle
+de vie JNI. Rejouer les références de latence, d'attente, de travail
+et de mémoire et qualifier les consommateurs ciblés. En cas de
+changement JNI, remplacer le JAR Maven Local 1.0.0 après validation de
+ses paquets. Les extensions any-angle et le steering adaptatif
+restent suivis dans [remaining.md](remaining.md).

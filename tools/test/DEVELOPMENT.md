@@ -1,3 +1,14 @@
+<!-- Scope : révisions du streaming et reprise observée -->
+
+Recompiler `rgn.native-regional-contracts` dans l'arbre existant.
+Cibler `streaming-{edits,revision-barrier,revision-leases,recovery-ground,recovery-volume}`,
+les autres `streaming-*`, `resident-*`, `shared-*`, `availability-*`,
+`repair-revisions`, `restart-*`, `moving-revoked` et `renew-revoked`.
+Exécuter le binaire avec `streaming-edits` pour imprimer le comparatif à
+zéro et deux frames de consolidation. Contrôler les versions refusées,
+le maintien des baux, la limite d'octets et le départ confirmé uniquement
+après l'arrêt observé et la publication de la région rouverte.
+
 <!-- Scope : streaming automatique et budget par frame -->
 
 Reconstruire `rgn.native-regional-contracts` dans l'arbre existant. Cibler

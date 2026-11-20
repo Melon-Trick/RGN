@@ -13,7 +13,8 @@ L'[objectif](objectif.md) expose le lot d'implémentation courant.
   [Contrats et comparaison froid/chaud](docs/navigation.md#regional-geometry-residence).
 - [x] Streaming automatique, regroupement des demandes et budget partagé par frame.
   [Contrats natifs et comparaison par frame](docs/navigation.md#regional-frame-streaming).
-- [ ] Mises à jour regroupées, annulation, admission et reprise au changement de région.
+- [x] Mises à jour regroupées, annulation, admission et reprise au changement de région.
+  [Barrière, arrêt observé et comparaison des edits](docs/navigation.md#regional-streaming-revisions).
 - [ ] Qualification Ground/Volume/mixte, intégration DSL et projection JNI ciblée.
 
 Le [plan d'implémentation](docs/navigation.md#regional-streaming-plan)
