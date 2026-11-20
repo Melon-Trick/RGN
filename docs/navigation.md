@@ -2054,4 +2054,5 @@ du streaming restent celles du [banc Ground et Volume](#regional-frame-streaming
 Le cas `regional-streamed-profile` utilise les modèles du catalogue
 capturé, retrouve les trois phases attendues et refuse les doublons et
 les clés hors sélection. Vingt-trois tests natifs ciblés passent sous
-Windows x64 Release. [Périmètre et commandes](../tools/test/DEVELOPMENT.md).
+Windows x64 Release et Linux x64 Debug.
+[Périmètre et commandes](../tools/test/DEVELOPMENT.md).
