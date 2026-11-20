@@ -47,13 +47,27 @@ Le noyau garde son horloge hôte et ses quotas publics.
 [WPILib, ressources et commandes concurrentes](https://docs.wpilib.org/en/stable/docs/software/commandbased/command-scheduler.html) ·
 [BehaviorTree.CPP, actions réactives et asynchrones](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_04_sequence/).
 
+Le plan natif compile un arbre préordonné partagé. Le crédit et les
+invariants de structure sont ceux déjà employés par les conditions.
+L'instance retient un enregistrement par nœud et un propriétaire par
+ressource déclarée. Une séquence mémorise son premier sous-arbre
+inachevé. Un groupe parallèle ouvre ses branches dans l'ordre déclaré
+et les actions sur la même ressource attendent. L'échec d'une branche
+arrête les autres branches actives du plan, puis attend leurs reçus
+terminaux. Un exécuteur par branche dupliquerait ses ressources et
+rendrait les conflits interbranches plus difficiles à arbitrer.
+
+Chaque ordre transporte une portée unique fournie par l'hôte, un numéro
+croissant de tentative et l'indice de l'invocation. Les reçus valident
+ces trois données et le statut courant. Un ordre d'arrêt reste corrélé
+à la tentative démarrée. La reprise explicite conserve les invocations
+réussies et n'est permise que si les invocations interrompues sont
+déclarées reprenables. Elle émet de nouveaux numéros de tentative.
+
 ### Validation et prochaine action
 
-Commencer par le cycle de vie d'une action native et sa corrélation,
-puis lier l'arbitrage, les compositions et la reprise à la mission
-existante. Prévoir cinq catégories ciblées portant sur schémas et
-reçus, annulation et résultats tardifs, séquences et reprise, groupes
-parallèles et conflits de ressources, quotas et publication sous refus.
-Rejouer les régressions de l'interpréteur de mission sur les deux
-plateformes x64. Documenter les coûts en travail et mémoire avant de
-cocher la tranche.
+Le moteur d'actions natif passe les cinq catégories sous Windows x64.
+Il reste à lier les lancements aux transitions et les résultats aux
+faits et événements internes. Rejouer les cinq catégories complètes
+et les quinze régressions du DSL sur Windows et Linux x64. Consigner
+les coûts en travail et mémoire avant de cocher la tranche.

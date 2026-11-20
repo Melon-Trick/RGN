@@ -106,6 +106,7 @@ list(APPEND kernelSources src/motion/smoothing/registry.cpp
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 list(APPEND kernelSources src/mission/condition.cpp src/mission/decision.cpp
+    src/mission/action_plan.cpp src/mission/action_run.cpp src/mission/algorithms/action_ready.cpp
     src/mission/state_machine.cpp src/mission/mission_instance.cpp src/mission/submachine_run.cpp
     src/mission/detail/mission_step.cpp src/mission/detail/submachine_storage.cpp
     src/mission/algorithms/condition_evaluation.cpp src/mission/algorithms/transition_selection.cpp
@@ -148,6 +149,12 @@ if(PROJECT_IS_TOP_LEVEL)
 endif()
 if(BUILD_TESTING)
     set(rgnStudioFixtures "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/studio/src")
+    add_executable(rgn.mission-action-contracts tests/mission_action_tests.cpp)
+    target_link_libraries(rgn.mission-action-contracts PRIVATE RGN::Kernel)
+    foreach(category schemas cancellation sequence parallel quotas)
+        add_test(NAME "rgn.mission-action-${category}" COMMAND rgn.mission-action-contracts "${category}")
+        set_tests_properties("rgn.mission-action-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     add_executable(rgn.mission-condition-contracts tests/mission_condition_tests.cpp)
     target_link_libraries(rgn.mission-condition-contracts PRIVATE RGN::Kernel)
     foreach(category truth order branches validity resources)

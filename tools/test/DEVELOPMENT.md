@@ -1,3 +1,11 @@
+<!-- Scope : actions de mission -->
+
+Construire `rgn.mission-action-contracts` puis cibler
+`rgn.mission-action-*`. Les cinq catégories couvrent les schémas et
+reçus, l'annulation corrélée, les séquences et la reprise, le parallélisme
+avec conflits, et les quotas. Au raccord aux transitions, rejouer aussi
+les quinze tests du graphe, de la logique et de la hiérarchie ci-dessous.
+
 <!-- Scope : hiérarchie des missions -->
 
 Construire `rgn.mission-hierarchy-contracts`, puis les deux cibles de
