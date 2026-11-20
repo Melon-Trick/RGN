@@ -52,9 +52,9 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
 - [x] Conditions natives à trois valeurs, XOR, branchements
   `ifThen`, `elseIf`, `otherwise` et traitement de l'indéterminé.
   [Contrat et régressions du steering](docs/architecture.md#mission-conditions).
-- [ ] Graphe générique C++, états et transitions, ordre déterministe,
+- [x] Graphe générique C++, états et transitions, ordre déterministe,
   événements et faits typés, choix par valeur, mémoire et limites par
-  instance.
+  instance. [Contrat et résultats Windows/Linux](docs/architecture.md#mission-state-machine).
 - [ ] États hiérarchiques, historique de reprise, minuteries et
   sous-machines avec entrées et sorties explicites.
 - [ ] Actions typées, résultats corrélés, annulation confirmée,

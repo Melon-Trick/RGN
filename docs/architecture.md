@@ -16321,3 +16321,69 @@ de nommage C++ analyse tous les fichiers modifiés et couvre 20 fichiers,
 avec 734 hors de son périmètre. Les entrées et sorties des générateurs
 JNI existants restent vérifiées.
 [Périmètre reproductible](../tools/test/DEVELOPMENT.md).
+
+<a id="mission-state-machine"></a>
+
+### Graphe de mission et instances typées
+
+`StateMachineBuilder` assemble une révision immuable et résout les
+références avant publication. Les déclarations peuvent précéder les
+objets référencés. Les doublons, les références manquantes et les
+transitions partant d'un état terminal sont refusés. Le builder prend
+possession des valeurs, des écritures et des références aux conditions.
+Chaque appel à `open` crée une file circulaire bornée, un état actif et
+les faits de l'instance. Plusieurs instances partagent le graphe et
+peuvent évoluer avec des hôtes et des crédits différents.
+[Contrat C++](../modules/rgn-kernel/include/rgn/mission/state_machine.h).
+
+Les identités d'état, d'événement et de fait sont distinctes. Un schéma
+déclare une valeur unitaire, un booléen, un entier signé de 64 bits ou
+un réel fini. Un fait peut être absent tout en restant déclaré. Une
+comparaison de valeur vérifie l'égalité exacte et le type déclaré. Une
+valeur structurée nécessitera un schéma versionné et des champs bornés.
+Un dictionnaire ouvert ou un objet hôte opaque ne permettrait pas la
+même validation ni un plafond de mémoire vérifiable.
+[ROS 2 IDL, scalaires et collections bornées](https://design.ros2.org/articles/idl_interface_definition.html) ·
+[BehaviorTree.CPP, ports typés](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_02_basic_ports/) ·
+[W3C SCXML, modèle d'événement](https://www.w3.org/TR/scxml/#events).
+
+Un appel à `advance` traite au plus la tête de file, à une date
+monotone fournie par l'hôte. Pour le couple état et événement, la
+priorité la plus élevée passe en premier. L'ordre de déclaration
+départage les égalités. Une comparaison de valeur s'applique avant
+la condition observée. Une garde fausse conduit au candidat suivant.
+Une garde indéterminée suspend l'événement et expose l'indice de la
+transition. Le même noyau de sélection ordonnée sert aux décisions
+`ifThen` et aux transitions. Le passage termine avec un état, un motif
+et des crédits consommés. Un refus conserve l'état, les faits et la
+tête de file. Après la réservation de tous les crédits d'écriture,
+le pas publie les faits dans l'ordre déclaré, puis avance l'état et la
+file sans rappel hôte. Une fin ferme les entrées et laisse visible le
+nombre d'événements déjà en attente.
+[W3C SCXML, traitement ordonné](https://www.w3.org/TR/scxml/#AlgorithmforSCXMLInterpretation) ·
+[Harel, Statecharts](https://www.weizmann.ac.il/math/harel/sites/math.harel/files/users/user50/Statecharts.pdf) ·
+[Boost Statechart, envoi et traitement des événements](https://www.boost.org/doc/libs/latest/libs/statechart/doc/tutorial.html).
+
+Pour T transitions et K candidats du couple courant, la recherche
+dans les tables triées et le parcours des candidats prennent
+O(log T + K). Les conditions ajoutent le coût de leurs nœuds visités
+et des lectures hôte. Le pas utilise O(1) scratch hors évaluateur de
+conditions et crédits hôte. W écritures prévalidées prennent O(W)
+travail et O(1) auxiliaire. La mémoire de définition suit le nombre de
+déclarations et de transitions, sans matrice dense état × événement.
+Chaque instance retient O(F + Q) pour F faits et Q places en file,
+indépendamment du nombre de transitions. Un appel est synchrone et
+confiné à un propriétaire. Les allocations de l'amont et le contrôleur
+fixe de quota sont comptés séparément.
+
+Les cinq catégories du graphe et les cinq régressions du DSL de
+conditions passent sous Windows et Linux x64. Elles couvrent les
+déclarations, l'ordre et la suspension, l'isolation et le bouclage de
+la file, les valeurs typées et les refus avant publication. Sur les
+deux plateformes, le cas sparse de 1 025 transitions dépense 26 crédits
+et zéro octet de scratch. Il retient 272 octets par instance pour deux
+faits et deux places en file, comme la définition de référence d'une
+seule transition. La vérification de format utilise clang-format
+22.1.8. L'audit de nommage analyse toutes les sources modifiées et
+couvre 18 fichiers. Les 744 autres fichiers sont hors de ce contrôle.
+[Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
