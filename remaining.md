@@ -523,6 +523,7 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
   Le [lissage adaptatif optionnel et la B-spline cubique](docs/kernel.md#adaptive-smoothing)
   sont qualifiés en C++ et en Java sous Windows et Linux x64, avec régressions
   des chaînes fixes, protections, quotas et parcours régionaux.
+  [JAR Maven Local](docs/build.md#adaptive-smoothing-maven-local).
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
   existantes, refus/epochs/retrait et ressources bornés.

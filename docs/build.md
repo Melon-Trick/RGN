@@ -197,6 +197,23 @@ WSL. Gradle a ensuite assemblé les paquets existants.
 [Parcours, reçus et limites du rejeu](architecture.md#mission-robot-java) ·
 [Commandes de validation ciblée](../tools/test/DEVELOPMENT.md).
 
+<a id="adaptive-smoothing-maven-local"></a>
+
+### Lissage adaptatif dans le JAR Maven Local
+
+La version locale `dev.vriege.rgn:rgn-java-bindings:1.0.0` embarque
+`SmoothingMode` et les bibliothèques JNI Windows et Linux x64 de révision
+127. Les empreintes d'entrées des deux paquets concordent. La publication
+a assemblé son propre JAR. Les contrôles après publication chargent donc
+le fichier réellement installé, dont l'empreinte concorde avec l'archive
+publiée par Gradle.
+
+Sous Windows et Linux, `BundledBindingContract` vérifie extraction,
+Ground, Volume et Robot avec `-Xcheck:jni`. Le contrat adaptatif charge la
+même bibliothèque extraite et vérifie le choix par défaut du builder,
+les modes explicites et la B-spline cubique.
+[Contrat et qualifications du lissage](kernel.md#adaptive-smoothing).
+
 ## Contexte et décisions
 
 L’utilisateur a approuvé l’organisation C++/Gradle puis demandé la reprise du
