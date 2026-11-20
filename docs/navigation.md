@@ -1991,7 +1991,7 @@ Les crédits du worker et ceux du passage propriétaire sont distincts.
 | Volume | 0 | 4 / 3 | 90 / 2 108 | 1 050 016 | 14 |
 | Volume | 2 | 1 / 0 | 52 / 527 | 1 050 016 | 16 |
 
-Vingt-sept tests ciblés passent sous Windows x64 Release. Les cinq
+Vingt-sept tests ciblés passent sous Windows x64 Release et Linux x64 Debug. Les cinq
 nouveaux cas couvrent les éditions répétées, la publication tardive
 avec des demandes périmées et un crédit insuffisant, la pression avec
 un bail retiré et la reprise effective dans chacun des deux domaines.
@@ -2000,3 +2000,58 @@ Le contrôle de nommage clang-tidy 22 couvre les cinq fichiers C++
 modifiés à partir de la base CMake Linux, sans diagnostic.
 La suite qualifie la composition publique, le trajet mixte et la
 projection JNI. [Périmètre et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-streaming-mixed"></a>
+
+### Composition publique et trajet Ground–Volume–Ground
+
+`RegionalGeometryMovementProvider` raccorde le cache aux terminaux
+régionaux de `NavigationBuilder`. L'hôte décrit la clé, le repère, les
+bornes et les entrées de préparation Ground ou Volume. Le fournisseur
+vérifie le domaine et la révision, acquiert le bail puis réutilise le
+préparateur natif correspondant. Le détail absent remonte sous la
+révision du pas demandé. La géométrie reste partageable. Chaque source
+de mouvement reste privée au corps, au profil et au budget de la
+fenêtre. Les permis et observations passent par les mêmes propriétaires
+physiques que pour le fournisseur synchrone.
+
+Le fournisseur accepte les choix déclarés pour une demande sans
+catalogue. Avec un profil, il emploie sa sélection résolue, avec un
+sous-ensemble de clés explicite si l'hôte le fournit. La préparation
+emprunte le sampler pendant l'appel courant. Le worker reçoit sa
+géométrie de construction séparément. Conserver des sources déjà
+préparées dans le cache imposerait une clé par corps et par sélection,
+au prix de métadonnées et de résidence supplémentaires.
+
+Le raccord possède un état fixe et un scratch temporaire au quota de
+la fenêtre. Une sous-sélection de K clés ajoute O(K) vues temporaires.
+Le lookup de clé et la détection de doublons réutilisent le résolveur
+commun et débitent le crédit propriétaire. La recherche du bail
+s'appuie sur le parcours O(N) du cache à N cases. Les coûts de
+préparation des sources et de vérification physique s'ajoutent au
+raccord. Le plan transporte le bail existant jusqu'au dernier reçu.
+[ISO C++, alias de propriétaire partagé](https://eel.is/c++draft/util.smartptr.shared.const) ·
+[Detour, séparation des tuiles et de leurs requêtes](https://recastnav.com/classdtTileCache.html) ·
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/core/stateValidation.html).
+
+Le banc `rgn.joined-movement-contracts regional-streamed` attend Ground
+à froid, puis Volume pendant son préchargement. Les deux détails sont
+publiés en deux intervalles entre frames. Le trajet exécuté atteint le
+but en 8 unités de temps simulé. Si le permis d'atterrissage est
+révoqué, il termine en vol stationnaire en 6 unités. Les issues et
+états observés correspondent aux parcours synchrones de référence.
+
+Les deux fenêtres partagent deux constructions. Le pic cache de
+1 058 016 octets inclut les réservations et la résidence finale est
+de 9 440 octets. Le pic conjoint des baux et des sources privées de
+la fenêtre est de 5 792 octets. La référence à sources préconstruites
+loue uniquement 160 octets de contrôle au même endroit. Le propriétaire
+dépense 44 crédits dans le banc de frames et la chaîne de navigation
+2 588 crédits à l'arrivée ou 2 429 au refus. Ces nombres délimitent le
+travail et la mémoire des propriétaires. Les mesures de latence murale
+du streaming restent celles du [banc Ground et Volume](#regional-frame-streaming).
+
+Le cas `regional-streamed-profile` utilise les modèles du catalogue
+capturé, retrouve les trois phases attendues et refuse les doublons et
+les clés hors sélection. Vingt-trois tests natifs ciblés passent sous
+Windows x64 Release. [Périmètre et commandes](../tools/test/DEVELOPMENT.md).

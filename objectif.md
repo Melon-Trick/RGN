@@ -44,8 +44,9 @@ La référence mixte Windows x64 Release passe les quatre cas
 Ground–Volume–Ground atteint le but en 8 unités de temps simulé. Le cas
 `regional-revoked` confirme un arrêt en vol à 6 unités sous le permis
 initial. Le pic conjoint des baux de ces deux fenêtres est de 160 octets
-hors géométrie de la scène. Réutiliser ces trajets en raccordant le
-fournisseur résident et les préparateurs du DSL.
+hors géométrie de la scène. Les mêmes trajets passent avec le
+fournisseur résident via le DSL, y compris le catalogue résolu
+et ses refus. [Contrats et mesures mixtes](docs/navigation.md#regional-streaming-mixed).
 
 `NativeRegionalWorld.RouteBuild` projette le
 statut et les octets. Le résultat de raffinement natif peut identifier

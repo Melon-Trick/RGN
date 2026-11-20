@@ -1,3 +1,15 @@
+<!-- Scope : composition publique du streaming régional -->
+
+Reconstruire `rgn.joined-movement-contracts` et
+`rgn.native-regional-contracts` dans les arbres existants. Cibler
+`rgn.joined-movement-regional*` et les catégories natives
+`streaming-*`, `resident-*` et `availability-*`. Vérifier le détail
+Ground à froid et le détail Volume en vol, l'arrivée et la révocation
+avec les mêmes mouvements, puis la sélection du catalogue. Exécuter
+`rgn.joined-movement-contracts regional-streamed` pour les compteurs du
+trajet et `regional-relay` et `regional-revoked` pour les issues de
+référence.
+
 <!-- Scope : révisions du streaming et reprise observée -->
 
 Recompiler `rgn.native-regional-contracts` dans l'arbre existant.
