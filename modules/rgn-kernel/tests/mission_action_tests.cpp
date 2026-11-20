@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/mission/action.h>
+#include <rgn/mission/submachine.h>
 #include <array>
 #include <cstdio>
 #include <stdexcept>
@@ -18,6 +19,11 @@ constexpr MissionActionPlanLimits planLimits{64, 8, 8, 16, 32768};
 constexpr MissionActionRunLimits runLimits{3, 4096};
 constexpr MissionActionScope scope{60, 1};
 constexpr auto resultValue = MissionValue{std::int64_t{9}};
+constexpr MissionStateId idleState{10}, working{11}, finalState{12};
+constexpr MissionEventId launchEvent{2}, exitEvent{3}, successEvent{4}, errorEvent{5}, stopEvent{6};
+constexpr MissionFactId outputFact{7};
+constexpr StateMachineLimits machineLimits{16, 16, 16, 16, 16, 65536, 2, 4, 4, 8, 4, 8};
+constexpr MissionInstanceLimits missionLimits{1, 8192, 4096, 4, 2};
 
 void require(bool passed, const char* message) {
     if (!passed)
@@ -70,6 +76,37 @@ struct Environment {
     }
 };
 
+struct Observation final : MissionObservation {
+    ConditionReading read(PredicateId, const MissionObservationView&, WorkContext&) override {
+        return {ready, ConditionTruth::trueValue};
+    }
+};
+
+StateMachine
+actionMachine(Environment& env, const MissionActionBinding& binding, bool finishAfterSuccess) {
+    return StateMachineBuilder(11, machineLimits, env.context)
+        .initial(idleState)
+        .state(idleState)
+        .state(working)
+        .state(finalState, true)
+        .event(launchEvent, unit)
+        .event(exitEvent, unit)
+        .event(successEvent, unit)
+        .event(errorEvent, unit)
+        .event(stopEvent, unit)
+        .fact(outputFact, integer)
+        .act({idleState, launchEvent, working}, binding)
+        .transition({working,
+                     successEvent,
+                     finishAfterSuccess ? finalState : idleState,
+                     0,
+                     MissionValueMatch{outputFact, resultValue}})
+        .transition({working, exitEvent, finalState})
+        .transition({working, stopEvent, working})
+        .build()
+        .machine.value();
+}
+
 void schemas() {
     Environment env;
     require(env.builder().invoke(survey).build().status == invalidInput,
@@ -110,6 +147,23 @@ void schemas() {
     require(run.phase() == MissionActionPhase::succeeded
                 && run.result(action.ticket.invocation) == resultValue,
             "success commits the declared typed output");
+    const std::array outputs{MissionActionOutput{0, outputFact}};
+    const MissionActionBinding incompatible{
+        plan, runLimits, successEvent, errorEvent, stopEvent, outputs};
+    require(StateMachineBuilder(11, machineLimits, env.context)
+                    .initial(idleState)
+                    .state(idleState)
+                    .state(working)
+                    .event(launchEvent, unit)
+                    .event(successEvent, unit)
+                    .event(errorEvent, unit)
+                    .event(stopEvent, unit)
+                    .fact(outputFact, MissionValueKind::boolean)
+                    .act({idleState, launchEvent, working}, incompatible)
+                    .build()
+                    .status
+                == invalidInput,
+            "the mission output binding must match the declared result kind");
 }
 
 void cancellation() {
@@ -218,6 +272,10 @@ void parallel() {
     require(first.action == survey && disjoint.action == sample
                 && run.next(env.work).wait == MissionActionWait::resource,
             "a blocked multi-resource action keeps no partial claims");
+    WorkBudget repeatWait(1);
+    const auto cached = run.next(repeatWait);
+    require(cached.status == ready && cached.wait == MissionActionWait::resource,
+            "repeated polling of a stable conflict costs only one credit");
     env.finish(run, disjoint.ticket);
     require(run.next(env.work).wait == MissionActionWait::resource,
             "out-of-order completion leaves an earlier pending branch reachable");
@@ -269,6 +327,177 @@ void quotas() {
                 static_cast<unsigned long long>(completeReceipt.used()),
                 run.statistics().residentBytes);
 }
+
+void missionBridge() {
+    Environment env;
+    const auto plan = env.single();
+    const std::array outputs{MissionActionOutput{0, outputFact}};
+    const MissionActionBinding binding{
+        plan, runLimits, successEvent, errorEvent, stopEvent, outputs};
+    const auto machine = actionMachine(env, binding, false);
+    require(machine.open(missionLimits, env.context).status == invalidInput,
+            "an attached action requires the host's unique instance identity");
+    auto baseline = machine.open(missionLimits, env.context, {}, 600).instance.value();
+    auto mission = machine.open(missionLimits, env.context, {}, 601).instance.value();
+    require(mission.post({successEvent, {}}, env.work) == MissionPostStatus::invalidInput,
+            "the host cannot forge an action completion via the external FIFO");
+    for (auto* instance : {&baseline, &mission})
+        require(instance->post({launchEvent, {}}, env.work) == MissionPostStatus::accepted,
+                "enqueue the logical launch");
+    Observation observation;
+    const auto launched = baseline.advance({}, observation, env.context);
+    require(launched.state == working && launched.outcome == MissionOutcome::transitioned,
+            "funded transition installs its action run");
+    auto memoryCap = missionLimits;
+    memoryCap.maximumBytes = baseline.statistics().residentBytes - 1;
+    auto constrained = machine.open(memoryCap, env.context, {}, 602).instance.value();
+    const auto before = constrained.statistics().residentBytes;
+    require(constrained.post({launchEvent, {}}, env.work) == MissionPostStatus::accepted
+                && constrained.advance({}, observation, env.context).status == memoryLimit
+                && constrained.state() == idleState && constrained.statistics().queuedEvents == 1
+                && constrained.statistics().residentBytes == before
+                && constrained.nextAction(env.work).phase == MissionActionPhase::idle,
+            "root byte cap rolls back a provisional action and leaves the transition pending");
+    WorkBudget shortLaunch(launched.statistics.work - 1);
+    WorkContext shortContext{shortLaunch, env.memory};
+    require(mission.advance({}, observation, shortContext).status == workLimit
+                && mission.state() == idleState && mission.statistics().queuedEvents == 1
+                && mission.nextAction(env.work).phase == MissionActionPhase::idle,
+            "denied launch leaves the source state, event and action slot intact");
+    require(mission.advance({}, observation, env.context).state == working,
+            "explicit funded retry commits the launch");
+    const auto first = mission.nextAction(env.work).order.value();
+    require(first.ticket.scope == MissionActionScope{601, 1}
+                && mission.post({exitEvent, {}}, env.work) == MissionPostStatus::accepted
+                && mission.advance({}, observation, env.context).status == refused
+                && mission.statistics().queuedEvents == 1,
+            "an exit cannot release a running action or consume the external signal");
+    require(mission.cancelAction(env.work) == ready
+                && mission.nextAction(env.work).order->ticket == first.ticket
+                && mission.receiveAction({first.ticket, cancelled, {}}, env.work) == ready
+                && mission.resumeAction(env.work) == refused,
+            "confirmed stop publishes a dedicated outcome before resumption");
+    require(mission.advance({}, observation, env.context).event == stopEvent
+                && mission.resumeAction(env.work) == ready,
+            "the owner consumes the cancellation then explicitly resumes");
+    const auto retry = mission.nextAction(env.work).order.value();
+    require(retry.ticket.attempt > first.ticket.attempt
+                && mission.receiveAction({first.ticket, accepted, {}}, env.work) == invalidInput
+                && mission.receiveAction({retry.ticket, accepted, {}}, env.work) == ready,
+            "the resumed host order uses a fresh correlated attempt");
+    WorkBudget shortCompletion(5);
+    require(mission.receiveAction({retry.ticket, succeeded, resultValue}, shortCompletion)
+                    == workLimit
+                && !mission.fact(outputFact, env.work).value
+                && mission.advance({}, observation, env.context).status == refused,
+            "denied result leaves the typed fact absent and the owner protected");
+    require(mission.receiveAction({retry.ticket, succeeded, resultValue}, env.work) == ready
+                && mission.fact(outputFact, env.work).value == resultValue
+                && mission.statistics().queuedEvents == 1,
+            "terminal receipt publishes output even while the external FIFO is full");
+    const auto returned = mission.advance({}, observation, env.context);
+    require(returned.event == successEvent && returned.state == idleState
+                && mission.statistics().queuedEvents == 1
+                && mission.advance({}, observation, env.context).outcome == MissionOutcome::ignored,
+            "action result drives the described mission transition before external input");
+    require(mission.post({launchEvent, {}}, env.work) == MissionPostStatus::accepted
+                && mission.advance({}, observation, env.context).state == working,
+            "a later action can reuse the same immutable plan");
+    const auto nextRun = mission.nextAction(env.work).order.value();
+    require(nextRun.ticket.scope == MissionActionScope{601, 2}
+                && mission.receiveAction({retry.ticket, accepted, {}}, env.work) == invalidInput,
+            "previous run receipts cannot cross the generation boundary");
+    std::printf("mission_launch_credits=%llu mission_launch_bytes=%zu\n",
+                static_cast<unsigned long long>(launched.statistics.work),
+                baseline.statistics().residentBytes);
+}
+
+void mountedBridge() {
+    Environment env;
+    const auto plan = env.single();
+    const std::array outputs{MissionActionOutput{0, outputFact}};
+    const MissionActionBinding binding{
+        plan, runLimits, successEvent, errorEvent, stopEvent, outputs};
+    const auto child = actionMachine(env, binding, true);
+    const std::array inputs{MissionEventPort{launchEvent, launchEvent}};
+    const std::array returned{MissionOutputPort{outputFact, outputFact}};
+    constexpr MissionEventId childCompleted{31};
+    const auto root =
+        StateMachineBuilder(12, machineLimits, env.context)
+            .initial(idleState)
+            .state(idleState)
+            .state(finalState, true)
+            .event(launchEvent, unit)
+            .event(exitEvent, unit)
+            .event(childCompleted, unit)
+            .fact(outputFact, integer)
+            .mount({idleState, child, childCompleted, {8192, 4096, 0}, inputs, returned})
+            .transition({idleState, exitEvent, finalState})
+            .transition({idleState,
+                         childCompleted,
+                         finalState,
+                         0,
+                         MissionValueMatch{outputFact, resultValue}})
+            .build()
+            .machine.value();
+    require(root.open(missionLimits, env.context).status == invalidInput,
+            "action owner requirement propagates through immutable mounted definitions");
+    auto mission = root.open(missionLimits, env.context, {}, 700).instance.value();
+    Observation observation;
+    require(mission.post({launchEvent, {}}, env.work) == MissionPostStatus::accepted
+                && mission.advance({}, observation, env.context).submachineDepth == 1,
+            "the mounted machine launches within its own scope");
+    const auto order = mission.nextAction(env.work).order.value();
+    require(order.ticket.scope.owner == 700
+                && mission.post({exitEvent, {}}, env.work) == MissionPostStatus::accepted
+                && mission.advance({}, observation, env.context).status == refused,
+            "ancestor exit is protected by the mounted action owner");
+    require(mission.receiveAction({order.ticket, accepted, {}}, env.work) == ready
+                && mission.receiveAction({order.ticket, succeeded, resultValue}, env.work) == ready
+                && !mission.fact(outputFact, env.work).value,
+            "action output stays in the mounted scope until terminal return");
+    require(mission.advance({}, observation, env.context).submachineDepth == 1
+                && mission.fact(outputFact, env.work).value == resultValue
+                && mission.advance({}, observation, env.context).state == finalState,
+            "the mounted event finishes before the parent reads its typed return");
+
+    const auto instant = StateMachineBuilder(13, machineLimits, env.context)
+                             .initial(finalState)
+                             .state(finalState, true)
+                             .build()
+                             .machine.value();
+    const auto simultaneous =
+        StateMachineBuilder(14, machineLimits, env.context)
+            .initial(idleState)
+            .state(idleState)
+            .state(working)
+            .state(finalState, true)
+            .event(launchEvent, unit)
+            .event(childCompleted, unit)
+            .event(successEvent, unit)
+            .event(errorEvent, unit)
+            .event(stopEvent, unit)
+            .fact(outputFact, integer)
+            .mount({working, instant, childCompleted, {8192, 4096, 0}, {}, {}})
+            .act({idleState, launchEvent, working}, binding)
+            .transition({working, childCompleted, finalState})
+            .transition({working, successEvent, idleState})
+            .build()
+            .machine.value();
+    auto both = simultaneous.open(missionLimits, env.context, {}, 701).instance.value();
+    require(both.post({launchEvent, {}}, env.work) == MissionPostStatus::accepted
+                && both.advance({}, observation, env.context).state == working,
+            "one transition installs both the action and the child");
+    const auto active = both.nextAction(env.work).order.value();
+    require(both.advance({}, observation, env.context).status == refused,
+            "child completion cannot bypass an active action's claims");
+    require(both.receiveAction({active.ticket, accepted, {}}, env.work) == ready
+                && both.receiveAction({active.ticket, succeeded, resultValue}, env.work) == ready
+                && both.advance({}, observation, env.context).event == successEvent
+                && both.state() == idleState
+                && both.advance({}, observation, env.context).outcome == MissionOutcome::idle,
+            "action result unblocks the exit and retires the old child completion");
+}
 }
 
 int main(int argc, char** argv) {
@@ -280,11 +509,13 @@ int main(int argc, char** argv) {
             cancellation();
         else if (category == "sequence")
             sequence();
-        else if (category == "parallel")
+        else if (category == "parallel") {
             parallel();
-        else if (category == "quotas")
+            mountedBridge();
+        } else if (category == "quotas") {
             quotas();
-        else
+            missionBridge();
+        } else
             throw std::runtime_error("unknown mission action category");
     } catch (const std::exception& error) {
         std::fprintf(stderr, "%s\n", error.what());

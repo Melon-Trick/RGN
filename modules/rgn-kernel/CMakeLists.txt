@@ -106,7 +106,8 @@ list(APPEND kernelSources src/motion/smoothing/registry.cpp
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 list(APPEND kernelSources src/mission/condition.cpp src/mission/decision.cpp
-    src/mission/action_plan.cpp src/mission/action_run.cpp src/mission/algorithms/action_ready.cpp
+    src/mission/action_plan.cpp src/mission/action_run.cpp src/mission/mission_actions.cpp
+    src/mission/detail/action_binding.cpp src/mission/algorithms/action_ready.cpp
     src/mission/state_machine.cpp src/mission/mission_instance.cpp src/mission/submachine_run.cpp
     src/mission/detail/mission_step.cpp src/mission/detail/submachine_storage.cpp
     src/mission/algorithms/condition_evaluation.cpp src/mission/algorithms/transition_selection.cpp

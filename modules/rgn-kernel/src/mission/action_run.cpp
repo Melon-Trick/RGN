@@ -138,14 +138,23 @@ MissionActionPoll MissionActionRun::next(WorkBudget& work) noexcept {
         poll.wait = MissionActionWait::concurrency;
         return poll;
     }
+    // A complete unsuccessful scan remains valid until a terminal receipt
+    // frees a claim or completes a branch. Polling that wait costs O(1)
+    // work and O(1) retained bytes; an exhausted scan is never cached.
+    if (run.cachedWait) {
+        poll.wait = *run.cachedWait;
+        return poll;
+    }
     const auto selected = chooseAction(run, work);
     if (work.exhausted()) {
         poll.status = DecisionStatus::workLimit;
         return poll;
     }
     poll.wait = selected.wait;
-    if (!selected.invocation)
+    if (!selected.invocation) {
+        run.cachedWait = selected.wait;
         return poll;
+    }
     if (run.sequence == std::numeric_limits<std::uint64_t>::max()) {
         poll.status = DecisionStatus::refused;
         return poll;
@@ -202,6 +211,7 @@ DecisionStatus MissionActionRun::receive(MissionActionReceipt receipt, WorkBudge
     for (const auto& claim : claims)
         run.claimed[claim.slot] = false;
     --run.active;
+    run.cachedWait.reset();
     if (receipt.kind == succeeded)
         publishSuccess(run, index, *receipt.value);
     else if (receipt.kind == cancelled)
@@ -250,6 +260,7 @@ DecisionStatus MissionActionRun::resume(WorkBudget& work) noexcept {
     }
     run.stopCursor = 0;
     run.stopOutcome.reset();
+    run.cachedWait.reset();
     return DecisionStatus::ready;
 }
 

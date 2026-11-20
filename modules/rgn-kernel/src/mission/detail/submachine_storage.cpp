@@ -23,7 +23,8 @@ bool resolvePorts(const MachineStorage& parent, MountedMachine& mount, WorkBudge
         const auto destination = findSlot(child.events, port.child, work);
         if (!source || !destination
             || parent.events[*source].kind != child.events[*destination].kind
-            || parent.events[*source].completion || child.events[*destination].completion)
+            || parent.events[*source].origin != MissionEventOrigin::external
+            || child.events[*destination].origin != MissionEventOrigin::external)
             return false;
     }
     for (auto& port : mount.outputs) {
@@ -54,10 +55,12 @@ DecisionStatus compileSubmachines(MachineStorage& machine, WorkBudget& work) noe
         const auto completed = findSlot(machine.events, mount.completed, work);
         if (!owner || !completed || machine.states[*owner].terminal
             || (!machine.hierarchy.empty() && machine.hierarchy[*owner].initialLeaf != *owner)
-            || machine.events[*completed].kind != MissionValueKind::unit)
+            || machine.events[*completed].kind != MissionValueKind::unit
+            || machine.events[*completed].origin == MissionEventOrigin::action)
             return refuse();
         mount.ownerSlot = *owner;
-        machine.events[*completed].completion = true;
+        machine.events[*completed].origin = MissionEventOrigin::submachine;
+        machine.requiresActionOwner |= mount.definition->requiresActionOwner;
         machine.submachineDepth =
             std::max(machine.submachineDepth, mount.definition->submachineDepth + 1);
     }

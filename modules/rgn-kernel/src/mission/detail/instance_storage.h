@@ -10,6 +10,9 @@ struct InstanceStorage {
         : queue(&memory), facts(&memory), history(&memory), timers(&memory) {}
     std::shared_ptr<const MachineStorage> machine;
     std::shared_ptr<SubmachineRun> submachines;
+    std::shared_ptr<AttachedAction> action;
+    std::optional<std::uint64_t> actionOwner;
+    std::uint64_t actionGeneration{};
     std::pmr::vector<MissionEvent> queue;
     std::pmr::vector<std::optional<MissionValue>> facts;
     std::pmr::vector<std::size_t> history;

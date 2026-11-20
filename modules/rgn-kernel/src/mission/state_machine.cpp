@@ -38,7 +38,7 @@ bool resolveTimers(MachineStorage& machine, WorkBudget& work) noexcept {
         const auto event = findSlot(machine.events, timer.event, work);
         if (!state || !event || machine.states[*state].terminal
             || machine.events[*event].kind != MissionValueKind::unit
-            || machine.events[*event].completion)
+            || machine.events[*event].origin != MissionEventOrigin::external)
             return false;
         timer.ownerSlot = *state;
     }
@@ -54,6 +54,9 @@ bool resolveTransition(MachineStorage& data, TransitionEntry& entry, WorkBudget&
     const auto destination = findSlot(data.states, transition.to, work);
     const auto event = findSlot(data.events, transition.event, work);
     if (!origin || !destination || !event || data.states[*origin].terminal)
+        return false;
+    if (entry.action != noState && data.states[*destination].terminal
+        && data.parent(*destination) == noState)
         return false;
     if (transition.entry == MissionEntry::history
         && (data.hierarchy.empty() || data.hierarchy[*destination].historySlot == noState))
@@ -97,6 +100,9 @@ DecisionStatus compile(MachineStorage& data,
     const auto hierarchy = compileHierarchy(data, maximumNesting, work);
     if (hierarchy != DecisionStatus::ready)
         return hierarchy;
+    const auto actions = compileActionBindings(data, work);
+    if (actions != DecisionStatus::ready)
+        return actions;
     const auto mounts = compileSubmachines(data, work);
     if (mounts != DecisionStatus::ready)
         return mounts;
@@ -256,25 +262,48 @@ StateMachineBuilder& StateMachineBuilder::mount(const MissionSubmachine& specifi
 StateMachineBuilder&
 StateMachineBuilder::transition(MissionTransition transition,
                                 std::span<const MissionFactWrite> writes) noexcept {
+    return declareTransition(std::move(transition), writes, nullptr);
+}
+
+StateMachineBuilder& StateMachineBuilder::act(MissionTransition transition,
+                                              const MissionActionBinding& action,
+                                              std::span<const MissionFactWrite> writes) noexcept {
+    return declareTransition(std::move(transition), writes, &action);
+}
+
+StateMachineBuilder&
+StateMachineBuilder::declareTransition(MissionTransition transition,
+                                       std::span<const MissionFactWrite> writes,
+                                       const MissionActionBinding* action) noexcept {
     if (!enter())
         return *this;
-    if ((transition.guard && !transition.guard->data_)
+    if ((action && !action->plan.data_) || (transition.guard && !transition.guard->data_)
         || (transition.entry != MissionEntry::initial && transition.entry != MissionEntry::history))
         status_ = DecisionStatus::invalidInput;
     else if (reserve(data_->transitions.size(), limits_.maximumTransitions)
-             && reserve(data_->writes.size(), limits_.maximumWrites, writes.size())) {
+             && reserve(data_->writes.size(), limits_.maximumWrites, writes.size())
+             && (!action
+                 || (reserve(data_->actions.size(), limits_.maximumActionBindings)
+                     && reserve(
+                         actionOutputs_, limits_.maximumActionOutputs, action->outputs.size())))) {
         changeSetup(busy_, status_, *memory_, [&] {
             const auto firstWrite = data_->writes.size();
             // W writes: O(W) amortized incremental construction. Each write
             // is owned once and a transition retains a contiguous range.
             for (const auto& write : writes)
                 data_->writes.push_back({write});
+            const auto actionIndex = action ? data_->actions.size() : noState;
+            if (action) {
+                data_->actions.emplace_back(*action, action->plan.data_, *memory_);
+                actionOutputs_ += action->outputs.size();
+            }
             data_->transitions.push_back({std::move(transition),
                                           data_->transitions.size(),
                                           firstWrite,
                                           data_->writes.size(),
                                           0,
-                                          {}});
+                                          {},
+                                          actionIndex});
         });
     }
     return *this;

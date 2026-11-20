@@ -64,10 +64,27 @@ ces trois données et le statut courant. Un ordre d'arrêt reste corrélé
 réussies et n'est permise que si les invocations interrompues sont
 déclarées reprenables. Elle émet de nouveaux numéros de tentative.
 
+`act` relie une transition à une composition d'actions et à ses ports
+de sortie. Le pas réserve la composition avant de publier la transition.
+Une seule composition appartient à la racine de mission, y compris
+lorsque la transition vient d'une sous-machine. La racine attribue
+des générations croissantes à partir de l'identité de vie fournie
+par l'hôte. Le plan garde la portée propriétaire jusqu'à la fin
+confirmée. L'hôte peut demander l'arrêt et continuer à traiter les
+reçus lorsque la sortie logique attend.
+
+Le reçu terminal transfère les valeurs et réserve un événement unitaire
+interne. Le résultat d'action précède une fin de sous-machine qui
+pourrait demander la même sortie. La sortie retire les fins du montage
+quitté. Les événements de résultat appartiennent à la portée de l'action
+et utilisent une place distincte de la file externe. Ces choix permettent
+de traiter un résultat même quand le FIFO contient déjà un ordre de sortie.
+
 ### Validation et prochaine action
 
-Le moteur d'actions natif passe les cinq catégories sous Windows x64.
-Il reste à lier les lancements aux transitions et les résultats aux
-faits et événements internes. Rejouer les cinq catégories complètes
-et les quinze régressions du DSL sur Windows et Linux x64. Consigner
-les coûts en travail et mémoire avant de cocher la tranche.
+Le moteur d'actions et son raccord aux transitions sont implémentés.
+Les cinq catégories et quinze régressions passent sous Windows x64.
+Le scénario de référence mesure 241 octets retenus pour une action et
+761 pour une mission qui la lance. Ce lancement consomme 13 crédits.
+Une attente de ressource stable coûte un crédit par interrogation.
+La même qualification est en cours sous Linux x64.

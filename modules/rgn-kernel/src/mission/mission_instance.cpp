@@ -56,13 +56,17 @@ OpenedFrame mission_detail::openFrame(std::shared_ptr<const MachineStorage> mach
 
 MissionOpen StateMachine::open(MissionInstanceLimits limits,
                                WorkContext& context,
-                               MissionTime start) const noexcept {
+                               MissionTime start,
+                               std::optional<std::uint64_t> actionOwner) const noexcept {
+    if (data_ && data_->requiresActionOwner && !actionOwner)
+        return {DecisionStatus::invalidInput, {}};
     auto opened = openFrame(data_, limits, context, start);
     if (opened.status != DecisionStatus::ready)
         return {opened.status, {}};
     const auto mounted = openSubmachines(*opened.instance, limits.maximumSubmachineDepth, context);
     if (mounted != DecisionStatus::ready)
         return {mounted, {}};
+    opened.instance->actionOwner = actionOwner;
     return {DecisionStatus::ready, MissionInstance(std::move(opened.instance))};
 }
 
@@ -101,7 +105,7 @@ MissionPostStatus MissionInstance::post(MissionEvent event, WorkBudget& work) no
     if (work.exhausted())
         return MissionPostStatus::workLimit;
     if (!slot || !accepts(data_->machine->events[*slot].kind, event.value)
-        || data_->machine->events[*slot].completion)
+        || data_->machine->events[*slot].origin != MissionEventOrigin::external)
         return MissionPostStatus::invalidInput;
     // O(1) queue publication, with no allocation or movement of older events.
     data_->queue[data_->tail] = event;
@@ -191,6 +195,15 @@ MissionStep MissionInstance::advance(MissionTime time,
             return finish(agenda);
     }
     const auto changed = prepared.stateChange && prepared.stateChange->destination != worker.active;
+    auto action = prepareActionChange(*data_,
+                                      worker,
+                                      prepared.transition,
+                                      changed,
+                                      input->source == MissionInputSource::action,
+                                      scope,
+                                      context);
+    if (action.status != DecisionStatus::ready)
+        return finish(action.status);
     if (children && changed) {
         const auto destination = prepared.stateChange->destination;
         const auto mounted = prepareSubmachines(*data_, scope, destination, time, context);
@@ -200,7 +213,9 @@ MissionStep MissionInstance::advance(MissionTime time,
             && !context.work.consume(children->active[scope - 1].mount->outputs.size() + 1))
             return finish(DecisionStatus::workLimit);
     }
-    const bool refresh = children && (changed || input->source != MissionInputSource::external);
+    const bool refresh = children
+                         && (changed || input->source == MissionInputSource::deadline
+                             || input->source == MissionInputSource::completion);
     if (refresh
         && (!context.work.consume(children->active.size())
             || !context.work.consume(children->pending.size())))
@@ -210,11 +225,14 @@ MissionStep MissionInstance::advance(MissionTime time,
     // prepared under the same credit. The publication does no allocation.
     consumeMissionInput(*data_, *input, scope, time);
     publishMissionStep(worker, prepared, fired, time);
+    if (changed)
+        worker.completion.reset();
     if (refresh) {
         if (changed)
             publishSubmachines(*data_, scope);
         refreshMissionInputs(*data_);
     }
+    publishActionChange(*data_, std::move(action));
     data_->time = time;
     step.state = state();
     step.outcome = prepared.transition ? MissionOutcome::transitioned : MissionOutcome::ignored;

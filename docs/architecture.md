@@ -16514,3 +16514,60 @@ scénarios de référence. Le contrôle de format utilise clang-format
 des deux unités de livraison. Le dernier audit analyse 22 fichiers,
 avec 752 autres fichiers hors périmètre.
 [Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
+
+<a id="mission-actions"></a>
+
+### Actions, séquences et confirmation de fin
+
+`MissionActionBuilder` déclare les types d'entrée et de résultat,
+les ressources exclusives et la possibilité de reprendre une action.
+Il compile les invocations dans un arbre préordonné de séquences et de
+groupes parallèles. Chaque instance partage ce plan. Une séquence
+mémorise son premier enfant inachevé. Un groupe parallèle émet ses
+ordres dans l'ordre de déclaration et parcourt les autres branches
+admissibles quand une ressource est occupée. Une tentative prend
+l'ensemble de ses ressources en une publication. Le plafond d'actions
+simultanées borne les ordres émis avant retour de l'hôte.
+[Contrat C++](../modules/rgn-kernel/include/rgn/mission/action.h).
+
+Chaque ordre identifie la vie de l'instance fournie par l'hôte,
+la génération du plan, la tentative et son invocation. L'hôte
+confirme l'acceptation du départ puis un résultat typé. Une demande
+d'arrêt produit un ordre sur la même tentative et conserve les
+ressources jusqu'à son reçu terminal. Un échec arrête les autres
+branches actives et attend leurs confirmations. Les reçus périmés ou
+dupliqués laissent intactes les réservations en cours. Une reprise
+explicite réutilise les résultats acquis et crée de nouveaux numéros
+pour les invocations interrompues et reprenables. L'appelant garde
+l'instance propriétaire en vie jusqu'à la fin de ses tentatives.
+[ROS 2, cycle d'action et annulation](https://design.ros2.org/articles/actions.html) ·
+[WPILib, arbitrage et commandes](https://docs.wpilib.org/en/stable/docs/software/commandbased/command-scheduler.html) ·
+[BehaviorTree.CPP, composition d'actions longues](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_04_sequence/).
+
+`act` associe une composition à une transition et sélectionne ses
+faits de sortie. Une instance possède une composition en cours,
+avec une portée qui peut appartenir à une sous-machine. Le pas
+logique prépare cette composition sous le plafond mémoire racine
+avant de publier. L'hôte obtient l'ordre via `nextAction` et retourne
+le reçu via `receiveAction`. Seule la réception terminale libère les
+réservations. Une transition qui quitterait la portée active ou
+remplacerait son plan attend la fin, et l'hôte conserve la possibilité
+de demander l'arrêt. Le dernier reçu publie les faits et un événement
+interne dans la portée de l'action, y compris lorsque la file
+externe est pleine. Cette fin précède les fins de sous-machines
+en attente, puis les échéances et le FIFO. Une sortie retire une fin
+de sous-machine ancienne appartenant à l'état quitté.
+
+Pour N nœuds et R ressources distinctes, le moteur retient O(N + R)
+par composition active. Chaque résultat conserve une valeur de taille
+fixe. Le moteur valide les reçus synchrones à leur arrivée.
+Un ordre examine O(V + C) travail pour V nœuds visités et C
+revendications examinées, avec O(1) de mémoire temporaire. Quand une
+recherche complète conclut à une attente, les interrogations de cet
+état coûtent un crédit jusqu'au prochain reçu terminal. La
+publication terminale parcourt les ressources libérées, au plus
+les H ancêtres d'une invocation réussie et les P ports de résultat.
+La reprise effectue deux passes sur les nœuds. Les opérations en
+cours réutilisent les buffers financés à l'ouverture. Le pas refuse
+avant publication si la réservation de travail ou de mémoire
+nécessaire à son résultat échoue.

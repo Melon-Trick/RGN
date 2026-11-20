@@ -46,7 +46,8 @@ std::optional<MissionTime> nextDeadline(const InstanceStorage&) noexcept;
 enum class MissionInputSource {
     external,
     deadline,
-    completion
+    completion,
+    action
 };
 
 struct MissionInput {

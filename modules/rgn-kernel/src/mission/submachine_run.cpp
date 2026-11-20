@@ -131,6 +131,11 @@ void refreshMissionInputs(InstanceStorage& root) noexcept {
 
 std::optional<MissionInput> selectMissionInput(InstanceStorage& root, MissionTime time) noexcept {
     const auto* frames = root.submachines.get();
+    // A confirmed action may unblock an exit awaiting its release. Process
+    // its result before a child completion that could attempt that exit.
+    if (root.action && root.action->outcome)
+        return MissionInput{
+            {*root.action->outcome, {}}, root.action->scope, MissionInputSource::action};
     if (frames && frames->completionScope) {
         const auto scope = *frames->completionScope;
         const auto& frame = frameAt(root, scope);
@@ -155,7 +160,7 @@ std::optional<MissionInput> selectMissionInput(InstanceStorage& root, MissionTim
 std::size_t
 routeMissionInput(const InstanceStorage& root, MissionInput& input, WorkBudget& work) noexcept {
     auto scope = input.sourceDepth;
-    if (!root.submachines)
+    if (!root.submachines || input.source == MissionInputSource::action)
         return scope;
     const auto& frames = root.submachines->active;
     while (scope < frames.size()) {
@@ -188,6 +193,9 @@ void consumeMissionInput(InstanceStorage& root,
             break;
         case MissionInputSource::completion:
             source.completion.reset();
+            break;
+        case MissionInputSource::action:
+            root.action->outcome.reset();
             break;
     }
 }

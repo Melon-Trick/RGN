@@ -63,6 +63,7 @@ struct ActionRunStorage {
     std::size_t active{}, maximumConcurrent{}, stopCursor{};
     // The first terminal intent controls the end of this run.
     std::optional<MissionActionPhase> stopOutcome;
+    std::optional<MissionActionWait> cachedWait;
 };
 
 inline std::span<const ActionClaim> claimRange(const ActionPlanStorage& plan,

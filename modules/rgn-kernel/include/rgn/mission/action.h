@@ -6,6 +6,7 @@ namespace rgn {
 namespace mission_detail {
 struct ActionPlanStorage;
 struct ActionRunStorage;
+struct BoundAction;
 }
 
 struct MissionActionId {
@@ -58,6 +59,7 @@ enum class MissionActionReceiptKind {
     cancelled
 };
 enum class MissionActionPhase {
+    idle,
     running,
     stopping,
     succeeded,
@@ -129,6 +131,7 @@ public:
 private:
     friend class MissionActionBuilder;
     friend class StateMachineBuilder;
+    friend struct mission_detail::BoundAction;
     explicit MissionActionPlan(std::shared_ptr<const mission_detail::ActionPlanStorage>) noexcept;
     std::shared_ptr<const mission_detail::ActionPlanStorage> data_;
 };
@@ -136,6 +139,20 @@ private:
 struct MissionActionBuild {
     DecisionStatus status;
     std::optional<MissionActionPlan> plan;
+};
+
+struct MissionActionOutput {
+    // Preorder index of an invocation within the immutable plan.
+    std::size_t invocation;
+    MissionFactId fact;
+};
+
+struct MissionActionBinding {
+    MissionActionPlan plan;
+    MissionActionRunLimits limits;
+    // Distinct unit events reserved for terminal action receipts.
+    MissionEventId succeeded, failed, cancelled;
+    std::span<const MissionActionOutput> outputs;
 };
 
 // One tree. Declare each action schema once; it may be invoked many times.

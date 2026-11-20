@@ -2,6 +2,7 @@
 #pragma once
 #include "timer_schedule.h"
 #include "submachine_storage.h"
+#include "action_binding.h"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -13,10 +14,16 @@ struct StateEntry {
     bool terminal;
 };
 
+enum class MissionEventOrigin {
+    external,
+    submachine,
+    action
+};
+
 struct EventEntry {
     MissionEventId id;
     MissionValueKind kind;
-    bool completion{};
+    MissionEventOrigin origin{MissionEventOrigin::external};
 };
 
 struct FactEntry {
@@ -35,6 +42,7 @@ struct TransitionEntry {
     std::size_t ordinal, firstWrite, lastWrite;
     std::size_t destination{};
     std::optional<std::size_t> matchFact;
+    std::size_t action{noState};
 
     [[nodiscard]] auto key() const noexcept {
         return std::pair{transition.from, transition.event};
@@ -44,7 +52,8 @@ struct TransitionEntry {
 struct MachineStorage {
     explicit MachineStorage(std::pmr::memory_resource& memory)
         : states(&memory), events(&memory), facts(&memory), transitions(&memory), writes(&memory),
-          hierarchyDeclarations(&memory), hierarchy(&memory), timers(&memory), mounts(&memory) {}
+          hierarchyDeclarations(&memory), hierarchy(&memory), timers(&memory), mounts(&memory),
+          actions(&memory) {}
     std::uint64_t revision{};
     std::size_t initial{};
     std::pmr::vector<StateEntry> states;
@@ -56,8 +65,10 @@ struct MachineStorage {
     std::pmr::vector<HierarchyEntry> hierarchy;
     std::pmr::vector<TimerEntry> timers;
     std::pmr::vector<MountedMachine> mounts;
+    std::pmr::vector<BoundAction> actions;
     std::size_t historySlots{};
     std::size_t submachineDepth{};
+    bool requiresActionOwner{};
 
     std::size_t parent(std::size_t index) const noexcept {
         return hierarchy.empty() ? noState : hierarchy[index].parent;

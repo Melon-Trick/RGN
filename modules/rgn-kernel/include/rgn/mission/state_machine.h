@@ -12,6 +12,9 @@ struct MachineStorage;
 struct InstanceStorage;
 }
 struct MissionSubmachine;
+struct MissionActionBinding;
+struct MissionActionPoll;
+struct MissionActionReceipt;
 
 struct MissionStateId {
     std::uint64_t value;
@@ -82,6 +85,7 @@ struct StateMachineLimits {
     std::size_t maximumNesting{};
     std::size_t maximumTimers{};
     std::size_t maximumSubmachines{}, maximumPorts{};
+    std::size_t maximumActionBindings{}, maximumActionOutputs{};
 };
 
 struct MissionInstanceLimits {
@@ -163,6 +167,10 @@ public:
     [[nodiscard]] MissionPostStatus post(MissionEvent, WorkBudget&) noexcept;
     [[nodiscard]] MissionFactReading fact(MissionFactId, WorkBudget&) const noexcept;
     [[nodiscard]] DecisionStatus setFact(MissionFactWrite, WorkBudget&) noexcept;
+    [[nodiscard]] MissionActionPoll nextAction(WorkBudget&) noexcept;
+    [[nodiscard]] DecisionStatus receiveAction(const MissionActionReceipt&, WorkBudget&) noexcept;
+    [[nodiscard]] DecisionStatus cancelAction(WorkBudget&) noexcept;
+    [[nodiscard]] DecisionStatus resumeAction(WorkBudget&) noexcept;
     // At most one due timer or external event. A blocked step preserves the
     // selected input and memory. Completions, due timers, then the external
     // FIFO are considered in that order across the active scope path.
@@ -185,8 +193,10 @@ struct MissionOpen {
 // copies and their instances. Quota controllers use their respective upstream.
 class StateMachine {
 public:
-    [[nodiscard]] MissionOpen
-    open(MissionInstanceLimits, WorkContext&, MissionTime start = {}) const noexcept;
+    [[nodiscard]] MissionOpen open(MissionInstanceLimits,
+                                   WorkContext&,
+                                   MissionTime start = {},
+                                   std::optional<std::uint64_t> actionOwner = {}) const noexcept;
     [[nodiscard]] std::uint64_t revision() const noexcept;
 
 private:
@@ -220,9 +230,15 @@ public:
     fact(MissionFactId, MissionValueKind, std::optional<MissionValue> initial = {}) noexcept;
     StateMachineBuilder& transition(MissionTransition,
                                     std::span<const MissionFactWrite> writes = {}) noexcept;
+    StateMachineBuilder& act(MissionTransition,
+                             const MissionActionBinding&,
+                             std::span<const MissionFactWrite> writes = {}) noexcept;
     [[nodiscard]] StateMachineBuild build() noexcept;
 
 private:
+    StateMachineBuilder& declareTransition(MissionTransition,
+                                           std::span<const MissionFactWrite>,
+                                           const MissionActionBinding*) noexcept;
     StateMachineBuilder& declareState(MissionStateId,
                                       bool,
                                       std::optional<MissionStateId> parent,
@@ -236,6 +252,7 @@ private:
     std::shared_ptr<mission_detail::MachineStorage> data_;
     std::optional<MissionStateId> initial_;
     std::size_t ports_{};
+    std::size_t actionOutputs_{};
     DecisionStatus status_{DecisionStatus::ready};
     bool busy_{}, sealed_{};
 };
