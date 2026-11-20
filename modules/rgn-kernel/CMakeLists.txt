@@ -35,6 +35,7 @@ list(APPEND kernelSources src/planning/movement/route_preferences.cpp
     src/planning/movement/algorithms/balanced_route_cost.cpp)
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp
     src/planning/movement/regional_geometry.cpp src/planning/movement/regional_geometry_cache.cpp
+    src/planning/movement/regional_geometry_provider.cpp
     src/planning/movement/regional_geometry_streaming.cpp
     src/planning/movement/regional_route_search.cpp)
 list(APPEND kernelSources src/planning/movement/declared_source.cpp)
@@ -630,6 +631,7 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.joined-movement-contracts PRIVATE RGN::Kernel)
     foreach(category journey frame rotated axes frame-errors noncardinal noncardinal-errors
             refusals revisions resources regional regional-noncardinal regional-relay regional-revoked
+            regional-streamed regional-streamed-profile
             revisable-index revisable-repair revisable-authority)
         add_test(NAME "rgn.joined-movement-${category}" COMMAND rgn.joined-movement-contracts "${category}")
         set_tests_properties("rgn.joined-movement-${category}" PROPERTIES TIMEOUT 30)

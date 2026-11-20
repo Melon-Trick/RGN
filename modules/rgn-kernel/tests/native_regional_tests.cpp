@@ -9,6 +9,7 @@
 #include <rgn/planning/regional_route.h>
 #include <rgn/planning/regional_route_search.h>
 #include <rgn/support/quota_resource.h>
+#include "support/geometry_executor.h"
 #include "support/tracking_resource.h"
 #include "support/volume_scene.h"
 #include <algorithm>
@@ -27,6 +28,7 @@ namespace {
 using namespace rgn;
 using Status = SearchSourceStatus;
 using rgn_tests::box;
+using rgn_tests::FixtureGeometryExecutor;
 using rgn_tests::TrackingResource;
 constexpr MovementBody body{1};
 constexpr MovementSupport floorSupport{1};
@@ -1580,46 +1582,6 @@ void residentComparison(Domain domain) {
             && cache.residence().peakBytes <= quota->limit(),
         "each body keeps the same physical route, with one construction per compatible geometry");
 }
-
-struct FixtureGeometryExecutor final : RegionalGeometryExecutor {
-    explicit FixtureGeometryExecutor(std::size_t capacity) {
-        queued.reserve(capacity);
-        completed.reserve(capacity);
-    }
-
-    std::unique_ptr<RegionalGeometryTask>
-    submit(std::unique_ptr<RegionalGeometryTask> task) noexcept override {
-        if (reject || queued.size() == queued.capacity())
-            return task;
-        queued.push_back(std::move(task));
-        return {};
-    }
-
-    std::unique_ptr<RegionalGeometryTask> poll() noexcept override {
-        if (completed.empty())
-            return {};
-        auto task = std::move(completed.back());
-        completed.pop_back();
-        return task;
-    }
-
-    void stop() noexcept override {
-        queued.clear();
-        completed.clear();
-        ++stops;
-    }
-
-    void finish(std::size_t index) {
-        auto task = std::move(queued.at(index));
-        queued.erase(queued.begin() + index);
-        task->run();
-        completed.push_back(std::move(task));
-    }
-
-    std::vector<std::unique_ptr<RegionalGeometryTask>> queued, completed;
-    bool reject{};
-    std::size_t stops{};
-};
 
 struct FixtureRegionRevision {
     RegionalGeometryKey key;

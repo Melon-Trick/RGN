@@ -3,8 +3,10 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/planning/joined_movement.h>
+#include <rgn/planning/regional_geometry_provider.h>
 #include <rgn/planning/regional_movement.h>
 #include <rgn/planning/volume_movement.h>
+#include "support/geometry_executor.h"
 #include "support/tracking_resource.h"
 #include "support/volume_scene.h"
 #include <algorithm>
@@ -27,6 +29,13 @@ constexpr SourceRevision groundModel{51, 1}, airModel{51, 2}, linkModel{51, 3};
 constexpr SourceRevision joinedRevision{52, 1};
 constexpr double half = .25, step = .125;
 constexpr std::uint64_t credits = 1000000;
+constexpr std::size_t geometryBytes = 1 << 20;
+constexpr RegionalGeometryReservation fixtureReservation{geometryBytes, 4096};
+const GroundBuildLimits groundDetailLimits{geometryBytes, geometryBytes, 4096};
+constexpr VolumeBuildLimits volumeDetailLimits{geometryBytes, geometryBytes, geometryBytes};
+const GroundMovementSettings groundSettings{2, .5};
+const GroundMovementLimits groundLimits{128, 1 << 18};
+constexpr VolumeMovementLimits airLimits{1 << 18, 1 << 18, 128};
 
 void require(bool valid, const char* message) {
     if (!valid)
@@ -175,6 +184,26 @@ struct SceneVariant {
     bool inclinedVelocity{}, alternateLaunch{}, orientedBody{};
 };
 
+GroundBuildResult buildSceneGround(Vec3 origin,
+                                   SourceRevision revision,
+                                   WorkBudget& work,
+                                   std::pmr::memory_resource& memory) {
+    const GroundFrame frame{origin, GroundUpAxis::positiveY};
+    std::array<Triangle, 4> triangles;
+    for (std::size_t index = 0; index < 2; ++index) {
+        const double x = 10. * static_cast<double>(index);
+        const auto a = origin + Vec3{x, 0, 0}, b = origin + Vec3{x, 0, 8};
+        const auto c = origin + Vec3{x + 6, 0, 8}, d = origin + Vec3{x + 6, 0, 0};
+        triangles[index * 2] = {a, b, c};
+        triangles[index * 2 + 1] = {a, c, d};
+    }
+    return RecastGroundBuilder().build({triangles, frame, box({-1, -1, -1}, {17, 2, 9}), revision},
+                                       {.5, .25, 1, .25, .25, 45, 1.3F, 12, 0, 0, 6, .0001},
+                                       groundDetailLimits,
+                                       work,
+                                       memory);
+}
+
 struct Fixture {
     rgn_tests::TrackingResource memory;
     Host host;
@@ -185,6 +214,12 @@ struct Fixture {
     std::unique_ptr<MovementSource> air;
     std::array<MovementState, 4> floor;
     MovementState airStart, airEnd;
+    const std::array<double, 1> groundTime{1}, airTime{2};
+    const std::array<MovementChoice, 1> groundChoices{
+        MovementChoice{model(groundModel, EndpointSupport::required), 3, groundTime}};
+    const std::array<MovementChoice, 1> airChoices{
+        MovementChoice{model(airModel, EndpointSupport::forbidden), 12, airTime}};
+    std::array<VolumeMovementVariant, 1> variants;
     std::array<MovementSourceLink, 2> links;
     std::optional<MovementSourceLink> alternateLaunch;
     SearchState volumeStart, volumeEnd;
@@ -215,32 +250,15 @@ struct Fixture {
             airEnd.velocity = {0.6, -1, -0.8};
         }
         WorkBudget setup(credits);
-        const GroundFrame frame{origin, GroundUpAxis::positiveY};
-        std::array<Triangle, 4> triangles;
-        for (std::size_t index = 0; index < 2; ++index) {
-            const double x = 10. * static_cast<double>(index);
-            const auto a = origin + Vec3{x, 0, 0}, b = origin + Vec3{x, 0, 8};
-            const auto c = origin + Vec3{x + 6, 0, 8}, d = origin + Vec3{x + 6, 0, 0};
-            triangles[index * 2] = {a, b, c};
-            triangles[index * 2 + 1] = {a, c, d};
-        }
-        auto builtMesh =
-            RecastGroundBuilder().build({triangles, frame, box({-1, -1, -1}, {17, 2, 9}), {54, 1}},
-                                        {.5, .25, 1, .25, .25, 45, 1.3F, 12, 0, 0, 6, .0001},
-                                        {1 << 20, 1 << 20, 4096},
-                                        setup,
-                                        memory);
+        auto builtMesh = buildSceneGround(origin, {54, 1}, setup, memory);
         require(bool(builtMesh.mesh), "native Ground mesh");
         mesh = std::move(builtMesh.mesh);
-        const std::array<double, 1> groundTime{1}, airTime{2};
-        const std::array groundChoices{
-            MovementChoice{model(groundModel, EndpointSupport::required), 3, groundTime}};
         auto builtGround = buildGroundMovementSource(*mesh,
                                                      host,
                                                      groundChoices,
                                                      body,
-                                                     {2, .5},
-                                                     {128, 1 << 18},
+                                                     groundSettings,
+                                                     groundLimits,
                                                      {54, 2},
                                                      setup,
                                                      memory,
@@ -303,21 +321,19 @@ struct Fixture {
         auto builtVolume = SparseVolumeBuilder().build(geometry,
                                                        {localBounds, volumeOrigin, {55, 1}},
                                                        VolumeSettings(3),
-                                                       {1 << 20, 1 << 20, 1 << 20},
+                                                       volumeDetailLimits,
                                                        setup,
                                                        memory);
         require(bool(builtVolume.volume), "native Volume geometry");
         volume = std::move(builtVolume.volume);
-        const std::array variants{VolumeMovementVariant{{}, host.poseToken}};
-        const std::array airChoices{
-            MovementChoice{model(airModel, EndpointSupport::forbidden), 12, airTime}};
+        variants[0] = {{}, host.poseToken};
         auto builtAir = buildVolumeMovementSource(*volume,
                                                   localStart,
                                                   localEnd,
                                                   variants,
                                                   airChoices,
                                                   body,
-                                                  {1 << 18, 1 << 18, 128},
+                                                  airLimits,
                                                   {55, 2},
                                                   setup,
                                                   memory);
@@ -440,6 +456,163 @@ private:
     std::shared_ptr<Fixture> fixture_;
 };
 
+struct MixedGeometryBuilder final : RegionalGeometryBuilder {
+    explicit MixedGeometryBuilder(const Fixture& fixture)
+        : groundOrigin(fixture.host.origin), volumeOrigin(fixture.volume->origin()),
+          volumeBounds(fixture.volume->bounds()), classifier(fixture.geometry) {}
+
+    RegionalGeometryProduct build(const RegionalGeometryKey& key,
+                                  RegionalGeometryReservation reservation,
+                                  WorkBudget& work,
+                                  std::pmr::memory_resource& memory) override {
+        using Status = SearchSourceStatus;
+        if (reservation.maximumExternalBytes < fixtureReservation.maximumExternalBytes)
+            return {Status::memoryLimit, {}};
+        ++builds;
+        if (key.domain == NavigationSourceDomain::ground) {
+            auto built = buildSceneGround(groundOrigin, key.region, work, memory);
+            return built.mesh ? RegionalGeometryProduct{Status::ready, std::move(built.mesh)}
+                              : RegionalGeometryProduct{Status::invalid, {}};
+        }
+        auto built = SparseVolumeBuilder().build(classifier,
+                                                 {volumeBounds, volumeOrigin, key.region},
+                                                 VolumeSettings(3),
+                                                 volumeDetailLimits,
+                                                 work,
+                                                 memory);
+        return built.volume ? RegionalGeometryProduct{Status::ready, std::move(built.volume)}
+                            : RegionalGeometryProduct{Status::invalid, {}};
+    }
+
+    Vec3 groundOrigin, volumeOrigin;
+    Aabb volumeBounds;
+    rgn_tests::BoxVolumeGeometry classifier;
+    std::size_t builds{};
+};
+
+struct MixedGeometryDescription final : RegionalGeometryDescriptionSource, GroundStateSampler {
+    explicit MixedGeometryDescription(Fixture& fixture)
+        : fixture(fixture), ground{fixture.host.revision(),
+                                   fixture.ground->revision(),
+                                   {59, 1},
+                                   NavigationSourceDomain::ground},
+          volume{fixture.host.revision(),
+                 fixture.air->revision(),
+                 {59, 1},
+                 NavigationSourceDomain::volume} {}
+
+    SourceRevision revision() const noexcept override {
+        return ground.region;
+    }
+
+    SearchSourceStatus sample(const GroundMesh& mesh,
+                              std::uint32_t polygon,
+                              Vec3 local,
+                              GroundStateSink& sink,
+                              WorkContext& context) override {
+        return fixture.host.sample(mesh, polygon, local, sink, context);
+    }
+
+    RegionalGeometryDescriptionResult describe(SourceRevision key,
+                                               const NavigationConfiguration* selection,
+                                               WorkContext& context) override {
+        using Status = SearchSourceStatus;
+        const auto origin = fixture.host.origin;
+        const auto bounds = box(origin - Vec3{1, 1, 1}, origin + Vec3{17, 9, 9});
+        if (key == ground.region)
+            return {
+                Status::ready,
+                RegionalGeometryDescription{
+                    ground,
+                    bounds,
+                    RegionalGroundPreparation{*this, fixture.floor, groundSettings, groundLimits},
+                    {},
+                    {},
+                    {},
+                    {},
+                    selection ? std::span<const MovementChoice>{} : fixture.groundChoices,
+                    selection ? groundKeys : std::nullopt}};
+        if (key != volume.region)
+            return {Status::missingData, {}};
+        const auto entry = fixture.air->state(fixture.volumeLocalStart, context);
+        if (entry.status != Status::ready)
+            return {entry.status, {}};
+        const auto exit = fixture.air->state(fixture.volumeLocalEnd, context);
+        if (exit.status != Status::ready)
+            return {exit.status, {}};
+        if (!entry.state || !exit.state)
+            return {Status::invalid, {}};
+        return {
+            Status::ready,
+            RegionalGeometryDescription{
+                volume,
+                bounds,
+                RegionalVolumePreparation{*entry.state, *exit.state, fixture.variants, airLimits},
+                fixture.volume->origin(),
+                fixture.volumeRotation,
+                fixture.positionError,
+                fixture.velocityError,
+                selection ? std::span<const MovementChoice>{} : fixture.airChoices,
+                selection ? volumeKeys : std::nullopt}};
+    }
+
+    Fixture& fixture;
+    RegionalGeometryKey ground, volume;
+    std::optional<std::span<const std::string_view>> groundKeys, volumeKeys;
+};
+
+struct MixedRegionalStreaming {
+    explicit MixedRegionalStreaming(Fixture& fixture)
+        : description(fixture), builder(std::make_shared<MixedGeometryBuilder>(fixture)),
+          quota(std::make_shared<QuotaResource>(3 * geometryBytes, memory)), cache(quota, 2),
+          executor(2),
+          stream(cache, executor, builder, {2, 2, 1, fixtureReservation, credits}, memory),
+          provider(cache, description, body) {}
+
+    void prepare(const RegionalMovementRequest& request, Fixture& fixture) {
+        using Status = SearchSourceStatus;
+        constexpr std::size_t capacity = 1 << 16;
+        WorkBudget probe(credits);
+        const auto tryWindow = [&] {
+            return RegionalMovementWindow::build(
+                provider, request, capacity, probe, fixture.memory);
+        };
+        const auto cold = tryWindow();
+        require(cold.status == Status::missingData
+                    && cold.missingRegion == description.ground.region,
+                "mixed cold window requests exact Ground detail");
+        const std::array corridor{description.volume};
+        const std::array first{RegionalStreamingObservation{description.ground, corridor}};
+        require(stream.advance(first, {1, 1, 1}, work).submitted == 1
+                    && executor.queued.front()->key() == description.ground,
+                "missing Ground detail precedes Volume prefetch");
+        executor.finish(0);
+        const auto prefetched = stream.advance(first, {1, 1, 2}, work);
+        require(prefetched.submitted == 1 && prefetched.published == 1
+                    && executor.queued.front()->key() == description.volume,
+                "same cache publishes Ground and prefetches matching Volume");
+        const auto pending = tryWindow();
+        require(pending.status == Status::missingData
+                    && pending.missingRegion == description.volume.region,
+                "pending Volume retains its missing-region identity even if Ground is resident");
+        executor.finish(0);
+        const std::array second{RegionalStreamingObservation{description.volume, {}}};
+        require(stream.advance(second, {0, 1, 3}, work).published == 1
+                    && cache.residence().reservedBytes == 0,
+                "only publication makes the mixed window usable");
+    }
+
+    rgn_tests::TrackingResource memory;
+    MixedGeometryDescription description;
+    std::shared_ptr<MixedGeometryBuilder> builder;
+    std::shared_ptr<QuotaResource> quota;
+    RegionalGeometryCache cache;
+    rgn_tests::FixtureGeometryExecutor executor;
+    RegionalGeometryStreaming stream;
+    RegionalGeometryMovementProvider provider;
+    WorkBudget work{credits};
+};
+
 struct MixedRelay {
     SourceRevision incoming, permit;
     std::size_t boundaryPhase;
@@ -496,10 +669,15 @@ void regional(VolumeFrame frame = VolumeFrame::cardinal) {
             "native crossing reports the actual airborne terminal state");
 }
 
-void regionalRelay(bool revoke) {
+void regionalRelay(bool revoke, bool streamed = false) {
     auto fixture = std::make_shared<Fixture>(Vec3{1024, -2048, 4096},
                                              SceneVariant{.frame = VolumeFrame::cardinal});
-    RegionalProvider provider(fixture);
+    RegionalProvider baselineProvider(fixture);
+    std::optional<MixedRegionalStreaming> streaming;
+    if (streamed)
+        streaming.emplace(*fixture);
+    auto& provider = streamed ? static_cast<RegionalMovementProvider&>(streaming->provider)
+                              : static_cast<RegionalMovementProvider&>(baselineProvider);
     WorkBudget work(credits);
     const auto baseline = fixture->memory.live;
     constexpr std::size_t capacity = 1 << 16;
@@ -517,6 +695,8 @@ void regionalRelay(bool revoke) {
         RegionalMovementPort{fixture->volumeLocalEnd, {2}, fixture->links[1].model, 2},
         body,
         landingRevision};
+    if (streaming)
+        streaming->prepare(takeoff, *fixture);
     const auto prepare = [&](const RegionalMovementRequest& request, std::size_t cap) {
         auto built = RegionalMovementWindow::build(provider, request, cap, work, fixture->memory);
         require(built.status == SearchSourceStatus::ready && built.window
@@ -558,10 +738,97 @@ void regionalRelay(bool revoke) {
     require(execution->regionalResidentBytes() == 0, "terminal receipt releases regional leases");
     execution.reset();
     require(fixture->memory.live == baseline, "only the shared scene remains resident");
+    if (streaming) {
+        const std::array corridor{streaming->description.volume};
+        const std::array observations{
+            RegionalStreamingObservation{streaming->description.ground, corridor}};
+        const auto warm = streaming->stream.advance(observations, {2, 1, 4}, streaming->work);
+        const auto residence = streaming->cache.residence();
+        require(warm.status == SearchSourceStatus::ready && warm.resident == 2
+                    && warm.submitted == 0 && streaming->builder->builds == 2
+                    && residence.peakBytes <= streaming->quota->limit(),
+                "both windows reuse the same two resident geometries after transfer or stop");
+        std::printf("mixed-stream geometry_builds=%zu cache_peak=%zu cache_resident=%zu "
+                    "construction_ticks=2 owner_work=%llu plan_work=%llu\n",
+                    streaming->builder->builds,
+                    residence.peakBytes,
+                    residence.residentBytes,
+                    static_cast<unsigned long long>(streaming->work.used()),
+                    static_cast<unsigned long long>(work.used()));
+    }
     std::printf("mixed-regional outcome=%s time=%.3f joint-lease=%zu\n",
                 revoke ? "hover" : "arrival",
                 observed.time,
                 joint);
+}
+
+void regionalStreamedProfile() {
+    using Status = SearchSourceStatus;
+    Fixture fixture(Vec3{1024, -2048, 4096}, SceneVariant{.frame = VolumeFrame::cardinal});
+    MixedRegionalStreaming streaming(fixture);
+    const RegionalMovementRequest takeoff{
+        {streaming.description.ground.region, {0}},
+        {streaming.description.volume.region, fixture.volumeLocalEnd},
+        RegionalMovementPort{{1}, fixture.volumeLocalStart, fixture.links[0].model, 2},
+        body,
+        joinedRevision};
+    streaming.prepare(takeoff, fixture);
+
+    constexpr std::array<std::string_view, 3> keys{"surface", "space", "transfer"};
+    const std::array<double, 1> transferTime{2};
+    const std::array<MovementCatalogueInput, 3> entries{{
+        {keys[0], groundModel, fixture.groundChoices[0].model, {3, fixture.groundTime}},
+        {keys[1], airModel, fixture.airChoices[0].model, {12, fixture.airTime}},
+        {keys[2], linkModel, fixture.links[0].model, {0, transferTime}},
+    }};
+    WorkBudget work(credits);
+    constexpr MovementCatalogueLimits catalogueLimits{8, 1024, 16, 1 << 20};
+    const auto catalogue = MovementCatalogueBuilder().entries(entries).build(
+        {61, 1}, catalogueLimits, work, fixture.memory);
+    require(bool(catalogue.catalogue), "regional profile uses declared models");
+    const auto settings = Fixture::configuration(searchAlgorithms::aStar).values();
+    const auto profile = NavigationConfigurationBuilder()
+                             .common(settings, {61, 2})
+                             .requestPolicy({})
+                             .movements(*catalogue.catalogue, keys, {61, 3})
+                             .movementRequestPolicy({})
+                             .resolve({61, 4}, {256, catalogueLimits}, work, fixture.memory);
+    require(bool(profile.configuration), "mixed movement selection resolves");
+    streaming.description.groundKeys = std::span(keys).first(1);
+    streaming.description.volumeKeys = std::span(keys).subspan(1, 1);
+
+    SearchRegistry search;
+    RegionalMovementStatistics statistics;
+    auto plan =
+        NavigationBuilder()
+            .body(body, fixture.host)
+            .configuration(*profile.configuration)
+            .search(search)
+            .buildRegional(streaming.provider, takeoff, 1 << 16, work, fixture.memory, statistics);
+    require(plan.plan && plan.plan->advance(512).phase == NavigationPhase::ready
+                && plan.plan->prepared(),
+            "public regional terminal uses the selected per-region models");
+    const auto phases = plan.plan->prepared()->phases();
+    require(phases.size() == 3 && phases[0].candidate.modelRevision() == groundModel
+                && phases[1].candidate.modelRevision() == linkModel
+                && phases[2].candidate.modelRevision() == airModel
+                && streaming.builder->builds == 2,
+            "the physical phases use exactly the catalogue subset and two cached geometries");
+
+    const auto ground = streaming.description.ground.region;
+    const std::array duplicates{keys[0], keys[0]};
+    streaming.description.groundKeys = std::span(duplicates);
+    require(
+        streaming.provider.loadSelected(ground, *profile.configuration, work, fixture.memory).status
+            == Status::invalid,
+        "duplicate movements do not publish a private source");
+    const std::array<std::string_view, 1> foreign{"foreign"};
+    streaming.description.groundKeys = std::span(foreign);
+    require(
+        streaming.provider.loadSelected(ground, *profile.configuration, work, fixture.memory).status
+                == Status::unsupported
+            && streaming.builder->builds == 2,
+        "a recipe cannot escape its resolved profile");
 }
 
 void integrateAdvance(const Host& host,
@@ -2487,6 +2754,11 @@ int main(int argc, char** argv) {
             regionalRelay(false);
         } else if (category == "regional-revoked") {
             regionalRelay(true);
+        } else if (category == "regional-streamed") {
+            regionalRelay(false, true);
+            regionalRelay(true, true);
+        } else if (category == "regional-streamed-profile") {
+            regionalStreamedProfile();
         } else if (category == "frame") {
             Fixture fixture({1024, -2048, 4096});
             journey(fixture, searchAlgorithms::dijkstra);
