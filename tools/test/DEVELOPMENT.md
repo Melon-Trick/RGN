@@ -10,6 +10,9 @@ actions avant de vérifier le coût final.
 Pour la projection par clé du registre, cibler `:rgn-java-bindings:testVolumeThetaPackage`,
 `testVolumeProfilePackage` et `testVolumeIntegratedSmoothingPackage` avec
 le paquet local de chaque système. Le profil composé sélectionne par nom.
+Pour les consommateurs régionaux directs, cibler
+`rgn.native-regional-{availability-volume,resident-volume,streaming-recovery-volume}`
+et `rgn.joined-movement-regional-{relay,streamed}`.
 
 <!-- Scope : raccord du streaming au parcours régional Studio -->
 

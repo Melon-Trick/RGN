@@ -1650,6 +1650,9 @@ Windows x64 Release. Les 41 contrats ciblés incluent cinq nouveaux cas.
 Le banc dégage un raccourci, force un détour, refuse le corps autour d'un
 segment visible, compare des coûts orientés et vérifie les quotas et la
 révision. Le DSL exécute une paire de parcours jusqu'au même but.
+Les cinq régressions directes du streaming Volume et du parcours mixte
+passent après réédition des liens. Le contrôle clang-tidy couvre les fichiers
+C++ modifiés sans diagnostic de nommage.
 
 | Détour Volume | Phases | Longueur des cordes | Coût physique préparé | Travail | Pic PMR (o) | Médiane / p95 (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1665,6 +1668,31 @@ et son coût de 8 à 2. Le travail de recherche et de relecture passe de
 10 712 à 13 996 crédits pour un même pic de requête de 4 512 octets.
 Theta* interroge 64 raccords et n'en retient qu'un dans cette séquence.
 [Commandes et autres cas](../tools/test/DEVELOPMENT.md).
+
+<a id="lazy-theta-star-volume-plan"></a>
+
+### Raccord différé à qualifier pour Lazy Theta*
+
+Le banc utilisera les mêmes actions Volume et le même contrôle physique.
+Au dépilement, vérifier le parent provisoire avant tout développement ou
+publication du but. Le coût directionnel du mouvement reste inconnu
+jusqu'à sa préparation. Partir d'un minorant sûr et réordonner la file
+si le coût confirmé change la priorité. Conserver pour le même état une
+arrivée ordinaire déjà vérifiée afin de réparer le parent lors d'un refus
+de visibilité ou de mouvement. L'étiquette provisoire ne peut pas servir
+de préfixe à ses enfants.
+
+Comparer un candidat différé et une arrivée validée par état à la conservation
+de tous les parents rencontrés. La première représentation borne les
+étiquettes par le nombre d'états atteints. Certains candidats écartés
+peuvent pourtant avoir un meilleur coût réel. Sur les profils où seul zéro
+minore le coût d'un raccord, la file peut demander davantage de validations.
+Mesurer les dépilements, les raccords effectivement vérifiés, les corrections
+et le coût du trajet sous les mêmes quotas que Theta* et A* lissé.
+[Nash et al., validation différée et correction en 3D](https://idm-lab.org/bib/abstracts/papers/aaai10b.pdf) ·
+[Daniel et al., coûts non uniformes](https://arxiv.org/abs/1401.3843) ·
+[OMPL, validation du mouvement](https://ompl.kavrakilab.org/core/stateValidation.html) ·
+[LCM, stratégie Volume](https://lcmnav3d.github.io/core-concepts.html).
 
 <a id="adaptive-steering-plan"></a>
 
