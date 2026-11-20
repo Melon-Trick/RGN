@@ -55,8 +55,9 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
 - [x] Graphe générique C++, états et transitions, ordre déterministe,
   événements et faits typés, choix par valeur, mémoire et limites par
   instance. [Contrat et résultats Windows/Linux](docs/architecture.md#mission-state-machine).
-- [ ] États hiérarchiques, historique de reprise, minuteries et
+- [x] États hiérarchiques, historique de reprise, minuteries et
   sous-machines avec entrées et sorties explicites.
+  [Contrats et résultats Windows/Linux](docs/architecture.md#mission-hierarchy).
 - [ ] Actions typées, résultats corrélés, annulation confirmée,
   compositions séquentielles et parallèles, reprise et arbitrage des
   ressources sous quotas.

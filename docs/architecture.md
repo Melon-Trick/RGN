@@ -16505,4 +16505,12 @@ une entrée et 11 pour publier une fin intermédiaire. La racine retient
 fermés. Le scénario vérifie aussi la libération à la sortie, la file
 externe pleine, l'isolation entre instances et le refus sous plafond
 global de mémoire et de profondeur.
+
+Les cinq catégories de ce lot et les dix régressions des conditions
+et du graphe plat passent sur Windows x64 et Linux x64. Les deux
+plateformes donnent les mêmes crédits et mesures de mémoire dans les
+scénarios de référence. Le contrôle de format utilise clang-format
+22.1.8. Les audits de nommage couvrent tous les fichiers C++ modifiés
+des deux unités de livraison. Le dernier audit analyse 22 fichiers,
+avec 752 autres fichiers hors périmètre.
 [Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
