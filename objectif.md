@@ -47,14 +47,15 @@ conserve l'ordre du DSL natif. Le coût des prédicats personnalisés doit
 [W3C SCXML, première branche vraie](https://www.w3.org/TR/scxml/#if) ·
 [Projet de norme C++, noms d'opérateurs](https://eel.is/c%2B%2Bdraft/lex.digraph).
 
-Le steering possède déjà une forêt plate, des bornes de sous-arbre
-et un parcours sans pile pour ses opérateurs binaires. Examiner le
-partage de la validation structurelle et des primitives communes.
-XOR et une valeur indéterminée peuvent exiger de retenir le résultat
-du premier opérande. Comparer un état temporaire borné au parcours
-spécialisé existant. Garder les refus et les coûts du steering comme
-contrats de régression. Le découpage vise un graphe construit une fois
-et lu par plusieurs instances, avec des prédicats distincts par domaine.
+Les deux familles partagent la validation d'une forêt préordonnée.
+Chaque nœud porte son parent et la fin exclusive de son sous-arbre.
+Le steering garde ses prédicats physiques, son arité binaire et son
+évaluation sans pile. Le parcours de mission conserve une petite pile
+sous quota pour combiner les opérandes connus ou indéterminés. Comparé
+à un parcours récursif, il mesure et borne explicitement le scratch.
+Comparé à un cache par nœud, il ne retient que les opérateurs actifs.
+La définition immuable partage des identifiants de prédicat entre
+instances. Les budgets et l'instantané restent propres à l'appel.
 [Gardes natives](modules/rgn-kernel/include/rgn/motion/steering_guard.h) ·
 [Harel, composition des décisions](https://www.weizmann.ac.il/math/harel/sites/math.harel/files/users/user50/Statecharts.pdf) ·
 [BehaviorTree.CPP, composition et entrées typées](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_02_basic_ports/) ·
@@ -62,18 +63,15 @@ et lu par plusieurs instances, avec des prédicats distincts par domaine.
 
 ### Qualification et prochaine action
 
-Les dix contrats de référence passent en Release sous Windows x64.
-Ils couvrent le builder de gardes, la sélection, les distances, les
-refus et les ressources. [Périmètre de test](tools/test/DEVELOPMENT.md).
+Windows x64 Release valide les cinq catégories natives et les dix
+régressions de steering. Le cas imbriqué lit quatre prédicats en sept
+crédits. Un premier opérande faux limite le même AND à une seule
+lecture et deux crédits. La définition reste valide après fermeture
+du builder. Les refus de lecture et de quotas ne choisissent aucune
+branche. [Périmètre de test](tools/test/DEVELOPMENT.md).
 
-Définir la représentation native des feuilles, nœuds et branches
-avec O(1) travail par nœud visité, hors lecture hôte. Décider l'empreinte
-de scratch à partir du maximum de profondeur et la documenter.
-
-Exercer cinq catégories ciblées. Tables de vérité avec données manquantes,
-court-circuit et ordre des lectures, branches et cas indéterminé, graphe
-malformé, puis limites de travail et de mémoire. Rejouer les gardes de
-steering touchées. Conserver les résultats dans docs avant de passer
-au graphe d'états et aux événements. Le résultat final du projet sera
+Terminer le rejeu Linux et le contrôle de nommage. Consigner les
+résultats avant de passer au graphe d'états et aux événements.
+Le résultat final du projet sera
 une même mission C++ et Java qui interrompt un déplacement, attend le
 reçu RGN d'arrêt et reprend vers le nouveau but.

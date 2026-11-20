@@ -16260,3 +16260,60 @@ VM et calculs de recherche.
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Projet C++, ressources mémoire](https://eel.is/c++draft/mem.res),
 [Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).
+
+<a id="mission-conditions"></a>
+
+## Conditions et décisions de mission
+
+U25 et U33. `ConditionBuilder` valide une expression et publie une
+`Condition` immuable. Chaque feuille identifie une lecture fournie par
+`ConditionSource`. Le consommateur fixe le snapshot, la révision et
+la validité des observations. Une lecture prête peut être vraie, fausse
+ou indéterminée. Les limites et les refus de lecture ont leurs propres
+statuts. Ils ne deviennent pas des résultats logiques.
+
+`DecisionBuilder` assemble `ifThen`, `elseIf`, `otherwise` et
+l'issue optionnelle `onUnknown`. Il partage les conditions avec leur
+propriétaire et conserve l'ordre déclaré. La première condition vraie
+publie son identifiant. La première condition indéterminée suspend le
+choix ou publie la branche prévue pour ce cas. Le défaut est atteint
+après des résultats tous faux. La sélection livre un identifiant et
+l'indice de la garde décisive. L'appelant décide de la suite à donner.
+
+`all` et `any` exploitent une valeur décisive pour sauter le reste du
+sous-arbre. `negate` conserve l'indéterminé. `exclusiveOr` vérifie
+deux opérandes. `exactlyOne` traite une liste d'au moins deux opérandes
+et peut conclure dès le deuxième vrai. Une logique binaire qui rabattait
+toute absence sur faux rendrait une négation vraie sans observation.
+Une évaluation complète lirait aussi des faits sans effet sur le choix.
+[PostgreSQL, logique à trois valeurs](https://www.postgresql.org/docs/current/functions-logical.html) ·
+[Java, XOR et court-circuit](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.22.2) ·
+[W3C SCXML, branches ordonnées](https://www.w3.org/TR/scxml/#if).
+
+Le support partage le contrôle des indices parents et des fins de
+sous-arbres préordonnés avec le steering. Chaque famille valide ses
+arités et ses données de feuille. Le steering garde son parcours
+spécialisé binaire à mémoire temporaire constante. La mission utilise
+une pile bornée pour retenir l'état des opérateurs en cours. La pile
+sert à toutes les conditions parcourues pendant une même sélection.
+Pour N nœuds, la validation prend O(N) travail et O(1) scratch. Pour
+V nœuds visités et une profondeur visitée D, l'évaluation prend O(V)
+travail amorti et O(D) scratch, hors lectures hôte et coûts de
+l'allocateur. La définition retient O(N) données mutualisées entre
+instances. Chaque cas de décision conserve une référence et une
+identité de sortie. Les plafonds de construction couvrent les
+allocations et les contrôles de la définition. Le contrôle fixe de
+la ressource de quota est compté séparément de ces plafonds.
+[Contrat du steering](../modules/rgn-kernel/include/rgn/motion/steering_guard.h) ·
+[Harel, composition de décisions](https://www.weizmann.ac.il/math/harel/sites/math.harel/files/users/user50/Statecharts.pdf) ·
+[BehaviorTree.CPP, entrées typées](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_02_basic_ports/) ·
+[Projet de norme C++, ressources mémoire](https://eel.is/c%2B%2Bdraft/mem.res).
+
+Les cinq catégories natives passent en Release sur Windows x64, ainsi
+que les dix régressions directes du steering. Sur l'expression imbriquée
+de référence, quatre lectures consomment sept crédits. Un premier
+prédicat faux termine le même AND après une lecture et deux crédits.
+Une feuille seule fonctionne avec zéro octet de scratch. Les tests
+vérifient aussi le refus d'une pile trop petite, le travail exact,
+la branche indéterminée et l'intégrité des constructeurs.
+[Périmètre reproductible](../tools/test/DEVELOPMENT.md).

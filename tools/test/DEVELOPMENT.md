@@ -7,6 +7,8 @@ tests `rgn.steering-guard-builder-*` et les catégories
 `query-validity` du programme. Rejouer ce périmètre au changement des
 gardes partagées. Le lot mission ajoute ses propres cas de logique à
 trois valeurs, court-circuit, sélection ordonnée, intégrité et quotas.
+Construire `rgn.mission-condition-contracts`, puis cibler
+`rgn.mission-condition-*` avec les dix régressions ci-dessus.
 
 <!-- Scope : steering adaptatif optionnel -->
 
