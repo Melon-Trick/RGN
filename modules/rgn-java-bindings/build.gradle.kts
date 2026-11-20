@@ -353,9 +353,13 @@ fun bindingInputDigest(): String {
     return HexFormat.of().formatHex(digest.digest())
 }
 val missingRevision = libraryFileName("rgn_java_jni_missing_revision")
+@Suppress("UNCHECKED_CAST")
+val nativeCompilerRuntime = extensions.getByName("nativeCompilerRuntime") as Action<Exec>
 fun nativeProbe(taskName: String, targets: List<String>) = tasks.register<Exec>(taskName) {
+    val probe = this
     dependsOn("configureNative")
     doFirst {
+        nativeCompilerRuntime.execute(probe)
         val arguments = mutableListOf(cmakeCommand.get(), "--build",
             nativeDirectory.get().asFile.absolutePath, "--config", configuration.get(), "--target")
         arguments.addAll(targets)

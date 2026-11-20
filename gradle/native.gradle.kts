@@ -69,6 +69,8 @@ fun Exec.useCompilerRuntime() {
     }
 }
 
+extensions.add("nativeCompilerRuntime", Action<Exec> { useCompilerRuntime() })
+
 val configureNative = tasks.register<Exec>("configureNative") {
     group = "build"
     description = "Configure this product's retained native tree; never copy its sources."
