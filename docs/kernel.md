@@ -17074,3 +17074,69 @@ augmenter les coûts. Les résultats quantifient l'enveloppe des scènes
 et des tailles testées, et le résidu observé reste attribué dans les
 profils pour les prochaines évolutions. Les captures brutes et les
 références exécutables temporaires sont supprimées après le relevé.
+
+<a id="ground-world-cpu-profile"></a>
+
+### Construction Ground et analyse régionale
+
+Deux FlameGraphs Linux x64 Debug séparent la construction locale d'un
+parcours régional. Les captures utilisent `perf record --max-size=16M -e
+cpu-clock:u -F 199 --call-graph dwarf,4096` puis les scripts du kit RGN.
+Les pourcentages portent sur les périodes CPU des piles inclusives. Les
+cadres imbriqués peuvent se recouvrir.
+
+| Banc | Échantillons | Construction Ground | Rasterisation | Maillage polygonal | Préparation physique |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dungeon, 24 rejeux | 707 | 81,5 % | 26,9 % | 4,1 % | — |
+| Ground régional, 128 fenêtres | 1 555 | 5,5 % | 0,6 % | 0,5 % | 61,5 % |
+
+Le premier banc recharge le corpus Dungeon de 10 133 triangles,
+construit deux révisions, puis vérifie la topologie et le trajet avec A*
+et Dijkstra. Les deux conversions du repère totalisent 7,7 % des poids
+mesurés dans ce scénario. Le second banc exécute 383 phases. Il sépare
+255 chargements et la préparation physique dans ses chronomètres. Sa
+préparation inclut notamment les bornes des trajectoires cubiques et
+l'arithmétique d'intervalles. Ces mesures servent à attribuer le coût
+selon le scénario avant d'envisager des optimisations du régional.
+
+Les pilotes optés sont `rgn.ground-contracts profile <corpus.obj> 24`
+et `rgn.native-regional-contracts profile-streaming ground 128`. Les
+captures réutilisent l'arbre existant. Les fichiers perf bruts sont retirés
+après traitement.
+[Guide de profilage](../tools/profiling/README.md) ·
+[Brendan Gregg, lecture d'un FlameGraph](https://www.brendangregg.com/flamegraphs.html).
+
+Les 38 contrats ciblés passent avant et après le candidat sous Linux et
+après sous Windows x64. Ils exercent les maillages, les refus numériques,
+les quotas, les révisions, le streaming Ground et Volume et les passages
+régionaux. Les exports de topologie et de trajet sont identiques octet pour
+octet sur `nav_test`, `dungeon` et `undulating` sous Linux. À 128 fenêtres,
+les crédits de chargement, de préparation et d'exécution restent identiques.
+Le banc reproduit 383 phases avec un pic physique de 93 896 octets.
+
+Le candidat préparait le repère une fois par construction et réutilisait la
+permutation signée existante pour chaque sommet. L'orientation canonique
+appliquait directement la translation. Pour T triangles, la conversion restait
+O(T) avec un repère de travail O(1). Elle gardait les contrôles d'aller-retour
+et les mêmes crédits, allocations et compteurs dans ces bancs. Les coûts de
+rasterisation et de triangulation sont exclus de cette complexité de conversion.
+Une matrice générale introduirait des produits pour ces permutations exactes.
+[Recast, géométrie et navmesh](https://recastnav.com/md_Docs_2__1__Introduction.html) ·
+[Godot, précision des repères locaux](https://docs.godotengine.org/en/4.5/tutorials/physics/large_world_coordinates.html) ·
+[nalgebra, composition des transformations rigides](https://www.nalgebra.rs/docs/user_guide/points_and_transformations/).
+
+Les temps CPU utilisateur médians de cinq processus Linux x64 Debug,
+avec seize rejeux par processus, passent de 1,93 à 1,78 s sur `nav_test`,
+de 2,31 à 2,20 s sur `dungeon` et de 2,36 à 2,31 s sur `undulating`.
+
+Sur Windows x64 Release, les deux pilotes utilisent la même archive et
+le même objet de banc, avec remplacement des deux seuls objets du candidat.
+Neuf paires alternent leur ordre et exécutent 48 rejeux par processus après
+échauffement. Les temps muraux médians passent de 5 953 à 5 897 ms sur
+`nav_test`, de 7 266 à 7 006 ms sur `dungeon` et de 7 494 à 7 570 ms sur
+`undulating`. Le contrôle CPU Windows sur ce dernier, avec neuf paires de
+douze rejeux, donne 1 812,5 et 1 843,8 ms pour les deux médianes et une
+médiane des écarts appariés de −1,7 %. Les mesures du terrain accidenté
+restent trop dispersées pour établir un bénéfice Release reproductible.
+Le candidat a été retiré. Le profil régional attribue le principal coût à
+la préparation physique des raccords sur ce corpus.
