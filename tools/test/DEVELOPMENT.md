@@ -1,3 +1,13 @@
+<!-- Scope : graphe d'états du DSL de mission -->
+
+Construire `rgn.mission-state-machine-contracts` et
+`rgn.mission-condition-contracts` dans l'arbre Release. Cibler les tests
+`rgn.mission-state-machine-*` et `rgn.mission-condition-*`. Les cinq cas
+de machine couvrent définition, priorités, isolement, valeurs et quotas.
+Le cas `resources` mesure aussi le dispatch sur un graphe sparse et la
+mémoire retenue par instance. Rejouer la portée steering ci-dessous si la
+validation des arbres partagée change.
+
 <!-- Scope : conditions du DSL de mission -->
 
 Pour la référence de steering, construire `rgn.steering-guard-builder-contracts`

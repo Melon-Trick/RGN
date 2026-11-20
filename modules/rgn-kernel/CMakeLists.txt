@@ -106,7 +106,8 @@ list(APPEND kernelSources src/motion/smoothing/registry.cpp
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 list(APPEND kernelSources src/mission/condition.cpp src/mission/decision.cpp
-    src/mission/algorithms/condition_evaluation.cpp)
+    src/mission/state_machine.cpp src/mission/mission_instance.cpp
+    src/mission/algorithms/condition_evaluation.cpp src/mission/algorithms/transition_selection.cpp)
 add_library(rgn_kernel STATIC ${kernelSources} $<TARGET_OBJECTS:rgn_ground_backend>)
 target_include_directories(rgn_kernel PRIVATE src/world/ground/recast)
 add_library(RGN::Kernel ALIAS rgn_kernel)
@@ -151,6 +152,13 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.mission-condition-${category}"
             COMMAND rgn.mission-condition-contracts "${category}")
         set_tests_properties("rgn.mission-condition-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    add_executable(rgn.mission-state-machine-contracts tests/mission_state_machine_tests.cpp)
+    target_link_libraries(rgn.mission-state-machine-contracts PRIVATE RGN::Kernel)
+    foreach(category definition priority instances values resources)
+        add_test(NAME "rgn.mission-state-machine-${category}"
+            COMMAND rgn.mission-state-machine-contracts "${category}")
+        set_tests_properties("rgn.mission-state-machine-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.quota-contracts tests/quota_tests.cpp)
     target_link_libraries(rgn.quota-contracts PRIVATE RGN::Kernel)

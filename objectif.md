@@ -37,23 +37,42 @@ restent suivis dans [remaining.md](remaining.md).
 
 ### Choix et limites
 
-Des références d'état préindexées évitent de sonder une collection entière
-à chaque événement. Des identités typées évitent de confondre événement,
-état et fait. Un dictionnaire libre simplifierait la première écriture,
-avec des erreurs retardées à chaque consommateur. Une valeur hôte
-opaque sans taille ni schéma empêcherait de vérifier les quotas et la
-projection. La forme retenue doit pouvoir évoluer avec des schémas
-déclarés. La tranche admet des pas bornés et explicites.
+Le builder publie des tables triées indexées par identités d'état, de fait
+et d'événement. Les transitions d'un même couple forment un intervalle,
+ordonné par priorité décroissante puis déclaration. Une table dense
+état × événement occuperait de la mémoire pour chaque paire absente.
+Le tri prépare un accès logarithmique et des candidats contigus.
+
+Le schéma utilise des identités fortes et des valeurs possédées de taille
+fixe. Cette tranche admet l'absence de charge, les booléens, les entiers
+signés de 64 bits et les réels finis. L'absence d'un fait donne une
+observation indéterminée. L'égalité des valeurs est exacte et typée. Un
+catalogue de schémas versionnés pourra ajouter des enregistrements bornés.
+Un dictionnaire libre reporterait les erreurs aux lecteurs et un objet
+hôte opaque empêcherait de connaître sa taille ou de le projeter en Java.
+
+La sélection réutilise la lecture logique ordonnée des décisions et peut
+filtrer chaque candidat par la valeur de l'événement ou d'un fait. Une
+garde indéterminée garde la tête de file et expose la transition suspendue.
+La comparaison de valeur est évaluée avant la condition hôte. Des écritures
+déclarées sont réservées ensemble avant la publication. Une file circulaire
+préallouée borne la mémoire d'instance. On traite un événement par appel,
+avec une date monotone fournie par l'appelant. Le calcul et les écritures
+gardent ainsi une frontière explicite avant les actions de domaine.
+En fin de mission, la file se ferme et son compte restant reste observable.
+Les écritures déclarées d'une transition s'appliquent dans l'ordre choisi,
+y compris plusieurs écritures du même fait. La mémoire de définition et
+celle des conditions sont partagées entre les instances indépendantes.
 [W3C SCXML, file d'événements et sélection](https://www.w3.org/TR/scxml/#AlgorithmforSCXMLInterpretation) ·
 [ROS 2, valeurs et séquences de taille bornée](https://design.ros2.org/articles/idl_interface_definition.html) ·
 [BehaviorTree.CPP, ports typés](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_02_basic_ports/).
 
 ### Validation et prochaine action
 
-Définir l'identité des valeurs typées, l'index de transitions et le
-contrat de publication du pas natif. Exercer cinq catégories.
-Validation de la définition, ordre des transitions, isolement de
-plusieurs instances, types des données et refus sous quota.
-Rejouer les tests de conditions dont la machine dépend et mesurer
-le coût de dispatch ainsi que la mémoire par instance. Consigner
-le résultat dans docs avant de passer à la hiérarchie et aux délais.
+Le graphe, les valeurs et la publication du pas sont implémentés. Les
+cinq catégories du graphe et les cinq régressions directes des conditions
+passent sous Windows x64. Le cas sparse de 1 025 transitions utilise
+26 crédits, aucun scratch et 272 octets retenus par instance pour deux
+places de file et deux faits. Rejouer le même périmètre sous Linux et
+terminer l'audit de nommage, puis consigner les résultats dans docs
+avant de passer à la hiérarchie et aux délais.

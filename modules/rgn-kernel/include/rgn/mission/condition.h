@@ -79,6 +79,7 @@ public:
 private:
     friend class ConditionBuilder;
     friend class DecisionBuilder;
+    friend class StateMachineBuilder;
     friend class mission_detail::ConditionEvaluator;
     explicit Condition(std::shared_ptr<const mission_detail::ConditionStorage>) noexcept;
     std::shared_ptr<const mission_detail::ConditionStorage> data_;

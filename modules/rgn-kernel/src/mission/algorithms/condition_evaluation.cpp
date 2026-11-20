@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../detail/condition_storage.h"
 #include "../detail/decision_storage.h"
+#include "../detail/ordered_selection.h"
 #include <rgn/support/quota_resource.h>
 
 namespace rgn::mission_detail {
@@ -177,21 +178,16 @@ DecisionSelection Decision::select(ConditionSource& source,
     const auto data = data_;
     if (!data)
         return {DecisionStatus::invalidInput, {}, {}, evaluation.statistics()};
-    for (std::size_t index = 0; index < data->cases.size(); ++index) {
+    const auto selected = mission_detail::selectOrdered(0, data->cases.size(), [&](auto index) {
         if (!evaluation.charge())
-            return {DecisionStatus::workLimit, {}, index, evaluation.statistics()};
-        const auto& entry = data->cases[index];
-        const auto result = evaluation.evaluate(entry.condition);
-        if (result.status != DecisionStatus::ready)
-            return {result.status, {}, index, evaluation.statistics()};
-        if (result.truth == ConditionTruth::trueValue)
-            return {DecisionStatus::ready, entry.branch, index, evaluation.statistics()};
-        if (result.truth == ConditionTruth::unknown)
-            return {data->unknown ? DecisionStatus::ready : DecisionStatus::waitingForObservation,
-                    data->unknown,
-                    index,
-                    evaluation.statistics()};
-    }
-    return {DecisionStatus::ready, data->fallback, {}, evaluation.statistics()};
+            return ConditionReading{DecisionStatus::workLimit, {}};
+        return evaluation.evaluate(data->cases[index].condition);
+    });
+    if (selected.unknown && data->unknown)
+        return {DecisionStatus::ready, data->unknown, selected.index, evaluation.statistics()};
+    if (selected.status != DecisionStatus::ready)
+        return {selected.status, {}, selected.index, evaluation.statistics()};
+    const auto branch = selected.index ? data->cases[*selected.index].branch : *data->fallback;
+    return {DecisionStatus::ready, branch, selected.index, evaluation.statistics()};
 }
 }
