@@ -1653,6 +1653,7 @@ révision. Le DSL exécute une paire de parcours jusqu'au même but.
 Les cinq régressions directes du streaming Volume et du parcours mixte
 passent après réédition des liens. Le contrôle clang-tidy couvre les fichiers
 C++ modifiés sans diagnostic de nommage.
+Les cinq nouveaux cas passent aussi sur le noyau Linux x64.
 
 | Détour Volume | Phases | Longueur des cordes | Coût physique préparé | Travail | Pic PMR (o) | Médiane / p95 (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

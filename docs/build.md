@@ -29476,8 +29476,17 @@ topologie et de calendrier qui ne proposent pas de raccord de mouvement.
 et Theta*. Le plan Theta* relit un unique mouvement préparé entre les
 deux ancres, vérifié par le callback qui reçoit le corps et le modèle.
 Le plan A* conserve plusieurs phases. Les deux plans gardent les mêmes
-états initial et final. Le paquet Windows x64 valide cette sélection,
-le profil partagé et le lissage intégré avec `-Xcheck:jni`.
+états initial et final. Les paquets Windows et Linux x64 valident cette
+sélection, le profil partagé et le lissage intégré avec `-Xcheck:jni`.
+Le rejeu Linux utilise les mêmes classes de contrat JDK25 compilées
+après la correction du montage du profil de test.
+
+Les deux paquets portent la même empreinte d'entrées. Gradle réassemble
+le JAR lors de la publication. `BundledBindingContract` vérifie directement
+le fichier publié dans Maven Local `dev.vriege.rgn:rgn-java-bindings:1.0.0`
+sous Windows et Linux x64. Les deux bibliothèques extraites correspondent
+aux paquets validés, avec remplacement d'une image périmée et réutilisation
+idempotente au second chargement.
 
 <a id="geometry-provider-resource-order-jni114"></a>
 
