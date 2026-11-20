@@ -1,77 +1,59 @@
 # Objectif RGN
 
-## Tâche courante — Conditions et branchements du DSL de mission
+## Tâche courante — Graphe de mission, événements et faits typés
 
-U25 et U33. L'utilisateur veut une machine d'états générique définie
-en C++ et utilisable depuis le builder Robot, avec la même façade Java.
-La première tranche porte sur les expressions logiques et la sélection
-d'une décision. La machine de mission, le raccord RGN, les actions
-interruptibles et les bindings sont suivis dans le [backlog](remaining.md).
-La [qualification U30](docs/build.md#native-platform-matrix) y reste ouverte.
+U25 et U33. Les conditions et branches immuables sont disponibles dans
+le noyau et retournent un choix sous crédit. Cette tranche les raccorde
+à un graphe d'états possédé et à des instances de mission indépendantes.
+La couche Robot, les actions longuement actives, la hiérarchie et Java
+restent suivis dans [remaining.md](remaining.md).
+[Conditions natives qualifiées](docs/architecture.md#mission-conditions).
 
 ### Contrat de la tranche
 
-- Définir les expressions indépendamment du domaine. Une feuille désigne
-  une condition fournie par le consommateur, lue dans un snapshot cohérent.
-  Le graphe de conditions est immuable après validation. Les lectures
-  et le budget appartiennent à l'instance qui évalue la décision.
-- Utiliser « vrai », « faux » et « indéterminé ». Une observation manquante
-  ou périmée peut produire le troisième résultat. Une limite de travail,
-  un échec d'allocation ou un refus d'accès a son diagnostic propre.
-- `all` s'arrête sur un faux et `any` sur un vrai. Si la décision dépend
-  encore d'une valeur indéterminée, le résultat reste indéterminé.
-  `negate` conserve l'indéterminé. `exclusiveOr` demande deux valeurs
-  connues. `exactlyOne` est faux dès que deux opérandes sont vrais et
-  traite ensuite les valeurs indéterminées selon leur effet possible.
-- `ifThen`, `elseIf` et `otherwise` décrivent une sélection ordonnée.
-  La première condition vraie choisit sa branche. Si le parcours rencontre
-  d'abord une condition indéterminée, il choisit `onUnknown` s'il est
-  configuré ou rend un résultat en attente. La branche par défaut est
-  choisie après des conditions toutes fausses. La sélection produit une
-  référence de branche pour l'appelant.
-- Utiliser les quotas de travail et de mémoire existants. Débiter le
-  travail de validation et les lectures effectivement nécessaires.
-  Après un refus, la sélection rend un résultat explicite sans publier
-  une autre branche. Le déterminisme porte sur l'ordre des lectures et
-  des résultats à snapshot et budget identiques.
+- Le builder déclare les identités d'état, d'événement et de fait, un
+  état initial, des fins et les transitions. Il résout les références
+  et vérifie types, arités, capacités et limites avant de publier une
+  définition immuable. Les instances la partagent avec leur révision.
+- Un événement porte une identité et des données validées selon son
+  schéma. Un fait porte une identité, un type et une valeur optionnelle
+  dans l'instance. Choisir des valeurs possédées, bornées et décodables
+  depuis plusieurs langages. Préciser les types de base et la manière
+  d'étendre les schémas. Les vues de l'hôte vivent le temps de la lecture.
+- Compiler les candidats de transition par état et événement. Prioriser
+  explicitement et conserver l'ordre de déclaration en cas d'égalité.
+  Réemployer les conditions et sélections natives, y compris une
+  sélection par valeur typée. Une garde indéterminée peut suspendre
+  l'événement prioritaire. Exposer le motif, le travail et l'état courant.
+- Donner à chaque instance une file bornée, ses faits et son état actif.
+  Pour cette tranche, un avancement traite au plus un événement externe.
+  Préparer le résultat logique avant de retirer l'événement ou de
+  changer l'état. Sous refus, laisser l'état et les faits cohérents.
+  Fournir le temps et les crédits à l'appel.
+- Garder les actions de domaine derrière leur futur contrat d'invocation.
+  Cette tranche publie les transitions, les résultats et les faits.
+  Le modèle général garde des points d'extension pour timers, états
+  hiérarchiques, reprise et effets corrélés.
 
 ### Choix et limites
 
-La logique binaire avec conversion des données absentes en faux serait
-simple à exposer, mais autoriserait une négation à partir d'une donnée
-inconnue. La logique à trois valeurs rend ce cas observable. La sélection
-conserve l'ordre du DSL natif. Le coût des prédicats personnalisés doit
-être débité dans leur propre lecture sous le même crédit.
-[PostgreSQL, logique à trois valeurs](https://www.postgresql.org/docs/current/functions-logical.html) ·
-[Spécification Java, XOR et court-circuit](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.22.2) ·
-[W3C SCXML, première branche vraie](https://www.w3.org/TR/scxml/#if) ·
-[Projet de norme C++, noms d'opérateurs](https://eel.is/c%2B%2Bdraft/lex.digraph).
+Des références d'état préindexées évitent de sonder une collection entière
+à chaque événement. Des identités typées évitent de confondre événement,
+état et fait. Un dictionnaire libre simplifierait la première écriture,
+avec des erreurs retardées à chaque consommateur. Une valeur hôte
+opaque sans taille ni schéma empêcherait de vérifier les quotas et la
+projection. La forme retenue doit pouvoir évoluer avec des schémas
+déclarés. La tranche admet des pas bornés et explicites.
+[W3C SCXML, file d'événements et sélection](https://www.w3.org/TR/scxml/#AlgorithmforSCXMLInterpretation) ·
+[ROS 2, valeurs et séquences de taille bornée](https://design.ros2.org/articles/idl_interface_definition.html) ·
+[BehaviorTree.CPP, ports typés](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_02_basic_ports/).
 
-Les deux familles partagent la validation d'une forêt préordonnée.
-Chaque nœud porte son parent et la fin exclusive de son sous-arbre.
-Le steering garde ses prédicats physiques, son arité binaire et son
-évaluation sans pile. Le parcours de mission conserve une petite pile
-sous quota pour combiner les opérandes connus ou indéterminés. Comparé
-à un parcours récursif, il mesure et borne explicitement le scratch.
-Comparé à un cache par nœud, il ne retient que les opérateurs actifs.
-La définition immuable partage des identifiants de prédicat entre
-instances. Les budgets et l'instantané restent propres à l'appel.
-[Gardes natives](modules/rgn-kernel/include/rgn/motion/steering_guard.h) ·
-[Harel, composition des décisions](https://www.weizmann.ac.il/math/harel/sites/math.harel/files/users/user50/Statecharts.pdf) ·
-[BehaviorTree.CPP, composition et entrées typées](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_02_basic_ports/) ·
-[W3C SCXML, évaluation déterministe](https://www.w3.org/TR/scxml/#AlgorithmforSCXMLInterpretation).
+### Validation et prochaine action
 
-### Qualification et prochaine action
-
-Windows x64 Release valide les cinq catégories natives et les dix
-régressions de steering. Le cas imbriqué lit quatre prédicats en sept
-crédits. Un premier opérande faux limite le même AND à une seule
-lecture et deux crédits. La définition reste valide après fermeture
-du builder. Les refus de lecture et de quotas ne choisissent aucune
-branche. [Périmètre de test](tools/test/DEVELOPMENT.md).
-
-Terminer le rejeu Linux et le contrôle de nommage. Consigner les
-résultats avant de passer au graphe d'états et aux événements.
-Le résultat final du projet sera
-une même mission C++ et Java qui interrompt un déplacement, attend le
-reçu RGN d'arrêt et reprend vers le nouveau but.
+Définir l'identité des valeurs typées, l'index de transitions et le
+contrat de publication du pas natif. Exercer cinq catégories.
+Validation de la définition, ordre des transitions, isolement de
+plusieurs instances, types des données et refus sous quota.
+Rejouer les tests de conditions dont la machine dépend et mesurer
+le coût de dispatch ainsi que la mémoire par instance. Consigner
+le résultat dans docs avant de passer à la hiérarchie et aux délais.
