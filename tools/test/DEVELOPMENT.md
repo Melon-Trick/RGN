@@ -1,3 +1,10 @@
+<!-- Scope : graphe de mission en Java -->
+
+Cibler `:rgn-java-bindings:testJniMissionMachine{Schema,Transitions,Hierarchy,Resources,Ownership}Package`
+avec `-Xcheck:jni` et les cinq régressions des décisions ci-dessous.
+Les cas vérifient les valeurs typées, les transitions et l'observation,
+l'historique et les échéances, les quotas et le partage de définition.
+
 <!-- Scope : décisions de mission en Java -->
 
 Cibler `:rgn-java-bindings:testJniMissionDecision{Logic,Order,Branches,Resources,Ownership}Package`

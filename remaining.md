@@ -66,7 +66,8 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
   et les actions RGN via la session et l'autorité de mouvement existantes.
   [Contrats et résultats Windows/Linux](docs/architecture.md#mission-robot).
 - [ ] Projection Java du contrat C++, inspection et rejeu bornés.
-  [Conditions et décisions JNI](docs/architecture.md#mission-decisions-java).
+  [Conditions et décisions JNI](docs/architecture.md#mission-decisions-java) ·
+  [Graphe typé, historique et minuteries JNI](docs/architecture.md#mission-machine-java).
   Qualifier une mission complète sur un hôte de test générique dans
   les deux langages, puis les paquets JNI et le JAR local.
 

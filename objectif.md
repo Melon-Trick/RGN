@@ -79,19 +79,38 @@ garde, y compris si la garde ne lit aucun fait.
 [ROS 2 IDL, types de largeur fixe et séquences bornées](https://design.ros2.org/articles/idl_interface_definition.html) ·
 [W3C SCXML, modèle d'événement et traitement ordonné](https://www.w3.org/TR/scxml/#events).
 
+Les montages et les actions partagent la traduction des tableaux typés
+sous quota. La définition montée et le plan d'action sont capturés par
+valeur en C++ après vérification de leur propriétaire JNI. Les ports,
+ressources et sorties utilisent leurs identités de schéma. Une copie
+des sous-graphes ou programmes multiplierait le coût de chaque montage.
+Le même arbre et les mêmes tentatives restent inspectables via le noyau.
+
+Le transport retient l'ordre de l'action jusqu'à ce que la JVM ait
+construit son résultat entier. Si la construction échoue, un appel
+explicite relit l'ordre retenu sans consommer une nouvelle tentative.
+Une modification est refusée tant que cet ordre est en attente de
+livraison. Cette case fixe conserve le ticket émis même si l'allocation
+Java manque. Un propriétaire de run vivant attend ses reçus
+terminaux avant sa fermeture. Exposer un ordre sans cette case ferait
+perdre la corrélation quand l'allocation Java échoue après l'émission.
+[ROS 2, identités de but et reçus terminaux](https://design.ros2.org/articles/actions.html#goal-states) ·
+[W3C SCXML, durée de vie d'une invocation](https://www.w3.org/TR/scxml/#invoke) ·
+[Android NDK, exceptions à la frontière JNI](https://developer.android.com/ndk/guides/jni-tips#exceptions).
+
 ### Validation et prochaine action
 
-Les cinq catégories des conditions et décisions passent sur Windows
-x64 sous `-Xcheck:jni`, ainsi que l'inventaire des exports.
-Le contrôle Linux x64 est lancé dans l'arbre existant. Les familles
-du graphe, des actions et du Robot restent à qualifier.
-[Contrat JNI des conditions et décisions](docs/architecture.md#mission-decisions-java).
+Les dix contrats des conditions, décisions et instances passent avec
+`-Xcheck:jni` et l'inventaire des exports sur Windows et Linux x64.
+La régénération Gradle du noyau dans WSL a été arrêtée après une
+attente d'entrées-sorties. La qualification Linux relie directement
+le JNI dans l'arbre configuré et charge la bibliothèque avec le même
+bytecode Java que Windows.
+[Conditions et décisions](docs/architecture.md#mission-decisions-java) ·
+[Contrats du graphe](docs/architecture.md#mission-machine-java).
 
-Inventorier les propriétaires Java et les délais de vie de leurs
-captures en commençant par les valeurs et les conditions de mission.
-Projeter chaque famille et construire les tests ciblés sur Windows et
-Linux x64 avec `-Xcheck:jni`. Couvrir les schémas et décisions,
-la hiérarchie, les actions et reçus, le Robot sous autorité réelle,
-puis l'inspection, le rejeu et les quotas. Qualifier le JAR et ses
-ressources natives et remplacer le JAR Maven local en version 1.0.0
-selon les instructions de publication existantes.
+Terminer les montages, les ports et les actions avec un test ciblé de
+leurs reçus, conflits et ressources. Raccorder ensuite le Robot sous
+autorité réelle et qualifier l'inspection, le rejeu et les quotas. Le JAR
+Maven local 1.0.0 sera remplacé après la qualification du JAR et de ses
+ressources natives selon les instructions existantes.

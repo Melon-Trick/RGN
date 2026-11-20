@@ -236,6 +236,10 @@ public:
     StateMachineBuilder& act(MissionTransition,
                              const MissionActionBinding&,
                              std::span<const MissionFactWrite> writes = {}) noexcept;
+    // Allows callers to skip preparing input after a refusal or build.
+    [[nodiscard]] bool acceptingDeclarations() const noexcept {
+        return status_ == DecisionStatus::ready && !busy_ && !sealed_;
+    }
     [[nodiscard]] StateMachineBuild build() noexcept;
 
 private:

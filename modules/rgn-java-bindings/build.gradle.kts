@@ -233,6 +233,7 @@ val worldContractFamilies = mapOf(
 )
 val jniContractFamilies = mapOf(
     "JniMissionDecision" to listOf("logic", "order", "branches", "resources", "ownership"),
+    "JniMissionMachine" to listOf("schema", "transitions", "hierarchy", "resources", "ownership"),
     "JniPublicPlan" to jniBehaviorCategories,
     "JniPublicPhase" to jniBehaviorCategories,
     "JniPublicChoice" to jniBehaviorCategories,
@@ -568,7 +569,7 @@ for ((family, categories) in jniContractFamilies) {
         if (family in worldContractFamilies || family == "JniGroupStart" || family == "JniGroupStop" ||
             family == "JniPublicPhase" || family == "JniPublicSession" || family == "JniAvoidingExecution" ||
             family == "JniProfileFacade" || family == "JniRegionalPlan" || family == "JniPermitProtection" ||
-            family == "JniMissionDecision") {
+            family == "JniMissionDecision" || family == "JniMissionMachine") {
             bindingTest("${name}Package", "rgn.${family}Contract", packaged = true, category = category)
         }
     }

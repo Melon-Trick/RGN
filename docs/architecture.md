@@ -16411,9 +16411,49 @@ crédit et le scratch du calcul et expirent au retour de chaque lecture.
 La première exception hôte reste attachée au résultat. Les identités
 de prédicat et de branche conservent leurs 64 bits.
 
-Les cinq contrats ciblés passent sur le paquet Windows x64 avec
-`-Xcheck:jni`. Le test d'exports JNI passe. Le format clang-format
-22.1.8 et le nommage des six fichiers C++ du lot sont vérifiés.
+Les cinq contrats ciblés passent sur Windows et Linux x64 avec
+`-Xcheck:jni`. Le test d'exports JNI passe sur les deux systèmes.
+Le format clang-format 22.1.8 et le nommage des six fichiers C++ du
+lot sont vérifiés.
+[Périmètre reproductible](../tools/test/DEVELOPMENT.md).
+
+<a id="mission-machine-java"></a>
+
+### Graphe et observations de mission en Java
+
+`StateMachine` assemble la définition C++ et ouvre les instances
+confinées. Les quatre variantes de valeur utilisent des porteurs
+fermés. Les identités conservent tous leurs bits. Le noyau vérifie
+le type, la finitude des réels et les références de la définition.
+Une option vide représente un fait déclaré absent.
+
+Une transition reçoit un tableau typé d'écritures emprunté pendant
+l'appel. Le transport fixe le nombre de lectures avant le décodage
+et réserve le scratch sous un plafond explicite. Pour W écritures,
+la traduction prend O(W) travail et O(W) scratch, avec O(1) références
+JNI locales. Le crédit est partagé avec le builder natif. Celui-ci
+effectue la validation cumulative et prend possession de ses écritures.
+Une collection générique demanderait des appels à l'itérateur de
+l'hôte et permettrait une taille déclarée variable. Le tableau impose
+une longueur stable sans retenir de référence après la déclaration.
+Les allocations de l'hôte et de la JVM restent hors du quota natif.
+[Oracle, opérations sur tableaux JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#array-operations) ·
+[ROS 2 IDL, types et séquences bornées](https://design.ros2.org/articles/idl_interface_definition.html) ·
+[W3C SCXML, événements et transitions ordonnées](https://www.w3.org/TR/scxml/#events).
+
+Le rappel voit l'entrée et les faits de la portée sélectionnée. Chaque
+consultation de fait débite le même crédit que la condition. La vue expire
+avec le rappel et n'exporte ni l'instance ni une copie de tous ses faits.
+Le résultat du pas expose l'événement, l'ordinal de transition ou de
+minuterie, la profondeur, le travail et une éventuelle exception hôte.
+
+Les cinq contrats du graphe et les cinq régressions des décisions
+passent avec `-Xcheck:jni` et l'audit des exports sur Windows et Linux x64.
+Windows utilise le paquet Gradle. Linux charge son propre `.so`
+lié à l'archive noyau locale, avec le même bytecode Java 25.
+Le formateur 22.1.8 et l'audit de nommage passent sur tous les fichiers
+C++ modifiés du lot. L'audit couvre 20 fichiers et laisse 780 fichiers
+hors de cette portée.
 [Périmètre reproductible](../tools/test/DEVELOPMENT.md).
 
 <a id="mission-hierarchy"></a>
