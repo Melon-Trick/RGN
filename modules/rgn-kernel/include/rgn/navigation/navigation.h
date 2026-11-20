@@ -770,6 +770,16 @@ public:
                                   std::pmr::memory_resource&,
                                   RegionalMovementStatistics&,
                                   const RegionalStopOrigin* = nullptr) const;
+    // The missing region is set only when its provider reports absent detail
+    // under the same world revision. It carries no movement permission.
+    NavigationBuild buildRegional(RegionalMovementProvider&,
+                                  const RegionalMovementRequest&,
+                                  std::size_t maximumLoadBytes,
+                                  WorkBudget&,
+                                  std::pmr::memory_resource&,
+                                  RegionalMovementStatistics&,
+                                  const RegionalStopOrigin*,
+                                  std::optional<SourceRevision>& missingRegion) const;
     // Resolve and load one selected step, then build the existing physical
     // plan. Use the same body/world and cumulative grant as the repair view.
     // With a stopped departure, index must be zero. The first plan binds a

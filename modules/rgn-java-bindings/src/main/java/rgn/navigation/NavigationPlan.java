@@ -33,6 +33,7 @@ public interface NavigationPlan extends AutoCloseable {
         private final Optional<MovementRequest.Report> movementRequestReport;
         private final Optional<NavigationSections.Report> sectionRequestReport;
         private final Optional<ProfileComposition.Report> compositionReport;
+        private final Optional<Revision> missingRegion;
 
         /** Construct a diagnostic; this exception grants no native capability. */
         public PlanningException(Report report, Throwable cause) { this(report, cause, null); }
@@ -52,12 +53,33 @@ public interface NavigationPlan extends AutoCloseable {
                                  MovementRequest.Report movementRequestReport,
                                  NavigationSections.Report sectionRequestReport,
                                  ProfileComposition.Report compositionReport) {
+            this(report, cause, movementRequestReport, sectionRequestReport, compositionReport,
+                 Optional.empty());
+        }
+
+        private PlanningException(Report report, Throwable cause,
+                                  MovementRequest.Report movementRequestReport,
+                                  NavigationSections.Report sectionRequestReport,
+                                  ProfileComposition.Report compositionReport,
+                                  Optional<Revision> missingRegion) {
             super("RGN planning: " + report.status(), cause);
             this.compositionReport = Optional.ofNullable(compositionReport);
             this.sectionRequestReport = Optional.ofNullable(sectionRequestReport);
             this.movementRequestReport = Optional.ofNullable(movementRequestReport);
             this.report = report;
+            this.missingRegion = missingRegion;
         }
+
+        /** Diagnostic for a provider that lacks detail for the requested revision. */
+        public static PlanningException forMissingRegion(Report report, Throwable cause,
+                                                         Revision revision) {
+            if (report.status() != Status.MISSING_DATA)
+                throw new IllegalArgumentException("Missing region requires MISSING_DATA");
+            return new PlanningException(report, cause, null, null, null, Optional.of(revision));
+        }
+
+        /** The exact regional detail requested by the current failed refinement. */
+        public Optional<Revision> missingRegion() { return missingRegion; }
 
         public Optional<ProfileComposition.Report> compositionReport() { return compositionReport; }
 

@@ -375,6 +375,7 @@ struct PreparedWindow {
     rgn::NavigationProblem problem;
     std::unique_ptr<navigation::PlanPeer> plan{};
     rgn::RegionalMovementStatistics statistics{};
+    std::optional<rgn::SourceRevision> missingRegion{};
 };
 struct StoppedOpening {
     const rgn::NavigationConfiguration* configuration;
@@ -420,16 +421,20 @@ struct RouteResult {
     std::uint64_t work;
     bool finalStep{};
     rgn::RegionalMovementStatistics statistics{};
+    std::optional<rgn::SourceRevision> missingRegion{};
 };
 jobject routeResult(JNIEnv& env, const RouteResult& result, jobject plan = nullptr) {
+    const auto missing =
+        result.missingRegion ? movement::revision(env, *result.missingRegion) : nullptr;
     return construct(env,
                      "rgn/internal/jni/navigation/regional/NativeRegionalWorld$RouteBuild",
-                     "(Lrgn/support/Status;JZJJLjava/util/Optional;)V",
+                     "(Lrgn/support/Status;JZJJLjava/util/Optional;Ljava/util/Optional;)V",
                      result.status,
                      static_cast<jlong>(result.work),
                      static_cast<jboolean>(result.finalStep),
                      static_cast<jlong>(result.statistics.residentBytes),
                      static_cast<jlong>(result.statistics.peakBytes),
+                     optional(env, missing),
                      optional(env, plan));
 }
 jobject publishWindow(JNIEnv& env, const RouteResult& result, PreparedWindow prepared) {
@@ -518,23 +523,27 @@ PreparedWindow prepareWindow(JNIEnv* env,
     // controls, no copied graph/plan chain. Per-plan and shared aggregate PMR
     // limits both apply; VM/host/control-block allocation costs are separate.
     rgn::RegionalMovementStatistics statistics;
+    std::optional<rgn::SourceRevision> missingRegion;
     auto built = builder.buildRegional(provider,
                                        input,
                                        caps.loadBytes,
                                        owner->work,
                                        owner->memory,
                                        statistics,
-                                       departure ? &*departure : nullptr);
+                                       departure ? &*departure : nullptr,
+                                       missingRegion);
     if (root->memory.failure() != rgn::NavigationIssue::none) {
         built.plan.reset();
         built.problem = {root->memory.failure()};
+        missingRegion.reset();
     }
     if (origin.topology.revision() != origin.revision) {
         built.plan.reset();
         built.problem = {rgn::NavigationIssue::stale};
+        missingRegion.reset();
     }
     owner->value = std::move(built.plan);
-    return {built.problem, std::move(owner), statistics};
+    return {built.problem, std::move(owner), statistics, missingRegion};
 }
 }
 namespace {
@@ -583,8 +592,11 @@ jobject refineRouteStep(JNIEnv* env,
                                   caps,
                                   transfer,
                                   stopped.previous ? &stopped : nullptr);
-    const RouteResult output{
-        result, spent, path.size() <= 1 || selected == path.size() - 2, prepared.statistics};
+    const RouteResult output{result,
+                             spent,
+                             path.size() <= 1 || selected == path.size() - 2,
+                             prepared.statistics,
+                             prepared.missingRegion};
     return publishWindow(*env, output, std::move(prepared));
 }
 }
@@ -725,6 +737,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
             route.body,
             regional::Transfer{repair->maximumTransferBytes, detail->kind, detail->domain});
         rgn::RegionalMovementStatistics statistics;
+        std::optional<rgn::SourceRevision> missingRegion;
         rgn::NavigationIssue aggregate;
         {
             auto refined =
@@ -742,6 +755,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
             lookupWork += refined.lookupWork();
             aggregate = root->memory.failure();
             if (aggregate == rgn::NavigationIssue::none) {
+                missingRegion = refined.missingRegion();
                 // One attempt until ready or destruction, plus an independent
                 // shared grant. O(1) bridge state beyond the existing native view.
                 plan->regionalAttempt = std::make_unique<regional::RepairAttempt>(
@@ -751,7 +765,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
                 statistics.residentBytes = 0;
             }
         }
-        const RouteResult result{ready, lookupWork, finalStep, statistics};
+        const RouteResult result{ready, lookupWork, finalStep, statistics, missingRegion};
         return publishWindow(*env, result, {{aggregate}, std::move(plan), statistics});
     });
 }

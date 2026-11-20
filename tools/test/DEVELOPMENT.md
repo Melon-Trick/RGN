@@ -1,3 +1,12 @@
+<!-- Scope : diagnostic régional JNI121 -->
+
+Cibler `:rgn-java-bindings:testRegionalRoutePackage`,
+`testJniRegionalPlanConsumersPackage`, `testJniRegionalPlanResourcesPackage`
+et `testJniCompatibilityJava`. Vérifier la deuxième région manquante du
+guide direct et la première région manquante de la vue réparable. Une
+limite de transfert ou un port abstrait absent garde un diagnostic
+sans demande de détail. Rejouer avec `-Xcheck:jni` via les tâches de test.
+
 <!-- Scope : composition publique du streaming régional -->
 
 Reconstruire `rgn.joined-movement-contracts` et

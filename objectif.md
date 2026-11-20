@@ -48,13 +48,18 @@ hors géométrie de la scène. Les mêmes trajets passent avec le
 fournisseur résident via le DSL, y compris le catalogue résolu
 et ses refus. [Contrats et mesures mixtes](docs/navigation.md#regional-streaming-mixed).
 
-`NativeRegionalWorld.RouteBuild` projette le
-statut et les octets. Le résultat de raffinement natif peut identifier
-une région exacte manquante, l'information doit parvenir au demandeur
-Java avec l'échec correspondant. Tester chargement froid et chaud,
-révision et pression, jonction physique, parité des résultats et cycle
-de vie JNI. Rejouer les références de latence, d'attente, de travail
-et de mémoire et qualifier les consommateurs ciblés. En cas de
+`PlanningException.missingRegion()` apporte la révision exacte au
+demandeur Java pour les ouvertures directe et réparable. La projection
+JNI121 et la garde d'ABI passent sur le paquet Windows x64.
+[Diagnostic et bancs JNI](docs/build.md#jni-regional-missing-detail).
+
+Prochaine action. Raccorder les entrées géométriques possédées,
+l'exécuteur et le fournisseur résident au propriétaire JNI régional.
+Exposer les limites de frame, la résidence et les refus depuis ce même
+propriétaire, puis les diagnostics Studio. Tester la concurrence et
+la fin des emprunts, les plafonds et les révisions, ainsi que la parité
+des trajets natifs et Java. Rejouer les références de latence, d'attente,
+de travail et de mémoire et qualifier les consommateurs ciblés. En cas de
 changement JNI, remplacer le JAR Maven Local 1.0.0 après validation de
 ses paquets. Les extensions any-angle et le steering adaptatif
 restent suivis dans [remaining.md](remaining.md).

@@ -252,7 +252,22 @@ NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provi
                                                  std::pmr::memory_resource& memory,
                                                  RegionalMovementStatistics& statistics,
                                                  const RegionalStopOrigin* departure) const {
+    std::optional<SourceRevision> missingRegion;
+    return buildRegional(
+        provider, request, maximumLoadBytes, work, memory, statistics, departure, missingRegion);
+}
+
+NavigationBuild
+NavigationBuilder::buildRegional(RegionalMovementProvider& provider,
+                                 const RegionalMovementRequest& request,
+                                 std::size_t maximumLoadBytes,
+                                 WorkBudget& work,
+                                 std::pmr::memory_resource& memory,
+                                 RegionalMovementStatistics& statistics,
+                                 const RegionalStopOrigin* departure,
+                                 std::optional<SourceRevision>& missingRegion) const {
     statistics = {};
+    missingRegion.reset();
     if (busy_) {
         fault_ = true;
         return {{NavigationIssue::invalidInput}, {}};
@@ -290,8 +305,11 @@ NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provi
         return {{NavigationIssue::invalidInput}, {}};
     if (world_->revision() != worldRevision)
         return {sourceProblem(Status::stale), {}};
-    if (!loaded.window)
+    if (!loaded.window) {
+        if (loaded.status == Status::missingData)
+            missingRegion = loaded.missingRegion;
         return {sourceProblem(loaded.status), {}};
+    }
     const auto endpoints = loaded.window->endpoints().request;
     auto built = buildStatic(endpoints.initial,
                              endpoints.terminal,

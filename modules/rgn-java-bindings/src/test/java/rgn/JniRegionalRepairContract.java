@@ -172,12 +172,14 @@ final class JniRegionalRepairContract {
              var route = open(f, 2306, 0, 0, WORK, false)) {
             checkControls(f);
             found(route);
-            refusal(Status.MISSING_DATA,
+            var absent = refusal(Status.MISSING_DATA,
                     ()
                         -> route.refineRepair(
                             1, WINDOW,
                             (revision, bytes,
                              work) -> new RegionalRefinement.Load(Status.MISSING_DATA, null, 1)));
+            require(absent.missingRegion().orElseThrow().equals(new Revision(101, 1)),
+                    "the repair opening projects the first unavailable region revision");
             try (var detail = route.refineRepair(1, WINDOW, (revision, bytes, work) -> {
                 double x = 2 * (revision.identity() - 100);
                 var bounds = new Bounds(new Vec3(x, -1, -1), new Vec3(x + 2, 1, 1));

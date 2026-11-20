@@ -219,8 +219,15 @@ public final class BoundRegionalRoute implements RegionalRoute {
         var build = result.preparation().orElseThrow(
             () -> failure(result.lookupStatus(), result.lookupWork(), null));
         var facts = build.report();
-        var owner = build.plan().orElseThrow(
-            () -> failure(facts.status(), facts.work(), facts.failure().orElse(null)));
+        var owner = build.plan().orElseThrow(() -> {
+            var cause = facts.failure().orElse(null);
+            var missingRegion = result.missingRegion().orElse(null);
+            if (facts.status() == Status.MISSING_DATA && missingRegion != null)
+                return PlanningException.forMissingRegion(
+                    new NavigationPlan.Report(facts.status(), facts.work(), 0, 0, 0),
+                    cause, missingRegion);
+            return failure(facts.status(), facts.work(), cause);
+        });
         try {
             var plan = BoundPlan.adoptStandalone(owner);
             return new RegionalRefinement.Result(plan, result.finalStep(),

@@ -630,6 +630,7 @@ public final class RegionalRouteContract {
                 throw new AssertionError("accepted an empty transfer grant");
             } catch (NavigationPlan.PlanningException failure) {
                 require(failure.report().status() == Status.MEMORY_LIMIT &&
+                            failure.missingRegion().isEmpty() &&
                             loaded.equals(List.of(104L)) &&
                             route.report().topology().equals(beforeFirst.topology()),
                         "transfer quota stops before loading a second region");
@@ -645,6 +646,21 @@ public final class RegionalRouteContract {
                         last.lookupWork() == 10 &&
                         firstLookup == beforeFirst.pathSteps() + last.lookupWork(),
                     "materialize the path once and charge only selected-step lookup thereafter");
+            }
+            loaded.clear();
+            var absent = new Revision(105, 1);
+            try (var ignored = route.refine(4, physical, (revision, bytes, work) -> {
+                loaded.add(revision.identity());
+                return revision.equals(absent)
+                    ? new RegionalRefinement.Load(Status.MISSING_DATA, null, 1)
+                    : region(revision);
+            }, world)) {
+                throw new AssertionError("prepared a window with missing second detail");
+            } catch (NavigationPlan.PlanningException failure) {
+                require(failure.report().status() == Status.MISSING_DATA &&
+                            failure.missingRegion().orElseThrow().equals(absent) &&
+                            loaded.equals(List.of(104L, 105L)),
+                        "the direct opening projects only the second unavailable revision");
             }
             loaded.clear();
             long beforeMiddle = route.report().work();
@@ -1375,6 +1391,7 @@ public final class RegionalRouteContract {
                 throw new AssertionError("Refinement without a port");
             } catch (NavigationPlan.PlanningException failure) {
                 require(failure.report().status() == Status.MISSING_DATA
+                            && failure.missingRegion().isEmpty()
                             && failure.report().work() == route.report().work() - before
                             && failure.report().work() == 9,
                         "a refused lookup reports its credits without charging physical work");

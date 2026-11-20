@@ -48,6 +48,7 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     /** The route spends lookupWork. Preparation, when entered, reports its own grant. */
     public record RouteBuild(Status lookupStatus, long lookupWork, boolean finalStep,
                              long detailResidentBytes, long detailPeakBytes,
+                             Optional<Revision> missingRegion,
                              Optional<NativePlan.Build> preparation) {}
     /** Sources own their models through the captured catalogue. Bounds use the common frame. */
     record Region(MovementSource source, NativeCatalogue models, Bounds bounds, Vec3 translation,

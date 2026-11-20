@@ -29342,6 +29342,48 @@ nommage de `world.cpp` passent, avec 77 fichiers couverts et 625 hors
 portée. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="jni-regional-missing-detail"></a>
+
+### Révision de détail manquante dans le diagnostic JNI
+
+U25, U31, JNI121. Les deux ouvertures publiques d'une fenêtre, depuis
+un guide direct ou une vue réparable, projettent la révision exacte
+du détail indisponible via `PlanningException.missingRegion()`.
+L'ouverture directe utilise la surcharge de préparation régionale
+avec une observation de détail en sortie. La vue réparable reprend
+la valeur de `RegionalRouteRefinement`. Un changement de monde ou
+de guide retire l'indication avant projection. Une limite de ressources,
+une couverture abstraite incomplète ou un échec du mouvement gardent
+leur statut et leur crédit propres.
+
+La valeur sert à demander un détail. La préparation et l'admission
+restent à la charge des propriétaires du plan et du monde. La
+projection de l'échec transmet deux scalaires de révision en O(1)
+temps et mémoire, hors coût de la JVM et du rapport déjà construit.
+L'accesseur s'ajoute aux diagnostics publics existants. Le descripteur
+du constructeur interne JNI change et la garde de chargement passe
+à 121. Un nouveau type d'exception aurait imposé un autre contrat de
+refus aux intégrateurs qui capturent déjà `PlanningException`.
+[JNI, construction d'objets](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#newobject-newobjecta-newobjectv) ·
+[JLS, ajout de méthodes](https://docs.oracle.com/javase/specs/jls/se25/html/jls-13.html#jls-13.4.12) ·
+[ISO C++, données optionnelles](https://eel.is/c++draft/optional).
+
+Les trois cibles régionales du paquet Windows x64 passent sous JDK25
+avec `-Xcheck:jni`. Les témoins couvrent le deuxième détail indisponible
+du guide direct, le premier de la vue réparable, ainsi que les refus de
+mémoire et de topologie sans révision de détail. La garde accepte JNI121
+et refuse une ancienne révision ou un export de révision absent.
+[Périmètre et commandes](../tools/test/DEVELOPMENT.md).
+
+La sonde de compatibilité et les sondes de parité utilisent l'action
+commune de configuration de l'environnement du compilateur. Le répertoire
+du compilateur configuré précède le chemin hérité du seul processus
+CMake. Le témoin C MinGW a été recompilé par cette tâche avec le chemin
+par défaut de la session.
+[Gradle, environnement des processus](https://docs.gradle.org/current/javadoc/org/gradle/process/ProcessForkOptions.html) ·
+[CMake, compilateur configuré](https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER.html) ·
+[Windows, recherche des DLL](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order).
+
 <a id="geometry-provider-resource-order-jni114"></a>
 
 ### Refus de ressources des fournisseurs Ground et Volume
