@@ -16,6 +16,7 @@ import rgn.motion.following.PathFollowing;
 import rgn.motion.following.ProfileFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.smoothing.SmoothingMode;
 import rgn.movement.Contact;
 import rgn.movement.HostMovementModel;
 import rgn.movement.HostMovementModel.Callbacks;
@@ -62,6 +63,10 @@ public final class NaturalCubicContract {
     private NaturalCubicContract() {}
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 2 && args[1].equals("adaptive")) {
+            adaptive(VolumePlanner.load(Path.of(args[0])));
+            return;
+        }
         if (args.length == 2)
             BindingPackageContract.verifyPackage(args);
         var planner = VolumePlanner.load(Path.of(args[0]));
@@ -84,6 +89,48 @@ public final class NaturalCubicContract {
     }
     private static PlanSmoothing.Settings natural() {
         return settings(List.of(PlanSmoothing.Strategy.NATURAL_CUBIC), LIMITS);
+    }
+    private static void adaptive(VolumePlanner planner) {
+        var strategies = List.of(PlanSmoothing.Strategy.ADAPTIVE_OPTIMAL,
+                                 PlanSmoothing.Strategy.ADAPTIVE_COMFORT,
+                                 PlanSmoothing.Strategy.ADAPTIVE_BALANCED);
+        var keys = List.of("rgn.auto-optimal", "rgn.auto-comfort", "rgn.auto-balanced");
+        var parameters = settings(strategies.subList(0, 1), LIMITS).parameters();
+        for (var mode : SmoothingMode.values()) {
+            try (var builder = ProfileCompositionContract.builder(ProfileCompositionContract.settings())) {
+                var profile = builder.smoothing(parameters);
+                var selected = mode == SmoothingMode.OPTIMAL ? profile.mode() : profile.mode(mode);
+                try (var parent = selected.end().resolve(new Revision(201, 1));
+                     var child = parent.forRequest(MovementRequestContract.navigation(false),
+                                                   NavigationSections.builder().build(),
+                                                   SectionRequestContract.LIMITS)) {
+                    var saved = child.sectionRequestReport().orElseThrow().configuration().orElseThrow();
+                    require(saved.smoothing().orElseThrow().strategies()
+                                .equals(List.of(keys.get(mode.ordinal()))),
+                            "the Java DSL projects the chosen native mode: " + mode);
+                }
+            }
+        }
+        var all = new ArrayList<>(strategies);
+        all.add(PlanSmoothing.Strategy.CUBIC_B_SPLINE);
+        for (var strategy : all) {
+            var options = settings(List.of(strategy), LIMITS);
+            try (var plan = open(planner, new Host(), options)) {
+                var original = phases(plan);
+                var result = plan.smooth(input(plan, WORK));
+                var actual = phases(plan);
+                require(result.status() == Status.READY && result.committed() && result.attempts() > 0
+                            && result.completedPasses() == 1
+                            && original.getFirst().initial().equals(actual.getFirst().initial())
+                            && original.getLast().terminal().equals(actual.getLast().terminal()),
+                        "standalone native selection preserves protected states: " + strategy + " " + result);
+                if (strategy == PlanSmoothing.Strategy.ADAPTIVE_COMFORT) {
+                    require(result.changed(), "comfort selected the configured natural spline");
+                    checkNatural(actual);
+                }
+            }
+        }
+        System.out.println("PASS typed adaptive smoothing, native modes, B-spline and natural comfort");
     }
     private static NavigationPlan open(VolumePlanner planner, Host host,
                                        PlanSmoothing.Settings settings) {

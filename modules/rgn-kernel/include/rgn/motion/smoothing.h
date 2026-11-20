@@ -13,7 +13,16 @@ inline constexpr std::string_view greedyShortcut = "rgn.greedy-shortcut";
 inline constexpr std::string_view catmullRom = "rgn.catmull-rom";
 inline constexpr std::string_view gradientDescent = "rgn.gradient-descent";
 inline constexpr std::string_view naturalCubic = "rgn.natural-cubic";
+inline constexpr std::string_view cubicBSpline = "rgn.cubic-b-spline";
+inline constexpr std::string_view adaptiveOptimal = "rgn.auto-optimal";
+inline constexpr std::string_view adaptiveComfort = "rgn.auto-comfort";
+inline constexpr std::string_view adaptiveBalanced = "rgn.auto-balanced";
 }
+enum class SmoothingMode {
+    optimal,
+    comfortable,
+    balanced
+};
 struct SmoothingGradientSettings {
     // Dimensionless fidelity and projected step. step <= 1/(4 + fidelityWeight).
     double fidelityWeight, step;
@@ -103,6 +112,11 @@ public:
         return {MovementStatus::unsupported, false};
     }
     virtual MovementStatus keep() = 0;
+    // Compare the trials at the current cursor with the unchanged suffix of
+    // this window. Use exact cost and prefer fewer phases on a tie.
+    virtual SmoothingTrial bestShortcut() {
+        return {MovementStatus::unsupported, false};
+    }
 };
 using SmoothingFunction = std::function<MovementStatus(SmoothingPass&, WorkContext&)>;
 struct SmoothingStatistics {

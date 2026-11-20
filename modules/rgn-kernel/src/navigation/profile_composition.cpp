@@ -372,6 +372,18 @@ NavigationProfileBuilder::Smoothing::then(std::string_view key) noexcept {
     owner_.appendSmoothing(key);
     return *this;
 }
+NavigationProfileBuilder::Smoothing
+NavigationProfileBuilder::Smoothing::mode(SmoothingMode value) noexcept {
+    switch (value) {
+        case SmoothingMode::optimal:
+            return then(smoothingAlgorithms::adaptiveOptimal);
+        case SmoothingMode::comfortable:
+            return then(smoothingAlgorithms::adaptiveComfort);
+        case SmoothingMode::balanced:
+            return then(smoothingAlgorithms::adaptiveBalanced);
+    }
+    return then({});
+}
 NavigationProfileBuilder& NavigationProfileBuilder::Smoothing::end() const noexcept {
     return owner_;
 }

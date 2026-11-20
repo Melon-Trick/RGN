@@ -114,6 +114,7 @@ public:
     class Smoothing {
     public:
         Smoothing then(std::string_view) noexcept;
+        Smoothing mode(SmoothingMode = SmoothingMode::optimal) noexcept;
         NavigationProfileBuilder& end() const noexcept;
 
     private:

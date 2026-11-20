@@ -7,4 +7,8 @@ MovementStatus greedyShortcut(SmoothingPass&, WorkContext&);
 MovementStatus catmullRom(SmoothingPass&, WorkContext&);
 MovementStatus gradientDescent(SmoothingPass&, WorkContext&);
 MovementStatus naturalCubic(SmoothingPass&, WorkContext&);
+MovementStatus cubicBSpline(SmoothingPass&, WorkContext&);
+MovementStatus adaptiveOptimal(SmoothingPass&, WorkContext&);
+MovementStatus adaptiveComfort(SmoothingPass&, WorkContext&);
+MovementStatus adaptiveBalanced(SmoothingPass&, WorkContext&);
 } // namespace rgn::smoothing_detail

@@ -439,6 +439,19 @@ void permissions() {
     noRepair.routing().search(searchAlgorithms::dijkstra, searchLimits);
     require(bool(noRepair.build(limits, work, memory).profile),
             "initial trusted profile search is distinct from future request permission");
+    NavigationProfileBuilder adaptive(source, {2, 1}, {3, 1}, composeLimits, work, memory);
+    adaptive.smoothing(smoothingSettings())
+        .mode()
+        .mode(SmoothingMode::comfortable)
+        .mode(SmoothingMode::balanced)
+        .end();
+    const auto automatic = adaptive.build(limits, work, memory);
+    require(bool(automatic.profile), "typed adaptive builder modes");
+    const auto passes = automatic.profile->configuration.values().smoothing->strategies();
+    require(passes.size() == 3 && passes[0] == smoothingAlgorithms::adaptiveOptimal
+                && passes[1] == smoothingAlgorithms::adaptiveComfort
+                && passes[2] == smoothingAlgorithms::adaptiveBalanced,
+            "the default adaptive mode is optimal and the explicit modes preserve order");
     for (unsigned caseId = 0; caseId < 4; ++caseId) {
         NavigationProfileBuilder builder(source, {2, 1}, {3, 1}, composeLimits, work, memory);
         if (caseId == 0)

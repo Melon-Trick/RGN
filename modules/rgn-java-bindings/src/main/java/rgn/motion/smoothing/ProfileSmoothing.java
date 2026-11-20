@@ -8,5 +8,19 @@ import rgn.navigation.profile.NavigationProfile;
 public interface ProfileSmoothing {
     ProfileSmoothing then(String key);
     ProfileSmoothing then(Strategy strategy);
+
+    /** Append the default adaptive pass. */
+    default ProfileSmoothing mode() {
+        return mode(SmoothingMode.OPTIMAL);
+    }
+
+    default ProfileSmoothing mode(SmoothingMode value) {
+        return then(switch (value) {
+            case OPTIMAL -> Strategy.ADAPTIVE_OPTIMAL;
+            case COMFORTABLE -> Strategy.ADAPTIVE_COMFORT;
+            case BALANCED -> Strategy.ADAPTIVE_BALANCED;
+        });
+    }
+
     NavigationProfile.Builder end();
 }

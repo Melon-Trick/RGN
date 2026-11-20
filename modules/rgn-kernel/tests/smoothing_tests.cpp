@@ -1748,6 +1748,131 @@ IntegrationMetrics integration(bool owner = false) {
         }
     return metrics;
 }
+void adaptiveSplineGeometry() {
+    Fixture fixture;
+    fixture.allowReshape = true;
+    const std::array path{MovementPhase{fixture.model, {}, 2, point(2, 0)},
+                          MovementPhase{fixture.model, {}, 2, point(2, 2)},
+                          MovementPhase{fixture.model, {}, 2, point(5, 4)}};
+    fixture.rebuild(path);
+    auto options = settings();
+    options.strategy = smoothingAlgorithms::cubicBSpline;
+    WorkBudget work(credits);
+    const auto result = fixture.smooth(work, options);
+    expect(result, MovementStatus::ready);
+    const auto phases = result.sequence->phases();
+    const auto& knot = phases.front().candidate.request().terminal;
+    require(result.report.changed && result.report.statistics.reshapes == 1 && phases.size() == 3
+                && (knot.position - Vec3{5. / 3, 0, 1. / 3}).length() < 1e-12
+                && knot.velocity == Vec3{.5, 0, .5} && phases.front().end == 2
+                && result.sequence->request().initial == fixture.input->request().initial
+                && result.sequence->request().terminal == fixture.input->request().terminal,
+            "uniform cubic basis and endpoints");
+    const auto sample = sampleMovement(
+        *phases[1].model, phases[1].candidate, 1, fixture.world, 65536, work, fixture.memory);
+    require(sample.status == MovementStatus::ready
+                && (sample.sample.position - Vec3{97. / 48, 0, 50. / 48}).length() < 1e-12,
+            "the interior realizes the cubic B-spline midpoint");
+}
+
+void adaptiveCost() {
+    Fixture fixture;
+    auto model = std::make_shared<MutableModel>(fixture.model);
+    model->price = [](const MovementRequest& request, double) {
+        return request.duration == 4 ? 1 : request.duration == 6 ? 7 : 4;
+    };
+    fixture.allowed[0] = model;
+    for (auto& phase : fixture.phases)
+        phase.model = model;
+    fixture.rebuild();
+    WorkBudget work(credits);
+    const auto greedy = fixture.smooth(work);
+    expect(greedy, MovementStatus::ready);
+    require(greedy.sequence->cost() == 7 && greedy.sequence->phases().size() == 1,
+            "the farthest feasible shortcut is not the least expensive");
+    auto options = settings();
+    options.strategy = smoothingAlgorithms::adaptiveOptimal;
+    const auto optimal = fixture.smooth(work, options);
+    expect(optimal, MovementStatus::ready);
+    require(optimal.sequence->cost() == 5 && optimal.sequence->phases().size() == 2
+                && optimal.report.statistics.attempts == 2,
+            "optimal compares shortcut and unchanged suffix prices");
+    options.maximumAttempts = 1;
+    const auto limited = fixture.smooth(work, options);
+    expect(limited, MovementStatus::ready);
+    require(limited.sequence->cost() == 7 && limited.report.statistics.attempts == 1,
+            "only eligible trials within the attempt cap can win");
+}
+
+void adaptiveChoices() {
+    Fixture fixture;
+    fixture.allowReshape = true;
+    fixture.fences = {2};
+    const std::array path{MovementPhase{fixture.model, {}, 2, point(2, 0)},
+                          MovementPhase{fixture.model, {}, 2, point(4, 0)},
+                          MovementPhase{fixture.model, {}, 2, point(4, 2)},
+                          MovementPhase{fixture.model, {}, 2, point(6, 2)}};
+    fixture.rebuild(path);
+    auto options = settings();
+    options.strategy = smoothingAlgorithms::adaptiveBalanced;
+    WorkBudget work(credits);
+    const auto balanced = fixture.smooth(work, options);
+    expect(balanced, MovementStatus::ready);
+    require(balanced.report.statistics.shortcuts == 1 && balanced.report.statistics.reshapes == 1
+                && balanced.sequence->phases().front().candidate.request().terminal == point(4, 0),
+            "balanced chooses compact straight sections, curved turns and keeps the fence");
+
+    fixture.fences.clear();
+    naturalLine(fixture);
+    options = naturalSettings();
+    options.strategy = smoothingAlgorithms::adaptiveComfort;
+    const auto comfortable = fixture.smooth(work, options);
+    expect(comfortable, MovementStatus::ready);
+    require(comfortable.report.statistics.reshapes == 1, "comfort selects configured natural fit");
+    verifyNatural(*comfortable.sequence, fixture.world, fixture.memory);
+}
+
+void adaptiveProtection() {
+    Fixture fixture;
+    const std::array path{MovementPhase{fixture.model, {}, 2, point(2, 0)},
+                          MovementPhase{fixture.model, {}, 2, point(2, 2)}};
+    fixture.world.obstacles = {*Aabb::fromCorners({1.52, -.1, .40}, {1.58, .1, .46})};
+    fixture.rebuild(path);
+    auto options = settings();
+    options.strategy = smoothingAlgorithms::adaptiveComfort;
+    WorkBudget work(credits);
+    const auto protectedPath = fixture.smooth(work, options);
+    expect(protectedPath, MovementStatus::ready);
+    require(!protectedPath.report.changed && protectedPath.report.statistics.attempts == 0,
+            "comfort respects absent reshape consent");
+    fixture.allowReshape = true;
+    const auto obstructed = fixture.smooth(work, options);
+    expect(obstructed, MovementStatus::ready);
+    require(!obstructed.report.changed && obstructed.report.statistics.rejectedReshapes == 1
+                && obstructed.sequence->phases().front().candidate.request().terminal
+                       == point(2, 0),
+            "an inadmissible rounded corner keeps the validated route");
+}
+
+void adaptiveResourcesAndComposition() {
+    Fixture fixture;
+    auto options = settings();
+    options.strategy.clear();
+    options.chain = {std::string(smoothingAlgorithms::adaptiveOptimal),
+                     std::string(smoothingAlgorithms::adaptiveComfort)};
+    options.maximumPasses = options.chain.size();
+    WorkBudget work(credits);
+    const auto result = fixture.smooth(work, options);
+    expect(result, MovementStatus::ready);
+    require(result.report.changed && result.report.statistics.completedPasses == 2
+                && result.sequence->phases().size() == 1,
+            "automatic policies compose through the existing sequence owner");
+    const auto live = fixture.memory.live;
+    WorkBudget insufficient(result.report.statistics.work - 1);
+    expect(fixture.smooth(insufficient, options), MovementStatus::workLimit);
+    require(fixture.memory.live == live && fixture.input->phases().size() == 3,
+            "a failed chain releases all new storage and retains the input");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -1817,6 +1942,16 @@ int main(int argc, char** argv) {
             naturalResources();
         else if (category == "natural-composition")
             naturalComposition();
+        else if (category == "adaptive-geometry")
+            adaptiveSplineGeometry();
+        else if (category == "adaptive-cost")
+            adaptiveCost();
+        else if (category == "adaptive-choices")
+            adaptiveChoices();
+        else if (category == "adaptive-protection")
+            adaptiveProtection();
+        else if (category == "adaptive-resources")
+            adaptiveResourcesAndComposition();
         else if (category == "gradient-energy")
             gradientEnergy();
         else if (category == "gradient-limits")

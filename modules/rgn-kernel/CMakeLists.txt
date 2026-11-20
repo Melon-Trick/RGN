@@ -102,7 +102,9 @@ list(APPEND kernelSources src/motion/smoothing/registry.cpp
     src/motion/smoothing/algorithms/greedy_shortcut.cpp
     src/motion/smoothing/algorithms/catmull_rom.cpp
     src/motion/smoothing/algorithms/gradient_descent.cpp
-    src/motion/smoothing/algorithms/natural_cubic.cpp)
+    src/motion/smoothing/algorithms/natural_cubic.cpp
+    src/motion/smoothing/algorithms/cubic_b_spline.cpp
+    src/motion/smoothing/algorithms/adaptive.cpp)
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 list(APPEND kernelSources src/mission/condition.cpp src/mission/decision.cpp
@@ -307,7 +309,8 @@ if(BUILD_TESTING)
             chain chain-failures chain-resources chain-configuration
             catmull-geometry catmull-degenerate catmull-refusals catmull-physical catmull-chain
             gradient-energy gradient-limits gradient-refusals gradient-physical gradient-chain
-            natural-geometry natural-numeric natural-physics natural-resources natural-composition)
+            natural-geometry natural-numeric natural-physics natural-resources natural-composition
+            adaptive-geometry adaptive-cost adaptive-choices adaptive-protection adaptive-resources)
         add_test(NAME "rgn.smoothing-${category}" COMMAND rgn.smoothing-contracts "${category}")
         set_tests_properties("rgn.smoothing-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

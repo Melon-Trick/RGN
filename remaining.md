@@ -520,6 +520,9 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
   qualifie sélection/réglages typés, profils, inspection, emprunt contraint,
   réalisation physique et paquets isolés Windows/Linux. T171 est close pour
   ce périmètre ; Studio et les autres familles de U24 ne le sont pas.
+  Le [lissage adaptatif optionnel et la B-spline cubique](docs/kernel.md#adaptive-smoothing)
+  sont qualifiés en C++ et en Java sous Windows et Linux x64, avec régressions
+  des chaînes fixes, protections, quotas et parcours régionaux.
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
   existantes, refus/epochs/retrait et ressources bornés.

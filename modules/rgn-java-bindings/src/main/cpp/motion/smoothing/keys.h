@@ -13,7 +13,11 @@ inline constexpr std::array builtinSmoothingKeys{rgn::smoothingAlgorithms::greed
                                                  rgn::smoothingAlgorithms::catmullRom,
                                                  rgn::smoothingAlgorithms::gradientDescent,
                                                  hostSmoothingKey,
-                                                 rgn::smoothingAlgorithms::naturalCubic};
+                                                 rgn::smoothingAlgorithms::naturalCubic,
+                                                 rgn::smoothingAlgorithms::cubicBSpline,
+                                                 rgn::smoothingAlgorithms::adaptiveOptimal,
+                                                 rgn::smoothingAlgorithms::adaptiveComfort,
+                                                 rgn::smoothingAlgorithms::adaptiveBalanced};
 // The standalone opening cap has always admitted one fixed ID, string and
 // worst-case key per selection. No traversal or allocation to report it.
 inline constexpr auto standaloneSmoothingSelectionBytes =

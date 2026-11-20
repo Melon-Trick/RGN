@@ -315,7 +315,11 @@ std::string ValuesReader::algorithm(jobject source,
         std::pair{"CATMULL_ROM", rgn::smoothingAlgorithms::catmullRom},
         std::pair{"GRADIENT_DESCENT", rgn::smoothingAlgorithms::gradientDescent},
         std::pair{"HOST", rgn_java::hostSmoothingKey},
-        std::pair{"NATURAL_CUBIC", rgn::smoothingAlgorithms::naturalCubic}};
+        std::pair{"NATURAL_CUBIC", rgn::smoothingAlgorithms::naturalCubic},
+        std::pair{"CUBIC_B_SPLINE", rgn::smoothingAlgorithms::cubicBSpline},
+        std::pair{"ADAPTIVE_OPTIMAL", rgn::smoothingAlgorithms::adaptiveOptimal},
+        std::pair{"ADAPTIVE_COMFORT", rgn::smoothingAlgorithms::adaptiveComfort},
+        std::pair{"ADAPTIVE_BALANCED", rgn::smoothingAlgorithms::adaptiveBalanced}};
     const char* typeName = nullptr;
     const char* signature = nullptr;
     std::span<const std::pair<const char*, std::string_view>> values;

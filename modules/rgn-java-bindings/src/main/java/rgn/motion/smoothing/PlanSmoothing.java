@@ -13,7 +13,10 @@ import rgn.support.Status;
 public final class PlanSmoothing {
     private PlanSmoothing() {}
 
-    public enum Strategy { GREEDY_SHORTCUT, CATMULL_ROM, GRADIENT_DESCENT, HOST, NATURAL_CUBIC }
+    public enum Strategy {
+        GREEDY_SHORTCUT, CATMULL_ROM, GRADIENT_DESCENT, HOST, NATURAL_CUBIC, CUBIC_B_SPLINE,
+        ADAPTIVE_OPTIMAL, ADAPTIVE_COMFORT, ADAPTIVE_BALANCED
+    }
 
     /**
      * Natural spline in existing physical time. Free interior knots may move; protected states

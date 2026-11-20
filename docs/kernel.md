@@ -17140,3 +17140,68 @@ médiane des écarts appariés de −1,7 %. Les mesures du terrain accidenté
 restent trop dispersées pour établir un bénéfice Release reproductible.
 Le candidat a été retiré. Le profil régional attribue le principal coût à
 la préparation physique des raccords sur ce corpus.
+
+<a id="adaptive-smoothing"></a>
+
+### Lissage adaptatif par fenêtre et B-spline cubique
+
+U24. Le lissage adaptatif s'active à la demande dans le builder C++ ou
+dans le builder composé Java. `.mode()` ajoute un maillon `optimal` en
+C++ et `OPTIMAL` en Java. `.mode(SmoothingMode::comfortable)` ou
+`.mode(SmoothingMode.COMFORTABLE)` choisit explicitement le confort.
+Les maillons suivent l'ordre déclaré. Une chaîne `.then(...)` sélectionne
+ses passes fixes. Les profils portent les limites existantes de travail,
+d'essais, de taille de fenêtre et de mémoire.
+
+- **Optimal.** À chaque curseur, comparer les raccords admis jusqu'à la fin
+  de la fenêtre. Additionner exactement le prix proposé par le modèle et
+  le prix du suffixe conservé. À égalité, choisir le raccord qui enlève le
+  plus de phases. Le résultat est le meilleur choix au curseur parmi les
+  essais permis. Le corpus à prix non linéaire choisit un trajet de coût 5
+  contre 7 pour le raccourci glouton le plus long. Le plafond d'un essai
+  donne 7 dans le même corpus.
+- **Confortable.** Choisir la spline naturelle si elle est configurée, ou
+  la B-spline cubique pour arrondir les nœuds intérieurs. La spline naturelle
+  vérifie la continuité d'accélération de sa réalisation. Une fenêtre dont
+  l'hôte refuse le remodelage garde ses phases.
+- **Équilibré.** Choisir les raccourcis dans un alignement de même sens.
+  Sur un changement de direction et avec permission, choisir le gradient
+  projeté si fourni, ou la B-spline. La détection prend une passe linéaire
+  facturée sur les fenêtres, avec une quantité constante de mémoire.
+
+La B-spline cubique expose aussi sa propre clé `rgn.cubic-b-spline`. Elle
+calcule positions et tangentes des nœuds intérieurs avec le support local
+de la base uniforme. Les durées intérieures sont réparties uniformément
+dans la fenêtre. Les états et temps externes restent imposés au modèle.
+Le modèle réalise la courbe, et ses raccords aux extrémités peuvent avoir
+une autre accélération. Le calcul est O(P) sur P phases et garde O(W) nœuds
+temporaires pour une fenêtre de W phases. Aucun solveur ou trajet parallèle
+n'est conservé. Les validations physiques et les coûts exacts sont communs.
+[MIT, base et support local](https://web.mit.edu/hyperbook/Patrikalakis-Maekawa-Cho/node17.html) ·
+[Université du Michigan, base cubique uniforme](https://web.eecs.umich.edu/~sugih/courses/eecs487/lectures/37-B-splines%2BNURBS.pdf) ·
+[Imperial College, évaluations à nœuds uniformes](https://www.doc.ic.ac.uk/~wbai/notes/BSpline/BSpline.html).
+
+Le sélectionneur travaille au-dessus des vérifications existantes. Les
+fenêtres préservent les jonctions imposées, les transitions et le modèle.
+Les essais sont bornés et partagent les crédits. Un refus physique écarte
+la proposition. Sans proposition admise, les phases restent en place.
+Une faute de ressources interrompt la transaction. Une recherche exhaustive
+sur des séquences entières demanderait des copies et validations supplémentaires. Le classement local
+de raccourcis a un coût de O(P W) au pire, hors essais physiques et coût
+des opérations arithmétiques exactes. Il garde une seule sélection locale.
+[OMPL, raccourcis sous contrôle de validité](https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html) ·
+[Nav2, lissage sous contraintes et par tronçons](https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/smoother_plugins/constrained_smoother/configuring_constrained_smoother/) ·
+[CHOMP, objectifs et contraintes de trajectoire](https://publications.ri.cmu.edu/chomp-covariant-hamiltonian-optimization-for-motion-planning).
+
+Windows et Linux x64 passent chacun 41 CTests ciblés. Les cinq nouveaux
+contrats couvrent la formule et un échantillon entre nœuds de la B-spline,
+le classement exact et la limite d'essais, le choix selon la géométrie,
+l'obstacle et les permissions, puis la composition et l'épuisement de
+crédits. Les régressions comprennent les chaînes fixes, la spline naturelle,
+le builder de profil, 128 fenêtres Ground et deux contrôles de streaming.
+Sur chaque système, les trois contrats JNI exercent les modes et la B-spline
+depuis le DSL et les plans, puis les régressions naturelles et la composition
+de profils. L'inventaire des exports JNI passe. L'audit de nommage épinglé
+couvre les fichiers C++ modifiés et analyse 86 fichiers dans l'inventaire
+transitif, avec 729 fichiers hors périmètre.
+[Commandes de qualification ciblée](../tools/test/DEVELOPMENT.md).

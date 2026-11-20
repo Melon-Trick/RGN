@@ -733,6 +733,7 @@ for (category in listOf("creation", "captures", "physics", "resources", "diagnos
 }
 
 bindingTest("testNaturalCubicJava", "rgn.NaturalCubicContract")
+bindingTest("testAdaptiveSmoothingJava", "rgn.NaturalCubicContract", category = "adaptive")
 bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = true)
 bindingTest("testJniValueIsolationJava", "rgn.JniValueIsolationContract")
 val testJniCompatibilityJava = bindingTest("testJniCompatibilityJava", "rgn.JniCompatibilityContract")

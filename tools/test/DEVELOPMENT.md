@@ -8082,6 +8082,24 @@ corps/modèle, les quotas et le rollback. Pas de campagne entière du kernel
 ou Studio. Le transport C/Java est une unité ultérieure de T171, non qualifiée
 par ces seuls tests C++.
 
+Pour le [lissage adaptatif](../../docs/kernel.md#adaptive-smoothing), relier
+`rgn.smoothing-contracts`, `rgn.navigation-smoothing-contracts`,
+`rgn.navigation-profile-contracts` et `rgn.native-regional-contracts`.
+Les cinq cas `^rgn[.]smoothing-adaptive-` couvrent la B-spline, les coûts,
+la sélection, la protection physique et les limites de composition. Le
+périmètre complet du lot utilise ce filtre CTest.
+
+```text
+^rgn[.](smoothing-|navigation-smoothing-|navigation-profile-.*compos|native-regional-(scale-ground|streaming-revision-barrier|streaming-recovery-volume)$)
+```
+
+Exécuter `:rgn-java-bindings:testAdaptiveSmoothingJava`,
+`:rgn-java-bindings:testNaturalCubicJava`,
+`:rgn-java-bindings:testProfileCompositionJava` et le contrat CTest
+`rgn.java-jni-exports`. Le nouveau contrat exerce le builder composé et
+les quatre sélections depuis le plan natif. Les chaînes fixes et le terrain
+régional font partie des régressions directes.
+
 Pour le transport naturel T171, cibler les cinq catégories du nouveau contrat
 C/Java naturel (mathématiques/réalisation, refus, profils, ressources, composition),
 puis les régressions C section-request, Ground/Volume/Mixed et leurs façades

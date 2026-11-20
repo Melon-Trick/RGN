@@ -264,23 +264,71 @@ public:
         }
         return {fault_, false};
     }
+    std::optional<double> shortcutPrice(std::size_t first, std::size_t end) {
+        ++statistics_.attempts;
+        const auto& a = phases()[first];
+        const auto& b = phases()[end - 1];
+        const auto duration = b.end - a.begin;
+        require(std::isfinite(duration) && duration > 0 && a.begin + duration == b.end,
+                MovementStatus::numericRange);
+        return trialCost(
+            a, b, a.candidate.request().initial, b.candidate.request().terminal, duration);
+    }
+    void selectShortcut(std::size_t first, std::size_t end, double cost) {
+        const auto& last = phases()[end - 1];
+        append(end,
+               last.end,
+               last.end - phases()[first].begin,
+               cost,
+               last.candidate.request().terminal);
+        ++statistics_.shortcuts;
+    }
     SmoothingTrial shortcut(std::size_t end) override {
         return trial([&] {
             const auto first = position();
             require(first < phases().size() && end > first + 1 && end <= windowEnd(),
                     MovementStatus::invalidInput);
-            ++statistics_.attempts;
-            const auto& a = phases()[first];
-            const auto& b = phases()[end - 1];
-            const auto duration = b.end - a.begin;
-            require(std::isfinite(duration) && duration > 0 && a.begin + duration == b.end,
-                    MovementStatus::numericRange);
-            const auto& terminal = b.candidate.request().terminal;
-            const auto price = trialCost(a, b, a.candidate.request().initial, terminal, duration);
+            const auto price = shortcutPrice(first, end);
             if (!price || detail::BinaryCost(*price) > sum(first, end))
                 return false;
-            append(end, b.end, duration, *price, terminal);
-            ++statistics_.shortcuts;
+            selectShortcut(first, end, *price);
+            return true;
+        });
+    }
+    SmoothingTrial bestShortcut() override {
+        return trial([&] {
+            const auto first = position();
+            const auto window = windowEnd();
+            require(window > first + 1, MovementStatus::invalidInput);
+            auto best = sum(first, window);
+            detail::BinaryCost suffix(0);
+            std::size_t selectedEnd = 0;
+            double selectedPrice = 0;
+            // W phases, E attempted endpoints: O(W+E) exact additions with
+            // constant selection storage. A descending scan updates the suffix
+            // once per endpoint and breaks ties in favor of the longer shortcut.
+            // Allocation inside exact arithmetic and physical checks is additional.
+            for (auto end = window; end > first + 1 && attemptsRemaining(); --end) {
+                charge();
+                if (const auto price = shortcutPrice(first, end)) {
+                    const auto total =
+                        detail::BinaryCost::sum(detail::BinaryCost(*price), suffix, memory_);
+                    if (total && (*total < best || (!selectedEnd && *total == best))) {
+                        best = *total;
+                        selectedEnd = end;
+                        selectedPrice = *price;
+                    }
+                }
+                if (end > first + 2 && attemptsRemaining()) {
+                    const auto next = detail::BinaryCost::sum(
+                        suffix, phases()[end - 1].candidate.program().cost, memory_);
+                    require(bool(next), MovementStatus::numericRange);
+                    suffix = *next;
+                }
+            }
+            if (!selectedEnd)
+                return false;
+            selectShortcut(first, selectedEnd, selectedPrice);
             return true;
         });
     }
@@ -516,6 +564,10 @@ SmoothingRegistry::SmoothingRegistry() {
     functions_.emplace(smoothingAlgorithms::catmullRom, smoothing_detail::catmullRom);
     functions_.emplace(smoothingAlgorithms::gradientDescent, smoothing_detail::gradientDescent);
     functions_.emplace(smoothingAlgorithms::naturalCubic, smoothing_detail::naturalCubic);
+    functions_.emplace(smoothingAlgorithms::cubicBSpline, smoothing_detail::cubicBSpline);
+    functions_.emplace(smoothingAlgorithms::adaptiveOptimal, smoothing_detail::adaptiveOptimal);
+    functions_.emplace(smoothingAlgorithms::adaptiveComfort, smoothing_detail::adaptiveComfort);
+    functions_.emplace(smoothingAlgorithms::adaptiveBalanced, smoothing_detail::adaptiveBalanced);
 }
 bool SmoothingRegistry::add(std::string key, SmoothingFunction function) {
     if (busy_) {
