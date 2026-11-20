@@ -166,6 +166,9 @@ public:
     MissionActionBuilder& parallel() noexcept;
     MissionActionBuilder& invoke(MissionActionId, MissionValue = {}) noexcept;
     MissionActionBuilder& end() noexcept;
+    [[nodiscard]] bool acceptingDeclarations() const noexcept {
+        return status_ == DecisionStatus::ready && !busy_ && !sealed_;
+    }
     [[nodiscard]] MissionActionBuild build() noexcept;
 
 private:

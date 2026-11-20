@@ -1,3 +1,10 @@
+<!-- Scope : actions et ports des missions Java -->
+
+Cibler `:rgn-java-bindings:testJniMissionAction{Schemas,Receipts,Composition,Bindings,Mounts}Package`
+et les contrats du graphe et des décisions ci-dessous avec `-Xcheck:jni`.
+Les cas couvrent schéma et quotas, reçus et reprise, composition et
+conflits, transition avec action, et montage avec résultat typé.
+
 <!-- Scope : graphe de mission en Java -->
 
 Cibler `:rgn-java-bindings:testJniMissionMachine{Schema,Transitions,Hierarchy,Resources,Ownership}Package`

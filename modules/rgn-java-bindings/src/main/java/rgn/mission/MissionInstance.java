@@ -3,6 +3,9 @@ package rgn.mission;
 
 import java.util.Optional;
 import java.util.OptionalLong;
+import rgn.mission.MissionAction.Phase;
+import rgn.mission.MissionAction.Poll;
+import rgn.mission.MissionAction.Receipt;
 import rgn.mission.MissionCondition.Predicate;
 import rgn.mission.MissionCondition.Reading;
 import rgn.mission.StateMachine.StateId;
@@ -69,5 +72,11 @@ public interface MissionInstance extends AutoCloseable {
     MissionFact.Reading fact(MissionFact.Id id, long work);
     MissionStatus setFact(MissionFact.Write write, long work);
     Step advance(long timeNanos, Observation observation, long work);
+    Poll nextAction(long work);
+    Phase actionPhase();
+    MissionStatus receiveAction(Receipt receipt, long work);
+    MissionStatus cancelAction(long work);
+    MissionStatus resumeAction(long work);
+    /** The instance remains open if an issued action awaits its terminal receipt. */
     @Override void close();
 }

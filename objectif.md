@@ -98,19 +98,34 @@ perdre la corrélation quand l'allocation Java échoue après l'émission.
 [W3C SCXML, durée de vie d'une invocation](https://www.w3.org/TR/scxml/#invoke) ·
 [Android NDK, exceptions à la frontière JNI](https://developer.android.com/ndk/guides/jni-tips#exceptions).
 
+Le builder Robot assemble les vues Java existantes et les emprunte
+pendant l'ouverture. Le propriétaire C++ capture alors la configuration,
+la mission et le contexte. Les prises de mouvement gardent leurs ordres
+et reçus existants. Le Robot expose leurs faits et conserve sa session
+jusqu'au règlement de l'autorité et des reçus. Une façade d'exécution
+autonome ajouterait une durée de vie concurrente à celle de la mission.
+Le monde courant et le snapshot de planification restent deux entrées
+explicites de résolution. Les ports Java empruntent les rappels et
+gèrent séparément les adaptations qui doivent survivre à l'appel.
+[Nav2, composition des serveurs et stratégies de navigation](https://docs.nav2.org/rolling/getting_started/nav2_behavior_trees/) ·
+[WPILib, arbitrage et cycle de vie des commandes](https://docs.wpilib.org/en/stable/docs/software/commandbased/command-scheduler.html) ·
+[Oracle JNI, références globales et locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references).
+
 ### Validation et prochaine action
 
-Les dix contrats des conditions, décisions et instances passent avec
-`-Xcheck:jni` et l'inventaire des exports sur Windows et Linux x64.
+Les quinze contrats des conditions, décisions, instances et actions
+passent avec `-Xcheck:jni` et l'inventaire des exports sur Windows et
+Linux x64. La remise d'un ordre a aussi été exercée avec une exception
+de conversion injectée.
 La régénération Gradle du noyau dans WSL a été arrêtée après une
 attente d'entrées-sorties. La qualification Linux relie directement
 le JNI dans l'arbre configuré et charge la bibliothèque avec le même
 bytecode Java que Windows.
 [Conditions et décisions](docs/architecture.md#mission-decisions-java) ·
-[Contrats du graphe](docs/architecture.md#mission-machine-java).
+[Contrats du graphe](docs/architecture.md#mission-machine-java) ·
+[Contrats des actions et montages](docs/architecture.md#mission-actions-java).
 
-Terminer les montages, les ports et les actions avec un test ciblé de
-leurs reçus, conflits et ressources. Raccorder ensuite le Robot sous
-autorité réelle et qualifier l'inspection, le rejeu et les quotas. Le JAR
+Raccorder le Robot sous autorité réelle et qualifier l'inspection,
+le rejeu et les quotas. Le JAR
 Maven local 1.0.0 sera remplacé après la qualification du JAR et de ses
 ressources natives selon les instructions existantes.

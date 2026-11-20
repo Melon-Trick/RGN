@@ -170,6 +170,7 @@ public:
     [[nodiscard]] DecisionStatus setFact(MissionFactWrite, WorkBudget&) noexcept;
     [[nodiscard]] MissionActionPoll nextAction(WorkBudget&) noexcept;
     [[nodiscard]] MissionActionPhase actionPhase() const noexcept;
+    [[nodiscard]] bool hasOutstandingAction() const noexcept;
     [[nodiscard]] DecisionStatus receiveAction(const MissionActionReceipt&, WorkBudget&) noexcept;
     [[nodiscard]] DecisionStatus cancelAction(WorkBudget&) noexcept;
     [[nodiscard]] DecisionStatus resumeAction(WorkBudget&) noexcept;

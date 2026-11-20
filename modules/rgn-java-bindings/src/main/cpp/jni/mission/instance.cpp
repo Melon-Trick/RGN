@@ -1,4 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "action_values.h"
+#include "instance_owner.h"
 #include "observation.h"
 #include "payload.h"
 #include "values.h"
@@ -83,7 +85,7 @@ jobject stepValue(JNIEnv& env, const rgn::MissionStep& step) {
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeMissionInstance_snapshotValue(
     JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
-        const auto& instance = peer<rgn::MissionInstance>(handle);
+        const auto& instance = peer<InstanceOwner>(handle).instance();
         const auto report = instance.statistics();
         return construct(*env,
                          "rgn/mission/MissionInstance$Snapshot",
@@ -104,8 +106,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeMissionInstance_po
     JNIEnv* env, jclass, jlong handle, jobject event, jlong credits) {
     return invoke<jobject>(*env, [&] {
         rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
-        return postStatus(*env,
-                          peer<rgn::MissionInstance>(handle).post(readEvent(*env, event), work));
+        return postStatus(
+            *env, peer<InstanceOwner>(handle).instance().post(readEvent(*env, event), work));
     });
 }
 
@@ -115,7 +117,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeMissionInstance_fa
         rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
         return factReading(
             *env,
-            peer<rgn::MissionInstance>(handle).fact({std::bit_cast<std::uint64_t>(id)}, work));
+            peer<InstanceOwner>(handle).instance().fact({std::bit_cast<std::uint64_t>(id)}, work));
     });
 }
 
@@ -124,26 +126,67 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeMissionInstance_se
     return invoke<jobject>(*env, [&] {
         rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
         return status(*env,
-                      peer<rgn::MissionInstance>(handle).setFact(readWrite(*env, write), work));
+                      peer<InstanceOwner>(handle).instance().setFact(readWrite(*env, write), work));
     });
 }
 
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeMissionInstance_advanceValue(
     JNIEnv* env, jclass, jlong handle, jlong time, jobject observation, jlong credits) {
     return invoke<jobject>(*env, [&] {
+        auto& owner = peer<InstanceOwner>(handle);
+        if (owner.actions().awaitingOrder())
+            throw std::logic_error("Mission action order must be retrieved before advancing");
         Observation callback(*env, observation);
         rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
         rgn::WorkContext context{work, *std::pmr::new_delete_resource()};
-        return stepValue(
-            *env,
-            peer<rgn::MissionInstance>(handle).advance(rgn::MissionTime{time}, callback, context));
+        return stepValue(*env, owner.instance().advance(rgn::MissionTime{time}, callback, context));
+    });
+}
+
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeMissionInstance_nextActionValue(
+    JNIEnv* env, jclass, jlong handle, jlong credits) {
+    return invoke<jobject>(*env, [&] {
+        auto& owner = peer<InstanceOwner>(handle);
+        rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
+        return owner.actions().next([&] { return owner.instance().nextAction(work); },
+                                    [&](const auto& value) { return actionPoll(*env, value); });
+    });
+}
+
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeMissionInstance_actionPhaseValue(
+    JNIEnv* env, jclass, jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        return actionPhase(*env, peer<InstanceOwner>(handle).instance().actionPhase());
+    });
+}
+
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeMissionInstance_changeActionValue(
+    JNIEnv* env, jclass, jlong handle, jint operation, jobject receipt, jlong credits) {
+    return invoke<jobject>(*env, [&] {
+        auto& owner = peer<InstanceOwner>(handle);
+        if (owner.actions().awaitingOrder())
+            return status(*env, rgn::DecisionStatus::refused);
+        auto& instance = owner.instance();
+        rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
+        switch (operation) {
+            case rgn_internal_jni_mission_NativeMissionInstance_RECEIVE:
+                return status(*env, instance.receiveAction(readActionReceipt(*env, receipt), work));
+            case rgn_internal_jni_mission_NativeMissionInstance_CANCEL:
+                return status(*env, instance.cancelAction(work));
+            case rgn_internal_jni_mission_NativeMissionInstance_RESUME:
+                return status(*env, instance.resumeAction(work));
+        }
+        throw std::invalid_argument("Unknown mission instance action operation");
     });
 }
 
 JNIEXPORT void JNICALL Java_rgn_internal_jni_mission_NativeMissionInstance_destroyValue(
     JNIEnv* env, jclass, jlong handle) {
     invoke<jboolean>(*env, [&] {
-        delete &peer<rgn::MissionInstance>(handle);
+        auto& owner = peer<InstanceOwner>(handle);
+        if (owner.instance().hasOutstandingAction())
+            throw std::logic_error("Mission action receipts are still outstanding");
+        delete &owner;
         return JNI_TRUE;
     });
 }

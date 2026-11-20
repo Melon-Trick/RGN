@@ -93,6 +93,10 @@ MissionActionPhase MissionInstance::actionPhase() const noexcept {
     return data_->action ? data_->action->run.phase() : MissionActionPhase::idle;
 }
 
+bool MissionInstance::hasOutstandingAction() const noexcept {
+    return data_->action && data_->action->run.statistics().active != 0;
+}
+
 DecisionStatus MissionInstance::receiveAction(const MissionActionReceipt& receipt,
                                               WorkBudget& work) noexcept {
     if (data_->advancing || !data_->action)

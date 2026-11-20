@@ -106,6 +106,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/mission/decision.cpp src/main/cpp/jni/mission/values.cpp
     src/main/cpp/jni/mission/state_machine.cpp src/main/cpp/jni/mission/instance.cpp
     src/main/cpp/jni/mission/observation.cpp src/main/cpp/jni/mission/payload.cpp
+    src/main/cpp/jni/mission/action.cpp src/main/cpp/jni/mission/action_values.cpp
     src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
     src/main/cpp/jni/geometry/rotation.cpp src/main/cpp/jni/motion/controls.cpp
     src/main/cpp/jni/motion/steering/choice.cpp

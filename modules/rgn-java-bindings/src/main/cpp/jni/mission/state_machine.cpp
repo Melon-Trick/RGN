@@ -1,10 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "action_values.h"
+#include "declarations.h"
+#include "instance_owner.h"
 #include "payload.h"
-#include "values.h"
 #include "rgn_internal_jni_mission_NativeStateMachine.h"
 #include "rgn_internal_jni_mission_NativeStateMachineBuilder.h"
-#include <rgn/support/quota_resource.h>
-#include <vector>
+#include <rgn/mission/submachine.h>
 
 namespace {
 using namespace rgn_java::jni;
@@ -12,6 +13,7 @@ using namespace rgn_java::jni::mission;
 using Status = rgn::DecisionStatus;
 constexpr char stateIdSignature[] = "Lrgn/mission/StateMachine$StateId;";
 constexpr char eventIdSignature[] = "Lrgn/mission/MissionEvent$Id;";
+constexpr char factIdSignature[] = "Lrgn/mission/MissionFact$Id;";
 
 rgn::StateMachineLimits definitionLimits(JNIEnv& env, jobject value) {
     Record input(env, value);
@@ -84,18 +86,42 @@ rgn::MissionTransition readTransition(JNIEnv& env, jobject value) {
             readEntry(env, input.object("entry", "Lrgn/mission/StateMachine$Entry;"))};
 }
 
+rgn::MissionEventPort readEventPort(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    return {{readId(env, input.object("parent", eventIdSignature))},
+            {readId(env, input.object("child", eventIdSignature))}};
+}
+
+rgn::MissionOutputPort readOutputPort(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    return {{readId(env, input.object("child", factIdSignature))},
+            {readId(env, input.object("parent", factIdSignature))}};
+}
+
+rgn::MissionActionOutput readActionOutput(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    return {size(input.wide("invocation")), {readId(env, input.object("fact", factIdSignature))}};
+}
+
+rgn::MissionSubmachineLimits submachineLimits(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    return {size(input.wide("maximumBytes")),
+            size(input.wide("maximumScratchBytes")),
+            size(input.wide("maximumActiveTimers"))};
+}
+
 class MachineSetup {
 public:
     MachineSetup(std::uint64_t revision,
                  rgn::StateMachineLimits limits,
                  std::uint64_t work,
                  std::size_t maximumInputBytes)
-        : maximumWrites_(limits.maximumWrites), work_(work),
-          input_(maximumInputBytes, *std::pmr::new_delete_resource()),
-          context_{work_, *std::pmr::new_delete_resource()}, builder_(revision, limits, context_) {}
+        : maximumWrites_(limits.maximumWrites), maximumPorts_(limits.maximumPorts),
+          maximumActionOutputs_(limits.maximumActionOutputs), input_(work, maximumInputBytes),
+          builder_(revision, limits, input_.context()) {}
 
     bool ready() const noexcept {
-        return inputStatus_ == Status::ready && builder_.acceptingDeclarations();
+        return input_.status() == Status::ready && builder_.acceptingDeclarations();
     }
 
     rgn::StateMachineBuilder& builder() noexcept {
@@ -103,53 +129,69 @@ public:
     }
 
     void transition(JNIEnv& env, jobject declaration, jobjectArray writes) {
-        required(env, writes);
-        const auto count = env.GetArrayLength(writes);
-        pending(env);
-        if (static_cast<std::size_t>(count) > maximumWrites_) {
-            inputStatus_ = Status::nodeLimit;
+        const auto staged =
+            input_.read<rgn::MissionFactWrite>(env, writes, maximumWrites_, readWrite);
+        if (staged)
+            builder_.transition(readTransition(env, declaration), *staged);
+    }
+
+    void mount(JNIEnv& env, jobject declaration, jobjectArray inputs, jobjectArray outputs) {
+        const auto incoming =
+            input_.read<rgn::MissionEventPort>(env, inputs, maximumPorts_, readEventPort);
+        if (!incoming)
             return;
-        }
-        if (!work_.consume(static_cast<std::uint64_t>(count))) {
-            inputStatus_ = Status::workLimit;
+        const auto outgoing = input_.read<rgn::MissionOutputPort>(
+            env, outputs, maximumPorts_ - incoming->size(), readOutputPort);
+        if (!outgoing)
             return;
-        }
-        try {
-            // W writes: O(W) JNI reads and PMR scratch with a fixed local frame.
-            // Charge each translation and cap staging before reading an element.
-            // Only the native builder retains the declaration; VM costs excluded.
-            std::pmr::vector<rgn::MissionFactWrite> staged(&input_);
-            staged.reserve(static_cast<std::size_t>(count));
-            for (jsize i{}; i < count; ++i) {
-                LocalFrame frame(env, 16);
-                if (!frame.valid())
-                    throw JavaException{};
-                const auto write = env.GetObjectArrayElement(writes, i);
-                pending(env);
-                staged.push_back(readWrite(env, write));
-            }
-            builder_.transition(readTransition(env, declaration), staged);
-        } catch (const rgn::QuotaResource::LimitExceeded&) {
-            inputStatus_ = Status::memoryLimit;
-        } catch (const std::bad_alloc&) {
-            pending(env);
-            inputStatus_ = Status::allocationFailure;
-        }
+        Record mount(env, declaration);
+        const auto definition = mount.object("definition", "Lrgn/mission/StateMachine;");
+        builder_.mount({{readId(env, mount.object("owner", stateIdSignature))},
+                        readPeer<rgn::StateMachine>(
+                            env, definition, "rgn/internal/jni/mission/NativeStateMachine"),
+                        {readId(env, mount.object("completed", eventIdSignature))},
+                        submachineLimits(
+                            env, mount.object("limits", "Lrgn/mission/MissionSubmachine$Limits;")),
+                        *incoming,
+                        *outgoing});
+    }
+
+    void act(JNIEnv& env,
+             jobject declaration,
+             jobject binding,
+             jobjectArray outputs,
+             jobjectArray writes) {
+        const auto outgoing = input_.read<rgn::MissionActionOutput>(
+            env, outputs, maximumActionOutputs_, readActionOutput);
+        if (!outgoing)
+            return;
+        const auto staged =
+            input_.read<rgn::MissionFactWrite>(env, writes, maximumWrites_, readWrite);
+        if (!staged)
+            return;
+        Record action(env, binding);
+        const auto plan = action.object("plan", "Lrgn/mission/MissionActionPlan;");
+        const rgn::MissionActionBinding bound{
+            readPeer<rgn::MissionActionPlan>(
+                env, plan, "rgn/internal/jni/mission/NativeActionPlan"),
+            readActionRunLimits(env, action.object("limits", "Lrgn/mission/MissionAction$Limits;")),
+            {readId(env, action.object("succeeded", eventIdSignature))},
+            {readId(env, action.object("failed", eventIdSignature))},
+            {readId(env, action.object("cancelled", eventIdSignature))},
+            *outgoing};
+        builder_.act(readTransition(env, declaration), bound, *staged);
     }
 
     rgn::StateMachineBuild build() noexcept {
-        if (inputStatus_ != Status::ready)
-            return {inputStatus_, {}};
+        if (input_.status() != Status::ready)
+            return {input_.status(), {}};
         return builder_.build();
     }
 
 private:
-    const std::size_t maximumWrites_;
-    rgn::WorkBudget work_;
-    rgn::QuotaResource input_;
-    rgn::WorkContext context_;
+    const std::size_t maximumWrites_, maximumPorts_, maximumActionOutputs_;
+    DeclarationInput input_;
     rgn::StateMachineBuilder builder_;
-    Status inputStatus_{Status::ready};
 };
 
 template <class Append>
@@ -248,6 +290,31 @@ JNIEXPORT void JNICALL Java_rgn_internal_jni_mission_NativeStateMachineBuilder_t
         *env, handle, [&](MachineSetup& setup) { setup.transition(*env, declaration, writes); });
 }
 
+JNIEXPORT void JNICALL
+Java_rgn_internal_jni_mission_NativeStateMachineBuilder_mountValue(JNIEnv* env,
+                                                                   jclass,
+                                                                   jlong handle,
+                                                                   jobject declaration,
+                                                                   jobjectArray inputs,
+                                                                   jobjectArray outputs) {
+    declare(*env, handle, [&](MachineSetup& setup) {
+        setup.mount(*env, declaration, inputs, outputs);
+    });
+}
+
+JNIEXPORT void JNICALL
+Java_rgn_internal_jni_mission_NativeStateMachineBuilder_actValue(JNIEnv* env,
+                                                                 jclass,
+                                                                 jlong handle,
+                                                                 jobject declaration,
+                                                                 jobject binding,
+                                                                 jobjectArray outputs,
+                                                                 jobjectArray writes) {
+    declare(*env, handle, [&](MachineSetup& setup) {
+        setup.act(*env, declaration, binding, outputs, writes);
+    });
+}
+
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeStateMachineBuilder_buildValue(
     JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
@@ -292,11 +359,14 @@ Java_rgn_internal_jni_mission_NativeStateMachine_openValue(JNIEnv* env,
             rgn::MissionTime{time},
             hasActionOwner ? std::optional{std::bit_cast<std::uint64_t>(actionOwner)}
                            : std::nullopt);
+        auto instance = opened.instance ? std::optional<InstanceOwner>(std::in_place,
+                                                                       std::move(*opened.instance))
+                                        : std::nullopt;
         return buildResult(*env,
                            "rgn/mission/StateMachine$Open",
                            "rgn/internal/jni/mission/NativeMissionInstance",
                            opened.status,
-                           std::move(opened.instance));
+                           std::move(instance));
     });
 }
 

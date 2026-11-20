@@ -16655,6 +16655,40 @@ couvre 30 fichiers, dont toutes les sources modifiées, avec 753
 fichiers hors périmètre.
 [Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
 
+<a id="mission-actions-java"></a>
+
+### Actions et ports de sous-machine en Java
+
+`MissionActionPlan` et ses runs réutilisent les arbres, ressources et
+reçus C++. Un montage capture la définition enfant. Une transition
+avec action capture le plan. Les tableaux de ports, de ressources et
+de sorties passent par la même traduction bornée que les écritures
+de faits. À la fermeture d'une vue Java, les captures déjà publiées
+restent utilisables. Les événements de fin restent réservés au noyau.
+
+La remise JNI retient un seul ordre émis tant que le résultat Java
+complet n'a pas pu être construit. Un appel explicite retrouve alors
+le ticket initial sans engager de nouveau travail. Une conversion
+sans ordre n'a aucune remise à conserver. La fermeture d'un run
+ou d'une instance est refusée tant qu'un reçu terminal reste dû.
+L'alternative d'une remise directe aurait perdu l'ordre en cas
+d'exception de la JVM après l'émission. Les ressources logiques
+restent détenues par le noyau entre émission et reçu terminal.
+[ROS 2, cycle corrélé d'une action](https://design.ros2.org/articles/actions.html#goal-states) ·
+[W3C SCXML, durée de vie d'une invocation](https://www.w3.org/TR/scxml/#invoke) ·
+[Android NDK, exceptions à la frontière JNI](https://developer.android.com/ndk/guides/jni-tips#exceptions).
+
+Les cinq cas ciblés et les dix régressions du graphe et des décisions
+passent avec `-Xcheck:jni` sur Windows et Linux x64. Les cas couvrent
+les quotas, les reçus obsolètes, la reprise, les conflits, le raccord
+des sorties aux faits, puis une action montée derrière un port
+d'événement. Un essai C++ du mécanisme de remise injecte une exception
+de conversion et vérifie qu'un ordre est retrouvé sans second appel au
+producteur. L'inventaire JNI passe sur les deux plateformes. Le format
+et le nommage sont contrôlés sur tous les fichiers C++ du lot. L'audit
+de nommage couvre 34 fichiers et laisse 772 fichiers hors de cette portée.
+[Périmètre reproductible](../tools/test/DEVELOPMENT.md).
+
 <a id="mission-robot"></a>
 
 ### Robot et autorité de mouvement

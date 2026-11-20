@@ -5,8 +5,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.internal.jni.mission.NativeStateMachineBuilder;
+import rgn.mission.MissionAction.Binding;
+import rgn.mission.MissionAction.Output;
 import rgn.mission.MissionEvent.Id;
 import rgn.mission.MissionFact.Write;
+import rgn.mission.MissionSubmachine.EventPort;
+import rgn.mission.MissionSubmachine.OutputPort;
 import rgn.mission.MissionValue.Kind;
 
 /** Immutable mission definition shared by native instances. The Java owner is confined. */
@@ -69,6 +73,8 @@ public interface StateMachine extends AutoCloseable {
         Builder after(StateId owner, Id event, long delayNanos);
         Builder fact(MissionFact.Id fact, Kind kind, Optional<MissionValue> initial);
         Builder transition(Transition transition, Write... writes);
+        Builder mount(MissionSubmachine submachine, EventPort[] inputs, OutputPort[] outputs);
+        Builder act(Transition transition, Binding action, Output[] outputs, Write... writes);
         Build build();
         @Override void close();
     }

@@ -4,9 +4,14 @@ package rgn.internal.jni.mission;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.jni.support.NativeOwner;
+import rgn.mission.MissionAction.Binding;
+import rgn.mission.MissionAction.Output;
 import rgn.mission.MissionEvent.Id;
 import rgn.mission.MissionFact;
 import rgn.mission.MissionFact.Write;
+import rgn.mission.MissionSubmachine;
+import rgn.mission.MissionSubmachine.EventPort;
+import rgn.mission.MissionSubmachine.OutputPort;
 import rgn.mission.MissionValue;
 import rgn.mission.MissionValue.Kind;
 import rgn.mission.StateMachine.Build;
@@ -133,6 +138,35 @@ public final class NativeStateMachineBuilder extends NativeOwner implements Buil
     }
 
     @Override
+    public Builder mount(MissionSubmachine submachine, EventPort[] inputs, OutputPort[] outputs) {
+        Objects.requireNonNull(submachine);
+        Objects.requireNonNull(inputs);
+        Objects.requireNonNull(outputs);
+        long handle = enter();
+        try {
+            mountValue(handle, submachine, inputs, outputs);
+            return this;
+        } finally {
+            leave();
+        }
+    }
+
+    @Override
+    public Builder act(Transition transition, Binding action, Output[] outputs, Write... writes) {
+        Objects.requireNonNull(transition);
+        Objects.requireNonNull(action);
+        Objects.requireNonNull(outputs);
+        Objects.requireNonNull(writes);
+        long handle = enter();
+        try {
+            actValue(handle, transition, action, outputs, writes);
+            return this;
+        } finally {
+            leave();
+        }
+    }
+
+    @Override
     public Build build() {
         long handle = enter();
         try {
@@ -157,6 +191,10 @@ public final class NativeStateMachineBuilder extends NativeOwner implements Buil
     private static native void factValue(long handle, long fact, Kind kind,
                                         Optional<MissionValue> initial);
     private static native void transitionValue(long handle, Transition transition, Write[] writes);
+    private static native void mountValue(long handle, MissionSubmachine submachine,
+                                          EventPort[] inputs, OutputPort[] outputs);
+    private static native void actValue(long handle, Transition transition, Binding binding,
+                                         Output[] outputs, Write[] writes);
     private static native Build buildValue(long handle);
     private static native void destroyValue(long handle);
 }
