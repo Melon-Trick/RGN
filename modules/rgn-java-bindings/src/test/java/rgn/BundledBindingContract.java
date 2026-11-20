@@ -36,6 +36,7 @@ public final class BundledBindingContract {
         var library = new String[] {loaded.toString()};
         GroundContract.main(library);
         VolumeContract.main(library);
-        System.out.println("PASS bundled JNI image, replacement, idempotence, Ground and Volume");
+        JniMissionRobotContract.main(new String[] {loaded.toString(), "journey"});
+        System.out.println("PASS bundled JNI image, replacement, idempotence, Ground, Volume and Robot");
     }
 }

@@ -14,7 +14,7 @@ import rgn.mission.MissionInstance.ObservationView;
 public final class NativeMissionObservation extends NativeCallback {
     private NativeMissionObservation() {}
 
-    private static Reading read(Observation observation, long predicate, Input input, long token) {
+    static Reading read(Observation observation, long predicate, Input input, long token) {
         try (var context = NativeQueryContext.open(token)) {
             return Objects.requireNonNull(observation.read(new Predicate(predicate),
                 new View(input, context), context));

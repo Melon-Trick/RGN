@@ -14,6 +14,36 @@ std::size_t size(jlong value) {
 void reserveLocals(JNIEnv& env) {
     checked(env, env.EnsureLocalCapacity(256) == JNI_OK ? jboolean{true} : jboolean{false});
 }
+jobject optionalDouble(JNIEnv& env, std::optional<double> value) {
+    const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
+    const auto method = checked(env,
+                                env.GetStaticMethodID(type,
+                                                      value ? "of" : "empty",
+                                                      value ? "(D)Ljava/util/OptionalDouble;"
+                                                            : "()Ljava/util/OptionalDouble;"));
+    const auto result = checked(env,
+                                value ? env.CallStaticObjectMethod(type, method, *value)
+                                      : env.CallStaticObjectMethod(type, method));
+    env.DeleteLocalRef(type);
+    return result;
+}
+jobject sessionStatus(JNIEnv& env, const rgn::NavigationSessionReport& value) {
+    switch (value.phase) {
+        case rgn::NavigationSessionPhase::planning:
+            return status(env, "PLANNING");
+        case rgn::NavigationSessionPhase::ready:
+            return status(env, "READY");
+        case rgn::NavigationSessionPhase::noPath:
+            return status(env, "NO_PATH");
+        case rgn::NavigationSessionPhase::cancelled:
+            return status(env, "CANCELLED");
+        case rgn::NavigationSessionPhase::failed:
+            return value.problem.issue == rgn::NavigationIssue::search
+                       ? searchStatusValue(env, value.search.search.status)
+                       : statusValue(env, value.problem);
+    }
+    throw std::logic_error("Unknown session phase");
+}
 rgn::SearchSourceStatus readAvailability(JNIEnv& env, jobject value) {
     constexpr std::array names{"READY",
                                "MISSING_DATA",

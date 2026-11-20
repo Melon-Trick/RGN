@@ -95,7 +95,7 @@ public final class JniPublicContextContract {
             .catalogue()
             .orElseThrow();
     }
-    private static BoundContext source(MovementSource host, NavigationContext.Limits limits) {
+    static BoundContext source(MovementSource host, NavigationContext.Limits limits) {
         try (var catalogue = catalogue()) {
             return BoundContext.source(
                 new NavigationContext.Source(host, catalogue, 0, -1,

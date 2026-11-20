@@ -6,6 +6,7 @@
 namespace rgn_java::jni::mission {
 std::size_t size(jlong);
 jobject status(JNIEnv&, rgn::DecisionStatus);
+rgn::DecisionStatus readStatus(JNIEnv&, jobject);
 jobject statistics(JNIEnv&, rgn::DecisionStatistics);
 jobject reading(JNIEnv&, rgn::ConditionReading);
 rgn::ConditionReading readReading(JNIEnv&, jobject);

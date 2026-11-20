@@ -56,6 +56,10 @@ jobject status(JNIEnv& env, rgn::DecisionStatus value) {
     return enumValue(env, statusType, name(statuses, value), statusSignature);
 }
 
+rgn::DecisionStatus readStatus(JNIEnv& env, jobject value) {
+    return readEnum(env, value, statusType, statusSignature, statuses);
+}
+
 jobject statistics(JNIEnv& env, rgn::DecisionStatistics value) {
     return construct(env,
                      "rgn/mission/MissionStatistics",
@@ -77,8 +81,7 @@ jobject reading(JNIEnv& env, rgn::ConditionReading value) {
 
 rgn::ConditionReading readReading(JNIEnv& env, jobject value) {
     Record input(env, value);
-    const auto outcome = readEnum(
-        env, input.object("status", statusSignature), statusType, statusSignature, statuses);
+    const auto outcome = readStatus(env, input.object("status", statusSignature));
     const auto truth = optionalValue(env, input.object("truth", "Ljava/util/Optional;"));
     if (!truth)
         return {outcome, {}};

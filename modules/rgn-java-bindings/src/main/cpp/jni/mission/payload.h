@@ -13,4 +13,7 @@ rgn::MissionEvent readEvent(JNIEnv&, jobject);
 jobject event(JNIEnv&, const rgn::MissionEvent&);
 rgn::MissionFactWrite readWrite(JNIEnv&, jobject);
 jobject factReading(JNIEnv&, const rgn::MissionFactReading&);
+rgn::MissionInstanceLimits readInstanceLimits(JNIEnv&, jobject);
+jobject postStatus(JNIEnv&, rgn::MissionPostStatus);
+jobject stepValue(JNIEnv&, const rgn::MissionStep&);
 }

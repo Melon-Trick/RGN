@@ -31,15 +31,6 @@ rgn::StateMachineLimits definitionLimits(JNIEnv& env, jobject value) {
             size(input.wide("maximumActionOutputs"))};
 }
 
-rgn::MissionInstanceLimits instanceLimits(JNIEnv& env, jobject value) {
-    Record input(env, value);
-    return {size(input.wide("maximumQueuedEvents")),
-            size(input.wide("maximumBytes")),
-            size(input.wide("maximumScratchBytes")),
-            size(input.wide("maximumActiveTimers")),
-            size(input.wide("maximumSubmachineDepth"))};
-}
-
 rgn::MissionHistory readHistory(JNIEnv& env, jobject value) {
     constexpr char type[] = "rgn/mission/StateMachine$History";
     constexpr char signature[] = "Lrgn/mission/StateMachine$History;";
@@ -354,7 +345,7 @@ Java_rgn_internal_jni_mission_NativeStateMachine_openValue(JNIEnv* env,
         rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
         rgn::WorkContext context{work, *std::pmr::new_delete_resource()};
         auto opened = peer<rgn::StateMachine>(handle).open(
-            instanceLimits(*env, limits),
+            readInstanceLimits(*env, limits),
             context,
             rgn::MissionTime{time},
             hasActionOwner ? std::optional{std::bit_cast<std::uint64_t>(actionOwner)}

@@ -11,7 +11,7 @@ Input readInput(JNIEnv& env,
                 const rgn::MovementSequence* sequence,
                 const std::shared_ptr<steering::RegistryState>& state,
                 Record& values,
-                Record& limits,
+                std::size_t maximumSourceBytes,
                 rgn::WorkBudget& work,
                 std::pmr::memory_resource& conversion,
                 std::pmr::memory_resource& retained,
@@ -83,8 +83,7 @@ Input readInput(JNIEnv& env,
             env,
             publicSource,
             *config.steering,
-            std::min(size(limits.wide("maximumSourceBytes")),
-                     size(source.wide("maximumObservationBytes"))),
+            std::min(maximumSourceBytes, size(source.wide("maximumObservationBytes"))),
             selection.maximumKeyBytes,
             true);
     }
@@ -100,7 +99,7 @@ Input readInput(JNIEnv& env,
             env,
             callback,
             *config.steering,
-            size(limits.wide("maximumSourceBytes")),
+            maximumSourceBytes,
             selection.maximumKeyBytes);
     }
     return result;

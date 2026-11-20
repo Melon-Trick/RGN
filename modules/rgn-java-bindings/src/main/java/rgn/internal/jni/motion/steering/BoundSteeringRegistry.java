@@ -71,6 +71,12 @@ public final class BoundSteeringRegistry implements SteeringRegistry {
             throw new RegistryException(Status.REENTRANT);
     }
     public static NativeRegistry nativeValue(SteeringRegistry value) {
+        var nativeRegistry = borrowRegistry(value);
+        reentrant();
+        return nativeRegistry;
+    }
+    /** Borrow during an owner's callback for immediate native capture. */
+    public static NativeRegistry borrowRegistry(SteeringRegistry value) {
         if (!(Objects.requireNonNull(value) instanceof BoundSteeringRegistry bound))
             throw new IllegalArgumentException("An RGN JNI steering registry is required");
         try {
@@ -78,7 +84,6 @@ public final class BoundSteeringRegistry implements SteeringRegistry {
         } catch (WrongThreadException failure) {
             throw new RegistryException(Status.WRONG_THREAD);
         }
-        reentrant();
         return bound.peer;
     }
     private static Report report(NativeRegistry.Report value) {

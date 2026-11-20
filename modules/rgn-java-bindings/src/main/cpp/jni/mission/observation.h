@@ -4,6 +4,12 @@
 #include <rgn/mission/state_machine.h>
 
 namespace rgn_java::jni::mission {
+jmethodID observationMethod(JNIEnv&, const CallbackDispatch&);
+rgn::ConditionReading readObservation(const CallbackDispatch&,
+                                      jmethodID,
+                                      rgn::PredicateId,
+                                      const rgn::MissionObservationView&,
+                                      rgn::WorkContext&);
 class Observation final : public rgn::MissionObservation {
 public:
     Observation(JNIEnv&, jobject);

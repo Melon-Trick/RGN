@@ -16754,3 +16754,54 @@ deux plateformes. clang-format 22.1.8 valide les fichiers C++.
 L'audit de nommage couvre 77 fichiers, dont toutes les sources
 modifiées, et laisse 711 fichiers hors de ce périmètre.
 [Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
+
+<a id="mission-robot-java"></a>
+
+### Robot Java et rejeu de qualification
+
+`Robot.builder(owner, body)` compose une mission et un hôte.
+Le profil et le contexte deviennent requis avec les actions
+de navigation. Les vues de définition et de configuration sont
+empruntées à l'ouverture. Le Robot C++ capture leurs objets
+natifs. Les actions de l'hôte véhiculent les ordres et reçus
+de mission. Pour la navigation, le Robot garde sa session et
+présente les commandes, les observations, les permissions et
+les reçus de l'autorité existante.
+[Nav2, composition de navigation](https://docs.nav2.org/rolling/getting_started/nav2_behavior_trees/) ·
+[WPILib, propriété et cycle des commandes](https://docs.wpilib.org/en/stable/docs/software/commandbased/command-scheduler.html) ·
+[Oracle, durée de vie des références JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references).
+
+Le monde courant et le snapshot restent explicites. Une même
+référence Java partage son adaptateur. Le plafond de transport
+couvre les allocations PMR des captures et du suivi. Les objets
+hôte, la JVM et les allocations internes du pont `World` suivent
+leurs propres budgets. L'hôte peut consulter une phase préparée
+dans la portée du rappel de suivi. Une lecture prend O(1) et
+consomme un crédit. Le prêt expire avant l'admission. La fermeture
+du Robot vérifie les reçus d'action et la libération physique.
+Un arrêt observé fournit la preuve scellée et le raccord de reprise
+réutilise un modèle sélectionné dans le profil du connecteur.
+
+Le banc compare les traces C++ et Java sur deux phases d'une
+seconde. Il vérifie le refus d'observation, la reprise du même
+ordre de mission, la séquence de commandes et la position et
+l'instant observés au millionième. Le rejeu Java injecte les
+reçus réellement capturés dans un propriétaire frais. Il conserve
+les ordinals et réassocie l'identité de l'autorité. Il vérifie
+la même arrivée et zéro appel à l'application hôte. La trace
+du banc est explicite, bornée à 64 commandes et gardée en mémoire.
+[Gazebo, rejeu d'états observés](https://gazebosim.org/api/sim/9/log.html#playback) ·
+[ROS 2, ordre et limites de rejeu](https://github.com/ros2/rosbag2#replaying-data) ·
+[W3C SCXML, ordre des entrées de la machine](https://www.w3.org/TR/scxml/#AlgorithmforSCXMLInterpretation).
+
+Sur Windows et Linux x64, les cinq catégories Robot natives,
+les vingt contrats JNI de mission et les régressions directes du
+suivi et de la session passent. Le contrôle d'exports passe.
+Le parcours commun produit 18 commandes et 18 reçus. Il
+atteint deux mètres en deux secondes et la dernière observation
+libère l'autorité avant la conclusion de mission. Le même parcours
+est rejoué avec les reçus enregistrés et zéro effet appliqué.
+Le formateur épinglé et l'audit de nommage valident les fichiers
+C++ modifiés. L'audit couvre 134 fichiers. Les 678 autres fichiers
+restent hors de cette portée.
+[Périmètre et commande de comparaison](../tools/test/DEVELOPMENT.md).

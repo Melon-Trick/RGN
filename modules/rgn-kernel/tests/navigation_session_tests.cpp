@@ -8,6 +8,7 @@
 #include "simulation/force_host.h"
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <cstdio>
 #include <vector>
 #include <limits>
@@ -1185,6 +1186,7 @@ struct Chain final : MovementSource {
     SourceRevision version{22, 1};
     std::function<void(WorkContext&)> onState;
     std::function<void()> onDescribe;
+    double duration{2};
     std::array<MovementState, 3> states{
         {{{0, 2, 0}, {}, {}, 0}, {{2, 2, 0}, {.5, 0, 0}, {}, 0}, {{4, 2, 0}, {}, {}, 0}}};
     std::shared_ptr<const MovementModel> model =
@@ -1220,7 +1222,7 @@ struct Chain final : MovementSource {
                                    {id.value + 1},
                                    id,
                                    model,
-                                   {states[id.value], states[id.value + 1], {1}, 2}}};
+                                   {states[id.value], states[id.value + 1], {1}, duration}}};
     }
     SearchSourceStatus
     expand(SearchState id, MovementTransitionSink& sink, WorkContext& c) override {
@@ -2589,6 +2591,7 @@ constexpr MissionResourceId robotBodyResource{5};
 constexpr std::array robotActions{robotMove};
 constexpr MissionStateId robotIdle{1}, robotMoving{2}, robotDone{3}, robotFailed{4};
 constexpr MissionEventId robotGo{1}, robotArrived{2}, robotError{3}, robotStopped{4};
+constexpr MissionFactId robotAllowed{1};
 constexpr MissionValue robotGoalKey{std::int64_t{17}};
 constexpr double robotStep = .125;
 constexpr RobotLimits robotLimits{
@@ -2652,7 +2655,8 @@ struct RobotProbe final : RobotHost {
 
 StateMachine robotMission(WorkContext& context,
                           bool signal = false,
-                          MissionResourceId resource = robotBodyResource) {
+                          MissionResourceId resource = robotBodyResource,
+                          std::optional<Condition> guard = {}) {
     const std::array resources{resource};
     MissionActionBuilder plan({8, 4, 4, 4, 16384}, context);
     plan.action({robotMove, MissionValueKind::integer, MissionValueKind::unit, resources, true});
@@ -2664,8 +2668,10 @@ StateMachine robotMission(WorkContext& context,
     }
     const MissionActionBinding bound{
         plan.build().plan.value(), {2, 8192}, robotArrived, robotError, robotStopped, {}};
-    return StateMachineBuilder(1, {8, 8, 0, 8, 0, 32768, 0, 0, 0, 0, 1, 0}, context)
-        .initial(robotIdle)
+    StateMachineBuilder builder(1, {8, 8, 1, 8, 0, 32768, 0, 0, 0, 0, 1, 0}, context);
+    if (guard)
+        builder.fact(robotAllowed, MissionValueKind::boolean);
+    return builder.initial(robotIdle)
         .state(robotIdle)
         .state(robotMoving)
         .state(robotDone, true)
@@ -2674,7 +2680,7 @@ StateMachine robotMission(WorkContext& context,
         .event(robotArrived, MissionValueKind::unit)
         .event(robotError, MissionValueKind::unit)
         .event(robotStopped, MissionValueKind::unit)
-        .act({robotIdle, robotGo, robotMoving}, bound)
+        .act({robotIdle, robotGo, robotMoving, 0, {}, std::move(guard)}, bound)
         .transition({robotMoving, robotArrived, robotDone})
         .transition({robotMoving, robotError, robotFailed})
         .transition({robotMoving, robotStopped, robotMoving})
@@ -3021,6 +3027,168 @@ void robotIsolation() {
                 && second.advance({}, env.operation).state == robotDone,
             "shared definitions allow independent mission and movement completion");
 }
+
+struct ParityRobotHost final : RobotHost {
+    ParityRobotHost(MobileFixture& fixture, ForceHost& target) : fixture(fixture), target(target) {}
+
+    ConditionReading
+    read(PredicateId predicate, const MissionObservationView& view, WorkContext& context) override {
+        require(predicate == PredicateId{3} && view.event.id == robotGo, "parity input");
+        const auto value = view.instance.fact(robotAllowed, context.work);
+        if (value.status != DecisionStatus::ready)
+            return {value.status, {}};
+        return {DecisionStatus::ready,
+                !value.value                         ? ConditionTruth::unknown
+                : *value.value == MissionValue{true} ? ConditionTruth::trueValue
+                                                     : ConditionTruth::falseValue};
+    }
+
+    RobotNavigationInput resolveNavigation(const MissionActionOrder& order,
+                                           MovementBody body,
+                                           WorkContext& context) override {
+        require(order.action == robotMove && order.input == robotGoalKey && body.value == 1,
+                "parity action");
+        if (!context.work.consume(1))
+            return {DecisionStatus::workLimit, {}};
+        if (waiting)
+            return {DecisionStatus::waitingForObservation, {}};
+        const auto observation = target.observe(body, context);
+        return {DecisionStatus::ready,
+                RobotNavigationRequest{fixture.current,
+                                       fixture.snapshot,
+                                       observation,
+                                       {observation.state, {}},
+                                       {fixture.source->states.back(), {}},
+                                       {{22, 1}, {900, 1}, {17, 1}},
+                                       500,
+                                       {}}};
+    }
+
+    MobileFixture& fixture;
+    ForceHost& target;
+    bool waiting{true};
+};
+
+const char* traceCommand(MovementCommandKind kind) {
+    switch (kind) {
+        case MovementCommandKind::begin:
+            return "BEGIN";
+        case MovementCommandKind::advance:
+            return "ADVANCE";
+        case MovementCommandKind::interrupt:
+            return "INTERRUPT";
+        case MovementCommandKind::transition:
+            return "TRANSITION";
+        case MovementCommandKind::retarget:
+            return "RETARGET";
+    }
+    throw std::runtime_error("Unknown parity command");
+}
+
+void robotParity() {
+    MobileFixture fixture(searchAlgorithms::lpaStar);
+    fixture.source->duration = 1;
+    for (std::size_t index = 0; index < fixture.source->states.size(); ++index)
+        fixture.source->states[index] = {{static_cast<double>(index), 0, 0}, {1, 0, 0}, {}, 0};
+    fixture.source->model =
+        MovementBuilder()
+            .kinematics({20, 100, 100, 10}, MovementMetric::spatial)
+            .objective({2, 1, 3})
+            .contacts(MovementContact::endpointSupport, EndpointSupport::forbidden)
+            .velocityTransfer(std::nullopt)
+            .controlAcceleration(std::nullopt)
+            .build({4, 1})
+            .model;
+    require(fixture.source->model != nullptr, "declared parity movement");
+    for (auto* world : {fixture.current.get(), fixture.snapshot.get()}) {
+        world->version = {7, 2};
+        world->field = {};
+        world->plane = -100;
+    }
+    WorkBudget work(credits);
+    WorkContext operation{work, fixture.memory};
+    const auto navigation = NavigationBuilder()
+                                .configuration(fixture.config)
+                                .source(fixture.source, {0}, {2})
+                                .search(std::make_shared<IncrementalSearchRegistry>())
+                                .capture(contextLimits, work, fixture.memory);
+    require(navigation.context.has_value(), "parity context");
+    Contacts contacts(true);
+    ForceHost target(
+        *fixture.current, contacts, {1}, fixture.source->states.front(), forceSettings(true));
+    auto host = std::make_shared<ParityRobotHost>(fixture, target);
+    const auto guard = ConditionBuilder({2, 2, 4096}, work, fixture.memory).test({3}).build();
+    const auto mission = robotMission(operation, false, robotBodyResource, guard.condition);
+    auto robot = RobotBuilder(800, {1})
+                     .mission(mission)
+                     .usingProfile({fixture.config, fixture.config})
+                     .in(*navigation.context)
+                     .host(host)
+                     .navigationActions(robotActions, robotBodyResource)
+                     .open(robotLimits, operation)
+                     .robot.value();
+    require(robot.post({robotGo, {}}, work) == MissionPostStatus::accepted
+                && robot.advance({}, operation).status == DecisionStatus::waitingForObservation,
+            "parity waits for observation");
+    require(robot.setFact({robotAllowed, MissionValue{true}}, work) == DecisionStatus::ready
+                && robot.advance(MissionTime{1}, operation).state == robotMoving,
+            "parity commits fresh observation");
+    require(robot.nextAction(operation).status == DecisionStatus::ready
+                && robot.nextAction(operation).status == DecisionStatus::waitingForObservation,
+            "parity waits for route input");
+    host->waiting = false;
+    constexpr unsigned maximumPolls = 64;
+    for (unsigned count = 0; count < maximumPolls; ++count) {
+        const auto poll = robot.nextAction(operation);
+        if (poll.status != DecisionStatus::ready
+            || poll.navigation.issue != NavigationIssue::none) {
+            const auto current = robot.navigation();
+            std::fprintf(
+                stderr,
+                "parity poll=%u status=%d issue=%d source=%d movement=%d refusal=%d search=%d\n",
+                count,
+                int(poll.status),
+                int(poll.navigation.issue),
+                int(poll.navigation.source),
+                int(poll.navigation.movement),
+                int(poll.navigation.refusal),
+                current && current->planning ? int(current->planning->search.search.status) : -1);
+        }
+        require(poll.status == DecisionStatus::ready
+                    && poll.navigation.issue == NavigationIssue::none,
+                "parity planning");
+        if (const auto current = robot.navigation(); current && current->execution)
+            break;
+    }
+    for (unsigned count = 0; count < maximumPolls; ++count) {
+        const auto proposal =
+            robot.proposeMovement(target.observe({1}, operation), robotStep, work);
+        require(proposal.status == DecisionStatus::ready && proposal.proposal
+                    && proposal.proposal->command,
+                "parity proposal");
+        const auto& command = *proposal.proposal->command;
+        const auto receipt = target.submit(command, operation);
+        require(robot.receiveMovement(receipt, work).status == DecisionStatus::ready
+                    && receipt.observation,
+                "parity receipt");
+        const auto& observation = *receipt.observation;
+        std::printf("rgn-mission %s %llu %lld %lld %d\n",
+                    traceCommand(command.kind()),
+                    static_cast<unsigned long long>(command.sequence()),
+                    std::llround(observation.state.position.x * 1'000'000),
+                    std::llround(observation.time * 1'000'000),
+                    observation.owner ? 0 : 1);
+        if (robot.navigation()->awaitingMissionReceipt) {
+            require(!observation.owner && !robot.pendingMovement() && robot.arrival()
+                        && robot.nextAction(operation).status == DecisionStatus::ready
+                        && robot.advance(MissionTime{2}, operation).state == robotDone,
+                    "parity terminal release");
+            std::puts("rgn-mission DONE");
+            return;
+        }
+    }
+    throw std::runtime_error("parity movement exceeded its fixture limit");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -3053,6 +3221,8 @@ int main(int argc, char** argv) {
             robotResources();
         else if (category == "robot-isolation")
             robotIsolation();
+        else if (category == "robot-parity")
+            robotParity();
         else if (category == "restart-values")
             restartValues();
         else if (category == "restart-authority")

@@ -112,7 +112,7 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_samplePendingValue(
         return owner_access::withOwner(*env, source, [&](auto& owner) {
             owner.begin();
             return execution::samples(*env,
-                                      owner_access::world(owner),
+                                      &owner_access::world(owner),
                                       owner_access::currentView(owner).pending,
                                       sequence,
                                       revision,

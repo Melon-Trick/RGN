@@ -1,3 +1,16 @@
+<!-- Scope : Robot et mouvement en Java -->
+
+Cibler `:rgn-java-bindings:testJniMissionRobot{Journey,Interruption,Following,Resources,Isolation}Package`.
+Les contrats exercent les reçus observés, la preuve d'arrêt, une
+admission de suivi réelle, les plafonds et deux corps distincts.
+Rejouer les contrats directs de session et de suivi ci-dessous pour
+les conversions partagées. Utiliser `-Xcheck:jni`.
+Construire `rgn.navigation-session-contracts` et cibler `rgn.robot-*`
+pour les régressions natives. `python -B tools/test/mission_parity.py`
+compare les traces C++ et JNI avec les options `--kernel-build`,
+`--java`, `--jni`, `--classes`, `--jar`. Utiliser les artefacts
+locaux du même lot et le répertoire de classes `bindingContract`.
+
 <!-- Scope : actions et ports des missions Java -->
 
 Cibler `:rgn-java-bindings:testJniMissionAction{Schemas,Receipts,Composition,Bindings,Mounts}Package`

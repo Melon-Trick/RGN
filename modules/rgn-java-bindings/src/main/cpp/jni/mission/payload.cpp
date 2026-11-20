@@ -99,4 +99,13 @@ jobject factReading(JNIEnv& env, const rgn::MissionFactReading& value) {
                      status(env, value.status),
                      optional(env, value.value ? payload(env, *value.value) : nullptr));
 }
+
+rgn::MissionInstanceLimits readInstanceLimits(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    return {size(input.wide("maximumQueuedEvents")),
+            size(input.wide("maximumBytes")),
+            size(input.wide("maximumScratchBytes")),
+            size(input.wide("maximumActiveTimers")),
+            size(input.wide("maximumSubmachineDepth"))};
+}
 }

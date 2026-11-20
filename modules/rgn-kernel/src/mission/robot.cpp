@@ -101,6 +101,10 @@ DecisionStatus Robot::resumeAction(WorkBudget& work) noexcept {
     return data_->busy ? DecisionStatus::refused : data_->mission->resumeAction(work);
 }
 
+bool Robot::hasOutstandingAction() const noexcept {
+    return data_->mission->hasOutstandingAction();
+}
+
 std::optional<RobotNavigationStatus> Robot::navigation() const noexcept {
     if (data_->busy || !data_->attempt)
         return {};
@@ -119,6 +123,12 @@ const MovementCommand* Robot::pendingMovement() const noexcept {
     return !data_->busy && data_->attempt && data_->attempt->session
                ? data_->attempt->session->pending()
                : nullptr;
+}
+
+std::optional<MovementObservation> Robot::arrival() const noexcept {
+    return !data_->busy && data_->attempt && data_->attempt->session
+               ? data_->attempt->session->arrival()
+               : std::nullopt;
 }
 
 std::optional<NavigationStop> Robot::stopped() const noexcept {

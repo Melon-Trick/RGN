@@ -98,15 +98,16 @@ Java_rgn_internal_jni_navigation_plan_NativePlan_followValue(JNIEnv* env,
             result.problem.movement = detail;
         };
         try {
-            auto captured = following::readInput(*env,
-                                                 owner.value->configuration(),
-                                                 owner.value->prepared(),
-                                                 state,
-                                                 values,
-                                                 bounded,
-                                                 preparation,
-                                                 memory,
-                                                 owner.memory);
+            auto captured =
+                following::readInput(*env,
+                                     owner.value->configuration(),
+                                     owner.value->prepared(),
+                                     state,
+                                     values,
+                                     navigation::size(bounded.wide("maximumSourceBytes")),
+                                     preparation,
+                                     memory,
+                                     owner.memory);
             result = owner.value->follow(owner.execution,
                                          movement::readRevision(*env, revision),
                                          captured.view(),

@@ -53,16 +53,17 @@ Java_rgn_internal_jni_navigation_session_NativeSession_followValue(JNIEnv* env,
                 fail(rgn::NavigationIssue::memoryLimit, rgn::MovementStatus::memoryLimit);
             else {
                 work = std::make_unique<rgn::WorkBudget>(navigation::size(bounded.wide("work")));
-                auto input = following::readInput(*env,
-                                                  owner.value->configuration(),
-                                                  owner.value->prepared(),
-                                                  state,
-                                                  values,
-                                                  bounded,
-                                                  *work,
-                                                  memory,
-                                                  owner.memory,
-                                                  owner.value->report().search.episode);
+                auto input =
+                    following::readInput(*env,
+                                         owner.value->configuration(),
+                                         owner.value->prepared(),
+                                         state,
+                                         values,
+                                         navigation::size(bounded.wide("maximumSourceBytes")),
+                                         *work,
+                                         memory,
+                                         owner.memory,
+                                         owner.value->report().search.episode);
                 result = owner.value->follow(
                     movement::readRevision(*env, execution), input.view(), *work);
             }

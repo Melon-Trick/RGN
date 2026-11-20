@@ -6,10 +6,7 @@
 #include "values.h"
 #include "rgn_internal_jni_mission_NativeMissionInstance.h"
 
-namespace {
-using namespace rgn_java::jni;
-using namespace rgn_java::jni::mission;
-
+namespace rgn_java::jni::mission {
 jobject postStatus(JNIEnv& env, rgn::MissionPostStatus status) {
     using Post = rgn::MissionPostStatus;
     const auto label = [status] {
@@ -35,7 +32,7 @@ jobject postStatus(JNIEnv& env, rgn::MissionPostStatus status) {
                      "Lrgn/mission/MissionInstance$PostStatus;");
 }
 
-jobject outcome(JNIEnv& env, rgn::MissionOutcome state) {
+static jobject outcome(JNIEnv& env, rgn::MissionOutcome state) {
     using Outcome = rgn::MissionOutcome;
     const auto label = [state] {
         switch (state) {
@@ -81,6 +78,9 @@ jobject stepValue(JNIEnv& env, const rgn::MissionStep& step) {
     return result;
 }
 }
+
+using namespace rgn_java::jni;
+using namespace rgn_java::jni::mission;
 
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeMissionInstance_snapshotValue(
     JNIEnv* env, jclass, jlong handle) {

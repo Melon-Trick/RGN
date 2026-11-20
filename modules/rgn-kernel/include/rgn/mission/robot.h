@@ -102,7 +102,9 @@ public:
     [[nodiscard]] DecisionStatus receiveAction(const MissionActionReceipt&, WorkBudget&) noexcept;
     [[nodiscard]] DecisionStatus cancelAction(WorkBudget&) noexcept;
     [[nodiscard]] DecisionStatus resumeAction(WorkBudget&) noexcept;
+    [[nodiscard]] bool hasOutstandingAction() const noexcept;
     [[nodiscard]] std::optional<RobotNavigationStatus> navigation() const noexcept;
+    [[nodiscard]] std::optional<MovementObservation> arrival() const noexcept;
     [[nodiscard]] std::optional<NavigationStop> stopped() const noexcept;
     // Read-only inspection. Reconcile the existing command with the host.
     [[nodiscard]] const MovementCommand* pendingMovement() const noexcept;

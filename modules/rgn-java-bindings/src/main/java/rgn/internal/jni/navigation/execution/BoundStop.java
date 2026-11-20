@@ -29,7 +29,9 @@ public final class BoundStop implements NavigationStop {
         Objects.requireNonNull(source);
         Objects.requireNonNull(limits);
         reentrant();
-        var built = source.stopped(limits.maximumNativeBytes(), partial);
+        return fromBuild(source.stopped(limits.maximumNativeBytes(), partial));
+    }
+    public static Optional<NavigationStop> fromBuild(NativeStop.Build built) {
         var value = built.stop().orElse(null);
         boolean published = false;
         try {
@@ -54,11 +56,21 @@ public final class BoundStop implements NavigationStop {
     }
     /** Borrow the actual sealed facts, never a proof reconstructed from Info. */
     public static NativeStop nativeProof(NavigationStop proof) {
-        if (!(Objects.requireNonNull(proof) instanceof BoundStop bound))
-            throw new IllegalArgumentException("An RGN JNI stop proof is required");
+        var bound = requiredProof(proof);
         reentrant();
         bound.value.checkOpen();
         return bound.value;
+    }
+    /** A synchronous JNI callback may return a previously sealed proof for capture. */
+    public static NativeStop borrowProof(NavigationStop proof) {
+        var bound = requiredProof(proof);
+        bound.value.checkOpen();
+        return bound.value;
+    }
+    private static BoundStop requiredProof(NavigationStop proof) {
+        if (!(Objects.requireNonNull(proof) instanceof BoundStop bound))
+            throw new IllegalArgumentException("An RGN JNI stop proof is required");
+        return bound;
     }
     @Override
     public Info info() {

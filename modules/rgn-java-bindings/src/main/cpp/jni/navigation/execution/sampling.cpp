@@ -6,7 +6,7 @@
 
 namespace rgn_java::jni::navigation::execution {
 jobject samples(JNIEnv& env,
-                rgn::MovementWorld& world,
+                rgn::MovementWorld* world,
                 const rgn::MovementCommand* pending,
                 jlong sequence,
                 jobject revision,
@@ -20,10 +20,10 @@ jobject samples(JNIEnv& env,
     bool sampled = false;
     const char* code = "ABSENT";
     rgn::MovementSample begin{}, end{};
-    if (pending && pending->sequence() == std::bit_cast<std::uint64_t>(sequence)
+    if (world && pending && pending->sequence() == std::bit_cast<std::uint64_t>(sequence)
         && pending->kind() == rgn::MovementCommandKind::advance) {
         const auto source = movement::readRevision(env, revision);
-        if (source != pending->candidate().sourceRevision() || source != world.revision())
+        if (source != pending->candidate().sourceRevision() || source != world->revision())
             detail = rgn::MovementStatus::stale;
         else {
             // Constant two native samples. Scratch peaks per sample, under
@@ -32,7 +32,7 @@ jobject samples(JNIEnv& env,
             const auto first = rgn::sampleMovement(*pending->model(),
                                                    pending->candidate(),
                                                    pending->begin(),
-                                                   world,
+                                                   *world,
                                                    cap,
                                                    work,
                                                    memory);
@@ -41,7 +41,7 @@ jobject samples(JNIEnv& env,
                 const auto last = rgn::sampleMovement(*pending->model(),
                                                       pending->candidate(),
                                                       pending->end(),
-                                                      world,
+                                                      *world,
                                                       cap,
                                                       work,
                                                       memory);

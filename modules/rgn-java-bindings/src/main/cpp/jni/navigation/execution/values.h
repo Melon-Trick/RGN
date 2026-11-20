@@ -45,7 +45,7 @@ jobject admission(JNIEnv&,
                   std::size_t controlBytes,
                   bool acknowledgeCause = true);
 jobject samples(JNIEnv&,
-                rgn::MovementWorld&,
+                rgn::MovementWorld*,
                 const rgn::MovementCommand*,
                 jlong sequence,
                 jobject revision,

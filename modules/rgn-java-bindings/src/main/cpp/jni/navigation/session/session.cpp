@@ -20,19 +20,6 @@ namespace {
 constexpr std::size_t handleBytes = sizeof(SessionPeer) + sizeof(rgn::WorkBudget);
 const std::size_t updateBytes = movement::World::controlBytes() + sizeof(rgn::WorkBudget);
 constexpr std::size_t reanchorBytes = sizeof(rgn::WorkBudget);
-jobject optionalDouble(JNIEnv& env, std::optional<double> value) {
-    const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
-    const auto method = checked(env,
-                                env.GetStaticMethodID(type,
-                                                      value ? "of" : "empty",
-                                                      value ? "(D)Ljava/util/OptionalDouble;"
-                                                            : "()Ljava/util/OptionalDouble;"));
-    const auto result = checked(env,
-                                value ? env.CallStaticObjectMethod(type, method, *value)
-                                      : env.CallStaticObjectMethod(type, method));
-    env.DeleteLocalRef(type);
-    return result;
-}
 jobject snapshot(JNIEnv& env, const SessionPeer& owner, const rgn::NavigationSessionReport& value) {
     constexpr std::array phases{"PLANNING", "READY", "NO_PATH", "FAILED", "CANCELLED"};
     const auto search = construct(
@@ -78,23 +65,6 @@ jobject snapshot(JNIEnv& env, const SessionPeer& owner, const rgn::NavigationSes
                                          : nullptr),
         movement::optionalLong(env, value.canonicalStateCount),
         optionalDouble(env, value.stopConnectorCost));
-}
-jobject sessionStatus(JNIEnv& env, const rgn::NavigationSessionReport& value) {
-    switch (value.phase) {
-        case rgn::NavigationSessionPhase::planning:
-            return status(env, "PLANNING");
-        case rgn::NavigationSessionPhase::ready:
-            return status(env, "READY");
-        case rgn::NavigationSessionPhase::noPath:
-            return status(env, "NO_PATH");
-        case rgn::NavigationSessionPhase::cancelled:
-            return status(env, "CANCELLED");
-        case rgn::NavigationSessionPhase::failed:
-            return value.problem.issue == rgn::NavigationIssue::search
-                       ? searchStatusValue(env, value.search.search.status)
-                       : statusValue(env, value.problem);
-    }
-    throw std::logic_error("Unknown session phase");
 }
 jobject report(JNIEnv& env,
                rgn::NavigationProblem issue,

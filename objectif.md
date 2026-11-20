@@ -107,9 +107,25 @@ autonome ajouterait une durée de vie concurrente à celle de la mission.
 Le monde courant et le snapshot de planification restent deux entrées
 explicites de résolution. Les ports Java empruntent les rappels et
 gèrent séparément les adaptations qui doivent survivre à l'appel.
+Le choix de suivi peut lire les phases préparées une par une sous
+le crédit du rappel. La vue expire à son retour. Le transport reprend
+les conversions d'admission, d'ordre, de reçu et d'échantillonnage
+de la navigation. L'ouverture garde aussi la possibilité native
+d'un Robot qui résout uniquement des actions hôte.
 [Nav2, composition des serveurs et stratégies de navigation](https://docs.nav2.org/rolling/getting_started/nav2_behavior_trees/) ·
 [WPILib, arbitrage et cycle de vie des commandes](https://docs.wpilib.org/en/stable/docs/software/commandbased/command-scheduler.html) ·
 [Oracle JNI, références globales et locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references).
+
+Le rejeu de qualification capte les reçus réellement produits
+par l'hôte du banc, dans une trace bornée en mémoire. Une seconde
+instance reproduit le protocole avec ces observations et une
+identité d'autorité distincte. Un journal de production impliquerait
+un format durable et des politiques de stockage supplémentaires.
+Le banc compare la chronologie physique et la conclusion logique,
+avec un compteur d'effets qui reste nul pendant le rejeu.
+[Gazebo, lecture d'états enregistrés](https://gazebosim.org/api/sim/9/log.html#playback) ·
+[ROS 2, rejeu ordonné et cache borné](https://github.com/ros2/rosbag2#replaying-data) ·
+[W3C SCXML, cycle de sélection et d'exécution](https://www.w3.org/TR/scxml/#AlgorithmforSCXMLInterpretation).
 
 ### Validation et prochaine action
 
@@ -125,7 +141,13 @@ bytecode Java que Windows.
 [Contrats du graphe](docs/architecture.md#mission-machine-java) ·
 [Contrats des actions et montages](docs/architecture.md#mission-actions-java).
 
-Raccorder le Robot sous autorité réelle et qualifier l'inspection,
-le rejeu et les quotas. Le JAR
-Maven local 1.0.0 sera remplacé après la qualification du JAR et de ses
-ressources natives selon les instructions existantes.
+Le Robot passe les cinq catégories natives et les cinq catégories
+JNI sous Windows et Linux x64. Les régressions de session et de suivi
+passent. La trace de référence contient 18 commandes et leurs reçus
+identiques dans les deux projections. Le rejeu utilise zéro effet
+hôte. L'audit de nommage couvre les fichiers modifiés.
+[Contrats du Robot et rejeu](docs/architecture.md#mission-robot-java).
+
+Assembler les deux paquets, vérifier le chargement du même JAR
+Windows et Linux et remplacer Maven Local 1.0.0. Ajouter la preuve
+de qualification dans docs/ avant de clôturer ce lot et l'objectif.
