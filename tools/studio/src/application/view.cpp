@@ -656,6 +656,16 @@ ViewCommand Workspace::draw(const Frame& frame) {
             ImGui::TextUnformatted("Attente du detail regional");
         else if (passage->detailCancelled)
             ImGui::TextUnformatted("Intention annulee");
+        if (const auto& stream = passage->streaming) {
+            ImGui::Text("Streaming | %zu frame(s), %zu soumises, %zu publiees",
+                        stream->frames,
+                        stream->submissions,
+                        stream->publications);
+            ImGui::Text("Cache | %zu octets, pic %zu, reserve %zu",
+                        stream->residentBytes,
+                        stream->peakBytes,
+                        stream->reservedBytes);
+        }
         ImGui::Text("Maintien protege | %s", passage->protectedHold ? "actif" : "libre");
         ImGui::Text("Recus inconnus | %zu", passage->unknownReceipts);
         if (passage->lastTransfer)

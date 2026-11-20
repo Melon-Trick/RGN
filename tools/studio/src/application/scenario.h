@@ -322,9 +322,10 @@ public:
             published_ = true;
         }
     }
-    void summary() const {
-        std::printf(
-            scenario_format::regionalAvailabilitySummary, waiting_, published_ ? "yes" : "no");
+    void summary(std::optional<bool> publication = {}) const {
+        std::printf(scenario_format::regionalAvailabilitySummary,
+                    waiting_,
+                    publication.value_or(published_) ? "yes" : "no");
     }
 
 private:
@@ -384,7 +385,8 @@ public:
         : settings_(settings), passage_(passage), availability_(availabilityWaitFrames) {}
     void advance(double elapsed) {
         passage_.frame(settings_.simulationDelta.value_or(elapsed));
-        if (settings_.scenario == Scenario::regionalPassageAvailability)
+        if (settings_.scenario == Scenario::regionalPassageAvailability
+            || settings_.scenario == Scenario::regionalPassageStreaming)
             availability_.advance(passage_.passageReport().missingDetail, passage_);
     }
     void summary() const {
@@ -418,6 +420,23 @@ public:
             report.simultaneousPassages);
         if (settings_.scenario == Scenario::regionalPassageAvailability)
             availability_.summary();
+        if (const auto& stream = report.streaming) {
+            availability_.summary(stream->publications != 0);
+            std::printf(
+                "RGN Regional Streaming: frames=%zu submitted=%zu published=%zu discarded=%zu acquired=%zu resident=%zu peak=%zu reserved=%zu control=%zu owner_work=%llu construction_work=%llu max_owner_ns=%llu\n",
+                stream->frames,
+                stream->submissions,
+                stream->publications,
+                stream->discarded,
+                stream->acquisitions,
+                stream->residentBytes,
+                stream->peakBytes,
+                stream->reservedBytes,
+                stream->controlBytes,
+                static_cast<unsigned long long>(stream->ownerWork),
+                static_cast<unsigned long long>(stream->constructionWork),
+                static_cast<unsigned long long>(stream->maximumOwnerNanoseconds));
+        }
     }
 
 private:

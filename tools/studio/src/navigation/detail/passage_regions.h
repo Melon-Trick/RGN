@@ -3,14 +3,31 @@
 #include "../journey.h"
 #include "scene/regional_passage.h"
 #include "scene/box_index.h"
+#include <rgn/planning/regional_geometry_cache.h>
 #include <rgn/support/quota_resource.h>
 
 namespace rgn::studio::navigation_detail {
+class PassageStreaming;
+RegionalGeometryProduct buildPassageGeometry(Aabb,
+                                             const PreviewDefinition&,
+                                             const BoxIndex*,
+                                             Vec3 origin,
+                                             SourceRevision,
+                                             WorkBudget&,
+                                             std::pmr::memory_resource&,
+                                             const GroundMesh* neighbor);
 struct PassageDetail {
     Aabb bounds;
+    RegionalGeometryLease streamed;
     std::unique_ptr<GroundMesh> ground;
     std::shared_ptr<const GroundSampleSet> groundSamples;
     std::unique_ptr<Volume> volume;
+    const GroundMesh* groundMesh() const noexcept {
+        return ground ? ground.get() : streamed.ground();
+    }
+    const Volume* volumeGeometry() const noexcept {
+        return volume ? volume.get() : streamed.volume();
+    }
 };
 struct PassageDetailLoad {
     SearchSourceStatus status;
@@ -26,6 +43,7 @@ public:
                const JourneySettings&,
                std::pmr::memory_resource&,
                std::optional<std::size_t> deferredRegion = {});
+    ~PassageMap();
     Vec3 point(std::size_t member, std::size_t node) const noexcept;
     std::optional<Vec3> alternateFrontier(std::size_t member, std::size_t passage) const noexcept;
     static SourceRevision at(std::size_t region) noexcept {
@@ -40,6 +58,10 @@ public:
     SourceRevision detailRevision(std::size_t region) const noexcept;
     std::optional<SourceRevision> missingDetail(std::size_t region) const noexcept;
     [[nodiscard]] SearchSourceStatus publishDetail(SourceRevision missing) noexcept;
+    [[nodiscard]] SearchSourceStatus requestStreamedDetail(SourceRevision missing) noexcept;
+    [[nodiscard]] std::optional<SearchSourceStatus> advanceStreaming() noexcept;
+    void cancelStreaming() noexcept;
+    [[nodiscard]] std::optional<PassageStreamingReport> streamingReport() const noexcept;
     // Publish a staged obstacle index while keeping supports and the coordinate
     // frame fixed. The caller retains the index and its boxes until the next
     // publication or destruction. Live detail leases refuse publication.
@@ -90,6 +112,7 @@ private:
     std::array<Slot, 2> slots_;
     std::size_t builds_{}, hits_{};
     std::uint64_t work_{};
+    std::unique_ptr<PassageStreaming> streaming_;
 };
 
 // Per-body source state and configuration. Only the immutable detail is shared.

@@ -79,6 +79,9 @@ function(configureRegionalPassage)
     foreach(field phaseDuration physicalStep maximumBrakeDuration maximumWindowBytes maximumJointBytes fallbackWork passages faultPassage maximumDetailBytes maximumRegionalBytes maximumIndexBytes availabilityWaitFrames)
         string(JSON passage_${field} GET "${previewSettings}" ${field})
     endforeach()
+    foreach(field cacheBytes controlBytes constructionWork frameWork)
+        string(JSON passage_streaming_${field} GET "${previewSettings}" streaming ${field})
+    endforeach()
     configure_file(config/regional_passage.cpp.in generated/regional_passage.cpp @ONLY)
 endfunction()
 configureRegionalPassage()
@@ -89,6 +92,7 @@ set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp 
     src/navigation/local_steering.cpp
     src/navigation/regional_journey.cpp src/navigation/regional_passage.cpp
     src/navigation/detail/passage_regions.cpp
+    src/navigation/detail/passage_streaming.cpp
     src/navigation/coordinated_journey.cpp src/navigation/coordinated_control.cpp
     src/navigation/detail/mixed_route.cpp src/navigation/detail/guide_preparation.cpp
     src/navigation/detail/destination_ranking.cpp
@@ -100,7 +104,8 @@ set(studioModelSources src/application/settings.cpp src/presentation/camera.cpp 
     "${CMAKE_CURRENT_BINARY_DIR}/generated/regional_passage.cpp")
 add_library(rgn_studio_model STATIC ${studioModelSources})
 target_include_directories(rgn_studio_model PUBLIC src)
-target_link_libraries(rgn_studio_model PUBLIC RGN::Kernel)
+find_package(Threads REQUIRED)
+target_link_libraries(rgn_studio_model PUBLIC RGN::Kernel PRIVATE Threads::Threads)
 
 # Retained immutable snapshots, one copy each. The adapter owns implementation
 # macros; no generated or rewritten code is placed in vendored headers.
@@ -211,6 +216,7 @@ if(BUILD_TESTING)
                      external-course
                      availability-wait availability-early availability-cancel availability-budget
                      rolling-detail-ground rolling-detail-volume rolling-detail-cancel rolling-detail-budget
+                     streaming-ground streaming-volume streaming-cancel streaming-budget
                      handoff-detail-quota)
         add_test(NAME "rgn.studio-force-regional-${category}" COMMAND rgn.studio-force-regional "${category}")
         set_tests_properties("rgn.studio-force-regional-${category}" PROPERTIES TIMEOUT "${RGN_STUDIO_TEST_TIMEOUT}")

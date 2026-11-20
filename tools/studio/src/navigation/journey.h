@@ -232,6 +232,11 @@ struct RegionalJourneyInspection {
     std::optional<ExecutionReceiptStatus> lastReceipt;
     std::optional<SourceRevision> missingDetail;
 };
+struct PassageStreamingReport {
+    std::size_t frames{}, submissions{}, publications{}, discarded{}, acquisitions{};
+    std::size_t residentBytes{}, peakBytes{}, reservedBytes{}, controlBytes{};
+    std::uint64_t ownerWork{}, constructionWork{}, maximumOwnerNanoseconds{};
+};
 struct RegionalPassageInspection {
     std::array<std::optional<std::size_t>, 2> order;
     std::array<std::optional<double>, 2> arrivals;
@@ -248,6 +253,7 @@ struct RegionalPassageInspection {
     std::uint64_t indexWork;
     std::optional<SourceRevision> missingDetail{};
     bool detailCancelled{};
+    std::optional<PassageStreamingReport> streaming{};
 };
 struct JourneyLinkInspection {
     SearchSourceStatus status;

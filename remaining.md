@@ -1,7 +1,8 @@
 # Travail restant — refonte depuis zéro
 
 État du 20 novembre 2026. Les **27 points** du périmètre précédent
-sont qualifiés. U30 reste ouvert et le nouveau cycle porte sur le streaming régional.
+sont qualifiés. Les cinq lots du streaming régional sont validés. U30 reste
+ouvert et le cycle suivant porte sur la recherche any-angle en Volume.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
 L'[objectif](objectif.md) expose le lot d'implémentation courant.
 
@@ -15,7 +16,10 @@ L'[objectif](objectif.md) expose le lot d'implémentation courant.
   [Contrats natifs et comparaison par frame](docs/navigation.md#regional-frame-streaming).
 - [x] Mises à jour regroupées, annulation, admission et reprise au changement de région.
   [Barrière, arrêt observé et comparaison des edits](docs/navigation.md#regional-streaming-revisions).
-- [ ] Qualification Ground/Volume/mixte, intégration DSL et projection JNI ciblée.
+- [x] Qualification Ground/Volume/mixte, intégration DSL et projection JNI ciblée.
+  [Composition mixte](docs/navigation.md#regional-streaming-mixed),
+  [JNI et JAR local](docs/build.md#jni-regional-streaming) et
+  [parcours Studio comparés](docs/studio.md#studio-regional-streaming).
 
 Le [plan d'implémentation](docs/navigation.md#regional-streaming-plan)
 définit les critères de sortie et les extensions à évaluer sur preuves

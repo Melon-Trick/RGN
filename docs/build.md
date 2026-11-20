@@ -29432,7 +29432,7 @@ de mouvement et du monde régional.
 [Contrats natifs et comparaison](navigation.md#regional-streaming-mixed).
 
 Les quatre scénarios `RegionalStreaming` et quatre régressions de
-paquet et de compatibilité passent sous Windows x64 avec JDK25 et
+paquet et de compatibilité passent sous Windows et Linux x64 avec JDK25 et
 `-Xcheck:jni`. Deux workers peuvent retenir leurs snapshots pendant
 qu'une frame rend la main. Le banc observe la déduplication, la
 publication partielle, les réservations, la stabilisation après edit
@@ -29441,6 +29441,16 @@ un refus de capacité confirme que les trois géométries sont empruntées
 par les deux fenêtres. L'exécution rejoint le même état au même temps
 que le témoin synchrone après fermeture du stream.
 [Périmètre et commandes](../tools/test/DEVELOPMENT.md).
+
+Les deux paquets JNI122 ont la même empreinte d'entrées. Le même JAR
+embarqué valide extraction, remplacement, idempotence et usages Ground et
+Volume sous Windows et Linux x64. Maven Local contient le JAR vérifié aux
+coordonnées `dev.vriege.rgn:rgn-java-bindings:1.0.0`. Pour réutiliser une
+configuration CMake Linux dont les inputs sont déjà installés, exécuter
+`publishJniHeaders` avant de sauter `configureNative`. Conserver le cache
+Gradle WSL distinct. Le test Linux du fichier invalide peut afficher un
+avertissement HotSpot sur le JAR testé comme binaire. Le `PT_GNU_STACK`
+de `librgn_java.so` porte les flags `RW`.
 
 <a id="geometry-provider-resource-order-jni114"></a>
 

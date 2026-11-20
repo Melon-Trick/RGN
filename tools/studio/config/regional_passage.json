@@ -19,6 +19,12 @@
   "maximumWindowBytes": 65536,
   "maximumJointBytes": 131072,
   "availabilityWaitFrames": 24,
+  "streaming": {
+    "cacheBytes": 131072,
+    "controlBytes": 4096,
+    "constructionWork": 1048576,
+    "frameWork": 256
+  },
   "parallel": {
     "groundSpawns": [[2, 0, 1], [2, 0, 3.5]],
     "volumeSpawns": [[2, 4, 1], [2, 4, 3.5]],

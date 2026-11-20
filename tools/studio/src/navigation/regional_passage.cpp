@@ -99,6 +99,8 @@ ExecutionProblem refinementFailure(const NavigationReport& report) noexcept {
     if (issue.issue == NavigationIssue::allocationFailure
         || issue.source == Status::allocationFailure)
         return failed(MovementStatus::allocationFailure);
+    if (issue.source == Status::callbackFailure)
+        return failed(MovementStatus::callbackFailure);
     return failed(MovementStatus::refused);
 }
 
@@ -651,6 +653,7 @@ struct RegionalPassage::Run final : CoordinationScheduleWorld {
     void prepareRecovery(std::span<const MovementObservation>);
     void waitForDetail(SourceRevision);
     Status publishAvailability(SourceRevision) noexcept;
+    Status completeAvailability(SourceRevision) noexcept;
     bool cancelDetailWait() noexcept;
     void step();
     void advance(double elapsed);
@@ -1855,6 +1858,10 @@ void RegionalPassage::Run::waitForDetail(SourceRevision missing) {
 Status RegionalPassage::Run::publishAvailability(SourceRevision missing) noexcept {
     if (phase != JourneyPhase::stopped || !detailWait || detailWait->missing != missing)
         return Status::stale;
+    return demo.streaming ? regions.requestStreamedDetail(missing) : completeAvailability(missing);
+}
+
+Status RegionalPassage::Run::completeAvailability(SourceRevision missing) noexcept {
     const auto status = regions.publishDetail(missing);
     if (status == Status::ready) {
         for (auto& actor : actors)
@@ -1868,6 +1875,7 @@ bool RegionalPassage::Run::cancelDetailWait() noexcept {
     if (!detailWait || phase != JourneyPhase::stopped)
         return false;
     discardPlans();
+    regions.cancelStreaming();
     detailWait.reset();
     detailCancelled = true;
     problem = {};
@@ -2165,6 +2173,16 @@ void RegionalPassage::Run::step() {
 
 void RegionalPassage::Run::advance(double elapsed) {
     try {
+        if (const auto response = regions.advanceStreaming(); response && detailWait) {
+            const auto status =
+                *response == Status::ready ? completeAvailability(detailWait->missing) : *response;
+            if (status != Status::ready) {
+                NavigationReport refused{};
+                refused.problem.source = status;
+                fail(refinementFailure(refused));
+                return;
+            }
+        }
         if (phase == JourneyPhase::idle)
             plan();
         else if (phase == JourneyPhase::stopped && detailWait && detailWait->published) {
@@ -2263,7 +2281,8 @@ RegionalPassageReport RegionalPassage::passageReport() const noexcept {
              run.phase == JourneyPhase::stopped && run.detailWait
                  ? std::optional{run.detailWait->missing}
                  : std::nullopt,
-             run.detailCancelled},
+             run.detailCancelled,
+             run.regions.streamingReport()},
             run.phase,
             observed,
             run.navigation.used(),

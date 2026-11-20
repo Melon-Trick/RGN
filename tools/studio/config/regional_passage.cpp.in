@@ -12,7 +12,7 @@ Aabb configuredBox(Vec3 low, Vec3 high) {
     return *box;
 }
 }
-RegionalPassageSettings regionalPassageSettings(SceneDomain domain, bool parallel) {
+RegionalPassageSettings regionalPassageSettings(SceneDomain domain, bool parallel, bool streamDetail) {
     RegionalPassageSettings settings{
             {RegionalPassageLane{Vec3@passage_0_spawn@, Vec3@passage_0_frontier@, Vec3@passage_0_goal@, Vec3@passage_0_alternateFrontier@},
              RegionalPassageLane{Vec3@passage_1_spawn@, Vec3@passage_1_frontier@, Vec3@passage_1_goal@, Vec3@passage_1_alternateFrontier@}},
@@ -21,6 +21,11 @@ RegionalPassageSettings regionalPassageSettings(SceneDomain domain, bool paralle
             @passage_passages@, @passage_faultPassage@, Vec3@passage_passageStride@,
             @passage_bounds@, @passage_maximumDetailBytes@, @passage_maximumRegionalBytes@,
             @passage_maximumIndexBytes@, @passage_availabilityWaitFrames@};
+    if (streamDetail)
+        settings.streaming = PassageStreamingSettings{@passage_streaming_cacheBytes@,
+                                                      @passage_streaming_controlBytes@,
+                                                      @passage_streaming_constructionWork@,
+                                                      @passage_streaming_frameWork@};
     if (domain == SceneDomain::ground) {
         settings.lanes = {
             RegionalPassageLane{Vec3@passage_ground_0_spawn@, Vec3@passage_ground_0_frontier@, Vec3@passage_ground_0_goal@, Vec3@passage_ground_0_alternateFrontier@},

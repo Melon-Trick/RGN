@@ -134,7 +134,7 @@ de `--frames`. Par exemple, ce rejeu montre le freinage d'un groupe Ground.
 | Reprise régionale et disponibilité du détail | `regional-recovery`, `regional-availability` avec `--domain volume --recovery-impulse 0.25` |
 | Passage régional, reçu inconnu ou révocation | `regional-passage`, `regional-passage-unknown`, `regional-passage-revoked` en Ground ou Volume |
 | Freinage et fermeture du passage | `regional-passage-brake`, `regional-passage-closure` en Ground ou Volume |
-| Passage de groupe, freinage groupé et reprise | `regional-passage-joint`, `regional-passage-joint-brake`, `regional-passage-availability` en Ground ou Volume |
+| Passage de groupe, freinage groupé et reprise | `regional-passage-joint`, `regional-passage-joint-brake`, `regional-passage-availability`, `regional-passage-streaming` en Ground ou Volume |
 
 Sous Linux, `tools/studio/run.sh` utilise le même graphe, avec les headers
 X11/Xi/Xcursor/OpenGL système. La [qualification Linux](#desktop-linux-t23b)
@@ -2009,6 +2009,61 @@ Le desktop exerce un agent Volume sous physique de Studio.
 Le chargement depuis un monde dynamique externe et la
 reprise pendant un parcours coordonné à fenêtres glissantes
 restent des validations distinctes.
+
+<a id="studio-regional-streaming"></a>
+
+### Streaming régional sur le parcours coordonné
+
+`regional-passage-streaming` utilise la même scène, les mêmes mouvements
+et le même signal de disponibilité que `regional-passage-availability`.
+Après l'arrêt confirmé, le signal ouvre une demande prioritaire pour le
+détail attendu. Un worker persistant construit la géométrie via le même
+constructeur Studio et le même index de la scène immuable. Le thread
+propriétaire avance le stream natif à chaque frame après ce signal. Après la
+publication, la fenêtre emprunte le bail et reprend la préparation depuis
+les observations du groupe arrêté. Le temps simulé reste stable pendant
+le chargement. L'inspecteur affiche les soumissions, les publications et
+les octets du cache. Le résumé du scénario inclut les acquisitions et le travail.
+
+L'exécuteur transfère un travail à la fois dans O(1) contrôle et O(1)
+opérations, sans attendre son mutex sur la frame. Le worker dort entre
+les requêtes et se termine à la fermeture hors frame. Le scénario
+conserve les snapshots de la scène jusqu'à la fin du worker. Sa mémoire
+de cache, les crédits du constructeur et de la frame viennent de
+`tools/studio/config/regional_passage.json`. La pile et le runtime du
+thread appartiennent à l'hôte Studio. Le cas exerce une construction
+demandée et la reprise sous un bail. Les contrats natifs exercent les
+[révisions concurrentes](navigation.md#regional-streaming-revisions) et la
+[prélecture de corridors](navigation.md#regional-frame-streaming).
+En comparaison, une file simulée par Studio masquerait l'attente réelle et
+une construction pendant la frame fausserait la mesure du propriétaire.
+[ISO C++, mutex et transfert synchronisé](https://eel.is/c++draft/thread.mutex.requirements.mutex) ·
+[Epic, séparation des tuiles](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partitioned-navigation-mesh) ·
+[LCM, limites par frame](https://lcmnav3d.github.io/settings.html) ·
+[Recast, mise à jour incrémentale des tuiles](https://recastnav.com/classdtTileCache.html).
+
+Windows x64 Release, deux passages avec deux corps. Chaque paire confirme
+les mêmes arrivées et le même travail physique. L'annulation après soumission
+écarte le résultat et récupère sa réserve. Une frame sans crédit ne soumet
+rien et conserve le dernier état physique observé.
+
+| Domaine | Arrivée simulée | Détail synchrone (crédits) | Détail propriétaire / worker (crédits) | Pic / retenu cache du worker (octets) |
+| --- | ---: | ---: | ---: | ---: |
+| Ground | 8 s | 319 371 | 160 586 / 159 026 | 66 360 / 1 784 |
+| Volume | 16 s | 881 | 610 / 277 | 66 264 / 896 |
+
+Les 160 octets de contrôle du stream s'ajoutent au cache. Un relevé du banc
+observe 2 passages propriétaire, un passage maximal à 14,3 µs au sol et à
+10,2 µs en vol, puis une disponibilité en 22,76 et 13,84 ms depuis le signal.
+Ces durées incluent la cadence de collecte du banc. Le passage maximal
+mesure l'ordonnanceur. La préparation physique de la nouvelle fenêtre est
+facturée à la navigation. Les [21 comparaisons natives](navigation.md#regional-frame-streaming)
+isolent la latence propriétaire, l'attente et le travail de construction.
+Les quatre nouveaux contrats et douze régressions directes passent. Le
+desktop Windows termine les quatre combinaisons de domaine et de mode
+au pas de 0,125 s dans une limite de 260 frames.
+Le formatage et le contrôle de nommage couvrent les sources C++ modifiées.
+[Commandes de validation](../tools/test/DEVELOPMENT.md).
 
 <a id="studio-coordinated-regional-force"></a>
 

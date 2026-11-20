@@ -13,8 +13,10 @@
 #include <rgn/navigation/navigation.h>
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <cstdio>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -2882,8 +2884,11 @@ rollingDetail(rgn::studio::SceneDomain domain, std::size_t passages, std::string
     auto& memory = *std::pmr::new_delete_resource();
     const RecastGroundBuilder ground;
     const SparseVolumeBuilder volume;
-    auto demo = regionalPassageSettings(domain, true);
+    const bool streamed = scenario.starts_with("streaming-");
+    auto demo = regionalPassageSettings(domain, true, streamed);
     demo.passages = passages;
+    if (scenario == "streaming-budget")
+        demo.streaming->frameWork = 0;
     const PreviewScene scene(regionalCoursePreview(domain, demo),
                              {ground, volume},
                              {1, 1},
@@ -2904,7 +2909,7 @@ rollingDetail(rgn::studio::SceneDomain domain, std::size_t passages, std::string
                             && report.problem.movement == MovementStatus::missingData
                             && report.completedPassages == demo.faultPassage
                             && report.transfers == 2 * demo.faultPassage && !report.protectedHold
-                            && !report.regionalBytes && !report.routeBytes
+                            && (streamed || !report.regionalBytes) && !report.routeBytes
                             && !report.observations[0].owner && !report.observations[1].owner
                             && report.observations[0].time == report.observations[1].time
                             && report.observations[0].state.velocity == Vec3{}
@@ -2929,7 +2934,8 @@ rollingDetail(rgn::studio::SceneDomain domain, std::size_t passages, std::string
                && force_detail::sameObservation(waiting.observations[1], report.observations[1])
                && report.completedPassages == waiting.completedPassages
                && report.navigationWork == waiting.navigationWork
-               && report.physicalWork == waiting.physicalWork && !report.regionalBytes;
+               && report.physicalWork == waiting.physicalWork
+               && report.regionalBytes == waiting.regionalBytes;
     };
     const auto missing = *waiting.missingDetail;
     auto stale = missing;
@@ -2942,18 +2948,69 @@ rollingDetail(rgn::studio::SceneDomain domain, std::size_t passages, std::string
     require(unchanged(journey.passageReport()) && !journey.report().backlog
                 && journey.passageReport().missingDetail == missing,
             "wait frames neither poll the detail nor advance physical observations");
+    const auto offeredAt = std::chrono::steady_clock::now();
     require(journey.publishAvailability(missing) == SearchSourceStatus::ready
                 && journey.publishAvailability(missing) == SearchSourceStatus::stale
                 && unchanged(journey.passageReport()),
-            "one publication changes only detail availability");
-    if (scenario == "rolling-detail-cancel") {
+            "an offer never advances the physical observations");
+    if (scenario == "rolling-detail-cancel" || scenario == "streaming-cancel") {
+        if (streamed) {
+            for (std::size_t frame = 0; frame < limit; ++frame) {
+                journey.frame(demo.physicalStep);
+                if (journey.passageReport().streaming->submissions)
+                    break;
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            require(journey.passageReport().streaming->submissions == 1
+                        && journey.passageReport().streaming->publications == 0,
+                    "cancel an admitted job before its owner publishes the detail");
+        }
         require(journey.request(JourneyAction::interrupt), "cancel the waiting course");
         journey.frame(demo.physicalStep);
         require(journey.passageReport().detailCancelled && unchanged(journey.passageReport())
                     && !journey.passageReport().missingDetail
                     && journey.publishAvailability(missing) == SearchSourceStatus::stale,
                 "cancelled detail wait cannot restart the two bodies");
+        if (streamed) {
+            for (std::size_t frame = 0;
+                 frame < limit && journey.passageReport().streaming->reservedBytes;
+                 ++frame) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                journey.frame(demo.physicalStep);
+            }
+            const auto retired = *journey.passageReport().streaming;
+            require(retired.publications == 0 && retired.acquisitions == 0 && retired.discarded == 1
+                        && retired.reservedBytes == 0 && unchanged(journey.passageReport()),
+                    "withdrawal discards the completion and releases its reservation");
+        }
         return journey.passageReport();
+    }
+    if (streamed) {
+        const auto deadline = offeredAt + std::chrono::seconds(5);
+        while (journey.passageReport().missingDetail
+               && journey.passageReport().phase == JourneyPhase::stopped
+               && std::chrono::steady_clock::now() < deadline) {
+            require(unchanged(journey.passageReport()), "waiting cannot consume a physical grant");
+            journey.frame(demo.physicalStep);
+            if (journey.passageReport().phase == JourneyPhase::stopped)
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        const auto admitted = journey.passageReport();
+        if (scenario == "streaming-budget") {
+            require(admitted.phase == JourneyPhase::failed && unchanged(admitted)
+                        && admitted.problem.movement == MovementStatus::workLimit
+                        && !admitted.streaming->submissions && !admitted.streaming->reservedBytes,
+                    "zero work refuses before queueing and preserves the settled state");
+            return admitted;
+        }
+        require(admitted.phase == JourneyPhase::planning && unchanged(admitted)
+                    && admitted.streaming->publications == 1 && !admitted.streaming->reservedBytes,
+                "publication precedes physical preparation and resume");
+        const auto wait = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - offeredAt);
+        std::printf("streaming-availability frames=%zu wait_ns=%llu\n",
+                    admitted.streaming->frames,
+                    static_cast<unsigned long long>(wait.count()));
     }
     for (std::size_t frame = 0; frame < limit && !journey.finished()
                                 && journey.passageReport().phase != JourneyPhase::failed;
@@ -2967,11 +3024,27 @@ rollingDetail(rgn::studio::SceneDomain domain, std::size_t passages, std::string
         return report;
     }
     require(journey.finished() && report.simultaneousPassages == passages
-                && report.detailBuilds == passages + 1 && report.transfers == 2 * passages
-                && !report.regionalBytes
+                && (streamed || report.detailBuilds == passages + 1)
+                && report.transfers == 2 * passages && (streamed || !report.regionalBytes)
                 && report.observations[0].time == 2 * demo.phaseDuration * passages
                 && report.observations[0].time == report.observations[1].time,
             "the resumed itinerary keeps the prefix and completes all remaining passages");
+    if (streamed) {
+        const auto& streaming = *report.streaming;
+        require(streaming.submissions == 1 && streaming.publications == 1
+                    && streaming.acquisitions > 0 && streaming.constructionWork > 0
+                    && streaming.peakBytes <= demo.streaming->cacheBytes
+                    && streaming.controlBytes <= demo.streaming->controlBytes,
+                "the resumed route consumes the bounded resident geometry");
+        std::printf(
+            "streaming-work owner=%llu construction=%llu owner_ns=%llu peak=%zu resident=%zu control=%zu\n",
+            static_cast<unsigned long long>(streaming.ownerWork),
+            static_cast<unsigned long long>(streaming.constructionWork),
+            static_cast<unsigned long long>(streaming.maximumOwnerNanoseconds),
+            streaming.peakBytes,
+            streaming.residentBytes,
+            streaming.controlBytes);
+    }
     for (std::size_t member = 0; member < demo.lanes.size(); ++member)
         require(report.arrivals[member] && !report.observations[member].owner
                     && report.observations[member].state.position
@@ -3907,6 +3980,17 @@ int main(int argc, char** argv) {
                         && shorter.navigationWork < longer.navigationWork,
                     "the deferred detail does not grow the regional peak with course length");
         } else if (name == "rolling-detail-cancel" || name == "rolling-detail-budget")
+            (void)rollingDetail(rgn::studio::SceneDomain::ground, 2, name);
+        else if (name == "streaming-ground" || name == "streaming-volume") {
+            const auto domain = name == "streaming-ground" ? rgn::studio::SceneDomain::ground
+                                                           : rgn::studio::SceneDomain::volume;
+            const auto reference = rollingDetail(domain, 2, "reference");
+            const auto streamed = rollingDetail(domain, 2, name);
+            require(reference.arrivals == streamed.arrivals
+                        && reference.transfers == streamed.transfers
+                        && reference.physicalWork == streamed.physicalWork,
+                    "the paired runs reach the same physical outcome at the same simulated times");
+        } else if (name == "streaming-cancel" || name == "streaming-budget")
             (void)rollingDetail(rgn::studio::SceneDomain::ground, 2, name);
         else if (name == "passage-fallback")
             passageFallback(false);

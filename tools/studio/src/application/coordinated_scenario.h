@@ -51,6 +51,7 @@ public:
             case Scenario::regionalPassageJoint:
             case Scenario::regionalPassageJointBrake:
             case Scenario::regionalPassageAvailability:
+            case Scenario::regionalPassageStreaming:
                 return false;
         }
         return false;

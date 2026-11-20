@@ -9,6 +9,10 @@ struct RegionalPassageLane {
     Vec3 spawn, frontier, goal;
     std::optional<Vec3> alternateFrontier{};
 };
+struct PassageStreamingSettings {
+    std::size_t cacheBytes, controlBytes;
+    std::uint64_t constructionWork, frameWork;
+};
 struct RegionalPassageSettings {
     std::vector<RegionalPassageLane> lanes;
     double phaseDuration, physicalStep, maximumBrakeDuration;
@@ -22,6 +26,7 @@ struct RegionalPassageSettings {
     std::size_t availabilityWaitFrames{};
     bool exchangeLanes{true};
     std::optional<std::uint64_t> navigationWork{};
+    std::optional<PassageStreamingSettings> streaming{};
 
     std::size_t laneAt(std::size_t member, std::size_t passage) const noexcept {
         return (member + (exchangeLanes ? passage : 0)) % lanes.size();
@@ -31,5 +36,6 @@ PreviewDefinition regionalPassagePreview();
 PreviewDefinition groundRegionalPassagePreview(const RegionalPassageSettings&);
 PreviewDefinition regionalCoursePreview(SceneDomain, const RegionalPassageSettings&);
 RegionalPassageSettings regionalPassageSettings(SceneDomain = SceneDomain::volume,
-                                                bool parallel = false);
+                                                bool parallel = false,
+                                                bool streamDetail = false);
 }

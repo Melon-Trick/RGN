@@ -1,3 +1,13 @@
+<!-- Scope : raccord du streaming au parcours régional Studio -->
+
+Reconstruire `rgn.studio-force-regional` et `rgn.studio` dans l'arbre
+Release existant. Cibler `rgn.studio-force-regional-(streaming-|rolling-detail-|availability-|handoff-detail-quota|native-details|course-locality|ground-course-residence)`.
+Exécuter `rgn.studio-force-regional streaming-ground` et `streaming-volume`
+directement pour lire les comparaisons à trajet identique. La mesure
+`wait_ns` inclut la cadence de collecte du banc. Pour le desktop, utiliser
+`--scenario regional-passage-streaming --simulation-delta 0.125 --frames 260`
+en Ground et Volume, puis le témoin `regional-passage-availability`.
+
 <!-- Scope : streaming régional JNI122 -->
 
 Cibler `testRegionalStreaming{Frames,Revisions,Resources,Mixed}Package`

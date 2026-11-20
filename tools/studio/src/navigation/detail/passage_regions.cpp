@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "passage_regions.h"
+#include "passage_streaming.h"
 #include "scene/box_geometry.h"
 #include <algorithm>
 
@@ -13,7 +14,7 @@ Status buildGround(PassageDetail& detail,
                    Vec3 origin,
                    SourceRevision revision,
                    WorkBudget& work,
-                   QuotaResource& memory,
+                   std::pmr::memory_resource& memory,
                    const GroundMesh* resident) {
     std::pmr::vector<Triangle> triangles(&memory);
     // Clip only intersecting solids. P platform visits and the charged
@@ -65,14 +66,53 @@ Status buildGround(PassageDetail& detail,
         case GroundBuildStatus::cellLimit:
             return Status::memoryLimit;
         case GroundBuildStatus::allocationFailure:
-            return memory.exhausted() && !memory.allocationFailed() ? Status::memoryLimit
-                                                                    : Status::allocationFailure;
+            return Status::allocationFailure;
         case GroundBuildStatus::empty:
             return Status::missingData;
         default:
             return Status::invalid;
     }
 }
+}
+
+RegionalGeometryProduct buildPassageGeometry(Aabb bounds,
+                                             const PreviewDefinition& definition,
+                                             const BoxIndex* index,
+                                             Vec3 origin,
+                                             SourceRevision revision,
+                                             WorkBudget& work,
+                                             std::pmr::memory_resource& memory,
+                                             const GroundMesh* neighbor) {
+    if (definition.domain == SceneDomain::ground) {
+        PassageDetail detail{bounds, {}, {}, {}, {}};
+        const auto status =
+            buildGround(detail, definition, index, origin, revision, work, memory, neighbor);
+        return {status, std::move(detail.ground)};
+    }
+    if (!definition.volume)
+        return {Status::invalid, {}};
+    BoxVolumeGeometry geometry(definition.platforms, definition.obstacles, revision, index);
+    const auto& configuration = *definition.volume;
+    auto built = SparseVolumeBuilder().build(geometry,
+                                             {bounds, {}, revision},
+                                             configuration.settings,
+                                             configuration.limits,
+                                             work,
+                                             memory);
+    if (built.volume)
+        return {Status::ready, std::move(built.volume)};
+    switch (built.status) {
+        case VolumeStatus::workLimit:
+            return {Status::workLimit, {}};
+        case VolumeStatus::temporaryMemoryLimit:
+        case VolumeStatus::retainedMemoryLimit:
+        case VolumeStatus::cellLimit:
+            return {Status::memoryLimit, {}};
+        case VolumeStatus::allocationFailure:
+            return {Status::allocationFailure, {}};
+        default:
+            return {Status::invalid, {}};
+    }
 }
 
 PassageMap::PassageMap(const PreviewScene& scene,
@@ -86,7 +126,15 @@ PassageMap::PassageMap(const PreviewScene& scene,
                          : std::nullopt),
       memory_(settings.maximumDetailBytes, upstream),
       deferredDetail_(deferredRegion ? std::optional{at(*deferredRegion)} : std::nullopt),
-      collisionRevision_(scene.revision()) {}
+      collisionRevision_(scene.revision()) {
+    if (deferredRegion && settings.streaming && settings.passages
+        && *deferredRegion <= settings.passages) {
+        const auto tile = std::min(*deferredRegion, settings.passages - 1);
+        streaming_ = std::make_unique<PassageStreaming>(scene, settings, tile, at(tile), upstream);
+    }
+}
+
+PassageMap::~PassageMap() = default;
 
 Vec3 PassageMap::point(std::size_t member, std::size_t node) const noexcept {
     constexpr std::size_t legs = 2;
@@ -127,6 +175,26 @@ Status PassageMap::publishDetail(SourceRevision missing) noexcept {
     return Status::ready;
 }
 
+Status PassageMap::requestStreamedDetail(SourceRevision missing) noexcept {
+    if (!streaming_ || !deferredDetail_ || deferredDetail_->revision != 1
+        || missing != SourceRevision{deferredDetail_->identity, detailEpoch_})
+        return Status::stale;
+    return streaming_->request() ? Status::ready : Status::stale;
+}
+
+std::optional<Status> PassageMap::advanceStreaming() noexcept {
+    return streaming_ ? streaming_->advance() : std::nullopt;
+}
+
+void PassageMap::cancelStreaming() noexcept {
+    if (streaming_)
+        streaming_->cancel();
+}
+
+std::optional<PassageStreamingReport> PassageMap::streamingReport() const noexcept {
+    return streaming_ ? std::optional{streaming_->report()} : std::nullopt;
+}
+
 Status PassageMap::publishCollision(SourceRevision revision, const BoxIndex& index) noexcept {
     if (revision.identity != collisionRevision_.identity
         || revision.revision <= collisionRevision_.revision)
@@ -156,6 +224,8 @@ Status PassageMap::attachInitialObstacleIndex(const BoxIndex& index) noexcept {
         || index.boxes().size() != original.size())
         return Status::stale;
     obstacleIndex_ = &index;
+    if (streaming_)
+        streaming_->attachIndex(index);
     return Status::ready;
 }
 
@@ -209,7 +279,11 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
     try {
         const auto tile = std::min<std::uint64_t>(region, settings_.passages - 1);
         const bool sharedTile = tile == settings_.passages - 1;
-        if (sharedTile) {
+        // Only collision publication changes the physical epoch. A published
+        // stream lease takes precedence over the synchronous tile alias.
+        const SourceRevision physicalRevision{at(tile).identity, detailEpoch_};
+        const bool streamed = streaming_ && streaming_->matches(physicalRevision);
+        if (sharedTile && !streamed) {
             const auto peerRegion = region == tile ? settings_.passages : tile;
             // Same owner, physical epoch, tile index, frame and configuration.
             // The peer must also have a current, available ticket and a live lease.
@@ -220,64 +294,53 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
                 return {Status::ready, std::move(resident)};
             }
         }
-        // Availability changes the logical ticket. Only collision publication
-        // changes the physical epoch.
-        const SourceRevision physicalRevision{at(tile).identity, detailEpoch_};
         const auto offset = settings_.passageStride * static_cast<double>(tile);
         const auto bounds = Aabb::fromCorners(settings_.regionBounds.minimum() + offset,
                                               settings_.regionBounds.maximum() + offset);
         if (!bounds)
             return {Status::numericRange, {}};
-        const auto& definition = scene_.definition();
-        PassageDetail detail{*bounds, {}, {}, {}};
+        PassageDetail detail{*bounds, {}, {}, {}, {}};
         auto status = Status::ready;
-        if (definition.domain == SceneDomain::ground) {
+        if (streamed) {
+            auto acquired = streaming_->lookup(work);
+            status = acquired.status;
+            detail.streamed = std::move(acquired.geometry);
+        } else {
             const auto& peer = slots_[(region % slots_.size() + 1) % slots_.size()];
             const auto neighbor = borrowResident(peer.revision);
-            status = buildGround(detail,
-                                 definition,
-                                 obstacleIndex_,
-                                 offset,
-                                 physicalRevision,
-                                 work,
-                                 memory_,
-                                 neighbor ? neighbor->ground.get() : nullptr);
-            if (status == Status::ready) {
-                // Same immutable state-offer policy as every actor built
-                // from this scene/profile. Build O(N) samples once per live
-                // tile instead of retaining O(G*N) for G body windows.
-                auto samples = buildGroundSampleSet(*detail.ground,
-                                                    *groundSampler_,
-                                                    profile_.generation,
-                                                    profile_.sourceLimits,
-                                                    work,
-                                                    memory_);
-                status = memory_.exhausted() ? Status::memoryLimit : samples.status;
-                detail.groundSamples = std::move(samples.samples);
+            auto built = buildPassageGeometry(*bounds,
+                                              scene_.definition(),
+                                              obstacleIndex_,
+                                              offset,
+                                              physicalRevision,
+                                              work,
+                                              memory_,
+                                              neighbor ? neighbor->groundMesh() : nullptr);
+            status = built.status;
+            if (auto* ground = std::get_if<std::unique_ptr<GroundMesh>>(&built.geometry))
+                detail.ground = std::move(*ground);
+            else if (auto* volume = std::get_if<std::unique_ptr<Volume>>(&built.geometry))
+                detail.volume = std::move(*volume);
+            if (status != Status::ready) {
+                if (work.exhausted())
+                    status = Status::workLimit;
+                else if (memory_.exhausted() && !memory_.allocationFailed())
+                    status = Status::memoryLimit;
             }
-        } else if (definition.volume) {
-            BoxVolumeGeometry geometry(
-                definition.platforms, definition.obstacles, physicalRevision, obstacleIndex_);
-            const auto& configuration = *definition.volume;
-            auto built = SparseVolumeBuilder().build(geometry,
-                                                     {*bounds, {}, physicalRevision},
-                                                     configuration.settings,
-                                                     configuration.limits,
-                                                     work,
-                                                     memory_);
-            detail.volume = std::move(built.volume);
-            if (!detail.volume)
-                status = work.exhausted() ? Status::workLimit
-                         : (memory_.exhausted() && !memory_.allocationFailed())
-                                 || built.status == VolumeStatus::temporaryMemoryLimit
-                                 || built.status == VolumeStatus::retainedMemoryLimit
-                                 || built.status == VolumeStatus::cellLimit
-                             ? Status::memoryLimit
-                         : built.status == VolumeStatus::allocationFailure
-                             ? Status::allocationFailure
-                             : Status::invalid;
-        } else {
-            status = Status::invalid;
+        }
+        const auto* ground = detail.groundMesh();
+        if (status == Status::ready && ground) {
+            // Same immutable state-offer policy as every actor built
+            // from this scene/profile. Build O(N) samples once per live
+            // tile instead of retaining O(G*N) for G body windows.
+            auto samples = buildGroundSampleSet(*ground,
+                                                *groundSampler_,
+                                                profile_.generation,
+                                                profile_.sourceLimits,
+                                                work,
+                                                memory_);
+            status = memory_.exhausted() ? Status::memoryLimit : samples.status;
+            detail.groundSamples = std::move(samples.samples);
         }
         work_ += work.used() - before;
         before = work.used();
@@ -289,7 +352,10 @@ PassageDetailLoad PassageMap::load(SourceRevision revision, WorkBudget& work) {
             owner = bindSharedDetail(slot, revision, owner);
         else
             slot = {revision, owner, {}};
-        ++builds_;
+        if (streamed)
+            ++hits_;
+        else
+            ++builds_;
         return {Status::ready, std::move(owner)};
     } catch (const std::bad_alloc&) {
         work_ += work.used() - before;
@@ -358,7 +424,7 @@ PassageRegions::load(SourceRevision revision, WorkBudget& work, std::pmr::memory
             (profile_.volume ? profile_.volume->movement : profile_.walk).limits.maximumRange),
         times}};
     std::unique_ptr<MovementSource> source;
-    if (detail.detail->ground) {
+    if (detail.detail->groundMesh()) {
         if (!initial.support || !terminal.support)
             return {Status::missingData, {}};
         const std::array anchors{initial, terminal};
@@ -376,7 +442,7 @@ PassageRegions::load(SourceRevision revision, WorkBudget& work, std::pmr::memory
         source = std::move(built.source);
     } else {
         const auto& configured = *profile_.volume;
-        auto built = buildVolumeMovementSource(*detail.detail->volume,
+        auto built = buildVolumeMovementSource(*detail.detail->volumeGeometry(),
                                                initial,
                                                terminal,
                                                configured.variants,

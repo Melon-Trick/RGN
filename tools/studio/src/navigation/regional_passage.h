@@ -44,6 +44,8 @@ public:
                     const simulation::ExternalNeighborFeed* external = nullptr);
     ~RegionalPassage();
     void frame(double elapsed);
+    // An accepted host offer publishes synchronously in the reference mode.
+    // With a stream it admits construction, followed by publication in frame().
     [[nodiscard]] SearchSourceStatus publishAvailability(SourceRevision missing) noexcept;
     // Development host only. Replace the fixed-frame collision boxes after
     // the running pair has stopped under its existing authority.
