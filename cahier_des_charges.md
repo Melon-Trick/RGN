@@ -222,6 +222,16 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   Volume. Chaque raccord publié doit être exécutable par le modèle de
   mouvement choisi pour le corps et la révision courante. La recherche
   et la validation partagent les quotas explicites de la requête.
+- **U33 — Machine d'états et missions Robot.** Le DSL définit en C++ une
+  machine d'états générique avec des états et transitions explicites,
+  des événements et des faits typés, une mémoire par instance et des
+  actions interrompables sous quotas. Il compose des conditions avec
+  AND, OR, NOT et XOR et des décisions avec IF, THEN, ELSE IF et ELSE.
+  Les observations indisponibles ont un traitement explicite.
+  Le builder `Robot` raccorde les missions à l'hôte, aux profils et
+  aux autorités existantes de RGN. La mission coordonne ses intentions.
+  La navigation prépare, autorise et confirme chaque mouvement.
+  Java expose le contrat natif et les mêmes résultats.
 
 ### Portée du brainstorm conservée
 

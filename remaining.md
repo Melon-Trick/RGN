@@ -47,6 +47,25 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
   [Comparaison au suivi fixe](docs/navigation.md#adaptive-steering-plan) ·
   [Paquets JNI et JAR local](docs/build.md#adaptive-following-java).
 
+## Machine d'états générique et missions Robot
+
+- [ ] Conditions composables à trois valeurs, XOR, branchements
+  `ifThen`, `elseIf`, `otherwise` et traitement de l'indéterminé.
+  Qualifier le partage possible avec les gardes de steering.
+- [ ] Graphe générique C++, états et transitions, ordre déterministe,
+  événements et faits typés, choix par valeur, mémoire et limites par
+  instance.
+- [ ] États hiérarchiques, historique de reprise, minuteries et
+  sous-machines avec entrées et sorties explicites.
+- [ ] Actions typées, résultats corrélés, annulation confirmée,
+  compositions séquentielles et parallèles, reprise et arbitrage des
+  ressources sous quotas.
+- [ ] Builder `Robot` composant le profil, les observations de l'hôte
+  et les actions RGN via la session et l'autorité de mouvement existantes.
+- [ ] Projection Java du contrat C++, inspection et rejeu bornés.
+  Qualifier une mission complète sur un hôte de test générique dans
+  les deux langages, puis les paquets JNI et le JAR local.
+
 ## Nouvelles capacités
 
 - [x] U26 — Découvrir et inspecter les franchissements physiques proposés.

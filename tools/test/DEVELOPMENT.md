@@ -1,3 +1,13 @@
+<!-- Scope : conditions du DSL de mission -->
+
+Pour la référence de steering, construire `rgn.steering-guard-builder-contracts`
+et `rgn.steering-program-contracts` dans l'arbre Release. Exécuter les cinq
+tests `rgn.steering-guard-builder-*` et les catégories
+`distance`, `distance-refusals`, `distance-resources`, `query-order` et
+`query-validity` du programme. Rejouer ce périmètre au changement des
+gardes partagées. Le lot mission ajoute ses propres cas de logique à
+trois valeurs, court-circuit, sélection ordonnée, intégrité et quotas.
+
 <!-- Scope : steering adaptatif optionnel -->
 
 Reconstruire `rgn.path-following-contracts`, `rgn.oriented-following-contracts`
