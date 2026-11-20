@@ -16571,3 +16571,18 @@ La reprise effectue deux passes sur les nœuds. Les opérations en
 cours réutilisent les buffers financés à l'ouverture. Le pas refuse
 avant publication si la réservation de travail ou de mémoire
 nécessaire à son résultat échoue.
+
+Les cinq catégories du lot et les quinze régressions de mission
+passent sous Windows x64 et Linux x64. Elles vérifient les schémas et
+reçus, l'arrêt confirmé, les séquences et la reprise, les conflits en
+parallèle et les refus sous quotas. Les scénarios intégrés vérifient
+un résultat en sous-machine, la concurrence entre fins d'action
+et d'enfant, et le maintien des faits et de la file sur refus.
+Les deux plateformes donnent 241 octets retenus pour la composition
+de référence et 761 pour la mission qui la lance. Le lancement
+consomme 13 crédits et le reçu terminal de la composition seule
+en consomme quatre. Une attente de ressource mise en cache consomme
+un crédit. Le format utilise clang-format 22.1.8. L'audit de nommage
+couvre 30 fichiers, dont toutes les sources modifiées, avec 753
+fichiers hors périmètre.
+[Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).

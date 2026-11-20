@@ -58,9 +58,10 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
 - [x] États hiérarchiques, historique de reprise, minuteries et
   sous-machines avec entrées et sorties explicites.
   [Contrats et résultats Windows/Linux](docs/architecture.md#mission-hierarchy).
-- [ ] Actions typées, résultats corrélés, annulation confirmée,
+- [x] Actions typées, résultats corrélés, annulation confirmée,
   compositions séquentielles et parallèles, reprise et arbitrage des
   ressources sous quotas.
+  [Contrats et résultats Windows/Linux](docs/architecture.md#mission-actions).
 - [ ] Builder `Robot` composant le profil, les observations de l'hôte
   et les actions RGN via la session et l'autorité de mouvement existantes.
 - [ ] Projection Java du contrat C++, inspection et rejeu bornés.
