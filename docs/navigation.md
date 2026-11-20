@@ -1752,7 +1752,8 @@ Le mode fixe applique la distance du profil. Le mode adaptatif utilise
 cette distance comme plafond et borne le produit de la vitesse observée
 par l'horizon entre le plancher et ce plafond. Les deux distances sont
 en unités du monde. L'horizon est dans l'unité de temps du modèle.
-Un réglage invalide échoue à la résolution du profil.
+La mesure part de l'extrémité de la phase courante et suit les phases
+préparées. Un réglage invalide échoue à la résolution du profil.
 
 La vitesse souhaitée tient compte de deux cordes adjacentes à la première
 jonction éditable. Le changement de tangente sur la corde la plus courte
@@ -1783,15 +1784,20 @@ reste celui du modèle et de l'autorité de mouvement.
 [Sullivan, mesure discrète du changement de tangente](https://arxiv.org/pdf/math/0606007) ·
 [Van den Berg et al., vitesse préférée et évitement](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf).
 
-| Virage avec deux parois au sol | Vitesse préférée | Essais au virage | Écart maximal | Travail de décision | Pic de décision (o) | Travail d'exécution | Arrivée |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Fixe | 1,000 | 2 | 0,264 | 196 | 5 336 | 654 | 6 |
-| Adaptatif | 0,420 | 1 | 0,122 | 58 | 5 336 | 485 | 6 |
+| Virage avec deux parois au sol | Vitesse préférée | Essais au virage | Écart maximal | Changements de côté | Travail de décision | Pic de décision (o) | Travail d'exécution | Arrivée |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixe | 1,000 | 2 | 0,264 | 1 | 196 | 5 336 | 654 | 6 |
+| Adaptatif | 0,420 | 1 | 0,122 | 1 | 58 | 5 336 | 485 | 6 |
 
 Les deux modes atteignent le même but avec observation et restitution
 de l'autorité. Le premier essai fixe est refusé par une paroi dans cette
-scène et le poids suivant permet le passage. Le test en ligne droite
-vérifie les bornes et la reproductibilité sur une observation identique.
+scène et le poids suivant permet le passage. Les changements de côté
+sont comptés par phase, hors de la tolérance de position. Le test en
+ligne droite vérifie les bornes et la reproductibilité sur une
+observation identique. Ces mesures sont identiques sous Windows
+et Linux x64, où passent les 63 contrats C++ ciblés. L'audit ciblé
+avec clang-tidy 22 couvre 103 fichiers sans diagnostic, avec 641
+fichiers hors périmètre. Le format épinglé vérifie les sources modifiées.
 Les autres catégories couvrent le regard hôte et l'ORCA avec un pair mobile
 au sol et en Volume, ainsi que les paramètres invalides, les jonctions
 verrouillées et les refus sous quota ou révision périmée. Les transitions

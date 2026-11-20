@@ -2,8 +2,8 @@
 
 État du 20 novembre 2026. Les **27 points** du périmètre précédent
 sont qualifiés. Les cinq lots du streaming régional sont validés. U30 reste
-ouvert. Theta* et Lazy Theta* sont qualifiés en Volume. Le steering
-automatique sur trajet est le prochain lot.
+ouvert. Theta* et Lazy Theta* sont qualifiés en Volume. Le suivi
+adaptatif optionnel est qualifié en C++ et en Java.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
 L'[objectif](objectif.md) expose le lot d'implémentation courant.
 
@@ -43,9 +43,9 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
 
 ## Steering automatique sur trajet
 
-- [ ] Proposer une politique native optionnelle de suivi adaptatif, puis
-  comparer au suivi configuré manuellement et projeter le contrat en Java.
-  [Périmètre et critères](docs/navigation.md#adaptive-steering-plan).
+- [x] Activer le suivi adaptatif optionnel depuis le profil C++ et Java.
+  [Comparaison au suivi fixe](docs/navigation.md#adaptive-steering-plan) ·
+  [Paquets JNI et JAR local](docs/build.md#adaptive-following-java).
 
 ## Nouvelles capacités
 

@@ -29468,8 +29468,16 @@ d'autorisation du suivi.
 Le contrat du paquet compare deux profils actifs sur les mêmes parcours
 au sol et constate que l'option change la cible acquise depuis le noyau.
 Le test de programme vérifie l'option résolue pour le plan et la réparation.
-Les quatre contrats ciblés passent sous Windows x64 avec JDK25 et
-`-Xcheck:jni`. [Commandes](../tools/test/DEVELOPMENT.md).
+Les quatre contrats ciblés passent sous Windows et Linux x64 avec JDK25 et
+`-Xcheck:jni`. Le build Linux utilise CMake pour la bibliothèque partagée
+puis Gradle pour l'installation et les contrats, dans les arbres existants.
+
+Les deux paquets partagent une empreinte d'entrées. Le JAR unique
+`dev.vriege.rgn:rgn-java-bindings:1.0.0` a remplacé l'artefact de Maven
+Local. Son test de chargement vérifie les bibliothèques extraites sous
+Windows et Linux x64, et le contrat adaptatif passe directement avec
+chacune de ces bibliothèques et les classes du JAR installé.
+[Commandes](../tools/test/DEVELOPMENT.md).
 
 <a id="lazy-theta-star-java"></a>
 

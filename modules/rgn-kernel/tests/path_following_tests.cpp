@@ -288,11 +288,30 @@ void adaptiveCorner() {
         WorkBudget work(credits);
         auto execution = fixture.execution(std::move(guide), policy, work);
         double peakDeviation{};
+        std::size_t sampledPhase{}, lateralCrossings{};
+        int previousSide{};
         for (unsigned step = 0;
              step < 2000 && execution.report().phase != ExecutionPhase::completed;
              ++step) {
+            const auto phase = execution.report().movementIndex;
+            require(phase + 1 < fixture.states.size(), "observation belongs to a guide phase");
             fixture.tick(execution);
             const auto position = fixture.host.snapshot().state.position;
+            if (sampledPhase != phase) {
+                sampledPhase = phase;
+                previousSide = 0;
+            }
+            const auto phaseStart = fixture.states[phase].position;
+            const auto direction = *(fixture.states[phase + 1].position - phaseStart).unit();
+            const auto lateral = cross(direction, position - phaseStart).y;
+            // Count changes of side within one phase, ignoring the model's
+            // position tolerance around its guide line.
+            if (std::abs(lateral) > 1e-7) {
+                const int side = lateral > 0 ? 1 : -1;
+                if (previousSide && previousSide != side)
+                    ++lateralCrossings;
+                previousSide = side;
+            }
             auto deviation = std::numeric_limits<double>::infinity();
             for (std::size_t i = 1; i < fixture.states.size(); ++i) {
                 const auto start = fixture.states[i - 1].position;
@@ -310,11 +329,12 @@ void adaptiveCorner() {
         require(selected.statistics.attempts == (enabled ? 1 : 2),
                 "the full fixed preference strikes a wall and the automatic preference fits");
         std::printf(
-            "following mode=%s preferred_speed=%.9f attempts=%zu deviation=%.9f decision_work=%llu decision_peak=%zu execution_work=%llu arrival_time=%.9f\n",
+            "following mode=%s preferred_speed=%.9f attempts=%zu deviation=%.9f lateral_crossings=%zu decision_work=%llu decision_peak=%zu execution_work=%llu arrival_time=%.9f\n",
             enabled ? "adaptive" : "fixed",
             speed,
             selected.statistics.attempts,
             peakDeviation,
+            lateralCrossings,
             static_cast<unsigned long long>(selected.statistics.work),
             selected.statistics.peakBytes,
             static_cast<unsigned long long>(work.used()),
