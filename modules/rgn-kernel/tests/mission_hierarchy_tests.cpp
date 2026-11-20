@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include <rgn/mission/state_machine.h>
+#include <rgn/mission/submachine.h>
 #include <array>
 #include <cstdio>
 #include <stdexcept>
@@ -14,8 +14,8 @@ constexpr MissionStateId root{10}, branch{20}, first{30}, second{40}, outside{50
 constexpr MissionEventId next{1}, leave{2}, resume{3}, restart{4};
 constexpr MissionEventId quick{5}, cancelled{6}, tied{7}, late{8};
 constexpr MissionFactId flag{1};
-constexpr StateMachineLimits machineLimits{64, 16, 16, 64, 64, 65536, 3, 8};
-constexpr MissionInstanceLimits instanceLimits{4, 4096, 4096, 8};
+constexpr StateMachineLimits machineLimits{64, 16, 16, 64, 64, 65536, 3, 8, 8, 16};
+constexpr MissionInstanceLimits instanceLimits{4, 4096, 4096, 8, 2};
 
 void require(bool passed, const char* message) {
     if (!passed)
@@ -291,6 +291,149 @@ void resources() {
                 limited.statistics().residentBytes,
                 success.statistics.peakScratchBytes);
 }
+
+void submachines() {
+    Environment env;
+    constexpr MissionEventId request{10}, delivered{11}, accepted{12}, completed{13};
+    constexpr MissionFactId output{2}, intermediate{3}, result{4};
+    constexpr MissionSubmachineLimits childLimits{4096, 4096, 4};
+    constexpr auto value = MissionValue{std::int64_t{9}};
+    const auto leaf = env.builder()
+                          .initial(first)
+                          .state(first)
+                          .state(final, true)
+                          .event(delivered, MissionValueKind::integer)
+                          .event(late, MissionValueKind::unit)
+                          .fact(output, MissionValueKind::integer)
+                          .after(first, late, 50ns)
+                          .transition({first, delivered, final, 0, MissionValueMatch{{}, value}},
+                                      std::array{MissionFactWrite{output, value}})
+                          .build()
+                          .machine.value();
+    const std::array leafInputs{MissionEventPort{accepted, delivered}};
+    const std::array leafOutputs{MissionOutputPort{output, intermediate}};
+    const MissionSubmachine leafMount{
+        second, leaf, completed, childLimits, leafInputs, leafOutputs};
+    const auto middle =
+        env.builder()
+            .initial(second)
+            .state(second)
+            .state(final, true)
+            .event(accepted, MissionValueKind::integer)
+            .event(completed, MissionValueKind::unit)
+            .fact(intermediate, MissionValueKind::integer)
+            .transition({second, completed, final, 0, MissionValueMatch{intermediate, value}})
+            .mount(leafMount)
+            .build()
+            .machine.value();
+    const std::array middleInputs{MissionEventPort{request, accepted}};
+    const std::array middleOutputs{MissionOutputPort{intermediate, result}};
+    const MissionSubmachine middleMount{
+        root, middle, completed, childLimits, middleInputs, middleOutputs};
+    auto parentDefinition = [&](MissionStateId start) {
+        return env.builder()
+            .initial(start)
+            .state(root)
+            .state(outside)
+            .state(final, true)
+            .event(request, MissionValueKind::integer)
+            .event(completed, MissionValueKind::unit)
+            .event(leave, MissionValueKind::unit)
+            .event(next, MissionValueKind::unit)
+            .fact(result, MissionValueKind::integer)
+            .transition({root, completed, final, 0, MissionValueMatch{result, value}})
+            .transition({root, leave, outside})
+            .transition({outside, next, root})
+            .mount(middleMount)
+            .build()
+            .machine.value();
+    };
+    const auto parent = parentDefinition(root);
+    auto shallow = instanceLimits;
+    shallow.maximumSubmachineDepth = 1;
+    require(parent.open(shallow, env.context).status == depthLimit,
+            "one root limit governs the whole active invocation chain");
+    auto oneSlot = instanceLimits;
+    oneSlot.maximumQueuedEvents = 1;
+    auto baseline = parent.open(oneSlot, env.context).instance.value();
+    auto test = parent.open(oneSlot, env.context).instance.value();
+    auto abort = parent.open(oneSlot, env.context).instance.value();
+    require(baseline.post({completed, {}}, env.work) == MissionPostStatus::invalidInput,
+            "host input cannot forge a reserved child completion");
+    const auto inactive = parentDefinition(outside);
+    auto capped = inactive.open(shallow, env.context).instance.value();
+    const auto initialBytes = capped.statistics().residentBytes;
+    env.post(capped, next);
+    require(env.step(capped).status == depthLimit && capped.state() == outside
+                && capped.statistics().residentBytes == initialBytes
+                && capped.statistics().queuedEvents == 1 && !capped.statistics().nextDeadline,
+            "a denied mount closes prepared frames without altering the current path");
+    require(baseline.statistics().nextDeadline == 50ns && baseline.statistics().activeTimers == 1,
+            "the parent publishes the earliest child deadline");
+    require(env.step(baseline).statistics.work == 1,
+            "cached nested deadlines keep idle ticks constant");
+    auto timerOnly = parent.open(oneSlot, env.context).instance.value();
+    const auto childTimer = env.step(timerOnly, 50ns);
+    require(childTimer.timer == 0 && childTimer.submachineDepth == 2 && childTimer.event == late
+                && !timerOnly.statistics().nextDeadline,
+            "a nested deadline is delivered once to its owning scope");
+    const auto activeBytes = baseline.statistics().residentBytes;
+    auto limitedBytes = oneSlot;
+    limitedBytes.maximumBytes = activeBytes - 1;
+    require(parent.open(limitedBytes, env.context).status == memoryLimit,
+            "child frames and controls are charged against the root byte cap");
+    require(env.send(abort, leave).state == outside && !abort.statistics().nextDeadline
+                && abort.statistics().activeTimers == 0
+                && abort.statistics().residentBytes < baseline.statistics().residentBytes,
+            "an unmapped parent event exits and releases the entire child path");
+    env.post(abort, next);
+    require(env.step(abort, 10ns).state == root && abort.statistics().nextDeadline == 60ns,
+            "a later entry opens fresh children under the new host time");
+    for (auto* instance : {&baseline, &test})
+        require(instance->post({request, value}, env.work) == MissionPostStatus::accepted,
+                "external typed input enters the shared FIFO");
+    const auto routed = env.step(baseline);
+    require(routed.submachineDepth == 2 && routed.state == root
+                && routed.outcome == MissionOutcome::transitioned,
+            "mapped input is handled once by the deepest declared scope");
+    const auto blocked = env.step(test, 0ns, routed.statistics.work - 1);
+    require(blocked.status == workLimit && test.state() == root
+                && test.statistics().queuedEvents == 1 && test.statistics().nextDeadline == 50ns
+                && !test.fact(result, env.work).value,
+            "refusal leaves the root input and the child deadline intact");
+    require(env.step(test).submachineDepth == 2 && !test.fact(result, env.work).value
+                && !test.statistics().nextDeadline,
+            "deeper completion publishes only to its direct parent");
+    env.post(test, leave);
+    const auto returned = env.step(test);
+    require(returned.event == completed && returned.submachineDepth == 1
+                && test.statistics().queuedEvents == 1
+                && test.fact(result, env.work).value == value,
+            "completion outputs publish together even with a full external queue");
+    require(env.step(test).state == final && test.statistics().queuedEvents == 1
+                && baseline.state() == root && !baseline.fact(result, env.work).value,
+            "parent completes from typed output without leaking changes to another instance");
+    require(env.step(baseline).submachineDepth == 1 && env.step(baseline).state == final,
+            "shared submachine definitions remain reusable");
+    std::printf(
+        "submachine_depth=2 routed_credits=%llu completion_credits=%llu active_bytes=%zu closed_bytes=%zu\n",
+        static_cast<unsigned long long>(routed.statistics.work),
+        static_cast<unsigned long long>(returned.statistics.work),
+        activeBytes,
+        test.statistics().residentBytes);
+
+    require(env.builder()
+                    .initial(root)
+                    .state(root)
+                    .event(request, MissionValueKind::boolean)
+                    .event(completed, MissionValueKind::unit)
+                    .fact(result, MissionValueKind::integer)
+                    .mount(middleMount)
+                    .build()
+                    .status
+                == invalidInput,
+            "port type validation rejects incompatible parent schemas");
+}
 }
 
 int main(int argc, char** argv) {
@@ -302,6 +445,8 @@ int main(int argc, char** argv) {
             history();
         else if (category == "timers")
             timers();
+        else if (category == "submachines")
+            submachines();
         else if (category == "resources")
             resources();
         else

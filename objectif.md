@@ -76,19 +76,26 @@ Le [backlog](remaining.md) suit les actions, Robot et Java.
   publication. Un événement de fin réservé peut être traité au pas
   suivant. Les transitions propres au parent peuvent quitter un état qui
   possède une sous-machine et mettre fin à son cadre.
-  Étudier une chaîne de cadres itérative sous un quota racine commun pour
-  borner la pile, même lorsque plusieurs niveaux partagent les mêmes
-  définitions. L'aplatissement du graphe reproduirait les déclarations à
-  chaque montage. Une file indépendante par port dupliquerait des
-  entrées déjà bornées à la racine.
+  La chaîne de cadres est itérative à l'exécution. Chaque cadre utilise
+  un quota local sous le quota mémoire racine. Les cadres préparés
+  peuvent coexister avec les cadres actifs sous ce même plafond jusqu'à
+  la publication. L'aplatissement du graphe reproduirait les
+  déclarations à chaque montage. Une file indépendante par port
+  dupliquerait les entrées déjà bornées à la racine.
+  La fin réserve un événement unitaire interne et copie les faits de
+  sortie typés. Les ports, les timers et les entrées externes ne peuvent
+  pas émettre cet événement. L'ordre global donne la priorité aux fins
+  confirmées, puis aux échéances dues, puis au FIFO. Une échéance
+  choisie porte l'identité de sa déclaration dans sa portée d'origine.
+  L'index de la prochaine entrée interne maintient le repos en O(1).
 
 ### Validation et prochaine action
 
-La hiérarchie, l'historique et les échéances sont implémentés.
-Sur Windows x64, quatre catégories nouvelles et dix régressions passent.
-La sortie de référence à profondeur deux utilise 32 crédits, sans
-scratch et avec 384 octets retenus par instance dans sa configuration.
-Le pas sans entrée ni échéance prête utilise un crédit. Rejouer les
-14 cas sur Linux x64. Implémenter les ports de sous-machine et vérifier
-leur composition typée, l'isolement, la fin et la sortie anticipée
-sous quotas. L'ensemble de la tranche reste ouvert dans le backlog.
+Les états composés, l'historique, les délais et les ports sont implémentés.
+Les cinq catégories du lot et les dix régressions passent sous Windows
+x64. À profondeur deux, l'entrée transférée coûte 26 crédits et le
+retour intermédiaire 11. L'instance composée retient 1 360 octets
+pendant l'activation et 576 après la fin. Le pas sans entrée ni échéance
+prête utilise un crédit, y compris avec deux cadres enfants actifs.
+Les 14 cas antérieurs aux ports ont passé sous Linux x64. Qualifier les
+15 cas avec l'intégration complète, puis ouvrir le lot des actions.

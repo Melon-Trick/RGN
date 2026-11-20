@@ -24,15 +24,6 @@ void changeSetup(bool& busy,
     }
 }
 
-bool chargeSort(std::size_t count, WorkBudget& work) noexcept {
-    // N records: charge N passes of the logarithmic sorting factor before
-    // invoking std::sort. Credits are independent of input ordering.
-    const auto passes = std::bit_width(count) + 1;
-    if (count > work.limit() / passes)
-        return work.consume(work.limit()) && work.consume(1);
-    return work.consume(count * passes);
-}
-
 template <class Entry>
 bool sortDeclarations(std::pmr::vector<Entry>& entries, WorkBudget& work) noexcept {
     if (!chargeSort(entries.size(), work))
@@ -46,7 +37,8 @@ bool resolveTimers(MachineStorage& machine, WorkBudget& work) noexcept {
         const auto state = findSlot(machine.states, timer.owner, work);
         const auto event = findSlot(machine.events, timer.event, work);
         if (!state || !event || machine.states[*state].terminal
-            || machine.events[*event].kind != MissionValueKind::unit)
+            || machine.events[*event].kind != MissionValueKind::unit
+            || machine.events[*event].completion)
             return false;
         timer.ownerSlot = *state;
     }
@@ -105,6 +97,9 @@ DecisionStatus compile(MachineStorage& data,
     const auto hierarchy = compileHierarchy(data, maximumNesting, work);
     if (hierarchy != DecisionStatus::ready)
         return hierarchy;
+    const auto mounts = compileSubmachines(data, work);
+    if (mounts != DecisionStatus::ready)
+        return mounts;
     if (!resolveTimers(data, work))
         return refusal();
     for (auto& entry : data.transitions) {
@@ -237,6 +232,24 @@ StateMachineBuilder& StateMachineBuilder::fact(MissionFactId id,
         status_ = DecisionStatus::invalidInput;
     else if (reserve(data_->facts.size(), limits_.maximumFacts))
         changeSetup(busy_, status_, *memory_, [&] { data_->facts.push_back({id, kind, initial}); });
+    return *this;
+}
+
+StateMachineBuilder& StateMachineBuilder::mount(const MissionSubmachine& specification) noexcept {
+    if (!enter())
+        return *this;
+    if (!specification.definition.data_)
+        status_ = DecisionStatus::invalidInput;
+    else if (reserve(data_->mounts.size(), limits_.maximumSubmachines)
+             && reserve(ports_, limits_.maximumPorts, specification.inputs.size())
+             && reserve(ports_ + specification.inputs.size(),
+                        limits_.maximumPorts,
+                        specification.outputs.size())) {
+        changeSetup(busy_, status_, *memory_, [&] {
+            data_->mounts.emplace_back(specification, specification.definition.data_, *memory_);
+            ports_ += specification.inputs.size() + specification.outputs.size();
+        });
+    }
     return *this;
 }
 

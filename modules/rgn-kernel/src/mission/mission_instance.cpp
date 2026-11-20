@@ -1,14 +1,14 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "detail/instance_storage.h"
+#include "detail/mission_step.h"
 #include "detail/setup.h"
 
 namespace rgn {
 using namespace mission_detail;
 
-MissionOpen StateMachine::open(MissionInstanceLimits limits,
-                               WorkContext& context,
-                               MissionTime start) const noexcept {
-    const auto machine = data_;
+OpenedFrame mission_detail::openFrame(std::shared_ptr<const MachineStorage> machine,
+                                      MissionInstanceLimits limits,
+                                      WorkContext& context,
+                                      MissionTime start) noexcept {
     if (!machine || start < MissionTime::zero())
         return {DecisionStatus::invalidInput, {}};
     if (!context.work.consume(1) || !context.work.consume(limits.maximumQueuedEvents)
@@ -44,12 +44,26 @@ MissionOpen StateMachine::open(MissionInstanceLimits limits,
         if (schedule != DecisionStatus::ready)
             return {schedule, {}};
         commitTimers(*instance, entry, noState, start);
+    } catch (const QuotaResource::LimitExceeded&) {
+        return {DecisionStatus::memoryLimit, {}};
     } catch (const std::bad_alloc&) {
         return {allocationStatus(memory.get()), {}};
     } catch (...) {
         return {DecisionStatus::callbackFailure, {}};
     }
-    return {DecisionStatus::ready, MissionInstance(std::move(instance))};
+    return {DecisionStatus::ready, std::move(instance)};
+}
+
+MissionOpen StateMachine::open(MissionInstanceLimits limits,
+                               WorkContext& context,
+                               MissionTime start) const noexcept {
+    auto opened = openFrame(data_, limits, context, start);
+    if (opened.status != DecisionStatus::ready)
+        return {opened.status, {}};
+    const auto mounted = openSubmachines(*opened.instance, limits.maximumSubmachineDepth, context);
+    if (mounted != DecisionStatus::ready)
+        return {mounted, {}};
+    return {DecisionStatus::ready, MissionInstance(std::move(opened.instance))};
 }
 
 MissionInstance::MissionInstance(std::shared_ptr<InstanceStorage> data) noexcept
@@ -60,8 +74,7 @@ MissionStateId MissionInstance::state() const noexcept {
 }
 
 bool MissionInstance::terminal() const noexcept {
-    return data_->machine->states[data_->active].terminal
-           && data_->machine->parent(data_->active) == noState;
+    return terminalLeaf(*data_->machine, data_->active);
 }
 
 std::uint64_t MissionInstance::revision() const noexcept {
@@ -69,11 +82,12 @@ std::uint64_t MissionInstance::revision() const noexcept {
 }
 
 MissionInstanceStatistics MissionInstance::statistics() const noexcept {
-    const auto next = data_->nextTimer == noState
-                          ? std::nullopt
-                          : std::optional{data_->timers[data_->nextTimer].deadline};
-    return {
-        data_->count, data_->memory->resident(), data_->memory->peak(), data_->timers.size(), next};
+    const auto* children = data_->submachines.get();
+    return {data_->count,
+            data_->memory->resident(),
+            data_->memory->peak(),
+            children ? children->activeTimers : data_->timers.size(),
+            children ? children->nextDeadline : nextDeadline(*data_)};
 }
 
 MissionPostStatus MissionInstance::post(MissionEvent event, WorkBudget& work) noexcept {
@@ -86,7 +100,8 @@ MissionPostStatus MissionInstance::post(MissionEvent event, WorkBudget& work) no
     const auto slot = findSlot(data_->machine->events, event.id, work);
     if (work.exhausted())
         return MissionPostStatus::workLimit;
-    if (!slot || !accepts(data_->machine->events[*slot].kind, event.value))
+    if (!slot || !accepts(data_->machine->events[*slot].kind, event.value)
+        || data_->machine->events[*slot].completion)
         return MissionPostStatus::invalidInput;
     // O(1) queue publication, with no allocation or movement of older events.
     data_->queue[data_->tail] = event;
@@ -135,11 +150,8 @@ MissionStep MissionInstance::advance(MissionTime time,
         data_->time = time;
         return finish(DecisionStatus::ready);
     }
-    // A cached index makes idle ticks O(1), independent of the number of
-    // declared or armed timers. One deadline takes precedence over the FIFO.
-    const auto next = data_->nextTimer;
-    const auto fired = next != noState && data_->timers[next].deadline <= time ? next : noState;
-    if (fired == noState && !data_->count) {
+    auto input = selectMissionInput(*data_, time);
+    if (!input) {
         step.outcome = MissionOutcome::idle;
         data_->time = time;
         return finish(DecisionStatus::ready);
@@ -147,57 +159,65 @@ MissionStep MissionInstance::advance(MissionTime time,
 
     data_->advancing = true;
     LeaveSetup leave{data_->advancing};
-    MissionEvent timerEvent{};
-    const MissionEvent* input{};
-    if (fired != noState) {
-        const auto& declaration = data_->machine->timers[data_->timers[fired].definition];
-        timerEvent.id = declaration.event;
-        step.timer = declaration.ordinal;
-        input = &timerEvent;
-    } else {
-        input = &data_->queue[data_->head];
-    }
-    step.event = input->id;
-    const auto [selection, peakScratchBytes] =
-        selectTransition(*data_, {*this, *input, time, step.timer}, observation, context);
-    step.statistics.peakScratchBytes = peakScratchBytes;
-    const auto* transition =
-        selection.index ? &data_->machine->transitions[*selection.index] : nullptr;
-    if (transition)
-        step.transition = transition->ordinal;
-    if (selection.status != DecisionStatus::ready)
-        return finish(selection.status);
-    const auto writes = transition ? transition->lastWrite - transition->firstWrite : 0;
-    if (!context.work.consume(writes + 1))
+    auto* children = data_->submachines.get();
+    struct ClearPending {
+        SubmachineRun* children;
+        ~ClearPending() {
+            if (children)
+                children->pending.clear();
+        }
+    } clear{children};
+    step.event = input->event.id;
+    step.timer = input->timerOrdinal;
+    const auto scope = routeMissionInput(*data_, *input, context.work);
+    step.submachineDepth = scope;
+    if (context.work.exhausted())
         return finish(DecisionStatus::workLimit);
-    std::optional<StateChange> change;
-    if (transition) {
-        change = prepareStateChange(*data_, *transition, context.work);
-        if (!change)
+    auto& worker = frameAt(*data_, scope);
+    const auto fired = input->sourceDepth == scope ? input->timerIndex : noState;
+    const MissionInstance childView(scope == 0 ? nullptr : children->active[scope - 1].instance);
+    const auto& viewInstance = scope == 0 ? *this : childView;
+    const auto prepared = prepareMissionStep(
+        worker, {viewInstance, input->event, time, step.timer, scope}, observation, fired, context);
+    step.statistics.peakScratchBytes = prepared.peakScratchBytes;
+    if (prepared.transition)
+        step.transition = prepared.transition->ordinal;
+    if (prepared.status != DecisionStatus::ready)
+        return finish(prepared.status);
+    if (input->timerIndex != noState && input->sourceDepth != scope) {
+        const auto& source = frameAt(*data_, input->sourceDepth);
+        const auto agenda = prepareTimers(source, {}, input->timerIndex, time, context.work);
+        if (agenda != DecisionStatus::ready)
+            return finish(agenda);
+    }
+    const auto changed = prepared.stateChange && prepared.stateChange->destination != worker.active;
+    if (children && changed) {
+        const auto destination = prepared.stateChange->destination;
+        const auto mounted = prepareSubmachines(*data_, scope, destination, time, context);
+        if (mounted != DecisionStatus::ready)
+            return finish(mounted);
+        if (scope != 0 && terminalLeaf(*worker.machine, destination)
+            && !context.work.consume(children->active[scope - 1].mount->outputs.size() + 1))
             return finish(DecisionStatus::workLimit);
     }
-    const auto schedule = prepareTimers(*data_, change, fired, time, context.work);
-    if (schedule != DecisionStatus::ready)
-        return finish(schedule);
+    const bool refresh = children && (changed || input->source != MissionInputSource::external);
+    if (refresh
+        && (!context.work.consume(children->active.size())
+            || !context.work.consume(children->pending.size())))
+        return finish(DecisionStatus::workLimit);
 
-    // W prevalidated writes: O(W) time and O(1) scratch. Fixed-size value
-    // copies cannot throw, and no callback runs after this commit boundary.
-    step.outcome = MissionOutcome::ignored;
-    if (transition) {
-        for (auto index = transition->firstWrite; index < transition->lastWrite; ++index) {
-            const auto& write = data_->machine->writes[index];
-            data_->facts[write.slot] = write.write.value;
-        }
-        commitStateChange(*data_, *change);
-        step.state = state();
-        step.outcome = MissionOutcome::transitioned;
-    }
-    commitTimers(*data_, change, fired, time);
-    if (fired == noState) {
-        data_->head = (data_->head + 1) % data_->queue.size();
-        --data_->count;
+    // The input, frame, facts and any replacement path have all been
+    // prepared under the same credit. The publication does no allocation.
+    consumeMissionInput(*data_, *input, scope, time);
+    publishMissionStep(worker, prepared, fired, time);
+    if (refresh) {
+        if (changed)
+            publishSubmachines(*data_, scope);
+        refreshMissionInputs(*data_);
     }
     data_->time = time;
+    step.state = state();
+    step.outcome = prepared.transition ? MissionOutcome::transitioned : MissionOutcome::ignored;
     return finish(DecisionStatus::ready);
 }
 }

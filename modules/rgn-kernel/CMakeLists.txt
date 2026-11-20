@@ -106,7 +106,8 @@ list(APPEND kernelSources src/motion/smoothing/registry.cpp
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 list(APPEND kernelSources src/mission/condition.cpp src/mission/decision.cpp
-    src/mission/state_machine.cpp src/mission/mission_instance.cpp
+    src/mission/state_machine.cpp src/mission/mission_instance.cpp src/mission/submachine_run.cpp
+    src/mission/detail/mission_step.cpp src/mission/detail/submachine_storage.cpp
     src/mission/algorithms/condition_evaluation.cpp src/mission/algorithms/transition_selection.cpp
     src/mission/algorithms/state_hierarchy.cpp src/mission/algorithms/timer_schedule.cpp)
 add_library(rgn_kernel STATIC ${kernelSources} $<TARGET_OBJECTS:rgn_ground_backend>)
@@ -163,7 +164,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.mission-hierarchy-contracts tests/mission_hierarchy_tests.cpp)
     target_link_libraries(rgn.mission-hierarchy-contracts PRIVATE RGN::Kernel)
-    foreach(category structure history timers resources)
+    foreach(category structure history timers submachines resources)
         add_test(NAME "rgn.mission-hierarchy-${category}"
             COMMAND rgn.mission-hierarchy-contracts "${category}")
         set_tests_properties("rgn.mission-hierarchy-${category}" PROPERTIES TIMEOUT 30)

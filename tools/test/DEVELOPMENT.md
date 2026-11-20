@@ -4,7 +4,8 @@ Construire `rgn.mission-hierarchy-contracts`, puis les deux cibles de
 régression ci-dessous. Cibler `rgn.mission-hierarchy-*`,
 `rgn.mission-state-machine-*` et `rgn.mission-condition-*`. La hiérarchie
 exerce les références et cycles, les priorités et historiques, l'ordre
-et l'annulation des minuteries, ainsi que les refus avant publication.
+et l'annulation des minuteries, les ports imbriqués de sous-machine et
+les refus avant publication.
 
 <!-- Scope : graphe d'états du DSL de mission -->
 

@@ -11,6 +11,7 @@ namespace mission_detail {
 struct MachineStorage;
 struct InstanceStorage;
 }
+struct MissionSubmachine;
 
 struct MissionStateId {
     std::uint64_t value;
@@ -80,11 +81,13 @@ struct StateMachineLimits {
     // Number of parent links above a leaf. Zero permits flat definitions.
     std::size_t maximumNesting{};
     std::size_t maximumTimers{};
+    std::size_t maximumSubmachines{}, maximumPorts{};
 };
 
 struct MissionInstanceLimits {
     std::size_t maximumQueuedEvents, maximumBytes, maximumScratchBytes;
     std::size_t maximumActiveTimers{};
+    std::size_t maximumSubmachineDepth{};
 };
 
 enum class MissionOutcome {
@@ -113,6 +116,7 @@ struct MissionStep {
     DecisionStatistics statistics;
     // Declaration index of an internal timer, absent for an external event.
     std::optional<std::size_t> timer;
+    std::size_t submachineDepth{};
 };
 
 struct MissionFactReading {
@@ -133,6 +137,7 @@ struct MissionObservationView {
     const MissionEvent& event;
     MissionTime time;
     std::optional<std::size_t> timer;
+    std::size_t submachineDepth{};
 };
 
 // Read-only, synchronous observation. Neither view nor work context may escape.
@@ -159,7 +164,8 @@ public:
     [[nodiscard]] MissionFactReading fact(MissionFactId, WorkBudget&) const noexcept;
     [[nodiscard]] DecisionStatus setFact(MissionFactWrite, WorkBudget&) noexcept;
     // At most one due timer or external event. A blocked step preserves the
-    // selected input and memory. Due timers precede the external FIFO.
+    // selected input and memory. Completions, due timers, then the external
+    // FIFO are considered in that order across the active scope path.
     // Time is nonnegative and monotone across successful calls. A terminal
     // instance closes input and preserves any remaining queued event count.
     [[nodiscard]] MissionStep advance(MissionTime, MissionObservation&, WorkContext&) noexcept;
@@ -209,6 +215,7 @@ public:
                                   std::optional<MissionStateId> parent = {}) noexcept;
     StateMachineBuilder& event(MissionEventId, MissionValueKind) noexcept;
     StateMachineBuilder& after(MissionStateId owner, MissionEventId, MissionTime delay) noexcept;
+    StateMachineBuilder& mount(const MissionSubmachine&) noexcept;
     StateMachineBuilder&
     fact(MissionFactId, MissionValueKind, std::optional<MissionValue> initial = {}) noexcept;
     StateMachineBuilder& transition(MissionTransition,
@@ -228,6 +235,7 @@ private:
     std::shared_ptr<QuotaResource> memory_;
     std::shared_ptr<mission_detail::MachineStorage> data_;
     std::optional<MissionStateId> initial_;
+    std::size_t ports_{};
     DecisionStatus status_{DecisionStatus::ready};
     bool busy_{}, sealed_{};
 };

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "timer_schedule.h"
+#include "submachine_storage.h"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -15,6 +16,7 @@ struct StateEntry {
 struct EventEntry {
     MissionEventId id;
     MissionValueKind kind;
+    bool completion{};
 };
 
 struct FactEntry {
@@ -42,7 +44,7 @@ struct TransitionEntry {
 struct MachineStorage {
     explicit MachineStorage(std::pmr::memory_resource& memory)
         : states(&memory), events(&memory), facts(&memory), transitions(&memory), writes(&memory),
-          hierarchyDeclarations(&memory), hierarchy(&memory), timers(&memory) {}
+          hierarchyDeclarations(&memory), hierarchy(&memory), timers(&memory), mounts(&memory) {}
     std::uint64_t revision{};
     std::size_t initial{};
     std::pmr::vector<StateEntry> states;
@@ -53,7 +55,9 @@ struct MachineStorage {
     std::pmr::vector<HierarchyDeclaration> hierarchyDeclarations;
     std::pmr::vector<HierarchyEntry> hierarchy;
     std::pmr::vector<TimerEntry> timers;
+    std::pmr::vector<MountedMachine> mounts;
     std::size_t historySlots{};
+    std::size_t submachineDepth{};
 
     std::size_t parent(std::size_t index) const noexcept {
         return hierarchy.empty() ? noState : hierarchy[index].parent;

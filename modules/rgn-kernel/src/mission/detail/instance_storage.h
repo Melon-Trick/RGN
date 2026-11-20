@@ -2,24 +2,27 @@
 #pragma once
 #include "machine_storage.h"
 #include "ordered_selection.h"
+#include "submachine_run.h"
 
 namespace rgn::mission_detail {
 struct InstanceStorage {
     explicit InstanceStorage(std::pmr::memory_resource& memory)
         : queue(&memory), facts(&memory), history(&memory), timers(&memory) {}
     std::shared_ptr<const MachineStorage> machine;
+    std::shared_ptr<SubmachineRun> submachines;
     std::pmr::vector<MissionEvent> queue;
     std::pmr::vector<std::optional<MissionValue>> facts;
     std::pmr::vector<std::size_t> history;
     std::pmr::vector<ActiveTimer> timers;
     std::size_t nextTimer{noState};
     std::size_t maximumActiveTimers{};
+    std::optional<MissionEventId> completion;
     std::size_t active{}, head{}, tail{}, count{};
     MissionTime time{};
     std::size_t maximumScratchBytes{};
     bool advancing{};
     // Also owned by the shared allocator of this storage.
-    const QuotaResource* memory{};
+    QuotaResource* memory{};
 };
 
 struct TransitionSelection {

@@ -16442,11 +16442,67 @@ Un tas indexé économiserait le balayage complet sur des calendriers
 denses au prix d'une structure supplémentaire. Le plafond actif fixe
 la taille maximale du balayage.
 
-Les tests ciblés vérifient quatre catégories et les dix régressions
-du DSL de conditions et du graphe plat. Le scénario de référence
+Les tests propres aux états composés vérifient les déclarations,
+l'historique, le calendrier et les refus avant publication. Le scénario de référence
 à profondeur deux publie une sortie sous 32 crédits et zéro octet
-de scratch. L'instance retient 384 octets dans sa configuration à
+de scratch. L'instance retient 416 octets dans sa configuration à
 quatre places en file, un fait et un historique. La vérification
 du calendrier couvre aussi l'égalité des dates, l'annulation, la
 suspension et le refus sans écriture.
+[Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
+
+<a id="mission-submachines"></a>
+
+### Sous-machines et ports typés
+
+`mount` associe une définition immuable à une feuille non terminale.
+Le builder vérifie les ports à la construction. Le parent déclare les
+identités d'événements transmises à l'enfant, les faits renvoyés et un
+événement unitaire de fin réservé. Chaque paire doit déclarer exactement
+le même type des deux côtés. Les déclarations sont capturées et les
+définitions restent partagées avec leurs propriétaires.
+[Contrat C++ des ports](../modules/rgn-kernel/include/rgn/mission/submachine.h).
+
+Un port explicite transfère une entrée vers le cadre enfant dans le
+même pas. La fin de l'enfant est publiée à son parent direct.
+Une entrée locale sans port se résout dans son propre graphe. Toute
+sortie d'un état propriétaire libère ses cadres enfants et leurs
+échéances. À la fin d'un cadre, le noyau copie les faits déclarés
+vers le parent et réserve une entrée de fin interne. Un nouvel appel
+traite cette fin. La file externe peut être pleine. Seule la fin du
+cadre produit l'événement réservé.
+[W3C SCXML, invocation et résultat](https://www.w3.org/TR/scxml/#invoke) ·
+[BehaviorTree.CPP, ports de sous-arbre](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_06_subtree_ports/) ·
+[Boost Statechart, portées et transitions](https://www.boost.org/doc/libs/latest/libs/statechart/doc/tutorial.html).
+
+Les cadres actifs et les remplacements préparés utilisent des vecteurs
+bornés au départ par la profondeur de montage autorisée. Leurs zones
+mémoire locales utilisent le plafond global de l'instance racine. Le
+noyau prépare l'entrée, le calendrier, les faits et la nouvelle chaîne
+avant leur publication. Un refus conserve le chemin courant et ne
+consomme ni l'entrée ni une fin en attente. Chaque pas publie au plus
+une entrée. Les fins confirmées passent avant les dates dues, puis
+viennent les entrées externes. Les dates égales s'ordonnent par portée
+la moins profonde, puis par déclaration dans cette portée. L'instance
+cache la prochaine entrée interne afin que le repos prenne O(1) et
+un crédit, même avec plusieurs portées. Le compteur d'échéances
+exposé par la racine inclut celles de ses enfants, dont les plafonds
+actifs sont définis par montage.
+
+Pour D cadres actifs et P ports par cadre, l'acheminement prend
+O(D log P) dans le pire cas et O(1) temporaire. Le calcul local ajoute
+le coût des gardes, écritures et calendriers visités. Changer de chaîne
+parcourt les cadres concernés, copie les faits de retour et réserve
+leurs allocations. La préparation et la publication utilisent des
+boucles itératives à l'exécution. Les vecteurs retiennent O(D) références,
+hormis les faits, historiques et échéances des cadres. Un graphe
+aplati dupliquerait les déclarations lorsqu'une même définition
+est utilisée dans plusieurs états.
+
+Le scénario à deux portées enfant mesure 26 crédits pour acheminer
+une entrée et 11 pour publier une fin intermédiaire. La racine retient
+1 360 octets avec ces cadres ouverts et 576 octets quand ils sont
+fermés. Le scénario vérifie aussi la libération à la sortie, la file
+externe pleine, l'isolation entre instances et le refus sous plafond
+global de mémoire et de profondeur.
 [Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
