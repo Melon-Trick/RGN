@@ -3,6 +3,7 @@
 #include "simulation/scene_world.h"
 #include "simulation/movement_descriptions.h"
 #include "support/tracking_resource.h"
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cstdio>
@@ -232,6 +233,123 @@ struct Fixture {
                 "stop observed before release");
     }
 };
+void adaptiveTargets() {
+    Fixture fixture;
+    fixture.states[2].position = {4, 0, 0};
+    fixture.states[3].position = {6, 0, 0};
+    auto guide = fixture.guide();
+    const auto manual = fixture.policy(*guide);
+    fixture.settings.adaptive = AdaptiveFollowingSettings{.25, 1, 1};
+    const auto adaptive = fixture.policy(*guide);
+    auto observation = fixture.host.snapshot();
+    const auto evaluate = [&](const PathFollowingPolicy& policy) {
+        WorkBudget work(credits);
+        WorkContext context{work, fixture.memory};
+        return policy.evaluate({*guide, observation, 0, true}, context);
+    };
+    for (const auto [speed, distance] :
+         {std::pair{0., .25}, std::pair{.75, .75}, std::pair{2., 1.}}) {
+        observation.state.velocity = {speed, 0, 0};
+        const auto fixed = evaluate(*manual);
+        const auto selected = evaluate(*adaptive);
+        require(fixed.targetPoint == Vec3{3, 0, 0}
+                    && selected.targetPoint == Vec3{2 + distance, 0, 0}
+                    && selected.target.endpoint.status == MovementStatus::ready,
+                "speed-dependent look-ahead honors its floor and cap");
+        for (int frame = 0; frame != 3; ++frame) {
+            const auto repeated = evaluate(*adaptive);
+            require(repeated.targetPoint == selected.targetPoint
+                        && repeated.target.endpoint.state == selected.target.endpoint.state
+                        && repeated.statistics.work == selected.statistics.work,
+                    "same physical observation produces the same result after any display frame");
+        }
+    }
+    require(fixture.host.snapshot().time == observation.time && !fixture.host.snapshot().owner,
+            "evaluation applies no motion");
+}
+void adaptiveCorner() {
+    for (bool enabled : {false, true}) {
+        Fixture fixture;
+        fixture.scene.physics.obstacles = {*Aabb::fromCorners({.5, -.3, -.27}, {1.6, .3, -.22}),
+                                           *Aabb::fromCorners({.5, -.3, .22}, {1.6, .3, .27})};
+        if (enabled)
+            fixture.settings.adaptive = AdaptiveFollowingSettings{.25, 1, .125};
+        auto guide = fixture.guide();
+        const auto policy = fixture.policy(*guide);
+        WorkBudget probe(credits);
+        const auto selected = fixture.evaluate(*policy, *guide, probe);
+        require(selected.target.endpoint.status == MovementStatus::ready && selected.preference
+                    && selected.targetPoint
+                    && selected.target.endpoint.state->position == fixture.states[1].position,
+                "an admitted trial keeps the mandatory position on the corner");
+        const auto speed = selected.preference->length();
+        require(enabled ? speed > 0 && speed < .5 : std::abs(speed - 1) < 1e-10,
+                "bend regulates the preferred speed only when selected");
+        WorkBudget work(credits);
+        auto execution = fixture.execution(std::move(guide), policy, work);
+        double peakDeviation{};
+        for (unsigned step = 0;
+             step < 2000 && execution.report().phase != ExecutionPhase::completed;
+             ++step) {
+            fixture.tick(execution);
+            const auto position = fixture.host.snapshot().state.position;
+            auto deviation = std::numeric_limits<double>::infinity();
+            for (std::size_t i = 1; i < fixture.states.size(); ++i) {
+                const auto start = fixture.states[i - 1].position;
+                const auto segment = fixture.states[i].position - start;
+                const auto fraction =
+                    std::clamp(dot(position - start, segment) / dot(segment, segment), 0., 1.);
+                deviation = std::min(deviation, (position - (start + segment * fraction)).length());
+            }
+            peakDeviation = std::max(peakDeviation, deviation);
+        }
+        require(execution.report().phase == ExecutionPhase::completed
+                    && near(fixture.host.snapshot().state.position, fixture.states.back().position)
+                    && !fixture.host.snapshot().owner,
+                "both modes finish with an observed release at the same goal");
+        require(selected.statistics.attempts == (enabled ? 1 : 2),
+                "the full fixed preference strikes a wall and the automatic preference fits");
+        std::printf(
+            "following mode=%s preferred_speed=%.9f attempts=%zu deviation=%.9f decision_work=%llu decision_peak=%zu execution_work=%llu arrival_time=%.9f\n",
+            enabled ? "adaptive" : "fixed",
+            speed,
+            selected.statistics.attempts,
+            peakDeviation,
+            static_cast<unsigned long long>(selected.statistics.work),
+            selected.statistics.peakBytes,
+            static_cast<unsigned long long>(work.used()),
+            fixture.host.snapshot().time);
+    }
+}
+void adaptiveResources() {
+    Fixture fixture;
+    auto guide = fixture.guide();
+    fixture.settings.adaptive = AdaptiveFollowingSettings{2, 1, 1};
+    const auto invalid = fixture.builder(*guide).build(
+        *guide, fixture.world, {95, 1}, 65536, fixture.setup, fixture.memory);
+    require(invalid.status == MovementStatus::invalidSettings && !invalid.policy,
+            "a floor above the cap fails before publication");
+    fixture.settings.adaptive = AdaptiveFollowingSettings{.25, 1, 1};
+    fixture.fixed = {1};
+    const auto policy = fixture.policy(*guide);
+    WorkBudget ready(credits);
+    const auto locked = fixture.evaluate(*policy, *guide, ready);
+    require(locked.target.endpoint.status == MovementStatus::ready && !locked.targetPoint
+                && locked.target.endpoint.state == fixture.states[1],
+            "the policy cannot rewrite a fixed junction");
+    WorkBudget exhausted(0);
+    const auto refused = fixture.evaluate(*policy, *guide, exhausted);
+    require(refused.target.endpoint.status == MovementStatus::workLimit
+                && !refused.target.endpoint.state && !refused.preference,
+            "exhaustion cannot publish the guide or a preference");
+    auto stale = fixture.host.snapshot();
+    ++stale.source.revision;
+    WorkContext context{ready, fixture.memory};
+    const auto outdated = policy->evaluate({*guide, stale, 0, true}, context);
+    require(outdated.target.endpoint.status == MovementStatus::stale
+                && !outdated.target.endpoint.state,
+            "the policy refuses a stale physical observation");
+}
 void selection() {
     for (auto failure :
          {SteeringStatus::incompatibleInterval, SteeringStatus::undefinedDirection}) {
@@ -1147,6 +1265,12 @@ int main(int argc, char** argv) {
         const std::string_view category = argv[1];
         if (category == "selection")
             selection();
+        else if (category == "adaptive-targets")
+            adaptiveTargets();
+        else if (category == "adaptive-corner")
+            adaptiveCorner();
+        else if (category == "adaptive-resources")
+            adaptiveResources();
         else if (category == "program-journey")
             programJourney();
         else if (category == "program-refusals")

@@ -731,7 +731,8 @@ enum class FacingCase {
     independent,
     independentCollision,
     adaptive,
-    adaptiveCollision
+    adaptiveCollision,
+    adaptiveGuide
 };
 struct OwnerFixture : Fixture {
     explicit OwnerFixture(
@@ -752,8 +753,9 @@ struct OwnerFixture : Fixture {
                       || facing == FacingCase::adaptiveCollision,
                   false),
           snapshot(std::make_shared<PlanningWorld>(host)) {
+        const bool automatic = facing == FacingCase::adaptiveGuide;
         const bool adaptive =
-            facing == FacingCase::adaptive || facing == FacingCase::adaptiveCollision;
+            automatic || facing == FacingCase::adaptive || facing == FacingCase::adaptiveCollision;
         const bool independent = adaptive || facing == FacingCase::independent
                                  || facing == FacingCase::independentCollision;
         if (maximumTerms)
@@ -847,6 +849,8 @@ struct OwnerFixture : Fixture {
             }
             following.selection.lookAheadDistance = .25;
             following.selection.maximumLookAheadPhases = 1;
+            if (automatic)
+                following.selection.adaptive = AdaptiveFollowingSettings{.05, .12, 100};
             following.selection.maximumCandidates = weights.size();
             following.oriented->radial = {};
             following.oriented->tangential = {};
@@ -1137,6 +1141,28 @@ void adaptiveArc(bool persistent) {
             "trial and command sweeps cover each edited phase and the fixed final pose");
 }
 
+void adaptiveGuideFacing(bool persistent) {
+    OwnerFixture guide(persistent, true, 8192, FacingCase::adaptiveGuide);
+    OwnerFixture passage(persistent, true, 8192, FacingCase::adaptiveGuide);
+    passage.host.facingTarget = PathSteeringTargetObservation{
+        passage.host.center - cross(passage.host.normal, radial) * 2.0};
+    for (auto* route : {&guide, &passage}) {
+        require(route->follow(route->input(route->prepared()->revision())).committed,
+                "admit the automatic guide following option");
+        const auto proposed = propose(*route);
+        require(proposed.command && route->host.observations == 1 && route->host.sweeps >= 1,
+                "one coherent observation and physical validation prepare the turning command");
+        route->settle(*proposed.command, ExecutionEvent::began);
+        route->step(ExecutionEvent::advanced);
+        route->step(ExecutionEvent::advanced);
+        require((route->host.current.state.position - route->states[1].position).length() < error,
+                "automatic facing preserves the prepared junction");
+    }
+    require(guide.host.firstRequestedAngularSpeed < 0
+                && passage.host.firstRequestedAngularSpeed > 0,
+            "the observed passage target replaces the guide aim");
+}
+
 void adaptiveRefusals() {
     for (const bool persistent : {false, true}) {
         OwnerFixture missing(persistent, true, 8192, FacingCase::adaptive);
@@ -1390,11 +1416,13 @@ void programFacingRefusals() {
 void adaptiveAvoidance(bool persistent,
                        bool planar = false,
                        bool conditional = false,
-                       bool programFacing = false) {
+                       bool programFacing = false,
+                       bool guideFollowing = false) {
+    const auto mode = guideFollowing ? FacingCase::adaptiveGuide : FacingCase::adaptive;
     OwnerFixture f(persistent,
                    true,
                    8192,
-                   FacingCase::adaptive,
+                   mode,
                    {},
                    facingAvoidance,
                    false,
@@ -1402,7 +1430,7 @@ void adaptiveAvoidance(bool persistent,
                    {},
                    conditional || programFacing,
                    programFacing);
-    OwnerFixture alone(persistent, true, 8192, FacingCase::adaptive);
+    OwnerFixture alone(persistent, true, 8192, mode);
     auto observations =
         conditional || programFacing
             ? std::make_shared<OrientedGuideSource>(frame, programFacing ? &f.host : nullptr)
@@ -1892,7 +1920,13 @@ int main(int argc, char** argv) {
             adaptiveArc(true);
         else if (category == "adaptive-facing-refusals")
             adaptiveRefusals();
-        else if (category == "adaptive-avoidance-plan")
+        else if (category == "adaptive-guide-facing") {
+            adaptiveGuideFacing(false);
+            adaptiveGuideFacing(true);
+        } else if (category == "adaptive-guide-avoidance") {
+            adaptiveAvoidance(false, true, false, false, true);
+            adaptiveAvoidance(true, false, false, false, true);
+        } else if (category == "adaptive-avoidance-plan")
             adaptiveAvoidance(false);
         else if (category == "adaptive-avoidance-session")
             adaptiveAvoidance(true);

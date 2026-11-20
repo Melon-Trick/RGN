@@ -139,6 +139,7 @@ public:
         Following useSteeringProgram() noexcept;
         Following weights(std::span<const double>) noexcept;
         Following axes(PathSteeringAxes) noexcept;
+        Following adaptive(AdaptiveFollowingSettings) noexcept;
         // Existing guide bridge cap only, not a global replan policy.
         Following guideRecovery(std::size_t maximumPhases) noexcept;
         NavigationProfileBuilder& end() const noexcept;
@@ -223,6 +224,7 @@ private:
     void selectFollowingWeights(std::span<const double>) noexcept;
     void selectFollowingAxes(PathSteeringAxes) noexcept;
     void selectGuideRecovery(std::size_t) noexcept;
+    void selectAdaptiveFollowing(AdaptiveFollowingSettings) noexcept;
     void selectSearch(std::string_view, SearchLimits) noexcept;
     void selectDomains(NavigationRoutingDomains) noexcept;
     void selectRoutePreference(MovementRouteSelection) noexcept;

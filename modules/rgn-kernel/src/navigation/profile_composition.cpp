@@ -478,6 +478,16 @@ void NavigationProfileBuilder::selectGuideRecovery(std::size_t maximumPhases) no
     else if (chargeComposition())
         composition_->following->settings.selection.maximumRecoveryPhases = maximumPhases;
 }
+void NavigationProfileBuilder::selectAdaptiveFollowing(
+    AdaptiveFollowingSettings settings) noexcept {
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!composition_->following || composition_->following->settings.selection.adaptive)
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+    else if (chargeComposition())
+        composition_->following->settings.selection.adaptive = settings;
+}
 NavigationProfileBuilder::Following
 NavigationProfileBuilder::Following::linear(std::string_view key) noexcept {
     owner_.selectFollowingStrategy(key);
@@ -496,6 +506,11 @@ NavigationProfileBuilder::Following::weights(std::span<const double> values) noe
 NavigationProfileBuilder::Following
 NavigationProfileBuilder::Following::axes(PathSteeringAxes axes) noexcept {
     owner_.selectFollowingAxes(axes);
+    return *this;
+}
+NavigationProfileBuilder::Following
+NavigationProfileBuilder::Following::adaptive(AdaptiveFollowingSettings settings) noexcept {
+    owner_.selectAdaptiveFollowing(settings);
     return *this;
 }
 NavigationProfileBuilder::Following

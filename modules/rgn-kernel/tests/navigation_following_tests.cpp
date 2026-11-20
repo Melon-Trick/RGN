@@ -93,12 +93,15 @@ NavigationConfiguration fluentConfig(const NavigationSettings& settings,
         *captured.input, {63, 1}, {61, 1}, {4096, 0, 65536, 8}, work, memory);
     auto parameters = settings.following->selection;
     parameters.strategy.clear();
+    parameters.adaptive.reset();
     auto chain = builder.following(parameters, settings.following->maximumPolicyBytes)
                      .linear(settings.following->selection.strategy)
                      .weights(settings.following->weights)
                      .guideRecovery(settings.following->selection.maximumRecoveryPhases);
     if (settings.following->oriented)
         chain.axes(*settings.following->oriented);
+    if (settings.following->selection.adaptive)
+        chain.adaptive(*settings.following->selection.adaptive);
     if (settings.execution.recovery) {
         auto execution = settings.execution;
         execution.recovery.reset();
@@ -716,11 +719,15 @@ void recoveryPolicyConfiguration() {
     Memory memory;
     WorkBudget work(credits);
     auto common = settings();
+    common.following->selection.adaptive = AdaptiveFollowingSettings{.25, .5, 2};
     common.execution.recovery = recoverySettings();
     auto captured = fluentConfig(common, work, memory);
     require(captured.origins().execution == ConfigurationOrigin::profile
                 && captured.values().execution.recovery->rejoin->maximumVelocityError == .25,
             "native execution/recovery chain publishes the whole typed profile section");
+    require(captured.origins().following == ConfigurationOrigin::profile
+                && captured.values().following->selection.adaptive->lookAheadTime == .5,
+            "the native following chain publishes adaptive opt-in with the following section");
     common.execution.recovery->rejoin->maximumVelocityError = 9;
     require(captured.values().execution.recovery->rejoin->maximumVelocityError == .25,
             "policy values never borrow their original source");

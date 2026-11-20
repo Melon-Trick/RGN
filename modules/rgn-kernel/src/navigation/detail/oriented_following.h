@@ -35,7 +35,8 @@ public:
                               double duration,
                               const SteeringRegistry&,
                               const SteeringSettings&,
-                              WorkContext&) const;
+                              WorkContext&,
+                              std::optional<Vec3> guideTarget = {}) const;
     MovementEndpointResult resolve(const SteeringLocomotionInput&, WorkContext&) const;
     SteeringPhaseTarget proof(const MovementObservation&, const SteeringSettings&) const;
 

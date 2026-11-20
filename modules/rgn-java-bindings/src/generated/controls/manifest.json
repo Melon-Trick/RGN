@@ -23,7 +23,7 @@
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/profile/values.h": "b954d7d920b4d8e2fdd55467cb440b1625016507c96957ddc8eeccd86cfcd169",
     "modules/rgn-java-bindings/src/main/cpp/jni/motion/steering/choice.h": "8ea53d64639464cad1152dc461fff349d1daf3700e10c94de48de5b93e9a33b9",
     "modules/rgn-kernel/include/rgn/navigation/configuration.h": "d2d0465f3e92247bbb9473d1fcac326fd0d1236dad69425320e2b3faa644b598",
-    "modules/rgn-kernel/include/rgn/navigation/profile.h": "74e003c359f2146050cc691ce827fcddd217fb4eafb4245e639f3627583718fb",
+    "modules/rgn-kernel/include/rgn/navigation/profile.h": "4e4a0752002dfd10a8a0333b005f463902d71eeb3e1e2a2d92955b52da31ef0d",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/ProfileComposition.java": "ea59f30e70b650d1549a00f4c2015e963810d4e799359d59581ff5f6b39c3a17",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/NavigationProfile.java": "c77e033d22f645b403e1c46e7e8e93286244b72fd4fa77e5caeca814b530f0c5",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/mixed/MixedSession.java": "607498e035ceb005fa0e5868810c9e5bb05be24483efea6e06f37b4146d1385e",

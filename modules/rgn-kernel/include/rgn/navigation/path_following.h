@@ -7,6 +7,11 @@
 
 namespace rgn {
 using PathAvoidanceSettings = AvoidancePhaseSettings;
+// World length, time and length/time². The fixed look-ahead distance becomes
+// the cap, and the original steering limits still bound physical preparation.
+struct AdaptiveFollowingSettings {
+    double minimumLookAheadDistance, lookAheadTime, maximumLateralAcceleration;
+};
 // No defaults. Cost cap is absolute, per prepared phase, not a route/search cost.
 // Look-ahead starts at the current guide endpoint; zero does not advance it.
 struct PathFollowingSettings {
@@ -17,6 +22,7 @@ struct PathFollowingSettings {
     std::optional<PathAvoidanceSettings> avoidance;
     // Zero disables guide recovery. Shares maximumPhaseCost with following.
     std::size_t maximumRecoveryPhases{};
+    std::optional<AdaptiveFollowingSettings> adaptive{};
 };
 bool validPathFollowingSettings(const PathFollowingSettings&) noexcept;
 bool validPathFollowingSettings(const PathFollowingSettings&, bool usesProgram) noexcept;

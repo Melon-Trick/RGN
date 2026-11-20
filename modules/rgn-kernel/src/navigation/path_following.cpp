@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/path_following.h>
+#include "../motion/steering/detail/adaptive_following.h"
 #include "detail/oriented_following.h"
 #include "detail/phase_avoidance.h"
 #include "detail/phase_world.h"
@@ -87,7 +88,8 @@ public:
           scan_(s.maximumLookAheadPhases), scratch_(s.maximumScratchBytes),
           recovery_(s.maximumRecoveryPhases), checks_(checks), world_(world), revision_(revision),
           input_(p.input), source_(world.revision()), permission_(p.revision),
-          avoidance_(s.avoidance), models_(&memory), fixed_(&memory), weights_(&memory) {}
+          avoidance_(s.avoidance), adaptive_(s.adaptive), models_(&memory), fixed_(&memory),
+          weights_(&memory) {}
     SourceRevision revision() const noexcept override {
         return revision_;
     }
@@ -274,6 +276,20 @@ public:
                         MovementStatus::phaseLimit);
                 Vec3 point = endpoint.position;
                 double remaining = distance_;
+                double preferredSpeed = steering_.maximumSpeed;
+                const auto adaptiveDistance = [&](double speed) {
+                    return steering_detail::adaptiveGuideDistance(
+                        speed,
+                        adaptive_->minimumLookAheadDistance,
+                        distance_,
+                        adaptive_->lookAheadTime);
+                };
+                if (adaptive_) {
+                    charge();
+                    const auto speed = c.observation.state.velocity.length();
+                    require(std::isfinite(speed), MovementStatus::numericRange);
+                    remaining = adaptiveDistance(speed);
+                }
                 // W scanned future phases, M permitted models, F fences:
                 // O(W*(log(M+1)+log(F+1))) selection time, O(1) local
                 // storage, no nearest-point search or O(P) per-agent guide copy.
@@ -290,6 +306,19 @@ public:
                     require(offset.finite(), MovementStatus::numericRange);
                     const auto length = offset.length();
                     require(std::isfinite(length), MovementStatus::numericRange);
+                    if (adaptive_ && n == 0) {
+                        const auto incoming = point - current.candidate.request().initial.position;
+                        const auto cap = steering_detail::cornerPreferredSpeed(
+                            incoming,
+                            offset,
+                            preferredSpeed,
+                            adaptive_->maximumLateralAcceleration);
+                        require(cap.has_value(), MovementStatus::numericRange);
+                        if (*cap < preferredSpeed) {
+                            preferredSpeed = *cap;
+                            remaining = std::min(remaining, adaptiveDistance(preferredSpeed));
+                        }
+                    }
                     if (length > remaining) {
                         const auto ratio = remaining / length;
                         point = {std::lerp(point.x, next.x, ratio),
@@ -323,14 +352,12 @@ public:
                     const auto duration = current.candidate.request().duration;
                     std::optional<SteeringPhaseTarget> facing;
                     const auto preferred = [&] {
+                        auto limits = steering_;
+                        limits.maximumSpeed = preferredSpeed;
                         if (!program_) {
                             const std::array<SteeringTerm, 1> terms{{{key_, point, 1}}};
-                            return registry_->evaluate(terms,
-                                                       c.observation.state,
-                                                       duration,
-                                                       steering_,
-                                                       context.work,
-                                                       pool);
+                            return registry_->evaluate(
+                                terms, c.observation.state, duration, limits, context.work, pool);
                         }
                         // N guard nodes: O(N) charged selection and one O(1)
                         // local binding. No branch table copy. Host, registry
@@ -356,7 +383,6 @@ public:
                         require(bound.status == SteeringStatus::ready,
                                 movementStatus(bound.status));
                         require(bound.composition.has_value(), MovementStatus::invalidInput);
-                        auto limits = steering_;
                         if (oriented_ && !programFacing_)
                             --limits.maximumTerms;
                         const auto composition = bound.composition->view();
@@ -367,6 +393,9 @@ public:
                                                              context.work,
                                                              pool,
                                                              epoch);
+                        if (preference.terminalSpeedLimit && composition.terminalSpeedLimit)
+                            preference.terminalSpeedLimit =
+                                std::min(*composition.terminalSpeedLimit, steering_.maximumSpeed);
                         if (programFacing_ && preference.status == SteeringStatus::ready) {
                             // Copy one pose observation into the existing physical
                             // proof. No second acquisition or retained recipe view.
@@ -392,11 +421,13 @@ public:
                     const auto desiredVelocity = preferred.velocity.value_or(endpoint.velocity);
                     WorkContext trialWork{context.work, pool};
                     if (oriented_ && !programFacing_) {
-                        auto angular = oriented_->prefer(c.observation,
-                                                         current.candidate.request().duration,
-                                                         *registry_,
-                                                         steering_,
-                                                         trialWork);
+                        auto angular =
+                            oriented_->prefer(c.observation,
+                                              current.candidate.request().duration,
+                                              *registry_,
+                                              steering_,
+                                              trialWork,
+                                              adaptive_ ? std::optional{point} : std::nullopt);
                         health();
                         require(angular.status == MovementStatus::ready, angular.status);
                         require(angular.target && angular.target->angularVelocity,
@@ -633,6 +664,7 @@ public:
     MovementWorld& world_;
     SourceRevision revision_, input_, source_, permission_;
     std::optional<PathAvoidanceSettings> avoidance_;
+    std::optional<AdaptiveFollowingSettings> adaptive_;
     std::shared_ptr<const navigation_detail::OrientedFollowing> oriented_;
     bool programFacing_{};
     std::pmr::vector<Model> models_;
@@ -647,6 +679,12 @@ bool validPathFollowingSettings(const PathFollowingSettings& s) noexcept {
 bool validPathFollowingSettings(const PathFollowingSettings& s, bool usesProgram) noexcept {
     return s.strategy.empty() == usesProgram && nonnegative(s.lookAheadDistance)
            && nonnegative(s.maximumPhaseCost)
+           && (!s.adaptive
+               || (s.maximumLookAheadPhases && s.adaptive->minimumLookAheadDistance > 0
+                   && s.adaptive->minimumLookAheadDistance <= s.lookAheadDistance
+                   && std::isfinite(s.adaptive->lookAheadTime) && s.adaptive->lookAheadTime > 0
+                   && std::isfinite(s.adaptive->maximumLateralAcceleration)
+                   && s.adaptive->maximumLateralAcceleration > 0))
            && (!s.avoidance
                || (!s.maximumRecoveryPhases
                    && navigation_detail::validPhaseAvoidance(*s.avoidance)));

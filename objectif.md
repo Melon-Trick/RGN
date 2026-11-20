@@ -35,16 +35,40 @@ manuel fournit la référence de comparaison.
 [Macenski et al., anticipation et régulation](https://arxiv.org/pdf/2305.20026) ·
 [Van den Berg et al., vitesse préférée et évitement](https://gamma.cs.unc.edu/ORCA/).
 
+### Intégration de l'option
+
+L'utilisateur demande une activation explicite. Le sous-chaînage C++
+`following(...).adaptive(...)` ajoute trois paramètres au contrat de suivi.
+Le DSL Java transmet les mêmes valeurs au résolveur natif. La distance
+de regard existante sert de plafond, avec un plancher et un horizon de
+temps fournis par le profil. Une absence conserve le suivi à distance fixe.
+
+La première jonction éditable fournit deux cordes adjacentes. L'écart de
+leurs tangentes, rapporté à la corde la plus courte, donne une estimation
+discrète de courbure pour limiter l'allure préférée. L'anticipation peut
+alors raccourcir. La régulation reste une préférence avant ORCA et avant
+la vérification physique des deux phases. Elle conserve les limites
+explicites du modèle et les barrières du guide. Une géométrie dégénérée ne
+donne aucune information de courbure. L'option ne rééchantillonne pas une
+trajectoire et n'alloue aucun état par agent.
+[Sullivan, mesure discrète du changement de tangente](https://arxiv.org/pdf/math/0606007).
+
+Pour le regard indépendant, la cible observée par l'hôte est prioritaire.
+Avec l'option activée, le point du guide sert de cible en son absence.
+Une recette qui possède déjà son regard garde son acquisition d'origine.
+Le contrat ne transforme pas une anticipation géométrique en prédiction
+de déplacement du corps.
+
 ### Validation et prochaine action
 
-Auditer le calcul de cible dans `PathFollowingBuilder` et les signaux
-existants de `SteeringProgram`. Identifier le point de composition où
-le profil règle l'anticipation et où le modèle physique expose une entrée
-de passage orienté. Mesurer le coût réel du suivi manuel sur les mêmes
-observations avant d'ajouter la politique native.
+Les cinq catégories et leurs régressions de suivi passent sous Windows
+x64 (63/63). Le banc fermé au sol mesure les écarts observés, les essais
+refusés, le travail, le pic mémoire et l'arrivée pour le suivi fixe et
+adaptatif. Le regard et l'évitement sont exercés au sol et en Volume
+avec une autorité existante. La décision est reproductible à observation
+physique identique.
+[Contrat et mesures](docs/navigation.md#adaptive-steering-plan).
 
-Comparer cinq catégories. Trajet libre à plusieurs vitesses, corridor
-serré, passage orienté fourni par l'hôte, agent mobile avec évitement,
-puis observation périmée et quota épuisé. Relever écart, oscillations,
-temps d'arrivée, refus, travail et mémoire. Qualifier la politique retenue
-par les DSL C++ et Java.
+Le DSL Java expose la même option. Les quatre contrats JNI ciblés
+passent sous Windows x64. Terminer les tests natifs et JNI Linux x64.
+Vérifier ensuite les deux bibliothèques dans le JAR Maven Local publié.

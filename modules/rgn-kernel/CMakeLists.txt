@@ -82,6 +82,7 @@ list(APPEND kernelSources src/motion/steering/registry.cpp src/motion/steering/s
     src/motion/steering/algorithms/keep_side.cpp src/motion/steering/algorithms/passing_side.cpp
     src/motion/steering/algorithms/lane_follow.cpp src/motion/steering/algorithms/lane_center.cpp
     src/motion/steering/algorithms/corridor_follow.cpp
+    src/motion/steering/algorithms/adaptive_following.cpp
     src/motion/steering/algorithms/overtake.cpp src/motion/steering/algorithms/merge.cpp
     src/motion/steering/algorithms/flow_field.cpp src/motion/steering/algorithms/vector_field.cpp
     src/motion/steering/algorithms/surface_flow.cpp
@@ -233,7 +234,8 @@ if(BUILD_TESTING)
     add_executable(rgn.path-following-contracts tests/path_following_tests.cpp)
     target_link_libraries(rgn.path-following-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.path-following-contracts PRIVATE "${rgnStudioFixtures}")
-    foreach(category selection physics authority resources integration recovery recovery-window recovery-refusals
+    foreach(category selection physics authority resources integration adaptive-targets adaptive-corner adaptive-resources
+            recovery recovery-window recovery-refusals
             program-journey program-refusals program-observations-journey program-observations-refusals
             program-observations-publication)
         add_test(NAME "rgn.path-following-${category}" COMMAND rgn.path-following-contracts "${category}")
@@ -373,6 +375,7 @@ if(BUILD_TESTING)
             adaptive-facing-plan adaptive-facing-session adaptive-facing-refusals
             adaptive-avoidance-plan adaptive-avoidance-session adaptive-avoidance-refusals
             adaptive-avoidance-permits adaptive-avoidance-planar conditional-avoidance
+            adaptive-guide-facing adaptive-guide-avoidance
             program-facing program-facing-refusals program-facing-avoidance)
         add_test(NAME "rgn.oriented-following-${category}" COMMAND rgn.oriented-following-contracts "${category}")
         set_tests_properties("rgn.oriented-following-${category}" PROPERTIES TIMEOUT 30)

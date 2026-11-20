@@ -1736,43 +1736,68 @@ Il couvre 79 fichiers et laisse 663 fichiers hors de ce périmètre.
 
 <a id="adaptive-steering-plan"></a>
 
-### Steering automatique sur trajet
+### Suivi adaptatif optionnel
 
-Proposition U23/U25 à expérimenter après le streaming. Ajouter une composition
-optionnelle dans le DSL C++ qui sélectionne le suivi et l'orientation à partir
-du corridor validé et des observations courantes. Réemployer les recettes et
-les gardes de `SteeringProgram`. Partager les primitives entre choix manuels
-et adaptatifs. Garder chaque nouveau calcul dans `algorithms/` sous la
-famille de steering, et la sélection au niveau de la composition.
+Le profil active la politique via le builder C++.
 
-Commencer avec une anticipation bornée selon la vitesse observée et la
-courbure du trajet. Donner la priorité au repère de franchissement déclaré
-par l'hôte quand le mouvement exige un alignement. Réduire l'allure dans
-un passage qui impose un virage serré sous les limites physiques du profil.
-Le choix de la translation, celui du regard et l'évitement conservent leurs
-contrats. Les paramètres viennent du profil. Une observation incomplète
-ou obsolète suit la politique de reprise sélectionnée. L'autorité existante
-valide et publie les commandes. Les mouvements de l'hôte et les modes
-personnalisés conservent leurs contrats.
+```cpp
+profile.following(parameters, maximumPolicyBytes)
+    .linear(steeringAlgorithms::seek)
+    .adaptive({minimumDistance, lookAheadTime, maximumLateralAcceleration})
+    .weights(weights)
+    .end();
+```
 
-Le pilotage utilise l'intervalle entre observations physiques pour les limites
-d'accélération et d'orientation. L'anticipation reste exprimée dans les unités
-du profil. Les appels de rendu et le compteur de frames du streaming peuvent
-changer de cadence sans modifier ces limites.
+Le mode fixe applique la distance du profil. Le mode adaptatif utilise
+cette distance comme plafond et borne le produit de la vitesse observée
+par l'horizon entre le plancher et ce plafond. Les deux distances sont
+en unités du monde. L'horizon est dans l'unité de temps du modèle.
+Un réglage invalide échoue à la résolution du profil.
 
-Comparer au suivi à anticipation fixe et composition manuelle. Appliquer
-d'abord les signaux pris en charge par les observations et le modèle RGN.
-Le vol 3D et les changements de mode physique demandent une qualification
-propre au modèle de mouvement. Évaluer cinq
-catégories. Trajet libre à plusieurs vitesses, corridor serré, passage
-orienté déclaré par l'hôte, obstacle mobile avec évitement, puis
-observation périmée et quota épuisé. Mesurer écart au trajet, oscillations,
-temps d'arrivée, commandes refusées, travail et mémoire, avec parité
-DSL C++/JNI de la politique retenue. Rejouer le même flux physique avec
-des cadences de rendu différentes pour contrôler la stabilité du suivi.
-[Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/gdc99/) ·
-[Macenski et al., suivi adaptatif et régulation de la vitesse](https://arxiv.org/abs/2305.20026) ·
-[Van den Berg et al., ORCA](https://gamma.cs.unc.edu/ORCA/).
+La vitesse souhaitée tient compte de deux cordes adjacentes à la première
+jonction éditable. Le changement de tangente sur la corde la plus courte
+est une estimation de courbure. La vitesse de préférence est plafonnée
+par la racine carrée de l'accélération latérale fournie divisée par cette
+courbure, et l'anticipation peut raccourcir. Le registre applique encore
+les limites d'accélération sur la durée de la phase physique. La durée,
+les évènements du mouvement, les barrières du guide et l'admission restent
+portés par les phases préparées. Le passage à l'évitement utilise la
+vitesse préférée et la validation couvre toujours le corps.
+
+Le regard indépendant utilise le repère observé par l'hôte quand il en
+fournit un. Autrement, le guide fournit la cible à une stratégie angulaire
+comme `rgn.face-target`. Les recettes personnalisées peuvent lire la cible
+du guide et conserver leurs propres observations. Une stratégie de
+prédiction du déplacement garde son besoin d'une prévision fournie.
+
+Les calculs ajoutés prennent O(1) temps et scratch pour deux cordes.
+Ils réutilisent le balayage existant sous le plafond de phases.
+Ils gardent trois scalaires de configuration et aucun historique de
+suivi. La courbure estimée est locale et dépend de la résolution du guide.
+La dérivée de la trajectoire physique donnerait une courbure plus précise
+au coût d'une autre évaluation du mouvement. La politique choisit deux
+cordes déjà disponibles. Le contrôle des trajectoires et des collisions
+reste celui du modèle et de l'autorité de mouvement.
+[Reynolds, suivi de trajet](https://www.red3d.com/cwr/steer/gdc99/) ·
+[Macenski et al., anticipation et régulation en virage](https://arxiv.org/pdf/2305.20026) ·
+[Sullivan, mesure discrète du changement de tangente](https://arxiv.org/pdf/math/0606007) ·
+[Van den Berg et al., vitesse préférée et évitement](https://gamma.cs.unc.edu/ORCA/publications/ORCA.pdf).
+
+| Virage avec deux parois au sol | Vitesse préférée | Essais au virage | Écart maximal | Travail de décision | Pic de décision (o) | Travail d'exécution | Arrivée |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixe | 1,000 | 2 | 0,264 | 196 | 5 336 | 654 | 6 |
+| Adaptatif | 0,420 | 1 | 0,122 | 58 | 5 336 | 485 | 6 |
+
+Les deux modes atteignent le même but avec observation et restitution
+de l'autorité. Le premier essai fixe est refusé par une paroi dans cette
+scène et le poids suivant permet le passage. Le test en ligne droite
+vérifie les bornes et la reproductibilité sur une observation identique.
+Les autres catégories couvrent le regard hôte et l'ORCA avec un pair mobile
+au sol et en Volume, ainsi que les paramètres invalides, les jonctions
+verrouillées et les refus sous quota ou révision périmée. Les transitions
+entre modèles et les vols avec contraintes de pilotage propres à l'hôte
+demandent une qualification distincte.
+[Périmètre reproductible](../tools/test/DEVELOPMENT.md).
 
 ### Extensions à évaluer après le socle
 

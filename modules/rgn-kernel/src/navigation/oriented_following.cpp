@@ -46,9 +46,9 @@ bool validOrientedFollowing(const PathFollowingSettings& settings,
     const bool hasTangent = !axes.tangential.empty();
     const bool validSelection =
         settings.strategy.empty() && !usesProgram
-            ? settings.lookAheadDistance == 0 && !settings.maximumLookAheadPhases && weights.empty()
-                  && !settings.avoidance && std::isfinite(settings.maximumPhaseCost)
-                  && settings.maximumPhaseCost >= 0
+            ? !settings.adaptive && settings.lookAheadDistance == 0
+                  && !settings.maximumLookAheadPhases && weights.empty() && !settings.avoidance
+                  && std::isfinite(settings.maximumPhaseCost) && settings.maximumPhaseCost >= 0
             : validPathFollowingSettings(settings, usesProgram) && !weights.empty()
                   && axes.radial.empty() && !hasTangent
                   && axes.facingTarget == PathFacingTarget::independent;
@@ -153,7 +153,8 @@ OrientedPreference OrientedFollowing::prefer(const MovementObservation& observat
                                              double duration,
                                              const SteeringRegistry& registry,
                                              const SteeringSettings& limits,
-                                             WorkContext& work) const {
+                                             WorkContext& work,
+                                             std::optional<Vec3> guideTarget) const {
     if (world_.steeringFrame() != frame_)
         return {MovementStatus::stale, {}};
     if (!work.work.consume(1))
@@ -174,9 +175,12 @@ OrientedPreference OrientedFollowing::prefer(const MovementObservation& observat
         return {MovementStatus::stale, {}};
     std::optional<SteeringTarget> facingTarget;
     if (facingTarget_ == PathFacingTarget::independent) {
-        if (!observed.facingTarget)
+        if (observed.facingTarget)
+            facingTarget = observed.facingTarget->view();
+        else if (guideTarget)
+            facingTarget = SteeringTarget{*guideTarget};
+        else
             return {MovementStatus::missingData, {}};
-        facingTarget = observed.facingTarget->view();
     }
     const SteeringComposition composition{
         {observed.target, observed.targetMotion ? &*observed.targetMotion : nullptr},

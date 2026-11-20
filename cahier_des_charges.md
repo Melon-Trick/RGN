@@ -155,7 +155,8 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   leur difficulté. Un saut complexe privilégie les repères utiles à
   l'appel ou à la réception. Les déplacements simples laissent davantage
   de liberté au regard. Garder la locomotion et la caméra composables
-  et vérifier le mouvement effectivement réalisé.
+  et vérifier le mouvement effectivement réalisé. Le suivi adaptatif de
+  l'allure et du regard s'active explicitement par profil.
 - **U24 — Smoothing composable et extensible.** Un profil doit pouvoir
   chaîner des algorithmes de smoothing dans un ordre explicite, chacun
   étant utilisable seul ou dans une composition compatible. Catmull–Rom
