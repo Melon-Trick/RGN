@@ -2,8 +2,8 @@
 
 État du 20 novembre 2026. Les **27 points** du périmètre précédent
 sont qualifiés. Les cinq lots du streaming régional sont validés. U30 reste
-ouvert. Theta* en Volume est validé et le cycle any-angle se poursuit avec
-Lazy Theta*.
+ouvert. Theta* et Lazy Theta* sont qualifiés en Volume. Le steering
+automatique sur trajet est le prochain lot.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
 L'[objectif](objectif.md) expose le lot d'implémentation courant.
 
@@ -34,8 +34,9 @@ du socle de streaming.
 - [x] Theta* dans le registre et le DSL, avec raccords physiques validés.
   [Noyau et comparaison A/B](docs/navigation.md#theta-star-volume) ·
   [DSL Java et JAR local](docs/build.md#theta-star-java).
-- [ ] Lazy Theta* dans le même registre, avec validation différée et correction.
-  [Contrat et mesure prévus](docs/navigation.md#lazy-theta-star-volume-plan).
+- [x] Lazy Theta* dans le même registre, avec validation différée et correction.
+  [Contrat et mesures](docs/navigation.md#lazy-theta-star-volume-plan) ·
+  [DSL Java et JAR local](docs/build.md#lazy-theta-star-java).
 
 Le [plan any-angle](docs/navigation.md#any-angle-search-plan) fixe
 les préconditions de source et la comparaison avec A* suivi du lissage.

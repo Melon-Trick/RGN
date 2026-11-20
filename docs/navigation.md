@@ -1725,10 +1725,13 @@ sur ces bancs. Ses étiquettes et sa file occupent davantage de mémoire.
 Sur la scène avec obstacle, A* lissé reste le plus rapide à calculer,
 avec un trajet plus court et un coût de mouvement supérieur.
 
-Les 46 contrats ciblés passent sous Windows x64. Les cinq nouveaux
+Les 46 contrats ciblés passent sous Windows et Linux x64. Les cinq nouveaux
 cas couvrent la relecture d'une action, le rejet par l'enveloppe du corps,
 la priorité corrigée et les anciennes entrées à coût égal, le budget
 et la révision pendant la vérification, puis l'exécution avec le DSL.
+Clang-format 22.1.8 est vérifié sur les sources modifiées. L'audit de nommage
+analyse les six unités modifiées et leurs dépendances sans diagnostic.
+Il couvre 79 fichiers et laisse 663 fichiers hors de ce périmètre.
 [Périmètre reproductible](../tools/test/DEVELOPMENT.md).
 
 <a id="adaptive-steering-plan"></a>

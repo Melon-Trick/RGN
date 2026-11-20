@@ -29468,8 +29468,21 @@ avec les mêmes projections générées.
 `testVolumeLazyThetaPackage` compare cette composition au profil A*
 sur les mêmes ancres, avec le même corps. Il vérifie les extrémités,
 la preuve physique et le passage à une action préparée. Les quatre
-contrats de paquet ciblés passent sous Windows x64 avec JDK25 et
-`-Xcheck:jni`.
+contrats de paquet ciblés passent sous Windows et Linux x64 avec JDK25
+et `-Xcheck:jni`.
+
+Sous WSL, l'ouverture de CMake depuis Gradle a échoué après la génération
+du noyau. La compilation directe a réutilisé les arbres Linux, avec liaison
+de la cible partagée `rgn_java`. Gradle a ensuite installé ce binaire et
+exécuté les quatre contrats. La bibliothèque ELF installée a une pile
+`GNU_STACK` de permissions `RW`. Les messages JVM concernant le JAR
+proviennent de son chargement volontaire comme fichier invalide.
+
+Les paquets partagent la même empreinte d'entrées. Maven Local a remplacé
+`dev.vriege.rgn:rgn-java-bindings:1.0.0` par le JAR qui embarque Windows
+et Linux x64. Le test `BundledBindingContract` a chargé le JAR publié sur
+les deux plateformes, vérifié les octets extraits et passé les parcours
+Ground et Volume.
 [Périmètre de validation](../tools/test/DEVELOPMENT.md).
 
 <a id="theta-star-java"></a>
