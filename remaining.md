@@ -29,7 +29,7 @@ du socle de streaming.
 - [ ] Theta* dans le registre et le DSL, avec raccords physiques validés.
 - [ ] Lazy Theta* dans le même registre, avec validation différée et correction.
 
-Le [plan de navigation](docs/navigation.md#regional-streaming-plan) fixe
+Le [plan any-angle](docs/navigation.md#any-angle-search-plan) fixe
 les préconditions de source et la comparaison avec A* suivi du lissage.
 
 ## Steering automatique sur trajet

@@ -1575,6 +1575,8 @@ priorité et le progrès des demandes urgentes.
 [Epic, concurrence de génération](https://dev.epicgames.com/documentation/unreal-engine/navigation-mesh-settings-in-the-unreal-engine-project-settings) ·
 [Detour, mises à jour incrémentales de tuiles](https://recastnav.com/classdtTileCache.html).
 
+<a id="any-angle-search-plan"></a>
+
 ### Suite requise après le streaming — Theta* et Lazy Theta*
 
 Mettre en œuvre U32 et qualifier les deux recherches any-angle, chacune dans son
@@ -1590,6 +1592,11 @@ l'autre exige une couverture continue issue des sources concernées. Les
 états, les coûts et les crédits restent dans le contrat du solveur. Une
 source arbitraire exige une capacité explicite pour fournir le raccord.
 Comparer à A* suivi du lissage existant à géométrie et budgets égaux.
+Les résultats publiés de Basic Theta* et Lazy Theta* portent sur des grilles.
+Ils motivent les deux modes pour Volume. La qualité et le coût des raccords
+avec un corps, une géométrie sparse et des coûts orientés seront mesurés dans
+RGN. Pour l'utilisateur, le contrat porte sur les raccords exécutables et les
+limites de travail, avec une qualité de trajet mesurée face à la référence.
 
 Qualifier cinq catégories. Raccourci dégagé, obstacle qui oblige la correction
 du parent différé, corps qui ne passe pas malgré la visibilité ponctuelle,
@@ -1622,6 +1629,11 @@ ou obsolète suit la politique de reprise sélectionnée. L'autorité existante
 valide et publie les commandes. Les mouvements de l'hôte et les modes
 personnalisés conservent leurs contrats.
 
+Le pilotage utilise l'intervalle entre observations physiques pour les limites
+d'accélération et d'orientation. L'anticipation reste exprimée dans les unités
+du profil. Les appels de rendu et le compteur de frames du streaming peuvent
+changer de cadence sans modifier ces limites.
+
 Comparer au suivi à anticipation fixe et composition manuelle. Appliquer
 d'abord les signaux pris en charge par les observations et le modèle RGN.
 Le vol 3D et les changements de mode physique demandent une qualification
@@ -1630,7 +1642,8 @@ catégories. Trajet libre à plusieurs vitesses, corridor serré, passage
 orienté déclaré par l'hôte, obstacle mobile avec évitement, puis
 observation périmée et quota épuisé. Mesurer écart au trajet, oscillations,
 temps d'arrivée, commandes refusées, travail et mémoire, avec parité
-DSL C++/JNI de la politique retenue.
+DSL C++/JNI de la politique retenue. Rejouer le même flux physique avec
+des cadences de rendu différentes pour contrôler la stabilité du suivi.
 [Reynolds, steering et locomotion](https://www.red3d.com/cwr/steer/gdc99/) ·
 [Macenski et al., suivi adaptatif et régulation de la vitesse](https://arxiv.org/abs/2305.20026) ·
 [Van den Berg et al., ORCA](https://gamma.cs.unc.edu/ORCA/).
@@ -1937,6 +1950,20 @@ restent à qualifier.
 
 Rejouer le [scope CTest](../tools/test/DEVELOPMENT.md) et
 `python -B tools/test/regional_streaming_profile.py <exécutable> --frames --repetitions 21`.
+
+Rejeu lors de JNI122 sur la référence native Windows x64 Release.
+Les 23 contrats ciblés passent. Les séries de 21 paires retrouvent les mêmes
+compteurs de construction et de mémoire. Sur Ground, le passage propriétaire
+médian va de 2,159 ms en synchrone à 0,050 ms en worker et l'attente après
+soumission vaut 2,481 ms en médiane. Sur le petit cas Volume, ces valeurs
+atteignent respectivement 0,017 ms, 0,013 ms et 0,365 ms. La réserve du
+worker atteint 1 050 224 octets dans ce banc et le détail Ground conserve
+3 224 octets après publication. Conserver les deux mesures pour évaluer le
+dimensionnement des réservations et le coût d'un worker persistant dans Studio.
+Le rejeu de résidence retrouve 46 constructions privées, 13 à froid avec cache
+et aucune à chaud dans chaque domaine. Les références 12 et 128 fenêtres
+gardent les mêmes pics physiques, et les délais scénarisés d'un et de trois pas
+gardent le temps simulé correspondant.
 
 <a id="regional-streaming-revisions"></a>
 

@@ -31,6 +31,20 @@ mixte puis exposer son contrat dans les bindings.
   Les rapports de mesure portent sur une comparaison identique et
   reposent sur des sorties explicites. Le comportement de production
   reste mémoire seule.
+- Pour le comparatif Studio, partir du parcours `regional-passage-availability`
+  en Ground et Volume. La scène expose le même détail aux deux modes au
+  même passage. En mode streamé, le worker construit la géométrie à partir
+  de la scène immuable, puis le thread propriétaire publie sa clé physique
+  et la préparation emprunte son bail. Rejouer ensuite l'admission à partir
+  de l'arrêt observé. Le délai scénarisé rend la référence synchrone
+  comparable. La durée du worker, les passages du propriétaire et le temps
+  simulé du déplacement ont des horloges distinctes. Le plafond par frame
+  s'applique à chaque appel du propriétaire, y compris pendant l'attente.
+  Une simple visualisation de file ne vérifierait pas l'emprunt. Un
+  constructeur lancé dans la frame masquerait le coût du chargement.
+  [Unreal, tuiles dans l'espace chargé](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partitioned-navigation-mesh) ·
+  [Recast, mise à jour incrémentale des tuiles](https://recastnav.com/classdtTileCache.html) ·
+  [LCM, plafonds de génération par frame](https://lcmnav3d.github.io/settings.html).
 
 [JNI, confinement du pointeur d'interface](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
 [C++ Core Guidelines, transfert par valeur entre threads](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp31-pass-small-amounts-of-data-between-threads-by-value) ·
@@ -58,13 +72,16 @@ conservant l'exécuteur de l'hôte. Le fournisseur résident se raccorde
 aux ouvertures du guide et à l'autorité physique existante. Windows
 qualifie huit cibles dont l'arrivée mixte et la fermeture avec baux
 vivants. [Contrat et validation JNI122](docs/build.md#jni-regional-streaming).
+La référence Windows x64 Release retrouve les 23 contrats ciblés et les
+mesures de frame, de résidence et d'attente sur 21 répétitions.
+[Mesures de référence](docs/navigation.md#regional-frame-streaming).
 
 Prochaine action. Raccorder le rapport de frame natif à un trajet
 Studio qui emprunte réellement le détail chargé. Mesurer l'attente
 et les compteurs de cache et de file dans le scénario, puis vérifier
 la reprise physique. Comparer à la référence synchrone sous les
 mêmes limites. Finaliser les tests du paquet JNI Linux et rejouer les
-références de latence, d'attente, de travail et de mémoire. En cas de
+mesures d'attente, de travail et de mémoire sur le trajet Studio. En cas de
 changement JNI, remplacer le JAR Maven Local 1.0.0 après validation de
 ses paquets. Les extensions any-angle et le steering adaptatif
 restent suivis dans [remaining.md](remaining.md).
