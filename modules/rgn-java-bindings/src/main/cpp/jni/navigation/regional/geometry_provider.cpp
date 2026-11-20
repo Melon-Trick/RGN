@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "geometry_provider.h"
+#include "streaming.h"
 #include "configuration.h"
 #include "../values.h"
 #include "../../geometry/ground/values.h"
@@ -322,7 +323,8 @@ Status sourceStatus(rgn::VolumeStatus result) {
     }
 }
 
-rgn::GroundBuildResult buildGround(Input& input, Record& mesh, Record& limits, const Rows& rows) {
+rgn::GroundBuildResult
+buildGround(Input& input, Record& mesh, rgn::GroundBuildLimits limits, const Rows& rows) {
     auto& env = input.env;
     const auto bounds = geometry::bounds(env, mesh.object("localBounds", "Lrgn/geometry/Bounds;"));
     if (!bounds)
@@ -342,34 +344,46 @@ rgn::GroundBuildResult buildGround(Input& input, Record& mesh, Record& limits, c
          *bounds,
          input.revision},
         ground::settings(mesh),
-        {size(limits.wide("meshTemporaryBytes")),
-         size(limits.wide("meshRetainedBytes")),
-         size(limits.wide("meshCells"))},
+        limits,
         input.work,
         input.memory);
 }
 
-rgn::RegionalGeometryBuild readGround(Input& input, Record& detail) {
+rgn::RegionalGeometryBuild
+readGround(Input& input, Record& detail, std::optional<rgn::RegionalGeometryLease> lease) {
     auto& env = input.env;
-    Record mesh(env, detail.object("mesh", "Lrgn/navigation/ground/GroundRequest$Mesh;"));
     Record limits(
         env, detail.object("limits", "Lrgn/navigation/regional/RegionalGeometry$GroundLimits;"));
     Sequence sequence(env);
-    const Rows triangles(mesh, sequence, "triangles"), anchors(detail, sequence, "anchors"),
-        moves(detail, sequence, "moves");
+    const Rows anchors(detail, sequence, "anchors"), moves(detail, sequence, "moves");
     if (!anchors.count())
         return {Status::invalid, {}};
     if (moves.count() > size(limits.wide("movementChoices")))
         return {Status::memoryLimit, {}};
-    triangles.charge(input.transferBytes, triangleBytes);
+    std::optional<Record> mesh;
+    std::optional<Rows> triangles;
+    if (!lease) {
+        mesh.emplace(env, detail.object("mesh", "Lrgn/navigation/ground/GroundRequest$Mesh;"));
+        triangles.emplace(*mesh, sequence, "triangles");
+        triangles->charge(input.transferBytes, triangleBytes);
+    }
     anchors.charge(input.transferBytes, stateBytes);
     moves.charge(input.transferBytes, movementBytes);
-    chargeDecode(input, triangles.count() + anchors.count() + moves.count());
+    chargeDecode(input, (triangles ? triangles->count() : 0) + anchors.count() + moves.count());
     auto choices =
         readSelectedChoices(input, detail, sequence, moves, size(limits.wide("movementChoices")));
-    auto built = buildGround(input, mesh, limits, triangles);
-    if (!built.mesh)
-        return {sourceStatus(built.status), {}};
+    std::unique_ptr<rgn::GroundMesh> geometry;
+    if (!lease) {
+        auto built = buildGround(input,
+                                 *mesh,
+                                 {size(limits.wide("meshTemporaryBytes")),
+                                  size(limits.wide("meshRetainedBytes")),
+                                  size(limits.wide("meshCells"))},
+                                 *triangles);
+        if (!built.mesh)
+            return {sourceStatus(built.status), {}};
+        geometry = std::move(built.mesh);
+    }
     std::pmr::vector<rgn::MovementState> states(&input.memory);
     states.reserve(anchors.count());
     anchors.each(env, "rgn/movement/State", [&](jobject item) {
@@ -381,20 +395,24 @@ rgn::RegionalGeometryBuild readGround(Input& input, Record& detail) {
     if (!choices)
         choices.emplace(input, moves, false);
     Sampler sampler(input, detail.object("sampler", "Lrgn/navigation/ground/GroundHost$Sampler;"));
-    return rgn::buildRegionalGroundSource(
-        std::move(built.mesh),
-        sampler,
-        states,
-        choices->values(),
-        input.body,
-        {detail.number("edgeSpacing"), detail.number("projectionDistance")},
-        {size(limits.wide("sourceStates")), size(limits.wide("sourceBytes"))},
-        input.revision,
-        input.work,
-        input.memory);
+    const auto prepare = [&](auto value) {
+        return rgn::buildRegionalGroundSource(
+            std::move(value),
+            sampler,
+            states,
+            choices->values(),
+            input.body,
+            {detail.number("edgeSpacing"), detail.number("projectionDistance")},
+            {size(limits.wide("sourceStates")), size(limits.wide("sourceBytes"))},
+            input.revision,
+            input.work,
+            input.memory);
+    };
+    return lease ? prepare(std::move(*lease)) : prepare(std::move(geometry));
 }
 
-rgn::RegionalGeometryBuild readVolume(Input& input, Record& detail) {
+rgn::RegionalGeometryBuild
+readVolume(Input& input, Record& detail, std::optional<rgn::RegionalGeometryLease> lease) {
     auto& env = input.env;
     Record limits(
         env, detail.object("limits", "Lrgn/navigation/regional/RegionalGeometry$VolumeLimits;"));
@@ -416,18 +434,22 @@ rgn::RegionalGeometryBuild readVolume(Input& input, Record& detail) {
     if (entry == exit || !entry.position.finite() || !entry.velocity.finite()
         || !exit.position.finite() || !exit.velocity.finite())
         return {Status::invalid, {}};
-    auto built = volume::buildSparse(
-        env,
-        input.revision,
-        detail.object("domain", "Lrgn/navigation/volume/VolumeRequest$Domain;"),
-        detail.object("classifier", "Lrgn/navigation/volume/VolumeHost$Classifier;"),
-        {size(limits.wide("temporaryBytes")),
-         size(limits.wide("retainedBytes")),
-         size(limits.wide("cells"))},
-        input.work,
-        input.memory);
-    if (!built.volume)
-        return {sourceStatus(built.status), {}};
+    std::unique_ptr<rgn::Volume> geometry;
+    if (!lease) {
+        auto built = volume::buildSparse(
+            env,
+            input.revision,
+            detail.object("domain", "Lrgn/navigation/volume/VolumeRequest$Domain;"),
+            detail.object("classifier", "Lrgn/navigation/volume/VolumeHost$Classifier;"),
+            {size(limits.wide("temporaryBytes")),
+             size(limits.wide("retainedBytes")),
+             size(limits.wide("cells"))},
+            input.work,
+            input.memory);
+        if (!built.volume)
+            return {sourceStatus(built.status), {}};
+        geometry = std::move(built.volume);
+    }
     std::pmr::vector<rgn::VolumeMovementVariant> states(&input.memory);
     states.reserve(variants.count());
     variants.each(env, "rgn/navigation/volume/VolumeRequest$Variant", [&](jobject item) {
@@ -437,19 +459,78 @@ rgn::RegionalGeometryBuild readVolume(Input& input, Record& detail) {
     });
     if (!choices)
         choices.emplace(input, moves, true);
-    return rgn::buildRegionalVolumeSource(std::move(built.volume),
-                                          entry,
-                                          exit,
-                                          states,
-                                          choices->values(),
-                                          input.body,
-                                          {size(limits.wide("sourceBytes")),
-                                           size(limits.wide("sourceScratchBytes")),
-                                           size(limits.wide("proposalsPerState"))},
-                                          input.revision,
-                                          input.work,
-                                          input.memory);
+    const auto prepare = [&](auto value) {
+        return rgn::buildRegionalVolumeSource(std::move(value),
+                                              entry,
+                                              exit,
+                                              states,
+                                              choices->values(),
+                                              input.body,
+                                              {size(limits.wide("sourceBytes")),
+                                               size(limits.wide("sourceScratchBytes")),
+                                               size(limits.wide("proposalsPerState"))},
+                                              input.revision,
+                                              input.work,
+                                              input.memory);
+    };
+    return lease ? prepare(std::move(*lease)) : prepare(std::move(geometry));
 }
+}
+
+rgn::RegionalGeometryProduct buildStreamingGeometry(JNIEnv& env,
+                                                    jobject geometry,
+                                                    const rgn::RegionalGeometryKey& key,
+                                                    rgn::RegionalGeometryReservation reservation,
+                                                    rgn::WorkBudget& work,
+                                                    std::pmr::memory_resource& memory) {
+    const auto ground = key.domain == rgn::NavigationSourceDomain::ground;
+    const auto control = ground ? rgn::RecastGroundBuilder::controlBytes()
+                                : rgn::SparseVolumeBuilder::controlBytes();
+    if (reservation.maximumExternalBytes < control)
+        return {Status::memoryLimit, {}};
+    try {
+        const auto type =
+            checked(env,
+                    env.FindClass(ground ? "rgn/navigation/regional/RegionalStreaming$Ground"
+                                         : "rgn/navigation/regional/RegionalStreaming$Volume"));
+        requireInstance(env, geometry, type);
+        Record detail(env, geometry);
+        Record limits(
+            env,
+            detail.object("limits", "Lrgn/navigation/regional/RegionalStreaming$GeometryLimits;"));
+        const auto temporary = size(limits.wide("temporaryBytes"));
+        const auto retained = size(limits.wide("retainedBytes"));
+        const auto cells = size(limits.wide("cells"));
+        if (ground) {
+            Record mesh(env, detail.object("mesh", "Lrgn/navigation/ground/GroundRequest$Mesh;"));
+            Sequence sequence(env);
+            const Rows rows(mesh, sequence, "triangles");
+            Input input{env,
+                        nullptr,
+                        nullptr,
+                        key.region,
+                        {},
+                        reservation.maximumResourceBytes,
+                        work,
+                        memory,
+                        nullptr};
+            rows.charge(input.transferBytes, triangleBytes);
+            chargeDecode(input, rows.count());
+            auto built = buildGround(input, mesh, {temporary, retained, cells}, rows);
+            return {sourceStatus(built.status), std::move(built.mesh)};
+        }
+        auto built = volume::buildSparse(
+            env,
+            key.region,
+            detail.object("domain", "Lrgn/navigation/volume/VolumeRequest$Domain;"),
+            detail.object("classifier", "Lrgn/navigation/volume/VolumeHost$Classifier;"),
+            {temporary, retained, cells},
+            work,
+            memory);
+        return {sourceStatus(built.status), std::move(built.volume)};
+    } catch (const Refusal& refusal) {
+        return {refusal.status, {}};
+    }
 }
 
 rgn::RegionalMovementLoad readGeometryRegion(JNIEnv& env,
@@ -457,6 +538,7 @@ rgn::RegionalMovementLoad readGeometryRegion(JNIEnv& env,
                                              jmethodID description,
                                              jobject result,
                                              rgn::SourceRevision requested,
+                                             const rgn::MovementWorld& world,
                                              rgn::MovementBody body,
                                              std::size_t maximumTransferBytes,
                                              rgn::WorkBudget& work,
@@ -504,6 +586,25 @@ rgn::RegionalMovementLoad readGeometryRegion(JNIEnv& env,
         const auto groundType =
             checked(env, env.FindClass("rgn/navigation/regional/RegionalGeometry$Ground"));
         const bool ground = env.IsInstanceOf(source, groundType);
+        const auto domain =
+            ground ? rgn::NavigationSourceDomain::ground : rgn::NavigationSourceDomain::volume;
+        std::optional<rgn::RegionalGeometryLease> lease;
+        if (const auto owner = load.object(
+                "stream", "Lrgn/internal/jni/navigation/regional/NativeRegionalStreaming;")) {
+            if (!work.consume(1))
+                return {Status::workLimit, {}};
+            auto acquired = lookupStreamingGeometry(
+                env,
+                owner,
+                load.object("key", "Lrgn/navigation/regional/RegionalStreaming$Key;"),
+                requested,
+                world.revision(),
+                domain,
+                work);
+            if (acquired.status != Status::ready)
+                return {acquired.status, {}};
+            lease.emplace(std::move(acquired.geometry));
+        }
         Input input{env,
                     bridge,
                     description,
@@ -513,7 +614,8 @@ rgn::RegionalMovementLoad readGeometryRegion(JNIEnv& env,
                     work,
                     memory,
                     configuration};
-        auto built = ground ? readGround(input, detail) : readVolume(input, detail);
+        auto built = ground ? readGround(input, detail, std::move(lease))
+                            : readVolume(input, detail, std::move(lease));
         if (!built.source)
             return {built.status, {}};
         return {Status::ready,
@@ -523,8 +625,7 @@ rgn::RegionalMovementLoad readGeometryRegion(JNIEnv& env,
                                           rotation,
                                           positionError,
                                           velocityError,
-                                          ground ? rgn::NavigationSourceDomain::ground
-                                                 : rgn::NavigationSourceDomain::volume}};
+                                          domain}};
     } catch (const Refusal& failure) {
         return {failure.status, {}};
     } catch (const rgn::QuotaResource::LimitExceeded&) {

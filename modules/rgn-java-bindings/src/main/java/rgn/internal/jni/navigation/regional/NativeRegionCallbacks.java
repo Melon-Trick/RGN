@@ -18,6 +18,7 @@ import rgn.navigation.ground.GroundHost.Sample;
 import rgn.navigation.ground.GroundHost.Sampler;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
+import rgn.navigation.regional.RegionalStreaming.Key;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -38,12 +39,17 @@ public final class NativeRegionCallbacks extends NativeCallback {
     private static MovementDescription declaredDescription(CubicMovement movement) {
         return MovementValues.description(movement, OptionalDouble.empty(), false, Optional.empty());
     }
-    private record GeometryLoad(Availability status, RegionalGeometry.Region region, long work) {}
+    private record GeometryLoad(Availability status, RegionalGeometry.Region region, long work,
+                                NativeRegionalStreaming stream, Key key) {}
     private static GeometryLoad loadGeometry(RegionalGeometry.Provider provider,
                                               Revision requested, long transferBytes,
                                               long availableWork) {
         var loaded = provider.load(requested, transferBytes, availableWork);
-        return new GeometryLoad(availability(loaded.status()), loaded.region(), loaded.work());
+        if (loaded.status() == Status.READY && provider instanceof NativeRegionalStreaming.Resident cached)
+            return new GeometryLoad(availability(loaded.status()), loaded.region(), loaded.work(),
+                                    cached.stream(), cached.key(requested));
+        return new GeometryLoad(availability(loaded.status()), loaded.region(), loaded.work(),
+                                null, null);
     }
     private static Sample sampleGround(Sampler sampler, int polygon, Vec3 point, long work) {
         return sampler.sample(polygon, point, work);

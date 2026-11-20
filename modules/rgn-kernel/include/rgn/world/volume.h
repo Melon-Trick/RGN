@@ -162,6 +162,8 @@ public:
 // streaming, probabilistic fusion, collision library or production file IO.
 class SparseVolumeBuilder final : public VolumeBuilder {
 public:
+    // Fixed tree control outside the caller's PMR.
+    static std::size_t controlBytes() noexcept;
     VolumeBuildResult build(VolumeGeometry&,
                             const VolumeBuildInput&,
                             VolumeSettings,

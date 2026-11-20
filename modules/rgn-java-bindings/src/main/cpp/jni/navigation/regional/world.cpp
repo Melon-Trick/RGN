@@ -112,11 +112,15 @@ pickDetail(JNIEnv& env, jobject declared, jobject geometry, jobject source) {
 }
 class Provider final : public rgn::RegionalMovementProvider {
 public:
-    Provider(
-        JNIEnv& env, jobject callback, std::size_t bytes, rgn::MovementBody body, Transfer transfer)
+    Provider(JNIEnv& env,
+             jobject callback,
+             std::size_t bytes,
+             rgn::MovementBody body,
+             const rgn::MovementWorld& world,
+             Transfer transfer)
         : dispatch_(
               env, callback, "rgn/internal/jni/navigation/regional/NativeRegionCallbacks", 128),
-          bytes_(bytes), body_(body), transfer_(transfer) {
+          bytes_(bytes), body_(body), world_(world), transfer_(transfer) {
         if (transfer_.detail != Detail::source) {
             load_ =
                 transfer_.detail == Detail::declared
@@ -191,6 +195,7 @@ private:
                                               description_,
                                               output,
                                               revision,
+                                              world_,
                                               body_,
                                               transfer_.bytes,
                                               work,
@@ -294,6 +299,7 @@ private:
     CallbackDispatch dispatch_;
     std::size_t bytes_;
     rgn::MovementBody body_;
+    const rgn::MovementWorld& world_;
     Transfer transfer_;
     jmethodID load_{}, prepareLoad_{}, description_{};
 };
@@ -518,7 +524,8 @@ PreparedWindow prepareWindow(JNIEnv* env,
         departure.emplace(*stopped->previous, stopped->observed, std::move(connector));
     }
     builder.body(input.body, movement::shareWorld(world));
-    regional::Provider provider(*env, callback, caps.callbackBytes, input.body, transfer);
+    regional::Provider provider(
+        *env, callback, caps.callbackBytes, input.body, world->value(), transfer);
     // One/two region leases and two sequence allocator pins: O(1) bridge
     // controls, no copied graph/plan chain. Per-plan and shared aggregate PMR
     // limits both apply; VM/host/control-block allocation costs are separate.
@@ -735,6 +742,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
             detail->callback,
             repair->limits.callbackBytes,
             route.body,
+            repair->world->value(),
             regional::Transfer{repair->maximumTransferBytes, detail->kind, detail->domain});
         rgn::RegionalMovementStatistics statistics;
         std::optional<rgn::SourceRevision> missingRegion;

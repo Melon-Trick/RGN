@@ -145,6 +145,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/regional/configuration.cpp
     src/main/cpp/jni/navigation/regional/declared_provider.cpp
     src/main/cpp/jni/navigation/regional/geometry_provider.cpp
+    src/main/cpp/jni/navigation/regional/streaming.cpp
     src/main/cpp/jni/navigation/regional/topology.cpp
     src/main/cpp/jni/navigation/regional/route_query.cpp
     src/main/cpp/jni/navigation/regional/execution.cpp
@@ -187,7 +188,8 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/movement/engagement.cpp
     src/main/cpp/jni/movement/catalogue/catalogue.cpp
     src/main/cpp/jni/movement/catalogue/values.cpp src/main/cpp/jni/movement/catalogue/selection.cpp)
-target_link_libraries(rgn_java_jni PRIVATE rgn_java_support RGN::Kernel)
+find_package(Threads REQUIRED)
+target_link_libraries(rgn_java_jni PRIVATE rgn_java_support RGN::Kernel Threads::Threads)
 target_compile_definitions(rgn_java_jni PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java_jni PRIVATE src/main/cpp
     "${rgnChangesGenerated}/cpp"

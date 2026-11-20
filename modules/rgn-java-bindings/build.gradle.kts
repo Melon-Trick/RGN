@@ -278,6 +278,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/GroundSessionContract.java", "rgn/RegionalRouteContract.java", "rgn/RegionalRestartContract.java",
     "rgn/RegionalRepairContract.java", "rgn/RegionalCatalogueContract.java", "rgn/JniRegionalRepairContract.java",
     "rgn/RegionalPeerTransferContract.java",
+    "rgn/RegionalStreamingContract.java",
     "rgn/SteeringContract.java", "rgn/SteeringTargetsContract.java",
     "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringProgramContract.java", "rgn/SteeringProgramPhaseContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
@@ -936,6 +937,10 @@ val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRo
 val testJniRegionalRouteQueryJava =
     bindingTest("testJniRegionalRouteQueryJava", "rgn.RegionalRouteContract", category = "jni-query")
 bindingTest("testRegionalRoutePackage", "rgn.RegionalRouteContract", packaged = true)
+for (category in listOf("frames", "revisions", "resources", "mixed")) {
+    bindingTest("testRegionalStreaming"+category.replaceFirstChar { it.uppercase() }+"Package",
+        "rgn.RegionalStreamingContract", packaged = true, category = category)
+}
 val testSteeringRecipePhaseJava = bindingTest("testSteeringRecipePhaseJava", "rgn.SteeringRecipePhaseContract")
 bindingTest("testSteeringRecipePhasePackage", "rgn.SteeringRecipePhaseContract", packaged = true)
 bindingTest("testSteeringProgramPhaseJava", "rgn.SteeringProgramPhaseContract")

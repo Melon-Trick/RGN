@@ -352,6 +352,10 @@ Tree::classify(const Aabb& query, std::size_t scratch, WorkContext& context) con
 }
 } // namespace
 
+std::size_t SparseVolumeBuilder::controlBytes() noexcept {
+    return sizeof(Tree);
+}
+
 VolumeBuildResult SparseVolumeBuilder::build(VolumeGeometry& geometry,
                                              const VolumeBuildInput& input,
                                              VolumeSettings settings,

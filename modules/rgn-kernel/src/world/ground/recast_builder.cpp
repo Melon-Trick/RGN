@@ -472,6 +472,10 @@ GroundBuildResult buildGround(const GroundBuildInput& input,
 }
 } // namespace
 
+std::size_t RecastGroundBuilder::controlBytes() noexcept {
+    return sizeof(Topology) + sizeof(Mesh);
+}
+
 GroundBuildResult RecastGroundBuilder::build(const GroundBuildInput& input,
                                              const GroundSettings& settings,
                                              GroundBuildLimits limits,

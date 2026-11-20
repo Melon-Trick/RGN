@@ -194,6 +194,8 @@ public:
 };
 class RecastGroundBuilder final : public GroundBuilder {
 public:
+    // Fixed topology and mesh controls outside the caller's PMR.
+    static std::size_t controlBytes() noexcept;
     GroundBuildResult build(const GroundBuildInput&,
                             const GroundSettings&,
                             GroundBuildLimits,

@@ -1,3 +1,13 @@
+<!-- Scope : streaming régional JNI122 -->
+
+Cibler `testRegionalStreaming{Frames,Revisions,Resources,Mixed}Package`
+dans `:rgn-java-bindings`, puis rejouer `testRegionalRoutePackage`,
+`testJniRegionalPlan{Consumers,Resources}Package` et la compatibilité JNI.
+Vérifier partage, pression et publication partielle pendant le travail
+des workers, rejet d'une révision retirée, retour de l'enveloppe après
+refus et trajectoire Ground–Volume–Ground via le fournisseur résident.
+Un plan déjà admis conserve les baux physiques après fermeture du stream.
+
 <!-- Scope : diagnostic régional JNI121 -->
 
 Cibler `:rgn-java-bindings:testRegionalRoutePackage`,

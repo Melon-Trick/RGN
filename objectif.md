@@ -53,13 +53,18 @@ demandeur Java pour les ouvertures directe et réparable. La projection
 JNI121 et la garde d'ABI passent sur le paquet Windows x64.
 [Diagnostic et bancs JNI](docs/build.md#jni-regional-missing-detail).
 
-Prochaine action. Raccorder les entrées géométriques possédées,
-l'exécuteur et le fournisseur résident au propriétaire JNI régional.
-Exposer les limites de frame, la résidence et les refus depuis ce même
-propriétaire, puis les diagnostics Studio. Tester la concurrence et
-la fin des emprunts, les plafonds et les révisions, ainsi que la parité
-des trajets natifs et Java. Rejouer les références de latence, d'attente,
-de travail et de mémoire et qualifier les consommateurs ciblés. En cas de
+JNI122 projette le pilotage par frame, la résidence et les refus en
+conservant l'exécuteur de l'hôte. Le fournisseur résident se raccorde
+aux ouvertures du guide et à l'autorité physique existante. Windows
+qualifie huit cibles dont l'arrivée mixte et la fermeture avec baux
+vivants. [Contrat et validation JNI122](docs/build.md#jni-regional-streaming).
+
+Prochaine action. Raccorder le rapport de frame natif à un trajet
+Studio qui emprunte réellement le détail chargé. Mesurer l'attente
+et les compteurs de cache et de file dans le scénario, puis vérifier
+la reprise physique. Comparer à la référence synchrone sous les
+mêmes limites. Finaliser les tests du paquet JNI Linux et rejouer les
+références de latence, d'attente, de travail et de mémoire. En cas de
 changement JNI, remplacer le JAR Maven Local 1.0.0 après validation de
 ses paquets. Les extensions any-angle et le steering adaptatif
 restent suivis dans [remaining.md](remaining.md).

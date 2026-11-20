@@ -29384,6 +29384,64 @@ par défaut de la session.
 [CMake, compilateur configuré](https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER.html) ·
 [Windows, recherche des DLL](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order).
 
+<a id="jni-regional-streaming"></a>
+
+### Pilotage régional par frame dans les bindings
+
+U25, U31, JNI122. `RegionalStreaming.advance` fournit les observations,
+les plafonds et le crédit à l'ordonnanceur C++. Le rapport réunit
+les compteurs de cette frame et la résidence du même cache, avec le
+coût du décodage dans le crédit propriétaire. Les observations du guide
+et le préchargement partagent la priorité, la déduplication et la
+barrière de révision du noyau. L'hôte choisit ses threads et y appelle
+`runOne` pour consommer les travaux admis.
+
+La file possède C places de travail pour C jobs en vol. Chaque
+transfert par anneau utilise O(1) opérations et aucun octet temporaire,
+avec O(C) places de contrôle préallouées. Une frame rend la main en cas
+de contention sur la file. Le décodage d'une frame utilise O(R + K)
+comparaisons et lectures JNI pour R observations et K clés lues sous
+les limites explicites. Les tableaux de contrôle occupent O(R + K)
+places préallouées et les références locales restent bornées par ligne.
+Les coûts des callbacks et du moteur restent facturés séparément au
+crédit prévu par chaque contrat. Les allocations de la JVM et les
+snapshots Java appartiennent à l'hôte.
+
+Le worker reçoit la clé exacte et construit à partir d'un snapshot
+Ground ou Volume fourni par l'hôte pour ce travail. Le bridge retient
+le constructeur Java via une référence globale. Les conversions et
+la classification Volume utilisent le `JNIEnv` du worker courant.
+Le sampler Ground et les décisions de mouvement restent dans l'appel
+propriétaire de la fenêtre. Les contrôles géométriques hors PMR sont
+réservés avant construction. Un échec du constructeur garde son
+exception sur le worker et remonte comme refus du ticket au propriétaire.
+Un pont qui emprunterait les données de préparation de la frame sur
+un worker exposerait des références locales et un monde modifiable.
+
+`residentProvider` emploie les descriptions et profils de la fenêtre
+existante et acquiert un bail auprès du cache courant, sous la clé du
+monde, de la région et de la construction. Les préparateurs Ground et
+Volume empruntent cette géométrie via les mêmes fabriques natives.
+Une fenêtre peut garder son bail après fermeture du stream. La
+fermeture ferme l'accès worker après la garde JNI et attend ses emprunts
+en cours. Les permis et reçus continuent de passer par les propriétaires
+de mouvement et du monde régional.
+[JNI, confinement de l'interface et références globales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
+[C++ ISO, acquisition non bloquante du mutex](https://eel.is/c++draft/thread.mutex.requirements.mutex) ·
+[JDK, contrat de l'exécuteur hôte](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Executor.html) ·
+[Contrats natifs et comparaison](navigation.md#regional-streaming-mixed).
+
+Les quatre scénarios `RegionalStreaming` et quatre régressions de
+paquet et de compatibilité passent sous Windows x64 avec JDK25 et
+`-Xcheck:jni`. Deux workers peuvent retenir leurs snapshots pendant
+qu'une frame rend la main. Le banc observe la déduplication, la
+publication partielle, les réservations, la stabilisation après edit
+et le retour de l'enveloppe après exception. Dans le témoin mixte,
+un refus de capacité confirme que les trois géométries sont empruntées
+par les deux fenêtres. L'exécution rejoint le même état au même temps
+que le témoin synchrone après fermeture du stream.
+[Périmètre et commandes](../tools/test/DEVELOPMENT.md).
+
 <a id="geometry-provider-resource-order-jni114"></a>
 
 ### Refus de ressources des fournisseurs Ground et Volume
