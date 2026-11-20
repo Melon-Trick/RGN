@@ -65,12 +65,12 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
 - [x] Builder `Robot` composant le profil, les observations de l'hôte
   et les actions RGN via la session et l'autorité de mouvement existantes.
   [Contrats et résultats Windows/Linux](docs/architecture.md#mission-robot).
-- [ ] Projection Java du contrat C++, inspection et rejeu bornés.
+- [x] Projection Java du contrat C++, inspection et rejeu bornés.
   [Conditions et décisions JNI](docs/architecture.md#mission-decisions-java) ·
   [Graphe typé, historique et minuteries JNI](docs/architecture.md#mission-machine-java) ·
-  [Actions et sous-machines JNI](docs/architecture.md#mission-actions-java).
-  Qualifier une mission complète sur un hôte de test générique dans
-  les deux langages, puis les paquets JNI et le JAR local.
+  [Actions et sous-machines JNI](docs/architecture.md#mission-actions-java) ·
+  [Parité C++/Java et rejeu Java](docs/architecture.md#mission-robot-java) ·
+  [JAR local qualifié sur Windows et Linux x64](docs/build.md#mission-robot-maven-local).
 
 ## Nouvelles capacités
 

@@ -179,6 +179,24 @@ avant de remplacer une DLL utilisée sous Windows.
 [Oracle, installation atomique d'un fichier](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Files.html) ·
 [Oracle, chargement avec un chemin absolu](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.html#load(java.lang.String)).
 
+<a id="mission-robot-maven-local"></a>
+
+### Mission Robot dans le JAR Maven Local
+
+`dev.vriege.rgn:rgn-java-bindings:1.0.0` contient `rgn.mission.Robot`
+et les images JNI de révision 126 pour Windows et Linux x64. Les deux
+paquets partagent l'empreinte `BINDING_INPUTS`. Le JAR Maven Local a
+la même empreinte SHA-256 que l'assemblage Gradle.
+
+Le banc `rgn.BundledBindingContract` a chargé le JAR publié sur les
+deux systèmes avec `-Xcheck:jni`. Il vérifie le remplacement d'une image
+périmée, la réutilisation après chargement, Ground, Volume et le parcours
+Robot avec rejeu des reçus. Les binaires Linux ont été reliés dans les
+arbres CMake existants après une attente d'entrées-sorties de Gradle en
+WSL. Gradle a ensuite assemblé les paquets existants.
+[Parcours, reçus et limites du rejeu](architecture.md#mission-robot-java) ·
+[Commandes de validation ciblée](../tools/test/DEVELOPMENT.md).
+
 ## Contexte et décisions
 
 L’utilisateur a approuvé l’organisation C++/Gradle puis demandé la reprise du
