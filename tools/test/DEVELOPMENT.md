@@ -1,3 +1,11 @@
+<!-- Scope : Robot et autorité de navigation -->
+
+Construire `rgn.navigation-session-contracts` et les quatre cibles de
+mission ci-dessous. Cibler `rgn.robot-*`, `rgn.mission-*`,
+`rgn.navigation-context-execution`, `rgn.navigation-session-authority`
+et `rgn.navigation-restart-authority`. Le Robot réutilise l'hôte
+physique des scénarios de session.
+
 <!-- Scope : actions de mission -->
 
 Construire `rgn.mission-action-contracts` puis cibler

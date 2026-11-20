@@ -49,6 +49,33 @@ les compose avec les contrats natifs déjà qualifiés.
 [ROS 2, résultats et annulation corrélés](https://design.ros2.org/articles/actions.html) ·
 [WPILib, commandes et propriété des ressources](https://docs.wpilib.org/en/stable/docs/software/commandbased/command-scheduler.html).
 
+Le builder capture le contexte de navigation, le profil et les identités
+d'action déclarées. Une action de navigation renvoie une valeur unitaire
+à la mission et réserve la ressource de déplacement commune du corps.
+Le builder vérifie ces contrats dans les définitions, y compris les
+sous-machines. L'hôte résout l'ordre en entrée canonique et fournit des
+observations fraîches au protocole de mouvement. Il applique les ordres
+du `MovementExecution` avec son transport existant. Les autres ordres
+d'action continuent de passer par le protocole générique.
+
+Le Robot retient une tentative et ses budgets cumulatifs. Il avance le
+planning par appels bornés et choisit l'admission ou le suivi configuré
+avec les ports fournis. Une commande physique encore en attente reste
+inspectable. Un reçu logique préparé peut attendre un crédit sans
+réémettre la commande physique. La seule origine des reçus d'action
+de navigation est le propriétaire qui interprète les preuves de la
+session. L'hôte donne à chaque Robot une identité de vie unique pour
+la mission. Il fournit l'identité physique dans la résolution, avec
+une identité différente lors d'un départ sur preuve d'arrêt. Le Robot
+fournit la révision croissante de chaque tentative.
+
+L'hôte fournit les permissions de suivi après la préparation du guide.
+Le Robot emprunte ces ports pendant l'admission synchrone et utilise
+la révision effective du guide. La première résolution possède les
+vues de monde et les révisions pour ouvrir la session. Une reprise
+peut transmettre une preuve d'arrêt et un raccord explicite à
+`AgentPlanRequest::afterStop`.
+
 ### Validation et prochaine action
 
 Tracer le chemin natif du builder d'agent à l'exécution et rapprocher

@@ -15,6 +15,7 @@ struct MissionSubmachine;
 struct MissionActionBinding;
 struct MissionActionPoll;
 struct MissionActionReceipt;
+enum class MissionActionPhase;
 
 struct MissionStateId {
     std::uint64_t value;
@@ -168,6 +169,7 @@ public:
     [[nodiscard]] MissionFactReading fact(MissionFactId, WorkBudget&) const noexcept;
     [[nodiscard]] DecisionStatus setFact(MissionFactWrite, WorkBudget&) noexcept;
     [[nodiscard]] MissionActionPoll nextAction(WorkBudget&) noexcept;
+    [[nodiscard]] MissionActionPhase actionPhase() const noexcept;
     [[nodiscard]] DecisionStatus receiveAction(const MissionActionReceipt&, WorkBudget&) noexcept;
     [[nodiscard]] DecisionStatus cancelAction(WorkBudget&) noexcept;
     [[nodiscard]] DecisionStatus resumeAction(WorkBudget&) noexcept;
@@ -201,6 +203,7 @@ public:
 
 private:
     friend class StateMachineBuilder;
+    friend class RobotBuilder;
     explicit StateMachine(std::shared_ptr<const mission_detail::MachineStorage>) noexcept;
     std::shared_ptr<const mission_detail::MachineStorage> data_;
 };

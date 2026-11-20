@@ -106,6 +106,7 @@ list(APPEND kernelSources src/motion/smoothing/registry.cpp
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 list(APPEND kernelSources src/mission/condition.cpp src/mission/decision.cpp
+    src/mission/robot.cpp src/mission/robot_builder.cpp src/mission/robot_navigation.cpp
     src/mission/action_plan.cpp src/mission/action_run.cpp src/mission/mission_actions.cpp
     src/mission/detail/action_binding.cpp src/mission/algorithms/action_ready.cpp
     src/mission/state_machine.cpp src/mission/mission_instance.cpp src/mission/submachine_run.cpp
@@ -517,6 +518,10 @@ if(BUILD_TESTING)
     add_executable(rgn.navigation-session-contracts tests/navigation_session_tests.cpp)
     target_link_libraries(rgn.navigation-session-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-session-contracts PRIVATE "${rgnStudioFixtures}")
+    foreach(category profile arrival stop resources isolation)
+        add_test(NAME "rgn.robot-${category}" COMMAND rgn.navigation-session-contracts "robot-${category}")
+        set_tests_properties("rgn.robot-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     foreach(category native native-dstar native-original selection ownership authority resources mobile-native mobile-original mobile-identities mobile-resources mobile-authority mobile-composition stop-canonical stop-connector stop-reopened stop-refresh)
         add_test(NAME "rgn.navigation-session-${category}" COMMAND rgn.navigation-session-contracts "${category}")
         set_tests_properties("rgn.navigation-session-${category}" PROPERTIES TIMEOUT 30)

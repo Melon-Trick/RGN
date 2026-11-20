@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/mission/robot.h>
 #include <rgn/movement/movement_builder.h>
 #include "support/box_world.h"
 #include "support/volume_scene.h"
@@ -2583,6 +2584,443 @@ void restartEpochs() {
         run(*made.session, host, physical, ExecutionPhase::completed);
     }
 }
+constexpr MissionActionId robotMove{1}, robotSignal{2};
+constexpr MissionResourceId robotBodyResource{5};
+constexpr std::array robotActions{robotMove};
+constexpr MissionStateId robotIdle{1}, robotMoving{2}, robotDone{3}, robotFailed{4};
+constexpr MissionEventId robotGo{1}, robotArrived{2}, robotError{3}, robotStopped{4};
+constexpr MissionValue robotGoalKey{std::int64_t{17}};
+constexpr double robotStep = .125;
+constexpr RobotLimits robotLimits{
+    {2, 1 << 16, 1 << 16, 0, 0}, 1 << 24, 2, 1 << 16, credits, credits, 64};
+
+struct RobotProbe final : RobotHost {
+    Fixture& fixture;
+    ForceHost& body;
+    std::shared_ptr<MovementWorld> current, snapshot;
+    NavigationSessionRevisions revisions{{22, 1}, {40, 1}, {41, 1}};
+    std::shared_ptr<SteeringRegistry> steering;
+    std::optional<SourceRevision> authorizedGuide;
+    std::optional<RobotStoppedStart> stopped;
+    std::optional<std::uint64_t> executionIdentity;
+    std::size_t requests{};
+    bool waiting{};
+    RobotProbe(Fixture& fixture, ForceHost& body)
+        : fixture(fixture), body(body), current(fixture.current), snapshot(fixture.snapshot) {}
+
+    ConditionReading read(PredicateId, const MissionObservationView&, WorkContext&) override {
+        return {DecisionStatus::ready, ConditionTruth::trueValue};
+    }
+
+    RobotNavigationInput resolveNavigation(const MissionActionOrder& order,
+                                           MovementBody moving,
+                                           WorkContext& work) override {
+        ++requests;
+        if (!work.work.consume(1))
+            return {DecisionStatus::workLimit, {}};
+        if (waiting)
+            return {DecisionStatus::waitingForObservation, {}};
+        if (order.input != robotGoalKey || order.action != robotMove)
+            return {DecisionStatus::invalidInput, {}};
+        const auto observation = body.observe(moving, work);
+        return {DecisionStatus::ready,
+                RobotNavigationRequest{current,
+                                       snapshot,
+                                       observation,
+                                       {observation.state, {}},
+                                       {fixture.terminal, {}},
+                                       revisions,
+                                       executionIdentity.value_or(order.ticket.scope.owner),
+                                       stopped}};
+    }
+
+    RobotFollowingInput resolveFollowing(const MissionActionOrder&,
+                                         const MovementSequence& guide,
+                                         WorkContext& work) override {
+        if (!steering)
+            return {DecisionStatus::ready, {}};
+        if (!work.work.consume(1))
+            return {DecisionStatus::workLimit, {}};
+        authorizedGuide = guide.revision();
+        return {DecisionStatus::ready,
+                NavigationFollowingInput{
+                    steering,
+                    {{80, 1}, guide.revision(), std::span(&fixture.choices.front().model, 1), {}},
+                    {81, 1}}};
+    }
+};
+
+StateMachine robotMission(WorkContext& context,
+                          bool signal = false,
+                          MissionResourceId resource = robotBodyResource) {
+    const std::array resources{resource};
+    MissionActionBuilder plan({8, 4, 4, 4, 16384}, context);
+    plan.action({robotMove, MissionValueKind::integer, MissionValueKind::unit, resources, true});
+    if (signal) {
+        plan.action({robotSignal, MissionValueKind::unit, MissionValueKind::unit, {}});
+        plan.sequence().invoke(robotMove, robotGoalKey).invoke(robotSignal).end();
+    } else {
+        plan.invoke(robotMove, robotGoalKey);
+    }
+    const MissionActionBinding bound{
+        plan.build().plan.value(), {2, 8192}, robotArrived, robotError, robotStopped, {}};
+    return StateMachineBuilder(1, {8, 8, 0, 8, 0, 32768, 0, 0, 0, 0, 1, 0}, context)
+        .initial(robotIdle)
+        .state(robotIdle)
+        .state(robotMoving)
+        .state(robotDone, true)
+        .state(robotFailed, true)
+        .event(robotGo, MissionValueKind::unit)
+        .event(robotArrived, MissionValueKind::unit)
+        .event(robotError, MissionValueKind::unit)
+        .event(robotStopped, MissionValueKind::unit)
+        .act({robotIdle, robotGo, robotMoving}, bound)
+        .transition({robotMoving, robotArrived, robotDone})
+        .transition({robotMoving, robotError, robotFailed})
+        .transition({robotMoving, robotStopped, robotMoving})
+        .build()
+        .machine.value();
+}
+
+struct RobotFixture {
+    Fixture fixture;
+    Contacts contacts;
+    ForceHost target;
+    NavigationContext navigation;
+    NavigationProfile profile;
+    std::shared_ptr<RobotProbe> host;
+    WorkBudget work{credits};
+    WorkContext operation{work, fixture.memory};
+
+    explicit RobotFixture(bool flight = true, bool detour = false)
+        : fixture(flight, detour), contacts(flight),
+          target(*fixture.current, contacts, {1}, fixture.initial, forceSettings(flight)),
+          navigation(context(fixture)), profile(agentProfile(fixture)),
+          host(std::make_shared<RobotProbe>(fixture, target)) {}
+
+    RobotBuilder
+    builder(const StateMachine& mission, std::uint64_t owner = 800, MovementBody body = {1}) {
+        RobotBuilder result(owner, body);
+        result.mission(mission)
+            .usingProfile(profile)
+            .in(navigation)
+            .host(host)
+            .navigationActions(robotActions, robotBodyResource);
+        return result;
+    }
+
+    void start(Robot& robot) {
+        require(robot.post({robotGo, {}}, work) == MissionPostStatus::accepted
+                    && robot.advance({}, operation).state == robotMoving,
+                "logical transition installs the navigation action");
+    }
+
+    void admit(Robot& robot) {
+        for (unsigned count = 0; count < 10000; ++count) {
+            const auto result = robot.nextAction(operation);
+            require(result.status == DecisionStatus::ready && !result.order,
+                    "the registered action stays in the Robot");
+            const auto state = robot.navigation();
+            if (state && state->execution && state->execution->phase == ExecutionPhase::ready)
+                return;
+            if (result.navigation.issue != NavigationIssue::none)
+                std::fprintf(stderr,
+                             "robot planning issue=%d source=%d movement=%d refusal=%d\n",
+                             int(result.navigation.issue),
+                             int(result.navigation.source),
+                             int(result.navigation.movement),
+                             int(result.navigation.refusal));
+            require(result.navigation.issue == NavigationIssue::none, "native planning succeeded");
+        }
+        throw std::runtime_error("robot admission did not settle");
+    }
+
+    MovementCommand proposal(Robot& robot, ForceHost& body, MovementBody identity = {1}) {
+        auto result = robot.proposeMovement(body.observe(identity, operation), robotStep, work);
+        require(result.status == DecisionStatus::ready && result.proposal
+                    && result.proposal->command,
+                "the native authority produces one physical command");
+        return *result.proposal->command;
+    }
+
+    void apply(Robot& robot, ForceHost& body, const MovementCommand& command) {
+        const auto receipt = body.submit(command, operation);
+        require(robot.receiveMovement(receipt, work).status == DecisionStatus::ready,
+                "the same authority receives the host receipt");
+    }
+
+    void finishMotion(Robot& robot, ForceHost& body, MovementBody identity = {1}) {
+        for (unsigned count = 0; count < 10000; ++count) {
+            const auto status = robot.navigation();
+            require(status && status->execution, "the physical owner stays inspectable");
+            if (status->awaitingMissionReceipt) {
+                require(!robot.pendingMovement() && !body.snapshot().owner,
+                        "the physical owner released before the logical result");
+                return;
+            }
+            if (const auto* pending = robot.pendingMovement()) {
+                if (body.stopping())
+                    body.safetyTick(robotStep, operation);
+                const auto receipt =
+                    body.reconcile(pending->execution(), pending->sequence(), operation);
+                require(robot.receiveMovement(receipt, work).status == DecisionStatus::ready,
+                        "reconcile the original command without a second submission");
+            } else {
+                apply(robot, body, proposal(robot, body, identity));
+            }
+        }
+        throw std::runtime_error("robot movement did not settle");
+    }
+};
+
+void robotProfile() {
+    RobotFixture env;
+    const auto mission = robotMission(env.operation);
+    const auto wrongClaim = robotMission(env.operation, false, {99});
+    require(env.builder(wrongClaim).open(robotLimits, env.operation).status
+                == DecisionStatus::invalidInput,
+            "registered navigation invocations need the shared body claim");
+    const std::array unknown{MissionActionId{99}};
+    require(env.builder(mission)
+                    .navigationActions(unknown, robotBodyResource)
+                    .open(robotLimits, env.operation)
+                    .status
+                == DecisionStatus::invalidInput,
+            "invalid action registration is refused before a live Robot exists");
+    auto robot = env.builder(mission).open(robotLimits, env.operation).robot.value();
+    env.start(robot);
+    env.admit(robot);
+    const auto report = robot.navigation();
+    require(report->configuration == env.profile.repair->provenance().effective
+                && report->planning->phase == NavigationSessionPhase::ready
+                && report->execution->authority == ExecutionAuthority::notOwned
+                && !env.target.snapshot().owner,
+            "the profile repair snapshot is selected before physical authority");
+    require(robot.cancelAction(env.work) == DecisionStatus::ready
+                && robot.nextAction(env.operation).status == DecisionStatus::ready
+                && robot.nextAction(env.operation).status == DecisionStatus::ready
+                && robot.advance({}, env.operation).event == robotStopped,
+            "an admitted but unstarted attempt closes without a physical command");
+    const auto staticProfile = agentProfile(env.fixture, false);
+    auto unsupported = env.builder(mission, 803)
+                           .usingProfile(staticProfile)
+                           .open(robotLimits, env.operation)
+                           .robot.value();
+    env.start(unsupported);
+    require(unsupported.nextAction(env.operation).status == DecisionStatus::ready
+                && unsupported.nextAction(env.operation).navigation.issue
+                       == NavigationIssue::unsupported
+                && !unsupported.pendingMovement(),
+            "the session reports the original profile's missing repair capability");
+    require(unsupported.nextAction(env.operation).status == DecisionStatus::ready
+                && unsupported.advance({}, env.operation).state == robotFailed,
+            "a profile without a session resolves through its declared failure event");
+    const auto followingProfile = agentProfile(env.fixture, true, true);
+    env.host->steering = std::make_shared<SteeringRegistry>();
+    auto following = env.builder(mission, 804)
+                         .usingProfile(followingProfile)
+                         .open(robotLimits, env.operation)
+                         .robot.value();
+    env.start(following);
+    env.admit(following);
+    require(env.host->authorizedGuide == env.host->revisions.request,
+            "following permissions are borrowed for the actual prepared guide");
+    env.finishMotion(following, env.target);
+    require(following.nextAction(env.operation).status == DecisionStatus::ready
+                && following.advance({}, env.operation).state == robotDone,
+            "the selected following policy uses the same physical receipt path");
+}
+
+void robotArrival() {
+    for (const bool flight : {false, true}) {
+        RobotFixture env(flight, flight);
+        const auto mission = robotMission(env.operation, true);
+        auto robot = env.builder(mission).open(robotLimits, env.operation).robot.value();
+        env.start(robot);
+        env.admit(robot);
+        const auto ticket = robot.navigation()->ticket;
+        require(robot.receiveAction({ticket, MissionActionReceiptKind::succeeded, MissionValue{}},
+                                    env.work)
+                    == DecisionStatus::invalidInput,
+                "only confirmed native motion can finish a navigation action");
+        env.finishMotion(robot, env.target);
+        const auto settled = robot.navigation();
+        require(settled->execution->phase == ExecutionPhase::completed
+                    && env.target.snapshot().state == env.fixture.terminal
+                    && robot.state() == robotMoving,
+                "observed arrival comes from the actual ground or volume route");
+        require(robot.nextAction(env.operation).status == DecisionStatus::ready
+                    && !robot.navigation(),
+                "the physical receipt is translated before dispatching siblings");
+        const auto external = robot.nextAction(env.operation).order;
+        require(external && external->action == robotSignal,
+                "generic actions preserve their original host interface");
+        require(robot.receiveAction({external->ticket, MissionActionReceiptKind::accepted, {}},
+                                    env.work)
+                        == DecisionStatus::ready
+                    && robot.receiveAction(
+                           {external->ticket, MissionActionReceiptKind::succeeded, MissionValue{}},
+                           env.work)
+                           == DecisionStatus::ready
+                    && robot.advance({}, env.operation).state == robotDone,
+                "the mission finishes after both native and generic actions");
+        std::printf("robot_domain=%s planning_work=%llu execution_work=%llu\n",
+                    flight ? "volume" : "ground",
+                    static_cast<unsigned long long>(settled->planning->planningWork),
+                    static_cast<unsigned long long>(settled->execution->work));
+    }
+}
+
+void robotStopWithWorld(bool refreshed) {
+    RobotFixture env;
+    const auto mission = robotMission(env.operation);
+    auto robot = env.builder(mission).open(robotLimits, env.operation).robot.value();
+    env.start(robot);
+    env.admit(robot);
+    env.apply(robot, env.target, env.proposal(robot, env.target));
+    env.apply(robot, env.target, env.proposal(robot, env.target));
+    require(env.target.snapshot().owner && robot.cancelAction(env.work) == DecisionStatus::ready,
+            "stop waits for a moving body that still owns its lease");
+    require(robot.nextAction(env.operation).status == DecisionStatus::ready
+                && robot.navigation()->stopping,
+            "stop order requests interruption from the existing authority");
+    const auto command = env.proposal(robot, env.target);
+    require(command.kind() == MovementCommandKind::interrupt, "physical stop command expected");
+    const auto stale = ExecutionReceipt{
+        command.execution(), command.sequence() + 1, ExecutionReceiptStatus::unknown, {}, {}};
+    require(robot.receiveMovement(stale, env.work).status == DecisionStatus::invalidInput
+                && robot.pendingMovement() && !robot.navigation()->awaitingMissionReceipt,
+            "a stale receipt preserves the pending interruption");
+    const auto unknown = ExecutionReceipt{
+        command.execution(), command.sequence(), ExecutionReceiptStatus::unknown, {}, {}};
+    require(robot.receiveMovement(unknown, env.work).status == DecisionStatus::ready
+                && !robot.navigation()->awaitingMissionReceipt
+                && robot.resumeAction(env.work) == DecisionStatus::refused,
+            "an unknown receipt holds the authority and prevents resumption");
+    env.apply(robot, env.target, command);
+    env.finishMotion(robot, env.target);
+    require(robot.navigation()->execution->phase == ExecutionPhase::interrupted
+                && env.target.snapshot().state.velocity == Vec3{} && !env.target.snapshot().owner,
+            "applied stop establishes observed release");
+    const auto proof = robot.stopped();
+    require(proof && proof->executionRevision() == command.execution(),
+            "the facade lends the existing confirmed stop proof by value");
+    require(robot.nextAction(env.operation).status == DecisionStatus::ready && !robot.navigation()
+                && robot.advance({}, env.operation).event == robotStopped,
+            "only then does the mission receive the stop result");
+    const auto stopped = env.target.snapshot().state;
+    if (refreshed) {
+        ++env.fixture.current->version.revision;
+        ++env.fixture.snapshot->version.revision;
+    } else {
+        env.host->stopped = RobotStoppedStart{*proof, {}};
+        env.host->executionIdentity = 805;
+    }
+    ++env.host->revisions.source.revision;
+    ++env.host->revisions.graph.revision;
+    ++env.host->revisions.request.revision;
+    require(robot.resumeAction(env.work) == DecisionStatus::ready,
+            "resume from the acknowledged stop");
+    env.admit(robot);
+    const auto resumed = env.proposal(robot, env.target);
+    require(resumed.execution().identity == (refreshed ? command.execution().identity : 805)
+                && resumed.execution().revision > command.execution().revision
+                && resumed.before().state == stopped
+                && resumed.before().source == env.fixture.current->revision(),
+            "a new grant starts from the stopped state and the new world revision");
+    env.apply(robot, env.target, resumed);
+    env.finishMotion(robot, env.target);
+    require(robot.nextAction(env.operation).status == DecisionStatus::ready
+                && robot.advance({}, env.operation).state == robotDone,
+            "the restarted physical route reaches the mission goal");
+}
+
+void robotStop() {
+    robotStopWithWorld(false);
+    robotStopWithWorld(true);
+}
+
+void robotResources() {
+    RobotFixture env;
+    const auto mission = robotMission(env.operation);
+    auto capped = robotLimits;
+    capped.maximumBytes = 1;
+    require(env.builder(mission).open(capped, env.operation).status == DecisionStatus::memoryLimit,
+            "robot setup uses its explicit resident byte cap");
+    auto robot = env.builder(mission).open(robotLimits, env.operation).robot.value();
+    env.start(robot);
+    require(robot.nextAction(env.operation).status == DecisionStatus::ready,
+            "start the scoped action before asking for observation");
+    const auto first = robot.navigation()->ticket;
+    env.host->waiting = true;
+    require(robot.nextAction(env.operation).status == DecisionStatus::waitingForObservation
+                && robot.navigation()->ticket == first && !robot.navigation()->planning,
+            "missing observations preserve the issued action and all motion state");
+    require(robot.cancelAction(env.work) == DecisionStatus::ready
+                && robot.nextAction(env.operation).status == DecisionStatus::ready
+                && robot.nextAction(env.operation).status == DecisionStatus::ready
+                && robot.advance({}, env.operation).event == robotStopped
+                && env.host->requests == 1,
+            "cancel during resolution needs neither a fresh query nor a movement command");
+    env.host->waiting = false;
+    require(robot.resumeAction(env.work) == DecisionStatus::ready,
+            "explicitly resume the cancelled plan");
+    env.admit(robot);
+    require(robot.navigation()->ticket.attempt > first.attempt && env.host->requests == 2,
+            "resumption uses a fresh observation and attempt");
+    env.finishMotion(robot, env.target);
+    WorkBudget denied(1);
+    WorkContext operation{denied, env.fixture.memory};
+    require(robot.nextAction(operation).status == DecisionStatus::workLimit
+                && robot.navigation()->awaitingMissionReceipt && !robot.pendingMovement()
+                && robot.advance({}, env.operation).outcome == MissionOutcome::idle,
+            "logical work refusal preserves confirmed effects without publishing twice");
+    require(robot.nextAction(env.operation).status == DecisionStatus::ready
+                && robot.advance({}, env.operation).state == robotDone,
+            "a funded call finishes the already-confirmed movement");
+}
+
+void robotIsolation() {
+    RobotFixture env;
+    const auto mission = robotMission(env.operation);
+    auto first = env.builder(mission, 800).open(robotLimits, env.operation).robot.value();
+    auto otherWorld = env.fixture.world(1, false);
+    auto otherSnapshot = env.fixture.world(1, false);
+    otherWorld->body = otherSnapshot->body = {2};
+    otherWorld->version = otherSnapshot->version = {8, 1};
+    ForceHost target(*otherWorld, env.contacts, {2}, env.fixture.initial, forceSettings(true));
+    auto otherHost = std::make_shared<RobotProbe>(env.fixture, target);
+    otherHost->current = otherWorld;
+    otherHost->snapshot = otherSnapshot;
+    otherHost->revisions = {{23, 1}, {43, 1}, {44, 1}};
+    auto second = env.builder(mission, 801, {2})
+                      .host(otherHost)
+                      .open(robotLimits, env.operation)
+                      .robot.value();
+    env.start(first);
+    env.start(second);
+    env.admit(first);
+    env.admit(second);
+    const auto firstCommand = env.proposal(first, env.target);
+    const auto otherCommand = env.proposal(second, target, {2});
+    require(firstCommand.execution() != otherCommand.execution()
+                && firstCommand.before().body.value != otherCommand.before().body.value,
+            "independent robots never share an execution identity or body");
+    const auto firstReceipt = env.target.submit(firstCommand, env.operation);
+    require(second.receiveMovement(firstReceipt, env.work).status == DecisionStatus::invalidInput
+                && second.pendingMovement()->execution() == otherCommand.execution(),
+            "first owner's receipt cannot release the second owner's command");
+    require(first.receiveMovement(firstReceipt, env.work).status == DecisionStatus::ready,
+            "the original owner can apply its correlated receipt");
+    env.apply(second, target, otherCommand);
+    env.finishMotion(first, env.target);
+    env.finishMotion(second, target, {2});
+    require(first.nextAction(env.operation).status == DecisionStatus::ready
+                && second.nextAction(env.operation).status == DecisionStatus::ready
+                && first.advance({}, env.operation).state == robotDone
+                && second.advance({}, env.operation).state == robotDone,
+            "shared definitions allow independent mission and movement completion");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -2605,7 +3043,17 @@ int main(int argc, char** argv) {
             return 0;
         }
         require(argc == 2, "one session category");
-        if (category == "restart-values")
+        if (category == "robot-profile")
+            robotProfile();
+        else if (category == "robot-arrival")
+            robotArrival();
+        else if (category == "robot-stop")
+            robotStop();
+        else if (category == "robot-resources")
+            robotResources();
+        else if (category == "robot-isolation")
+            robotIsolation();
+        else if (category == "restart-values")
             restartValues();
         else if (category == "restart-authority")
             restartAuthority();

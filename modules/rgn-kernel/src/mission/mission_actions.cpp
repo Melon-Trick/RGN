@@ -89,6 +89,10 @@ MissionActionPoll MissionInstance::nextAction(WorkBudget& work) noexcept {
     return action->run.next(work);
 }
 
+MissionActionPhase MissionInstance::actionPhase() const noexcept {
+    return data_->action ? data_->action->run.phase() : MissionActionPhase::idle;
+}
+
 DecisionStatus MissionInstance::receiveAction(const MissionActionReceipt& receipt,
                                               WorkBudget& work) noexcept {
     if (data_->advancing || !data_->action)
