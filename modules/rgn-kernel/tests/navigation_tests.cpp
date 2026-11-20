@@ -1185,7 +1185,9 @@ Counts volumeCase(std::optional<double> stopAt,
         }
         std::printf(
             "volume-comparison mode=%s phases=%zu chord=%.6f cost=%.17g work=%llu peak=%zu elapsed_ms=%.3f\n",
-            comparison == VolumeComparison::smoothed ? "astar-smoothed" : "theta",
+            comparison == VolumeComparison::smoothed      ? "astar-smoothed"
+            : strategy == searchAlgorithms::lazyThetaStar ? "lazy-theta"
+                                                          : "theta",
             phases.size(),
             length,
             cost,
@@ -2575,7 +2577,7 @@ int main(int argc, char** argv) {
             selection();
         else if (category == "journeys")
             journeys();
-        else if (category == "theta-volume") {
+        else if (category == "theta-volume" || category == "lazy-theta-volume") {
             static_cast<void>(volumeCase({},
                                          false,
                                          searchAlgorithms::aStar,
@@ -2586,6 +2588,12 @@ int main(int argc, char** argv) {
                                          searchAlgorithms::thetaStar,
                                          JourneyGoal::fixed,
                                          VolumeComparison::direct));
+            if (category == "lazy-theta-volume")
+                static_cast<void>(volumeCase({},
+                                             false,
+                                             searchAlgorithms::lazyThetaStar,
+                                             JourneyGoal::fixed,
+                                             VolumeComparison::direct));
         } else if (category == "random-point-journeys")
             randomPointJourneys();
         else if (category == "waypoint-order")

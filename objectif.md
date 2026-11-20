@@ -36,11 +36,20 @@ de cette vérification répétée motive le lot différé.
 
 ### Validation et prochaine action
 
-Qualifier le raccourci dégagé, le rejet par le corps et la réparation,
-la correction de priorité par un coût orienté, les tranches et révisions,
-puis l'exécution via les DSL C++ et Java. Comparer travail, validations
-effectives, corrections, mémoire, coût et longueur à Theta* et A* lissé.
+Le moteur natif garde une arrivée vérifiée et un parent provisoire dans
+une étiquette propre à Lazy Theta*. Il réinsère l'état après vérification
+avec une nouvelle identité de file. Le test synthétique confirme qu'une
+hausse de coût redonne la priorité à un détour et qu'une entrée de coût
+égal peut être périmée. L'étiquette reste compacte pour les autres
+algorithmes et le DSL conserve le contrat de sélection par clé.
 
-Auditer le dépilement et la publication du but dans le best-first.
-Définir la transition entre parent provisoire et arrivée confirmée,
-puis exercer le cas où la confirmation rend prioritaire un autre état.
+Les cinq catégories et leurs régressions directes passent sous Windows
+x64 (46/46). Sur la diagonale, Theta* et Lazy Theta* livrent la même action,
+avec 64 et 28 raccords vérifiés. Le suivi avec obstacle garde les mêmes
+coûts et longueurs pour les deux stratégies any-angle. Le pic de mémoire
+augmente pour Lazy Theta* sur les deux scènes.
+[Contrat et mesures](docs/navigation.md#lazy-theta-star-volume-plan).
+
+Terminer les tests natifs ciblés Linux et les quatre catégories de paquet
+JNI par plateforme, puis vérifier le JAR Maven Local publié. Clore le lot
+après ces vérifications et ouvrir le steering automatique sur trajet.

@@ -28,10 +28,15 @@ struct Relaxation {
 };
 using ParentRelaxation = SearchSourceStatus (*)(
     SearchShortcutSource&, ParentLabel, SearchState target, WorkContext&, Relaxation&);
+using ShortcutProposal = bool (*)(ParentLabel, SearchState, const detail::BinaryCost&) noexcept;
 struct ShortcutPolicy {
     ParentRelaxation relax{};
     SearchShortcutSource* source{};
+    // When present, the parent cost is a lower bound with no action yet.
+    ShortcutProposal propose{};
 };
+SearchSourceStatus
+confirmShortcut(SearchShortcutSource&, ParentLabel, SearchState target, WorkContext&, Relaxation&);
 std::optional<detail::BinaryCost>
 estimatedTotal(const detail::BinaryCost&, double heuristic, std::pmr::memory_resource&);
 std::unique_ptr<SearchQuery> makeBestFirst(SearchRanking,

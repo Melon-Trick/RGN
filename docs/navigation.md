@@ -1672,28 +1672,64 @@ Theta* interroge 64 raccords et n'en retient qu'un dans cette séquence.
 
 <a id="lazy-theta-star-volume-plan"></a>
 
-### Raccord différé à qualifier pour Lazy Theta*
+### Lazy Theta* et raccords Volume à coût orienté
 
-Le banc utilisera les mêmes actions Volume et le même contrôle physique.
-Au dépilement, vérifier le parent provisoire avant tout développement ou
-publication du but. Le coût directionnel du mouvement reste inconnu
-jusqu'à sa préparation. Partir d'un minorant sûr et réordonner la file
-si le coût confirmé change la priorité. Conserver pour le même état une
-arrivée ordinaire déjà vérifiée afin de réparer le parent lors d'un refus
-de visibilité ou de mouvement. L'étiquette provisoire ne peut pas servir
-de préfixe à ses enfants.
+`rgn.lazythetastar` réutilise le best-first et le préparateur de raccords
+de Theta*. Chaque étiquette conserve la meilleure arrivée déjà préparée
+et au plus un parent provisoire issu d'un état développé. Le minorant du
+coût supplémentaire est zéro, car le modèle hôte peut autoriser un
+déplacement à coût nul. Le coût exact et la priorité de l'action restent
+ceux renvoyés par le préparateur physique.
 
-Comparer un candidat différé et une arrivée validée par état à la conservation
-de tous les parents rencontrés. La première représentation borne les
-étiquettes par le nombre d'états atteints. Certains candidats écartés
-peuvent pourtant avoir un meilleur coût réel. Sur les profils où seul zéro
-minore le coût d'un raccord, la file peut demander davantage de validations.
-Mesurer les dépilements, les raccords effectivement vérifiés, les corrections
-et le coût du trajet sous les mêmes quotas que Theta* et A* lissé.
+Au dépilement d'une hypothèse, le solveur prépare le raccord, retient
+l'arrivée la moins coûteuse et réinsère l'état avec sa priorité confirmée.
+Un refus de visibilité ou de mouvement conserve l'arrivée déjà validée.
+Chaque insertion porte une identité qui écarte une entrée périmée même
+quand son coût numérique est identique. L'expansion et la publication du
+but ne consomment que des arrivées confirmées. Une vérification occupe un
+créneau de la tranche de travail. Une révision périmée ou un refus de
+ressources remonte par le contrat de recherche commun.
+
+Une seule vérification de raccord par état borne le travail spéculatif.
+Un candidat écarté peut avoir un meilleur coût réel. L'autre option,
+conserver tous les parents rencontrés, ferait croître la mémoire avec
+les relaxations. Pour V états atteints et Q entrées en file, le stockage
+supplémentaire d'étiquettes est O(V) et chaque réinsertion coûte O(log Q)
+opérations de tas, hors arithmétique exacte, croissance de la file et
+préparation physique. A*, Dijkstra et Theta* conservent leurs étiquettes
+compactes. Le choix exige une source à raccords orientés et préparés,
+disponible sur les requêtes locales Volume qualifiées.
 [Nash et al., validation différée et correction en 3D](https://idm-lab.org/bib/abstracts/papers/aaai10b.pdf) ·
 [Daniel et al., coûts non uniformes](https://arxiv.org/abs/1401.3843) ·
 [OMPL, validation du mouvement](https://ompl.kavrakilab.org/core/stateValidation.html) ·
 [LCM, stratégie Volume](https://lcmnav3d.github.io/core-concepts.html).
+
+Sur Windows x64 en Release, 21 mesures après un échauffement par scénario
+utilisent les mêmes ancres, le même corps et les mêmes plafonds pour chaque
+stratégie. Le pic désigne la mémoire comptabilisée par la recherche.
+
+| Diagonale dégagée | Actions | Raccords vérifiés | Coût | Travail | Pic (o) | Médiane / p95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A* | 4 | 0 | 8 | 10 712 | 4 512 | 1,253 / 1,373 |
+| Theta* | 1 | 64 | 2 | 13 996 | 4 512 | 1,686 / 1,952 |
+| Lazy Theta* | 1 | 28 | 2 | 11 230 | 5 952 | 1,238 / 1,348 |
+
+| Navigation intégrée avec obstacle | Phases | Longueur | Coût | Travail | Pic (o) | Médiane / p95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A* lissé | 3 | 27,109 | 22 | 107 914 | 23 472 | 5,939 / 7,662 |
+| Theta* | 3 | 30,754 | 6 | 157 141 | 23 248 | 8,725 / 11,349 |
+| Lazy Theta* | 3 | 30,754 | 6 | 124 522 | 32 272 | 7,279 / 8,655 |
+
+Lazy Theta* réduit les validations et le travail par rapport à Theta*
+sur ces bancs. Ses étiquettes et sa file occupent davantage de mémoire.
+Sur la scène avec obstacle, A* lissé reste le plus rapide à calculer,
+avec un trajet plus court et un coût de mouvement supérieur.
+
+Les 46 contrats ciblés passent sous Windows x64. Les cinq nouveaux
+cas couvrent la relecture d'une action, le rejet par l'enveloppe du corps,
+la priorité corrigée et les anciennes entrées à coût égal, le budget
+et la révision pendant la vérification, puis l'exécution avec le DSL.
+[Périmètre reproductible](../tools/test/DEVELOPMENT.md).
 
 <a id="adaptive-steering-plan"></a>
 

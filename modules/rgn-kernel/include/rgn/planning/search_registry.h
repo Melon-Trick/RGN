@@ -12,6 +12,7 @@ namespace searchAlgorithms {
 inline constexpr std::string_view aStar = "rgn.astar";
 inline constexpr std::string_view dijkstra = "rgn.dijkstra";
 inline constexpr std::string_view thetaStar = "rgn.thetastar";
+inline constexpr std::string_view lazyThetaStar = "rgn.lazythetastar";
 inline constexpr std::string_view lpaStar = "rgn.lpastar";
 inline constexpr std::string_view dStarLite = "rgn.dstarlite";
 inline constexpr std::string_view dStar = "rgn.dstar";

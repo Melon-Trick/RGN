@@ -9,6 +9,7 @@
 #include <limits>
 #include <type_traits>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace rgn::search_detail {
@@ -18,6 +19,13 @@ struct Record {
     std::optional<SearchState> parent;
     std::optional<SearchAction> action;
     bool goal, closed{};
+};
+struct DeferredRecord : Record {
+    std::optional<SearchState> provisionalParent;
+    double heuristic;
+    int confirmedPriority;
+    std::uint64_t ticket{};
+    bool tested{};
 };
 struct Entry {
     SearchState state;
@@ -37,6 +45,7 @@ struct Later {
 // One static-search owner for A* and Dijkstra: share all resource, callback and
 // result guards rather than a second copy of the solver. Ranking is fixed for
 // the lifetime of the query; no host option can silently switch it mid-search.
+template <bool deferred = false>
 class BestFirst final : public SearchQuery, private SearchTransitionSink {
 public:
     BestFirst(SearchRanking ranking,
@@ -102,8 +111,8 @@ private:
                 if (!relax(start_, 0, std::nullopt, std::nullopt, 0))
                     return report();
             }
-            std::uint64_t expanded{};
-            while (expanded < maximumExpansions && healthy()) {
+            std::uint64_t processed{};
+            while (processed < maximumExpansions && healthy()) {
                 if (frontier_.empty()) {
                     exhausted();
                     break;
@@ -125,9 +134,20 @@ private:
                 // callbacks, allocations and reclamation costs are separate.
                 // Reopening an improved state preserves admissible-A* behavior;
                 // no asymptotic speedup over other heap implementations is claimed.
-                if (next.cost != current->second.cost) {
+                if (!currentEntry(next, current->second)) {
                     ++result_.statistics.staleEntries;
                     continue;
+                }
+                if constexpr (deferred) {
+                    if (current->second.provisionalParent) {
+                        // Verification takes a slice slot. A new queue ticket
+                        // separates the actual rank from the optimistic one,
+                        // including corrections with the same numerical cost.
+                        ++processed;
+                        if (!confirm(next.state, current->second))
+                            break;
+                        continue;
+                    }
                 }
                 // Dijkstra's non-stale extraction fixes the exact distance.
                 // The regular A*/Dijkstra query compiles without this branch.
@@ -153,7 +173,7 @@ private:
                     break;
                 ++result_.statistics.sourceCalls;
                 ++result_.statistics.expansions;
-                ++expanded;
+                ++processed;
                 collecting_ = true;
                 WorkContext context{work_, memory_};
                 const auto status = source_.expand(next.state, *this, context);
@@ -201,24 +221,31 @@ private:
                     }
                     Relaxation candidate{
                         std::move(*cost), next.state, transition.action, transition.priority};
+                    std::optional<ParentLabel> provisional;
                     if (shortcut_.relax && parent) {
                         if (!charge())
                             break;
                         const auto ancestor = records_.find(parent->value);
                         assert(ancestor != records_.end() && ancestor->second.closed);
-                        ++result_.statistics.sourceCalls;
-                        if (!accept(shortcut_.relax(*shortcut_.source,
-                                                    {*parent, ancestor->second.cost},
-                                                    transition.target,
-                                                    context,
-                                                    candidate)))
-                            break;
+                        const ParentLabel label{*parent, ancestor->second.cost};
+                        if constexpr (deferred) {
+                            provisional.emplace(label);
+                        } else {
+                            ++result_.statistics.sourceCalls;
+                            if (!accept(shortcut_.relax(*shortcut_.source,
+                                                        label,
+                                                        transition.target,
+                                                        context,
+                                                        candidate)))
+                                break;
+                        }
                     }
                     if (!relax(transition.target,
                                std::move(candidate.cost),
                                candidate.parent,
                                candidate.action,
-                               candidate.priority))
+                               candidate.priority,
+                               provisional))
                         break;
                 }
                 scratch_.clear();
@@ -454,59 +481,183 @@ private:
         scratch_.push_back(transition);
         return true;
     }
+    using Label = std::conditional_t<deferred, DeferredRecord, Record>;
+
+    static bool currentEntry(const Entry& entry, const Label& label) noexcept {
+        if constexpr (deferred)
+            return entry.sequence == label.ticket;
+        else
+            return entry.cost == label.cost;
+    }
+
+    bool roomToQueue() noexcept {
+        if (frontier_.size() >= limits_.maximumQueuedEntries)
+            fail(SearchStatus::frontierLimit);
+        else if (sequence_ == std::numeric_limits<std::uint64_t>::max())
+            fail(SearchStatus::numericRange);
+        return result_.status == SearchStatus::inProgress;
+    }
+
+    std::optional<SearchEvaluation> evaluate(SearchState state, bool maySkipUnavailable) {
+        if (!charge())
+            return {};
+        ++result_.statistics.sourceCalls;
+        WorkContext context{work_, memory_};
+        const auto evaluation = source_.evaluate(state, context);
+        if (evaluation.status == SearchSourceStatus::missingData && maySkipUnavailable
+            && source_.skipIncompleteExpansions()) {
+            if (healthy())
+                result_.incompleteCoverage = true;
+            return {};
+        }
+        if (!accept(evaluation.status))
+            return {};
+        if (!std::isfinite(evaluation.heuristic) || evaluation.heuristic < 0
+            || (evaluation.goal && evaluation.heuristic != 0)) {
+            fail(SearchStatus::invalidSource);
+            return {};
+        }
+        return evaluation;
+    }
+
+    void queue(SearchState state,
+               const detail::BinaryCost& cost,
+               const detail::BinaryCost& score,
+               int priority) {
+        frontier_.push_back({state, cost, score, priority, sequence_++});
+        std::push_heap(frontier_.begin(), frontier_.end(), Later{});
+    }
+
     bool relax(SearchState state,
                detail::BinaryCost cost,
                std::optional<SearchState> parent,
                std::optional<SearchAction> action,
-               int priority) {
+               int priority,
+               std::optional<ParentLabel> provisional = {}) {
         if (!charge())
             return false;
-        const auto previous = records_.find(state.value);
-        if (previous != records_.end()
-            && (previous->second.closed || cost >= previous->second.cost))
-            return true;
-        if (previous == records_.end() && records_.size() >= limits_.maximumStates) {
-            fail(SearchStatus::stateLimit);
-            return false;
-        }
-        if (frontier_.size() >= limits_.maximumQueuedEntries) {
-            fail(SearchStatus::frontierLimit);
-            return false;
-        }
-        if (sequence_ == std::numeric_limits<std::uint64_t>::max()) {
-            fail(SearchStatus::numericRange);
-            return false;
-        }
-        if (!charge())
-            return false;
-        ++result_.statistics.sourceCalls;
-        WorkContext context{work_, memory_};
-        const auto evaluation = source_.evaluate(state, context);
-        if (evaluation.status == SearchSourceStatus::missingData && parent
-            && previous == records_.end() && source_.skipIncompleteExpansions()) {
-            if (!healthy())
+        if constexpr (deferred) {
+            return relaxDeferred(state, std::move(cost), parent, action, priority, provisional);
+        } else {
+            const auto previous = records_.find(state.value);
+            if (previous != records_.end()
+                && (previous->second.closed || cost >= previous->second.cost))
+                return true;
+            if (previous == records_.end() && records_.size() >= limits_.maximumStates) {
+                fail(SearchStatus::stateLimit);
                 return false;
-            result_.incompleteCoverage = true;
+            }
+            if (!roomToQueue())
+                return false;
+            const auto evaluation = evaluate(state, parent && previous == records_.end());
+            if (!evaluation)
+                return healthy();
+            // The selected strategy owns its ranking calculation. Owner state,
+            // numeric source checks and all work/resource guards remain common.
+            const auto score = ranking_(cost, evaluation->heuristic, memory_);
+            if (!score) {
+                fail(SearchStatus::numericRange);
+                return false;
+            }
+            records_.insert_or_assign(state.value, Record{cost, parent, action, evaluation->goal});
+            queue(state, cost, *score, priority);
             return true;
         }
-        if (!accept(evaluation.status))
-            return false;
-        if (!std::isfinite(evaluation.heuristic) || evaluation.heuristic < 0
-            || (evaluation.goal && evaluation.heuristic != 0)) {
-            fail(SearchStatus::invalidSource);
-            return false;
+    }
+
+    bool relaxDeferred(SearchState state,
+                       detail::BinaryCost cost,
+                       std::optional<SearchState> parent,
+                       std::optional<SearchAction> action,
+                       int priority,
+                       std::optional<ParentLabel> proposed) {
+        auto found = records_.find(state.value);
+        const bool fresh = found == records_.end();
+        if (fresh) {
+            if (records_.size() >= limits_.maximumStates) {
+                fail(SearchStatus::stateLimit);
+                return false;
+            }
+            if (!roomToQueue())
+                return false;
+            const auto evaluation = evaluate(state, parent.has_value());
+            if (!evaluation)
+                return healthy();
+            found = records_
+                        .emplace(state.value,
+                                 DeferredRecord{{cost, parent, action, evaluation->goal},
+                                                {},
+                                                evaluation->heuristic,
+                                                priority})
+                        .first;
         }
-        // The selected strategy owns its ranking calculation. Owner state,
-        // numeric source checks and all work/resource guards remain common.
-        const auto score = ranking_(cost, evaluation.heuristic, memory_);
+        auto& record = found->second;
+        if (record.closed)
+            return true;
+        const bool improved = cost < record.cost;
+        if (improved) {
+            record.cost = std::move(cost);
+            record.parent = parent;
+            record.action = action;
+            record.confirmedPriority = priority;
+        }
+        const auto previous = record.provisionalParent;
+        if (previous && settled(*previous).cost >= record.cost)
+            record.provisionalParent.reset();
+        if (!record.tested && proposed && shortcut_.propose(*proposed, state, record.cost)
+            && (!record.provisionalParent
+                || proposed->cost < settled(*record.provisionalParent).cost))
+            record.provisionalParent = proposed->state;
+        // An improved confirmed arrival can stay behind the same lower bound.
+        // Keep its action and priority without creating another heap entry.
+        if (!fresh && previous == record.provisionalParent
+            && (record.provisionalParent || !improved))
+            return true;
+        return queueDeferred(state, record);
+    }
+
+    const Label& settled(SearchState state) const noexcept {
+        const auto found = records_.find(state.value);
+        assert(found != records_.end() && found->second.closed);
+        return found->second;
+    }
+
+    bool queueDeferred(SearchState state, DeferredRecord& record) {
+        if (!roomToQueue())
+            return false;
+        // With V labels and Q queued entries, speculative state is O(V),
+        // and push is O(log Q) heap work with O(1) extra scratch. Record
+        // lookup is expected O(1), worst O(V). Exact score arithmetic,
+        // vector growth and source validation are separate costs.
+        const auto& cost =
+            record.provisionalParent ? settled(*record.provisionalParent).cost : record.cost;
+        const auto score = ranking_(cost, record.heuristic, memory_);
         if (!score) {
             fail(SearchStatus::numericRange);
             return false;
         }
-        records_.insert_or_assign(state.value, Record{cost, parent, action, evaluation.goal});
-        frontier_.push_back({state, cost, *score, priority, sequence_++});
-        std::push_heap(frontier_.begin(), frontier_.end(), Later{});
+        record.ticket = sequence_;
+        queue(state, cost, *score, record.provisionalParent ? 0 : record.confirmedPriority);
         return true;
+    }
+
+    bool confirm(SearchState state, DeferredRecord& record) {
+        if (!charge())
+            return false;
+        const auto ancestor = *record.provisionalParent;
+        Relaxation confirmed{record.cost, *record.parent, *record.action, record.confirmedPriority};
+        WorkContext context{work_, memory_};
+        ++result_.statistics.sourceCalls;
+        if (!accept(shortcut_.relax(
+                *shortcut_.source, {ancestor, settled(ancestor).cost}, state, context, confirmed)))
+            return false;
+        record.cost = std::move(confirmed.cost);
+        record.parent = confirmed.parent;
+        record.action = confirmed.action;
+        record.confirmedPriority = confirmed.priority;
+        record.provisionalParent.reset();
+        record.tested = true;
+        return queueDeferred(state, record);
     }
     template <class Charge>
     std::size_t pathLength(SearchState current, Charge&& chargeStep) const noexcept {
@@ -541,7 +692,7 @@ private:
     SearchLimits limits_;
     QuotaResource localMemory_;
     QuotaResource& memory_;
-    std::pmr::unordered_map<std::uint64_t, Record> records_;
+    std::pmr::unordered_map<std::uint64_t, Label> records_;
     std::pmr::vector<Entry> frontier_;
     std::pmr::vector<SearchTransition> scratch_;
     SearchReport result_{};
@@ -551,6 +702,26 @@ private:
     bool initialized_{}, busy_{}, collecting_{}, prefixAllowed_{};
 };
 } // namespace
+SearchSourceStatus confirmShortcut(SearchShortcutSource& source,
+                                   ParentLabel parent,
+                                   SearchState target,
+                                   WorkContext& context,
+                                   Relaxation& confirmed) {
+    const auto shortcut = source.shortcut(parent.state, target, context);
+    if (shortcut.status != SearchSourceStatus::ready || !shortcut.transition)
+        return shortcut.status;
+    const auto& edge = *shortcut.transition;
+    if (edge.target != target || !std::isfinite(edge.cost) || edge.cost < 0)
+        return SearchSourceStatus::invalid;
+    auto cost = detail::BinaryCost::sum(parent.cost, detail::BinaryCost(edge.cost), context.memory);
+    if (!cost)
+        return SearchSourceStatus::numericRange;
+    // Both policies compare the prepared directed cost with the real fallback.
+    if (*cost < confirmed.cost)
+        confirmed = {std::move(*cost), parent.state, edge.action, edge.priority};
+    return SearchSourceStatus::ready;
+}
+
 std::unique_ptr<SearchQuery> makeBestFirst(SearchRanking ranking,
                                            SearchSpace& source,
                                            SearchState start,
@@ -559,7 +730,10 @@ std::unique_ptr<SearchQuery> makeBestFirst(SearchRanking ranking,
                                            std::pmr::memory_resource& upstream,
                                            ShortcutPolicy shortcut) {
     assert(ranking);
-    return std::make_unique<BestFirst>(
+    if (shortcut.propose)
+        return std::make_unique<BestFirst<true>>(
+            ranking, source, start, work, limits, upstream, nullptr, shortcut);
+    return std::make_unique<BestFirst<>>(
         ranking, source, start, work, limits, upstream, nullptr, shortcut);
 }
 SearchReport exhaustBestFirst(SearchRanking ranking,
@@ -569,7 +743,7 @@ SearchReport exhaustBestFirst(SearchRanking ranking,
                               SearchLimits limits,
                               std::pmr::memory_resource& upstream,
                               std::pmr::vector<DestinationEntry>& output) {
-    BestFirst search(ranking, source, root, work, limits, upstream);
+    BestFirst<> search(ranking, source, root, work, limits, upstream);
     return search.exportParents(output);
 }
 SearchReport visitBestFirst(SearchRanking ranking,
@@ -579,7 +753,7 @@ SearchReport visitBestFirst(SearchRanking ranking,
                             SearchLimits limits,
                             QuotaResource& memory,
                             DistanceVisitor& visitor) {
-    BestFirst search(ranking, source, start, work, limits, memory, &memory);
+    BestFirst<> search(ranking, source, start, work, limits, memory, &memory);
     return search.visit(visitor);
 }
 } // namespace rgn::search_detail

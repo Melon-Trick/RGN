@@ -19,7 +19,7 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 set(kernelSources src/world/geometry.cpp src/world/rigid_rotation.cpp src/world/planar_controls.cpp
     src/planning/search/detail/best_first.cpp src/planning/search/registry.cpp
     src/planning/search/algorithms/a_star.cpp src/planning/search/algorithms/dijkstra.cpp
-    src/planning/search/algorithms/theta_star.cpp
+    src/planning/search/algorithms/theta_star.cpp src/planning/search/algorithms/lazy_theta_star.cpp
     src/planning/search/changes.cpp src/planning/search/coordination_schedule.cpp
     src/planning/search/destination_field.cpp src/planning/search/destination_ranking.cpp
     src/planning/incremental/registry.cpp src/planning/incremental/algorithms/lpa_star.cpp
@@ -415,7 +415,8 @@ if(BUILD_TESTING)
     target_include_directories(rgn.volume-movement-contracts PRIVATE "${rgnStudioFixtures}")
     foreach(category generation routes availability validity resources
                      ports-values ports-incidence ports-routes ports-resources ports-epochs
-                     theta-actions theta-clearance theta-costs theta-limits)
+                     theta-actions theta-clearance theta-costs theta-limits
+                     lazy-theta-actions lazy-theta-clearance lazy-theta-costs lazy-theta-limits)
         add_test(NAME "rgn.volume-movement-${category}" COMMAND rgn.volume-movement-contracts "${category}")
         set_tests_properties("rgn.volume-movement-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -555,6 +556,8 @@ if(BUILD_TESTING)
     target_link_libraries(rgn.navigation-contracts PRIVATE RGN::Kernel)
     add_test(NAME rgn.navigation-theta-volume COMMAND rgn.navigation-contracts theta-volume)
     set_tests_properties(rgn.navigation-theta-volume PROPERTIES TIMEOUT 30)
+    add_test(NAME rgn.navigation-lazy-theta-volume COMMAND rgn.navigation-contracts lazy-theta-volume)
+    set_tests_properties(rgn.navigation-lazy-theta-volume PROPERTIES TIMEOUT 30)
     target_include_directories(rgn.navigation-contracts PRIVATE "${rgnStudioFixtures}")
     foreach(category configuration selection journeys validity resources repaired-preparation
         waypoint-order waypoint-receipts waypoint-ground waypoint-volume random-point-journeys

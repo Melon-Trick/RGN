@@ -167,10 +167,12 @@ struct Route {
     std::vector<SearchPathStep> path;
     MovementSearchStatistics movements;
     std::size_t shortcutRequests{};
+    std::size_t shortcutRefusals{};
 };
 struct MeasuredSpace final : SearchSpace, SearchShortcutSource {
     MovementSearchSpace& space;
     std::size_t requests{};
+    std::size_t refusals{};
     explicit MeasuredSpace(MovementSearchSpace& space) : space(space) {}
     SourceRevision revision() const noexcept override {
         return space.revision();
@@ -191,7 +193,11 @@ struct MeasuredSpace final : SearchSpace, SearchShortcutSource {
     SearchShortcutLookup
     shortcut(SearchState from, SearchState target, WorkContext& context) override {
         ++requests;
-        return space.shortcut(from, target, context);
+        const auto before = space.statistics().refused;
+        auto result = space.shortcut(from, target, context);
+        if (!result.transition && space.statistics().refused > before)
+            ++refusals;
+        return result;
     }
 };
 Route solve(VolumeMovementBuild& source,
@@ -205,7 +211,7 @@ Route solve(VolumeMovementBuild& source,
         *source.source, host, source.goalState, {1 << 20, 1e-7, 1e-7}, {26, 1});
     MeasuredSpace measured(space);
     SearchSpace* graph = &space;
-    if (strategy == searchAlgorithms::thetaStar)
+    if (strategy == searchAlgorithms::thetaStar || strategy == searchAlgorithms::lazyThetaStar)
         graph = &measured;
     SearchRegistry registry;
     auto search = registry.create(
@@ -217,6 +223,7 @@ Route solve(VolumeMovementBuild& source,
     } while (route.report.status == SearchStatus::inProgress);
     route.movements = space.statistics();
     route.shortcutRequests = measured.requests;
+    route.shortcutRefusals = measured.refusals;
     if (route.report.status == SearchStatus::found) {
         route.path.resize(route.report.pathSize);
         require(search.query->copyPath(route.path) == SearchCopyStatus::copied, "owned path");
@@ -523,7 +530,7 @@ struct Model final : MovementModel {
         return base->bounds(m, a, b, c);
     }
 };
-void thetaActions() {
+void thetaActions(bool includeLazy = false) {
     Scene scene;
     scene.geometry.solids = {box({7, 0, 13}, {9, 2, 15})};
     scene.build();
@@ -552,9 +559,16 @@ void thetaActions() {
                 && theta.report.status == SearchStatus::found && theta.path.size() == 2
                 && theta.report.cost < ordinary.report.cost && theta.shortcutRequests > 0,
             "clear diagonal uses a stable and physically executable any-angle action");
+    if (includeLazy) {
+        const auto lazy = compare(searchAlgorithms::lazyThetaStar);
+        require(lazy.report.status == SearchStatus::found && lazy.path.size() == 2
+                    && lazy.report.cost == theta.report.cost && lazy.shortcutRequests > 0
+                    && lazy.shortcutRequests < theta.shortcutRequests,
+                "deferred search confirms fewer shortcuts and preserves the direct action");
+    }
 }
 
-void thetaClearance() {
+void thetaClearance(std::string_view strategy = searchAlgorithms::thetaStar) {
     Scene scene;
     scene.build();
     WorkBudget work(credits);
@@ -584,13 +598,24 @@ void thetaClearance() {
     require(straight.status == SearchSourceStatus::ready && !straight.transition
                 && covered.statistics().proposed == 0,
             "occupied leaves eliminate the geometric shortcut before physics");
-    const auto route =
-        solve(alternative, detour.host, work, detour.memory, 7, searchAlgorithms::thetaStar);
+    const auto route = solve(alternative, detour.host, work, detour.memory, 7, strategy);
     require(route.report.status == SearchStatus::found && route.path.size() > 2,
             "ordinary transitions still allow a validated detour");
+    if (strategy == searchAlgorithms::lazyThetaStar) {
+        Scene physical;
+        physical.geometry.solids = {box({7, 0, 13}, {9, 2, 15})};
+        physical.build();
+        physical.host.obstacles.push_back(box({7, 7, 8.1}, {9, 9, 8.3}));
+        ++physical.host.version.revision;
+        auto source = physical.source(work);
+        const auto repaired = solve(source, physical.host, work, physical.memory, 1, strategy);
+        require(repaired.report.status == SearchStatus::found && repaired.path.size() > 2
+                    && repaired.shortcutRefusals > 0,
+                "a deferred body refusal repairs the route to a validated detour");
+    }
 }
 
-void thetaCosts() {
+void thetaCosts(std::string_view strategy = searchAlgorithms::thetaStar) {
     Scene scene;
     scene.geometry.solids = {box({7, 0, 13}, {9, 2, 15})};
     scene.build();
@@ -606,9 +631,8 @@ void thetaCosts() {
         const auto direct = space.shortcut(source.initialState, source.goalState, context);
         require(direct.status == SearchSourceStatus::ready && direct.transition,
                 "the geometrically available chord has a real model cost in both directions");
-        return std::pair{
-            direct.transition->cost,
-            solve(source, scene.host, work, scene.memory, 7, searchAlgorithms::thetaStar)};
+        return std::pair{direct.transition->cost,
+                         solve(source, scene.host, work, scene.memory, 7, strategy)};
     };
     const auto first = at({1, 4, 3}), last = at({15, 7, 10});
     const auto [expensive, forward] = route(first, last);
@@ -620,7 +644,74 @@ void thetaCosts() {
             "a viable shortcut only replaces the ordinary path when its directed cost improves it");
 }
 
-void thetaLimits() {
+struct DeferredGraph final : SearchSpace, SearchShortcutSource {
+    SourceRevision version{80, 1};
+    std::size_t checks{};
+    bool freeAlternatives{}, editOnCheck{};
+    SourceRevision revision() const noexcept override {
+        return version;
+    }
+    SearchEvaluation evaluate(SearchState state, WorkContext&) override {
+        return {SearchSourceStatus::ready, state.value == 3, 0};
+    }
+    SearchSourceStatus
+    expand(SearchState state, SearchTransitionSink& sink, WorkContext&) override {
+        bool accepted = true;
+        if (state.value == 0)
+            accepted = sink.offer({{1}, {10}, freeAlternatives ? 0.0 : 1.0, 0})
+                       && sink.offer({{2}, {20}, freeAlternatives ? 0.0 : 2.0, 0});
+        else if (state.value == 1)
+            accepted = sink.offer({{3}, {13}, 9, 0});
+        else if (state.value == 2)
+            accepted = sink.offer({{3}, {23}, freeAlternatives ? 0.0 : 1.0, 0});
+        return accepted ? SearchSourceStatus::ready : SearchSourceStatus::invalid;
+    }
+    bool supportsShortcuts() const noexcept override {
+        return true;
+    }
+    SearchShortcutLookup shortcut(SearchState from, SearchState target, WorkContext&) override {
+        require(from.value == 0 && target.value == 3, "only the deferred goal chord is tested");
+        ++checks;
+        if (editOnCheck)
+            ++version.revision;
+        return {SearchSourceStatus::ready, SearchTransition{target, {30}, 8, 0}};
+    }
+};
+
+void lazyPriorities() {
+    SearchRegistry registry;
+    Memory memory;
+    for (bool freeAlternatives : {false, true}) {
+        DeferredGraph graph;
+        graph.freeAlternatives = freeAlternatives;
+        WorkBudget work(100);
+        auto query = registry.create(
+            searchAlgorithms::lazyThetaStar, graph, {0}, work, {4, 8, 1 << 16}, memory);
+        require(bool(query.query), "deferred graph query");
+        const auto step = [&] { return query.query->advance(1); };
+        require(step().status == SearchStatus::inProgress && step().statistics.expansions == 2
+                    && graph.checks == 0,
+                "expansion queues a conjecture without validating or publishing it");
+        const auto third = step();
+        if (freeAlternatives) {
+            require(third.statistics.expansions == 3 && graph.checks == 0,
+                    "a real zero-cost label supersedes the conjecture");
+        } else {
+            require(third.status == SearchStatus::inProgress && third.statistics.expansions == 2
+                        && graph.checks == 1 && step().statistics.expansions == 3,
+                    "confirm the optimistic goal then queue its actual rank behind another state");
+        }
+        const auto goal = step();
+        std::array<SearchPathStep, 3> path{};
+        require(goal.status == SearchStatus::found && goal.cost == (freeAlternatives ? 0 : 3)
+                    && goal.statistics.staleEntries == (freeAlternatives ? 1u : 0u)
+                    && query.query->copyPath(path) == SearchCopyStatus::copied
+                    && path[1].state == SearchState{2} && path[2].action == SearchAction{23},
+                "only the current confirmed ticket can publish the better ordinary path");
+    }
+}
+
+void thetaLimits(std::string_view strategy = searchAlgorithms::thetaStar) {
     Scene scene;
     scene.build();
     WorkBudget build(credits);
@@ -629,12 +720,8 @@ void thetaLimits() {
         *source.source, scene.host, source.goalState, {1 << 20, 1e-7, 1e-7}, {27, 1});
     SearchRegistry registry;
     const auto open = [&](SearchSpace& graph, WorkBudget& work) {
-        auto query = registry.create(searchAlgorithms::thetaStar,
-                                     graph,
-                                     source.initialState,
-                                     work,
-                                     {32, 64, 1 << 16},
-                                     scene.memory);
+        auto query = registry.create(
+            strategy, graph, source.initialState, work, {32, 64, 1 << 16}, scene.memory);
         require(bool(query.query), "Theta* registry returns a query with typed results");
         return std::move(query.query);
     };
@@ -650,6 +737,17 @@ void thetaLimits() {
     ++scene.host.version.revision;
     require(query->advance(1).status == SearchStatus::stale && query->report().pathSize == 0,
             "world revision retires the search before an old action can publish");
+    if (strategy == searchAlgorithms::lazyThetaStar) {
+        DeferredGraph graph;
+        graph.editOnCheck = true;
+        auto pending = open(graph, build);
+        require(pending->advance(2).status == SearchStatus::inProgress && graph.checks == 0,
+                "confirmation waits for the next slice");
+        std::array<SearchPathStep, 3> output{};
+        require(pending->advance(1).status == SearchStatus::stale && graph.checks == 1
+                    && pending->copyPath(output) == SearchCopyStatus::notReady,
+                "an edit inside the confirmation callback invalidates the candidate goal");
+    }
 }
 void validity() {
     Scene scene;
@@ -1359,6 +1457,15 @@ int main(int argc, char** argv) {
             thetaCosts();
         else if (category == "theta-limits")
             thetaLimits();
+        else if (category == "lazy-theta-actions")
+            thetaActions(true);
+        else if (category == "lazy-theta-clearance")
+            thetaClearance(searchAlgorithms::lazyThetaStar);
+        else if (category == "lazy-theta-costs") {
+            thetaCosts(searchAlgorithms::lazyThetaStar);
+            lazyPriorities();
+        } else if (category == "lazy-theta-limits")
+            thetaLimits(searchAlgorithms::lazyThetaStar);
         else
             throw std::runtime_error("unknown category");
         std::printf("volume movement %s: passed\n", argv[1]);
