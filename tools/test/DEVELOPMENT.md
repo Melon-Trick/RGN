@@ -7,6 +7,9 @@ les régressions de recherche statique et des sources Volume. Lancer
 `rgn.volume-movement-contracts theta-actions` pour comparer les actions,
 coûts, crédits et pics du même trajet. Les deux modes revalident leurs
 actions avant de vérifier le coût final.
+Pour la projection par clé du registre, cibler `:rgn-java-bindings:testVolumeThetaPackage`,
+`testVolumeProfilePackage` et `testVolumeIntegratedSmoothingPackage` avec
+le paquet local de chaque système. Le profil composé sélectionne par nom.
 
 <!-- Scope : raccord du streaming au parcours régional Studio -->
 

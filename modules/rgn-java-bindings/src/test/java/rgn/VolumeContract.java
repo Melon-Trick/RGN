@@ -80,6 +80,7 @@ public final class VolumeContract {
             var planner = VolumePlanner.load(Path.of(args[0]));
             switch (args[2]) {
             case "profile" -> sharedProfile();
+            case "theta" -> thetaProfile();
             case "host-smoothing" -> {
                 observedArrival(planner, SmoothingCase.HOST_SINGLE);
                 observedArrival(planner, SmoothingCase.HOST_CHAIN);
@@ -112,6 +113,47 @@ public final class VolumeContract {
         resumeFromStop(planner, false, true);
         resumeFromStop(planner, true, true);
         smoothingAcrossRepair(planner);
+    }
+
+    private static void thetaProfile() {
+        var request = fixture(1024, 1 << 20, GOAL);
+        var caps = request.limits();
+        var execution = caps.preparation();
+        var attempt = new AttemptLimits(execution.work(), execution.inputBytes(),
+            caps.volumeTemporaryBytes(), caps.volumeRetainedBytes(), caps.volumeCells(),
+            caps.sourceBytes(), caps.sourceScratchBytes(), caps.proposalsPerState());
+        var search = new NavigationRequest.Search(caps.searchStates(), caps.queueEntries(), caps.searchBytes());
+        var move = request.moves().getFirst();
+        var world = new VolumeNavigation.World(request.world(), request.domain(), request.gravity());
+        for (var key : List.of("rgn.astar", "rgn.thetastar")) {
+            var host = new Host();
+            host.splitAway = true;
+            try (var builder = NavigationProfile.profile(
+                                       NavigationContextContract.chainSettings(8192, 65536, 3, 65536))
+                                   .routing(A_STAR)
+                                   .execution(request.settings().execution())
+                                   .limits(new NavigationProfile.Limits(caps.searchStates(), caps.queueEntries(),
+                                       caps.searchBytes(), caps.pathBytes(), execution.checkBytes(),
+                                       execution.sequencePhases(), execution.sequenceScratchBytes(),
+                                       execution.sequenceBytes(), execution.samplingBytes()))
+                                   .movements(List.of(new NamedMove("volume", move.movement(),
+                                       OptionalDouble.of(move.maximumControlAcceleration()))), List.of("volume"))) {
+                builder.routing().search(key, search).end();
+                try (var profile = builder.resolve(new Revision(203, 1));
+                     var plan = new VolumeNavigation().agent(request.body()).usingProfile(profile)
+                         .in(world).variants(request.variants()).from(request.start()).goal(request.goal())
+                         .open(request.request(), host, attempt)) {
+                    var report = finish(plan);
+                    require(report.status() == Status.READY && host.validations > 0 &&
+                                (key.equals("rgn.thetastar") ? report.phases() == 1 : report.phases() > 1),
+                            "native registry selection changes the physical route");
+                    require(plan.phase(0).orElseThrow().initial().equals(request.start()) &&
+                                plan.phase(report.phases() - 1).orElseThrow().terminal().equals(request.goal()),
+                            "both strategies retain the exact requested endpoints");
+                }
+            }
+        }
+        System.out.println("PASS Java Volume Theta* through the named profile registry");
     }
 
     static VolumeRequest fixture(long inputBytes, long volumeCells, State goal) {
@@ -1201,6 +1243,7 @@ public final class VolumeContract {
         }
 
         boolean solid;
+        private boolean splitAway;
         private boolean unknown;
         private boolean overspend;
         private long classifications;
@@ -1234,6 +1277,9 @@ public final class VolumeContract {
             Region region;
             if (unknown) {
                 region = Region.UNKNOWN;
+            } else if (splitAway && bounds.minimum().z() < 15 && bounds.maximum().z() > 13
+                && bounds.minimum().y() < 2 && bounds.minimum().x() < 9 && bounds.maximum().x() > 7) {
+                region = Region.MIXED;
             } else if (!solid || !intersects(bounds, 0)) {
                 region = Region.FREE;
             } else if (bounds.minimum().x() >= 7 && bounds.maximum().x() <= 9

@@ -61,7 +61,8 @@ et la mémoire sont mesurés avec A* lissé comme témoin.
 
 ### Prochaine action
 
-Qualifier la sélection `rgn.thetastar` dans le sous-chaînage Java de profil.
-La clé utilise le registre C++ existant et la préparation Volume du même
-DSL. Vérifier les paquets Windows et Linux et republier leur assemblage
-Maven Local avant de passer à Lazy Theta*.
+Le profil composé Java sélectionne `rgn.thetastar` par le sous-chaînage
+existant. Le paquet Windows x64 passe les trois tests ciblés, avec un
+raccord physique qui réduit la séquence de plusieurs phases à une.
+Valider le paquet Linux x64 et republier leur assemblage Maven Local
+avant de passer à Lazy Theta*. [Projection Java](docs/build.md#theta-star-java).

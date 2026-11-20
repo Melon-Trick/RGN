@@ -29452,6 +29452,33 @@ Gradle WSL distinct. Le test Linux du fichier invalide peut afficher un
 avertissement HotSpot sur le JAR testé comme binaire. Le `PT_GNU_STACK`
 de `librgn_java.so` porte les flags `RW`.
 
+<a id="theta-star-java"></a>
+
+### Sélection de Theta* dans un profil Volume Java
+
+Une composition `NavigationProfile.profile(composition)` sélectionne le
+solveur natif dans son sous-chaînage de profil.
+
+```java
+builder.routing().search("rgn.thetastar", limits).end();
+```
+
+Le catalogue de clés appartient au registre C++. Le DSL Java emploie son
+contrat de sélection par nom et conserve le même propriétaire de plan,
+les mêmes callbacks physiques et les mêmes rapports JNI. Une extension
+globale de l'énumération aurait aussi exposé la stratégie aux appels de
+topologie et de calendrier qui ne proposent pas de raccord de mouvement.
+[Registre C++ et contrat physique](navigation.md#theta-star-volume) ·
+[JNI, appels et durée de vie des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) ·
+[OMPL, capacité de validation par source](https://ompl.kavrakilab.org/core/stateValidation.html).
+
+`testVolumeThetaPackage` ouvre le même profil et le même monde avec A*
+et Theta*. Le plan Theta* relit un unique mouvement préparé entre les
+deux ancres, vérifié par le callback qui reçoit le corps et le modèle.
+Le plan A* conserve plusieurs phases. Les deux plans gardent les mêmes
+états initial et final. Le paquet Windows x64 valide cette sélection,
+le profil partagé et le lissage intégré avec `-Xcheck:jni`.
+
 <a id="geometry-provider-resource-order-jni114"></a>
 
 ### Refus de ressources des fournisseurs Ground et Volume
