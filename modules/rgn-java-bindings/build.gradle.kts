@@ -805,6 +805,7 @@ val smoothingRegistryContracts = listOf("composition", "contracts", "resources",
 bindingTest("testVolumeHostSmoothingPackage", "rgn.VolumeContract", packaged = true, category = "host-smoothing")
 bindingTest("testVolumeProfilePackage", "rgn.VolumeContract", packaged = true, category = "profile")
 bindingTest("testVolumeThetaPackage", "rgn.VolumeContract", packaged = true, category = "theta")
+bindingTest("testVolumeLazyThetaPackage", "rgn.VolumeContract", packaged = true, category = "lazy-theta")
 bindingTest("testVolumeIntegratedSmoothingPackage", "rgn.VolumeContract", packaged = true,
     category = "integrated-smoothing")
 

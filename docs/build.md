@@ -29452,6 +29452,26 @@ Gradle WSL distinct. Le test Linux du fichier invalide peut afficher un
 avertissement HotSpot sur le JAR testé comme binaire. Le `PT_GNU_STACK`
 de `librgn_java.so` porte les flags `RW`.
 
+<a id="lazy-theta-star-java"></a>
+
+### Sélection de Lazy Theta* dans un profil Volume Java
+
+`NavigationProfile.profile(composition)` sélectionne la stratégie dans
+le registre natif avec `builder.routing().search("rgn.lazythetastar", limits).end()`.
+Le DSL garde le propriétaire du plan, les callbacks physiques et les
+rapports JNI existants. La projection utilise la clé du catalogue C++.
+Les manifestes `search` et `raw` suivent la nouvelle empreinte du catalogue
+avec les mêmes projections générées.
+[Contrat du noyau](navigation.md#lazy-theta-star-volume-plan) ·
+[Sélection de Theta*](#theta-star-java).
+
+`testVolumeLazyThetaPackage` compare cette composition au profil A*
+sur les mêmes ancres, avec le même corps. Il vérifie les extrémités,
+la preuve physique et le passage à une action préparée. Les quatre
+contrats de paquet ciblés passent sous Windows x64 avec JDK25 et
+`-Xcheck:jni`.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).
+
 <a id="theta-star-java"></a>
 
 ### Sélection de Theta* dans un profil Volume Java

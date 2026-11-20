@@ -80,7 +80,8 @@ public final class VolumeContract {
             var planner = VolumePlanner.load(Path.of(args[0]));
             switch (args[2]) {
             case "profile" -> sharedProfile();
-            case "theta" -> thetaProfile();
+            case "theta" -> anyAngleProfile("rgn.thetastar");
+            case "lazy-theta" -> anyAngleProfile("rgn.lazythetastar");
             case "host-smoothing" -> {
                 observedArrival(planner, SmoothingCase.HOST_SINGLE);
                 observedArrival(planner, SmoothingCase.HOST_CHAIN);
@@ -115,7 +116,7 @@ public final class VolumeContract {
         smoothingAcrossRepair(planner);
     }
 
-    private static void thetaProfile() {
+    private static void anyAngleProfile(String anyAngle) {
         var request = fixture(1024, 1 << 20, GOAL);
         var caps = request.limits();
         var execution = caps.preparation();
@@ -125,7 +126,7 @@ public final class VolumeContract {
         var search = new NavigationRequest.Search(caps.searchStates(), caps.queueEntries(), caps.searchBytes());
         var move = request.moves().getFirst();
         var world = new VolumeNavigation.World(request.world(), request.domain(), request.gravity());
-        for (var key : List.of("rgn.astar", "rgn.thetastar")) {
+        for (var key : List.of("rgn.astar", anyAngle)) {
             var host = new Host();
             host.splitAway = true;
             try (var builder = NavigationProfile.profile(
@@ -145,7 +146,7 @@ public final class VolumeContract {
                          .open(request.request(), host, attempt)) {
                     var report = finish(plan);
                     require(report.status() == Status.READY && host.validations > 0 &&
-                                (key.equals("rgn.thetastar") ? report.phases() == 1 : report.phases() > 1),
+                                (key.equals(anyAngle) ? report.phases() == 1 : report.phases() > 1),
                             "native registry selection changes the physical route");
                     require(plan.phase(0).orElseThrow().initial().equals(request.start()) &&
                                 plan.phase(report.phases() - 1).orElseThrow().terminal().equals(request.goal()),
@@ -153,7 +154,7 @@ public final class VolumeContract {
                 }
             }
         }
-        System.out.println("PASS Java Volume Theta* through the named profile registry");
+        System.out.println("PASS Java Volume " + anyAngle + " through the named profile registry");
     }
 
     static VolumeRequest fixture(long inputBytes, long volumeCells, State goal) {

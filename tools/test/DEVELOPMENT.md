@@ -1,3 +1,15 @@
+<!-- Scope : Lazy Theta* natif en Volume -->
+
+Reconstruire `rgn.volume-movement-contracts`, `rgn.navigation-contracts`,
+`rgn.search-contracts` et `rgn.volume-search-contracts`. Cibler
+`rgn.volume-movement-lazy-theta-*` et `rgn.navigation-lazy-theta-volume`,
+puis les régressions directes A*, Dijkstra et Theta*. Vérifier les priorités
+après confirmation, le rejet du corps et la révision dans un callback.
+Les modes `lazy-theta-actions` et `lazy-theta-volume` émettent les
+mesures appariées. Rejouer `testVolumeLazyThetaPackage`,
+`testVolumeThetaPackage`, `testVolumeProfilePackage` et
+`testVolumeIntegratedSmoothingPackage` sur les paquets Java.
+
 <!-- Scope : Theta* natif en Volume -->
 
 Reconstruire `rgn.volume-movement-contracts`, `rgn.volume-search-contracts`,
