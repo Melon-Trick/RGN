@@ -62,8 +62,9 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
   compositions séquentielles et parallèles, reprise et arbitrage des
   ressources sous quotas.
   [Contrats et résultats Windows/Linux](docs/architecture.md#mission-actions).
-- [ ] Builder `Robot` composant le profil, les observations de l'hôte
+- [x] Builder `Robot` composant le profil, les observations de l'hôte
   et les actions RGN via la session et l'autorité de mouvement existantes.
+  [Contrats et résultats Windows/Linux](docs/architecture.md#mission-robot).
 - [ ] Projection Java du contrat C++, inspection et rejeu bornés.
   Qualifier une mission complète sur un hôte de test générique dans
   les deux langages, puis les paquets JNI et le JAR local.

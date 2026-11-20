@@ -16586,3 +16586,69 @@ un crédit. Le format utilise clang-format 22.1.8. L'audit de nommage
 couvre 30 fichiers, dont toutes les sources modifiées, avec 753
 fichiers hors périmètre.
 [Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
+
+<a id="mission-robot"></a>
+
+### Robot et autorité de mouvement
+
+`RobotBuilder` capture une mission, une identité de vie, un corps,
+son hôte, le contexte de navigation et le profil. Il valide les
+identités d'action déclarées pour le déplacement, y compris dans les
+définitions de sous-machines. Ces actions utilisent toutes la même
+ressource exclusive de corps et rendent un résultat unitaire à la
+mission. Les résultats physiques détaillés restent consultables
+pendant qu'une tentative est retenue. Les autres actions transitent
+par les ordres et reçus génériques de mission.
+[Contrat C++](../modules/rgn-kernel/include/rgn/mission/robot.h).
+
+`RobotHost` résout une action en observation, monde courant,
+snapshot et extrémités natives. Le Robot ouvre la session avec
+`NavigationContext::agent` et le profil d'origine. Il borne
+chaque avancée du plan. Le suivi peut emprunter les permissions
+de l'hôte au moment de l'admission sur la révision du guide
+effectivement préparé. Ce choix partage le propriétaire et le
+cycle d'autorité de l'admission ordinaire. Un profil qui ne peut
+ouvrir de session rapporte le refus natif. Une reprise peut
+transmettre au builder d'agent la preuve d'arrêt et son raccord
+explicite fournis par l'hôte. L'hôte attribue une nouvelle identité
+physique au départ sur preuve et le Robot incrémente sa révision de
+tentative. La mission conserve son identité de vie séparée.
+[Nav2, composition de planification et suivi](https://docs.nav2.org/rolling/getting_started/nav2_behavior_trees/) ·
+[ROS 2, résultats et annulation corrélés](https://design.ros2.org/articles/actions.html) ·
+[WPILib, commandes et propriété des ressources](https://docs.wpilib.org/en/stable/docs/software/commandbased/command-scheduler.html).
+
+La session retient le seul `MovementExecution`. Le Robot fournit
+au transport hôte les objets natifs `MovementCommand` et
+`ExecutionReceipt`. La correspondance des révisions et des séquences
+et la preuve de mouvement restent vérifiées par le propriétaire
+natif. Une commande en attente est inspectable pour réconciliation.
+La réussite attend l'arrivée observée. L'annulation d'un mouvement
+engagé attend l'arrêt confirmé avec libération. Un reçu physique déjà accepté reste acquis si
+l'appel manque de crédits pour informer la mission. Le Robot réserve
+une case pour cette notification et la traite avant le prochain
+ordre. L'hôte conserve l'instance jusqu'à la fin des reçus.
+
+Chaque tentative retient une session et deux crédits cumulatifs
+distincts. Le plafond du Robot couvre ses allocations PMR et sert
+d'amont aux réservations de la mission et de la navigation. Les
+mondes, profils et modèles sont des propriétaires partagés. Le
+protocole de contrôle natif de la session conserve le même rapport
+mémoire qu'en utilisation directe. Pour A identités enregistrées,
+le routage d'un ordre coûte O(log A) et sa consultation O(1) de
+mémoire temporaire. L'arrêt et la publication d'un seul reçu
+retiennent O(1) métadonnées hors session. Les coûts de recherche,
+de préparation physique, de mouvement et des rappels hôte
+s'ajoutent selon leurs plafonds existants.
+
+Les cinq catégories Robot et les 23 régressions directes passent
+sur Windows et Linux x64. Elles couvrent la résolution du profil,
+l'admission et le suivi, l'arrivée au sol et en Volume, l'arrêt
+sur reçu, la reprise avec preuve ou nouvelle révision de monde,
+le refus sous crédits et l'isolation de deux corps.
+Le scénario de référence au sol consomme 8 969 crédits de
+planification et 99 d'exécution. Le parcours Volume avec obstacle
+en consomme 523 062 et 1 003. Les chiffres sont identiques sur les
+deux plateformes. clang-format 22.1.8 valide les fichiers C++.
+L'audit de nommage couvre 77 fichiers, dont toutes les sources
+modifiées, et laisse 711 fichiers hors de ce périmètre.
+[Périmètre et commande de reproduction](../tools/test/DEVELOPMENT.md).
