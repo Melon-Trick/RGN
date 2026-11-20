@@ -16309,11 +16309,15 @@ la ressource de quota est compté séparément de ces plafonds.
 [BehaviorTree.CPP, entrées typées](https://www.behaviortree.dev/docs/tutorial-basics/tutorial_02_basic_ports/) ·
 [Projet de norme C++, ressources mémoire](https://eel.is/c%2B%2Bdraft/mem.res).
 
-Les cinq catégories natives passent en Release sur Windows x64, ainsi
-que les dix régressions directes du steering. Sur l'expression imbriquée
+Les cinq catégories natives et dix régressions directes du steering
+passent sur Windows et Linux x64. Windows utilise l'arbre Release
+et Linux l'arbre de développement existant. Sur l'expression imbriquée
 de référence, quatre lectures consomment sept crédits. Un premier
 prédicat faux termine le même AND après une lecture et deux crédits.
 Une feuille seule fonctionne avec zéro octet de scratch. Les tests
 vérifient aussi le refus d'une pile trop petite, le travail exact,
-la branche indéterminée et l'intégrité des constructeurs.
+la branche indéterminée et l'intégrité des constructeurs. Le contrôle
+de nommage C++ analyse tous les fichiers modifiés et couvre 20 fichiers,
+avec 734 hors de son périmètre. Les entrées et sorties des générateurs
+JNI existants restent vérifiées.
 [Périmètre reproductible](../tools/test/DEVELOPMENT.md).
