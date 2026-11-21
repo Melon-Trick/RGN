@@ -1,3 +1,16 @@
+<!-- Scope : Funnel Ground -->
+
+Construire `rgn.smoothing-contracts`, `rgn.navigation-smoothing-contracts`,
+`rgn.navigation-profile-contracts` et `rgn.native-regional-contracts`.
+Cibler `rgn.smoothing-*`, `rgn.navigation-smoothing-*`, les compositions
+de profil et `rgn.native-regional-{scale-ground,streaming-revision-barrier,streaming-recovery-volume}`.
+Les cinq catégories Funnel couvrent la géométrie aller/retour, les portails
+non admissibles, le refus physique, les jonctions protégées en composition
+et les quotas. Lancer `testGroundFunnelJava` avec JDK25 et `-Xcheck:jni`
+pour exercer la sélection DSL et la publication sur un plan et une session
+Ground. Rejouer les contrats de spline naturelle et de lissage adaptatif
+ainsi que l'inventaire des exports JNI sur les deux plateformes.
+
 <!-- Scope : Robot et mouvement en Java -->
 
 Cibler `:rgn-java-bindings:testJniMissionRobot{Journey,Interruption,Following,Resources,Isolation}Package`.

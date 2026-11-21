@@ -17205,3 +17205,57 @@ de profils. L'inventaire des exports JNI passe. L'audit de nommage épinglé
 couvre les fichiers C++ modifiés et analyse 86 fichiers dans l'inventaire
 transitif, avec 729 fichiers hors périmètre.
 [Commandes de qualification ciblée](../tools/test/DEVELOPMENT.md).
+
+<a id="ground-funnel-smoothing"></a>
+
+### Funnel Ground
+
+Sélectionner `.then(smoothingAlgorithms::groundFunnel)` dans le chaînage C++
+ou `.then(PlanSmoothing.Strategy.GROUND_FUNNEL)` dans le chaînage Java.
+La clé du registre est `rgn.ground-funnel`. Il faut autoriser explicitement
+le remodelage pour le modèle utilisé. Les propriétaires d'un plan ou d'une
+session Ground fournissent leur maillage. Un plan régional local fournit le
+maillage de sa source native quand les deux repères coïncident.
+Un plan composé retient son maillage après la recherche uniquement si sa
+chaîne sélectionne le Funnel. En C++, le maillage transmis par référence
+doit vivre jusqu'au lissage. Un appel direct au registre peut le fournir
+dans `SmoothingPermissions::ground`.
+
+Pour chaque fenêtre admissible, la passe suit les cordes du chemin physique
+dans les polygones convexes d'un même étage. Elle suit les arêtes traversées
+dans l'ordre et resserre le Funnel entre les portails réciproques. Le modèle
+réalise chaque segment et doit attester sa rectitude à la tolérance de
+position configurée. La transaction commune vérifie le corps, les contacts,
+les limites du modèle et le coût exact. Elle conserve les états et l'heure
+aux extrémités, les jonctions protégées et les changements de support. Les
+nouveaux virages sont proposés avec une vitesse nulle au nœud. La proposition
+est écartée si le modèle exige un autre raccord.
+
+Un maillage absent rend la passe indisponible. Une trace ambiguë, un étage
+non plan ou un essai physique refusé conserve la fenêtre. Le passage entre
+maillages régionaux, les transferts mixtes et les trajectoires Volume
+relèvent de leurs contrats propres. Une seconde recherche de polygones
+ajouterait du travail de recherche et pourrait remplacer le corridor choisi.
+La reconstruction garde le corridor attesté par les cordes du chemin.
+[Documentation de Detour](https://recastnav.com/classdtNavMeshQuery.html) ·
+[Erickson, géométrie du plus court chemin dans un corridor](https://jeffe.cs.illinois.edu/teaching/compgeom/notes/05-shortest-homotopic.pdf) ·
+[OMPL, validation physique d'un mouvement](https://ompl.kavrakilab.org/core/stateValidation.html).
+
+Pour S phases, E visites d'arêtes au placement initial, K portails traversés,
+D arêtes au plus par cellule et J virages émis, la reconstruction prend
+O(E + (S + K)D + KD² + K log K) au pire. Le resserrement avec redémarrage
+prend O(K(J + 1)). Les visites sont facturées, et la passe réutilise O(K + J)
+de mémoire temporaire sous le plafond existant. Ces coûts excluent les
+préparations physiques et l'arithmétique des coûts du lissage. Aucun index ou
+trajet supplémentaire n'est conservé entre les demandes.
+
+Les 46 CTests ciblés passent sur Windows et Linux x64. Les cinq nouveaux
+contrats vérifient le virage dans les deux sens et le corridor droit, le
+refus des portails non réciproques ou d'un changement de hauteur, la
+collision et l'attestation du modèle, la composition avec jonction protégée
+ainsi que les quotas.
+Les trois régressions régionales couvrent 128 fenêtres Ground, un changement
+de révision du flux et une reprise Volume. L'audit de nommage analyse les
+neuf unités touchées et 96 fichiers en comptant les en-têtes transitifs.
+Il couvre tous les fichiers modifiés, avec 722 fichiers hors périmètre.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md).

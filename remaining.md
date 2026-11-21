@@ -524,6 +524,9 @@ les préconditions de source et la comparaison avec A* suivi du lissage.
   sont qualifiés en C++ et en Java sous Windows et Linux x64, avec régressions
   des chaînes fixes, protections, quotas et parcours régionaux.
   [JAR Maven Local](docs/build.md#adaptive-smoothing-maven-local).
+  Le [Funnel Ground](docs/kernel.md#ground-funnel-smoothing) est qualifié
+  sur corridors plans en C++ et Java, avec validation physique, jonctions
+  protégées et crédits explicites. [JAR Maven Local](docs/build.md#ground-funnel-maven-local).
   [Publication par les owners T16c.1](docs/kernel.md#owner-smoothing) qualifiée :
   transaction de proposition, rapports canoniques conservés, admission/autorité
   existantes, refus/epochs/retrait et ressources bornés.

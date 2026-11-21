@@ -214,6 +214,24 @@ même bibliothèque extraite et vérifie le choix par défaut du builder,
 les modes explicites et la B-spline cubique.
 [Contrat et qualifications du lissage](kernel.md#adaptive-smoothing).
 
+<a id="ground-funnel-maven-local"></a>
+
+### Funnel Ground dans Maven Local
+
+Le JAR local `dev.vriege.rgn:rgn-java-bindings:1.0.0` expose
+`PlanSmoothing.Strategy.GROUND_FUNNEL` et embarque les images JNI 128
+Windows et Linux x64. Les empreintes d'entrées des deux paquets concordent.
+Les exports JNI, la spline naturelle et le lissage adaptatif passent sur
+les deux plateformes sous JDK25 avec `-Xcheck:jni`.
+
+`GroundContract funnel` vérifie la résolution du DSL et le passage de
+deux phases à une dans un plan Ground et dans une session LPA*. Le
+contrat est rejoué avec la bibliothèque extraite du JAR publié dans
+Maven Local sur chaque plateforme. Le contrat de paquet vérifie aussi
+la réutilisation de l'image extraite et les consommateurs Ground,
+Volume et Robot.
+[Implémentation et périmètre Funnel](kernel.md#ground-funnel-smoothing).
+
 ## Contexte et décisions
 
 L’utilisateur a approuvé l’organisation C++/Gradle puis demandé la reprise du
