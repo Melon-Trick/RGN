@@ -3,6 +3,7 @@
 #include <rgn/movement/movement_sequence.h>
 #include <rgn/navigation/domain.h>
 #include <rgn/planning/movement_search.h>
+#include <rgn/world/ground.h>
 #include <rgn/world/rigid_rotation.h>
 
 namespace rgn {
@@ -109,6 +110,7 @@ public:
     const RegionalMovementEndpoints& endpoints() const noexcept;
     SourceRevision revision() const noexcept;
     bool current() const noexcept;
+    std::optional<GroundCorridorSurface> corridorSurface() const noexcept;
     std::size_t residentBytes() const noexcept;
     NavigationRoutingDomains routingDomains() const noexcept;
     bool sharesMovementSelection(const RegionalMovementWindow&) const noexcept;

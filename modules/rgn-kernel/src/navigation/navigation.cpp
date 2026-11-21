@@ -331,6 +331,10 @@ public:
         busy_ = true;
         Leave leave{busy_};
         bool stale = false;
+        if (groundSurface_)
+            permissions.ground = groundSurface_;
+        else if (regional_ && regional_->corridorSurface())
+            permissions.ground = regional_->corridorSurface();
         // Search/source have already retired. This operation owns a separate
         // grant; never dereference the retired source or renew planning work.
         result = navigation_detail::smoothPrepared(
@@ -675,6 +679,7 @@ public:
     // alive separately or keep this plan alive through execution, as documented.
     std::shared_ptr<MovementWorld> worldOwner_;
     std::shared_ptr<const GroundMesh> meshOwner_;
+    std::optional<GroundCorridorSurface> groundSurface_;
     std::shared_ptr<GroundStateSampler> samplerOwner_;
     std::shared_ptr<const Volume> volumeOwner_;
     std::shared_ptr<MovementSource> sourceOwner_;
@@ -1230,6 +1235,17 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
 
         SearchState start{}, goal{};
         const auto& settings = plan->configuration_.values();
+        if (ground_)
+            plan->groundSurface_ =
+                GroundCorridorSurface{ground_->mesh, ground_->settings.maximumProjectionDistance};
+        else if (composition_ && composition_->ground
+                 && (!composition_->volume
+                     || settings.routingDomains == NavigationRoutingDomains::ground)) {
+            const auto& ground = *composition_->ground;
+            plan->meshOwner_ = ground.mesh;
+            plan->groundSurface_ =
+                GroundCorridorSurface{ground.mesh.get(), ground.settings.maximumProjectionDistance};
+        }
         using Goal = MovementSearchCoverage::Goal;
         MovementSearchCoverage coverage{};
         const bool allowPartial = !regional && !ranked && settings.partialRoute

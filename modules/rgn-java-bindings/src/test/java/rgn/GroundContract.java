@@ -30,6 +30,7 @@ import rgn.navigation.NavigationOptions;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundPlanner;
 import rgn.navigation.ground.GroundProfileHandle.NamedMove;
@@ -40,6 +41,8 @@ import rgn.navigation.ground.GroundRequest.Mesh;
 import rgn.navigation.ground.GroundRequest.Settings;
 import rgn.navigation.ground.GroundRequest.Up;
 import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.ground.GroundSession;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -53,6 +56,10 @@ public final class GroundContract {
 
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
+        if (args.length == 2 && args[1].equals("funnel")) {
+            groundFunnel(planner);
+            return;
+        }
         var preparation = MovementPreparation.load(Path.of(args[0]));
         try (var plan = planner.open(request(12, 1024, 4_000_000), new Host(.5))) {
             var report = finish(plan, Status.READY);
@@ -428,6 +435,60 @@ public final class GroundContract {
                     "closed profile refuses before native call");
             }
         }
+    }
+
+    private static void groundFunnel(GroundPlanner planner) {
+        var limits = new PlanSmoothing.Limits(1, 4096, 8, 16, 1, 0, 1 << 18, 1 << 18);
+        var strategy = PlanSmoothing.Strategy.GROUND_FUNNEL;
+        var settings = new PlanSmoothing.Settings(List.of(strategy), limits, Optional.empty());
+        try (var builder = ProfileCompositionContract.builder(ProfileCompositionContract.settings());
+             var profile = builder.smoothing(settings.parameters()).then(strategy).end()
+                               .resolve(new Revision(209, 1));
+             var child = profile.forRequest(MovementRequestContract.navigation(false),
+                                            NavigationSections.builder().build(),
+                                            SectionRequestContract.LIMITS)) {
+            var configuration = child.sectionRequestReport().orElseThrow().configuration().orElseThrow();
+            require(configuration.smoothing().orElseThrow().strategies()
+                        .equals(List.of("rgn.ground-funnel")),
+                    "the Java DSL selects the native Funnel");
+        }
+        var fixture = request(12, 1024, 4_000_000, 3.25, 4);
+        try (var plan = planner.openWithSmoothing(fixture, new Host(.5), settings)) {
+            var before = finish(plan, Status.READY);
+            require(before.phases() > 1, "the declared generation radius creates multiple phases");
+            var first = plan.phase(0).orElseThrow();
+            var last = plan.phase(before.phases() - 1).orElseThrow();
+            var version = plan.smoothingRevision().orElseThrow();
+            var result = plan.smooth(funnelInput(version));
+            require(result.status() == Status.READY && result.committed() &&
+                        result.completedPasses() == 1 && result.changed() && result.attempts() > 0,
+                    "the Ground owner supplies its retained corridor: " + result);
+            require(plan.report().phases() == 1 && plan.phase(0).orElseThrow().initial().equals(first.initial())
+                        && plan.phase(0).orElseThrow().terminal().equals(last.terminal()),
+                    "the compacted plan preserves the initial and final physical states");
+        }
+        var input = new GroundSession.Input(fixture, new Revision(30, 1), new Revision(40, 1),
+                                            1 << 20, fixture.limits().sourceStates());
+        try (var session = planner.openSessionWithSmoothing(
+                 input, IncrementalStrategy.LPA_STAR, new Host(.5), new Host(.5)::validate, settings)) {
+            var before = session.report();
+            for (int i = 0; i < 128 && before.plan().status() == Status.PLANNING; ++i)
+                before = session.advance(64);
+            require(before.plan().status() == Status.READY && before.plan().phases() > 1,
+                    "the Ground repair session publishes a multi-phase plan: " + before);
+            var version = session.smoothingRevision().orElseThrow();
+            var result = session.smooth(version.episode(), funnelInput(version.sequence()));
+            require(result.status() == Status.READY && result.committed() && result.changed()
+                        && session.report().plan().phases() == 1,
+                    "the Ground repair session retains its corridor: " + result);
+        }
+        System.out.println("PASS Ground Funnel DSL and native plan/session compaction");
+    }
+
+    private static PlanSmoothing.Input funnelInput(Revision sequence) {
+        var output = new Revision(sequence.identity(), sequence.revision() + 1);
+        return new PlanSmoothing.Input(
+            sequence, new Revision(209, 1), output, List.of(0L), List.of(), true, 1 << 20, 4096);
     }
 
     private static void singleSmoothing(GroundPlanner planner) {

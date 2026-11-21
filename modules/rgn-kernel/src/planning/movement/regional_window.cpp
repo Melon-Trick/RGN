@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/regional_movement.h>
 #include <rgn/navigation/configuration.h>
+#include <rgn/planning/ground_movement.h>
 #include <rgn/planning/joined_movement.h>
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
@@ -89,6 +90,7 @@ struct RegionalMovementWindow::Storage {
     SourceRevision revision{};
     NavigationRoutingDomains routingDomains{NavigationRoutingDomains::groundAndVolume};
     std::array<std::optional<NavigationSourceDomain>, 2> domains;
+    std::optional<GroundCorridorSurface> surface;
 };
 
 RegionalMovementWindow::RegionalMovementWindow(std::unique_ptr<Storage> storage) noexcept
@@ -109,6 +111,9 @@ SourceRevision RegionalMovementWindow::revision() const noexcept {
 }
 bool RegionalMovementWindow::current() const noexcept {
     return storage_ && storage_->joined->revision() == storage_->revision;
+}
+std::optional<GroundCorridorSurface> RegionalMovementWindow::corridorSurface() const noexcept {
+    return storage_ ? storage_->surface : std::nullopt;
 }
 std::size_t RegionalMovementWindow::residentBytes() const noexcept {
     return storage_ ? storage_->memory.resident() : 0;
@@ -206,6 +211,12 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
         };
         auto left = load(first);
         auto secondRegion = local ? std::nullopt : std::optional{load(second)};
+        if (local && left.translation == Vec3{} && left.rotation.rotate({1, 0, 0}) == Vec3{1, 0, 0}
+            && left.rotation.rotate({0, 1, 0}) == Vec3{0, 1, 0}
+            && left.rotation.rotate({0, 0, 1}) == Vec3{0, 0, 1}) {
+            if (const auto* ground = dynamic_cast<const GroundMovementSource*>(left.source.get()))
+                storage->surface = ground->corridorSurface();
+        }
         const auto& right = secondRegion ? *secondRegion : left;
         storage->routingDomains = routingDomains;
         storage->domains = {left.domain, right.domain};

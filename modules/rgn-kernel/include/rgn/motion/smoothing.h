@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/movement/movement_sequence.h>
+#include <rgn/world/ground.h>
 #include <functional>
 #include <map>
 #include <string>
@@ -17,6 +18,7 @@ inline constexpr std::string_view cubicBSpline = "rgn.cubic-b-spline";
 inline constexpr std::string_view adaptiveOptimal = "rgn.auto-optimal";
 inline constexpr std::string_view adaptiveComfort = "rgn.auto-comfort";
 inline constexpr std::string_view adaptiveBalanced = "rgn.auto-balanced";
+inline constexpr std::string_view groundFunnel = "rgn.ground-funnel";
 }
 enum class SmoothingMode {
     optimal,
@@ -70,6 +72,8 @@ struct SmoothingPermissions {
     SourceRevision input;
     // Explicit host consent to edit inner kinematics and timing on listed models.
     bool allowReshape;
+    // Synchronous borrow of the active Ground mesh and its projection allowance.
+    std::optional<GroundCorridorSurface> ground{};
 };
 struct SmoothingTrial {
     MovementStatus status;
@@ -115,6 +119,14 @@ public:
     // Compare the trials at the current cursor with the unchanged suffix of
     // this window. Use exact cost and prefer fewer phases on a tie.
     virtual SmoothingTrial bestShortcut() {
+        return {MovementStatus::unsupported, false};
+    }
+    virtual std::optional<GroundCorridorSurface> groundSurface() const noexcept {
+        return {};
+    }
+    // Replace a contiguous run by at most the same number of straight phases.
+    // Knots are internal, in time order. The input end is exclusive.
+    virtual SmoothingTrial reshapeStraight(std::size_t, std::span<const SmoothingKnot>) {
         return {MovementStatus::unsupported, false};
     }
 };

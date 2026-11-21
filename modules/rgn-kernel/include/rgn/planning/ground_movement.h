@@ -37,6 +37,9 @@ public:
     // Immutable canonical states, shared by queries. Consumers select anchors
     // explicitly; no implicit snap/projection of a requested start or goal.
     virtual std::span<const MovementState> states() const noexcept = 0;
+    virtual std::optional<GroundCorridorSurface> corridorSurface() const noexcept {
+        return {};
+    }
 };
 struct GroundMovementStatistics {
     std::uint64_t work{};

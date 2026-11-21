@@ -36,6 +36,21 @@ bool nonnegative(double value) {
 bool compatible(const MovementProgram& a, const MovementProgram& b) {
     return a.contact == b.contact && a.priority == b.priority && a.extension == b.extension;
 }
+bool straightReference(const MovementCubicReference& cubic, Vec3 displacement, double tolerance) {
+    const auto length = displacement.length();
+    const auto direction = displacement.unit();
+    if (!direction || !std::isfinite(length))
+        return false;
+    // A cubic stays in the convex hull of its four controls. Verify each
+    // control is within the tolerance capsule around the proposed chord.
+    for (const auto control : cubic.controls) {
+        const auto projection = dot(control, *direction);
+        if (!std::isfinite(projection)
+            || !((control - *direction * std::clamp(projection, 0., length)).length() <= tolerance))
+            return false;
+    }
+    return true;
+}
 struct Selection {
     std::size_t end;
     double cost, time;
@@ -335,6 +350,33 @@ public:
     bool reshapingAllowed() const noexcept override {
         return permissions_.allowReshape;
     }
+    std::optional<GroundCorridorSurface> groundSurface() const noexcept override {
+        return permissions_.ground;
+    }
+    SmoothingTrial reshapeStraight(std::size_t end, std::span<const SmoothingKnot> knots) override {
+        return trial([&] {
+            const auto first = position();
+            require(reshapingAllowed(), MovementStatus::unsupported);
+            require(end > first + 1 && end <= windowEnd() && knots.size() < end - first,
+                    MovementStatus::invalidInput);
+            ++statistics_.attempts;
+            const auto& initial = phases()[first].candidate.request().initial;
+            for (auto index = first; index < end; ++index) {
+                charge();
+                const auto& state = phases()[index].candidate.request().terminal;
+                if (state.support != initial.support || state.hostState != initial.hostState) {
+                    ++statistics_.rejectedReshapes;
+                    return false;
+                }
+            }
+            const bool accepted = applyShape(first, end, knots, nullptr, true);
+            if (accepted)
+                ++statistics_.reshapes;
+            else
+                ++statistics_.rejectedReshapes;
+            return accepted;
+        });
+    }
     SmoothingTrial reshape(std::span<const SmoothingKnot> knots) override {
         return reshapeTrial(knots, nullptr);
     }
@@ -352,7 +394,8 @@ public:
             require(!knots.empty() && knots.size() < windowEnd() - first,
                     MovementStatus::invalidInput);
             ++statistics_.attempts;
-            const bool accepted = applyShape(first, knots, constraints);
+            const bool accepted =
+                applyShape(first, first + knots.size() + 1, knots, constraints, false);
             if (accepted)
                 ++statistics_.reshapes;
             else
@@ -361,8 +404,10 @@ public:
         });
     }
     bool applyShape(std::size_t first,
+                    std::size_t end,
                     std::span<const SmoothingKnot> knots,
-                    const SmoothingCurveConstraints* constraints) {
+                    const SmoothingCurveConstraints* constraints,
+                    bool straight) {
         // N phases: O(N) selections plus physical and exact cost work.
         // Trial entries use the pass's pre-reserved output and cursor arrays;
         // undo drops only the appended suffix, with no retained trial buffer.
@@ -378,23 +423,25 @@ public:
                 }
             }
         } rollback{selected_, output_, selected_.size()};
-        const auto end = first + knots.size() + 1;
+        const auto outputEnd = first + knots.size() + 1;
         const auto endTime = phases()[end - 1].end;
         auto initial = phases()[first].candidate.request().initial;
         const auto original = initial;
         auto time = phases()[first].begin;
         detail::BinaryCost total(0);
-        bool changed = false;
+        bool changed = outputEnd < end;
         std::optional<Vec3> previousAcceleration;
-        for (auto index = first; index < end; ++index) {
+        for (auto index = first; index < outputEnd; ++index) {
             charge();
             const auto& phase = phases()[index];
-            const auto& oldTerminal = phase.candidate.request().terminal;
+            const bool last = index + 1 == outputEnd;
+            const auto& lastInput = last ? phases()[end - 1] : phase;
+            const auto& oldTerminal = lastInput.candidate.request().terminal;
             auto terminal = oldTerminal;
-            double next = phase.end;
+            double next = lastInput.end;
             if (terminal.support != original.support || terminal.hostState != original.hostState)
                 return false;
-            if (index + 1 < end) {
+            if (!last) {
                 const auto& knot = knots[index - first];
                 terminal.position = knot.position;
                 terminal.velocity = knot.velocity;
@@ -408,9 +455,17 @@ public:
             if (!std::isfinite(duration) || duration <= 0 || time + duration != next)
                 return false;
             std::optional<MovementCubicReference> cubic;
-            const auto price = trialCost(
-                phase, phase, initial, terminal, duration, constraints ? &cubic : nullptr);
+            const auto price = trialCost(phase,
+                                         lastInput,
+                                         initial,
+                                         terminal,
+                                         duration,
+                                         constraints || straight ? &cubic : nullptr);
             if (!price)
+                return false;
+            if (straight
+                && !straightReference(
+                    *cubic, terminal.position - initial.position, checks_.positionTolerance))
                 return false;
             if (constraints) {
                 // One O(1) shared reference check per realized phase; the
@@ -422,7 +477,7 @@ public:
                     *constraints,
                     previousAcceleration,
                     index == first,
-                    index + 1 == end);
+                    last);
                 if (checked.status == MovementStatus::refused)
                     return false;
                 require(checked.status == MovementStatus::ready, checked.status);
@@ -431,7 +486,7 @@ public:
             const auto sumPrice = detail::BinaryCost::sum(total, *price, memory_);
             require(bool(sumPrice), MovementStatus::numericRange);
             total = *sumPrice;
-            append(index + 1, next, duration, *price, terminal);
+            append(last ? end : index + 1, next, duration, *price, terminal);
             initial = terminal;
             time = next;
         }
@@ -568,6 +623,7 @@ SmoothingRegistry::SmoothingRegistry() {
     functions_.emplace(smoothingAlgorithms::adaptiveOptimal, smoothing_detail::adaptiveOptimal);
     functions_.emplace(smoothingAlgorithms::adaptiveComfort, smoothing_detail::adaptiveComfort);
     functions_.emplace(smoothingAlgorithms::adaptiveBalanced, smoothing_detail::adaptiveBalanced);
+    functions_.emplace(smoothingAlgorithms::groundFunnel, smoothing_detail::groundFunnel);
 }
 bool SmoothingRegistry::add(std::string key, SmoothingFunction function) {
     if (busy_) {
@@ -609,17 +665,23 @@ SmoothingPreparation SmoothingRegistry::prepare(const MovementSequence& input,
     QuotaResource memory(settings.maximumScratchBytes, upstream);
     const auto query = input.queryRevision();
     const auto source = input.sourceRevision();
+    const auto* mesh = permissions.ground ? permissions.ground->mesh : nullptr;
+    const auto meshRevision = mesh ? std::optional{mesh->revision()} : std::nullopt;
     const auto healthy = [&] {
         checkResources(fault_, work, memory);
         require(bool(query) == bool(queries), MovementStatus::invalidInput);
         require(input.revision() == report.input && input.sourceRevision() == source
                     && input.queryRevision() == query && world.revision() == source
-                    && (!queries || queries->revision() == *query),
+                    && (!queries || queries->revision() == *query)
+                    && (!mesh || mesh->revision() == *meshRevision),
                 MovementStatus::stale);
     };
     try {
         healthy();
         require(validSmoothingSettings(settings), MovementStatus::invalidSettings);
+        require(!permissions.ground
+                    || (mesh && nonnegative(permissions.ground->maximumProjectionDistance)),
+                MovementStatus::invalidInput);
         require(revision != report.input, MovementStatus::invalidInput);
         require(permissions.input == report.input, MovementStatus::stale);
         const auto strategies = settings.strategies();

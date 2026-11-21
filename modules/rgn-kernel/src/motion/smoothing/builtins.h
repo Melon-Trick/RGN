@@ -11,4 +11,5 @@ MovementStatus cubicBSpline(SmoothingPass&, WorkContext&);
 MovementStatus adaptiveOptimal(SmoothingPass&, WorkContext&);
 MovementStatus adaptiveComfort(SmoothingPass&, WorkContext&);
 MovementStatus adaptiveBalanced(SmoothingPass&, WorkContext&);
+MovementStatus groundFunnel(SmoothingPass&, WorkContext&);
 } // namespace rgn::smoothing_detail

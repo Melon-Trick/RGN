@@ -536,6 +536,8 @@ public:
         busy_ = true;
         Leave leave{busy_};
         bool stale = false;
+        if (groundSurface_)
+            permissions.ground = groundSurface_;
         result = navigation_detail::smoothPrepared(
             sequence_,
             report_.sequence,
@@ -776,6 +778,7 @@ public:
     NavigationConfiguration configuration_;
     std::shared_ptr<MovementWorld> current_;
     std::shared_ptr<MovementSource> source_;
+    std::optional<GroundCorridorSurface> groundSurface_;
     std::span<const SearchState> sourcePorts_;
     std::shared_ptr<const std::pmr::vector<MovementSourceLink>> smoothingTransfers_;
     std::shared_ptr<MovementWorld> snapshot_;
@@ -851,6 +854,16 @@ NavigationBuilder::buildSessionImpl(MovementState initial,
 
         SearchState start, goal;
         const auto& settings = session->configuration_.values();
+        if (ground_)
+            session->groundSurface_ =
+                GroundCorridorSurface{ground_->mesh, ground_->settings.maximumProjectionDistance};
+        else if (composition_ && composition_->ground
+                 && (!composition_->volume
+                     || settings.routingDomains == NavigationRoutingDomains::ground)) {
+            const auto& ground = *composition_->ground;
+            session->groundSurface_ =
+                GroundCorridorSurface{ground.mesh.get(), ground.settings.maximumProjectionDistance};
+        }
         if (ground_ || volume_ || composition_) {
             auto prepared = prepareSource(initial, terminal, revisions.source, work, upstream);
             session->report_.sourceResidentBytes = prepared.residentBytes;

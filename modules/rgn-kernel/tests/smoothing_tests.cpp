@@ -96,6 +96,7 @@ struct Fixture {
     std::unique_ptr<MovementSequence> input;
     MovementEndpointQueries* endpointQueries{};
     bool allowReshape{};
+    std::optional<GroundCorridorSurface> ground;
     Fixture() {
         rebuild();
     }
@@ -118,7 +119,9 @@ struct Fixture {
         input = std::move(p.sequence);
     }
     SmoothingPermissions permissions() const {
-        return {{16, 1}, allowed, fences, input->revision(), allowReshape};
+        SmoothingPermissions value{{16, 1}, allowed, fences, input->revision(), allowReshape};
+        value.ground = ground;
+        return value;
     }
     SmoothingPreparation smooth(WorkBudget& work,
                                 SmoothingSettings s = settings(),
@@ -1873,6 +1876,174 @@ void adaptiveResourcesAndComposition() {
     require(fixture.memory.live == live && fixture.input->phases().size() == 3,
             "a failed chain releases all new storage and retains the input");
 }
+
+struct FunnelMesh final : GroundMesh {
+    std::array<Vec3, 8> points{
+        {{0, 0, 0}, {2, 0, 0}, {2, 0, 2}, {0, 0, 2}, {4, 0, 0}, {4, 0, 2}, {4, 0, 4}, {2, 0, 4}}};
+    std::array<GroundCorner, 12> edges{{{0, {}},
+                                        {1, 1},
+                                        {2, {}},
+                                        {3, {}},
+                                        {1, {}},
+                                        {4, {}},
+                                        {5, 2},
+                                        {2, 0},
+                                        {2, 1},
+                                        {5, {}},
+                                        {6, {}},
+                                        {7, {}}}};
+    std::array<GroundPolygon, 3> cells{{{0, 4, {1, 0, 1}}, {4, 4, {3, 0, 1}}, {8, 4, {3, 0, 3}}}};
+    GroundFrame coordinates{{}, GroundUpAxis::positiveY};
+    SourceRevision version{19, 1};
+    std::span<const Vec3> vertices() const noexcept override {
+        return points;
+    }
+    std::span<const GroundPolygon> polygons() const noexcept override {
+        return cells;
+    }
+    std::span<const GroundCorner> corners() const noexcept override {
+        return edges;
+    }
+    GroundFrame frame() const noexcept override {
+        return coordinates;
+    }
+    GroundSettings settings() const noexcept override {
+        return {.25, .25, 1, .2, .5, 45, 1, 16, 0, 0, 6, 1e-7};
+    }
+    SourceRevision revision() const noexcept override {
+        return version;
+    }
+};
+
+SmoothingSettings funnelSettings() {
+    auto options = settings();
+    options.strategy = smoothingAlgorithms::groundFunnel;
+    return options;
+}
+
+MovementState floorPoint(double x, double z) {
+    auto result = point(x, z);
+    result.support = MovementSupport{1};
+    return result;
+}
+
+void funnelPath(Fixture& fixture, FunnelMesh& mesh, bool reverse = false) {
+    fixture.ground = GroundCorridorSurface{&mesh, .25};
+    fixture.allowReshape = true;
+    std::array nodes{floorPoint(.5, 1), floorPoint(3, 1), floorPoint(3, 3.5), floorPoint(3.5, 3.5)};
+    if (reverse)
+        std::reverse(nodes.begin(), nodes.end());
+    const std::array phases{MovementPhase{fixture.model, {}, 2, nodes[1]},
+                            MovementPhase{fixture.model, {}, 2, nodes[2]},
+                            MovementPhase{fixture.model, {}, 2, nodes[3]}};
+    fixture.rebuild(phases, nodes[0]);
+}
+
+void funnelGeometry() {
+    FunnelMesh mesh;
+    Fixture fixture;
+    for (const bool reverse : {false, true}) {
+        funnelPath(fixture, mesh, reverse);
+        WorkBudget work(credits);
+        const auto result = fixture.smooth(work, funnelSettings());
+        expect(result, MovementStatus::ready);
+        require(result.report.changed && result.sequence->phases().size() == 2
+                    && result.sequence->phases().front().candidate.request().terminal
+                           == floorPoint(2, 2)
+                    && result.sequence->request().initial == fixture.input->request().initial
+                    && result.sequence->request().terminal == fixture.input->request().terminal
+                    && result.sequence->duration() == fixture.input->duration(),
+                "ordered portals pull both directions around the concave corner");
+    }
+    const std::array line{MovementPhase{fixture.model, {}, 2, floorPoint(1.25, 1)},
+                          MovementPhase{fixture.model, {}, 2, floorPoint(3.5, 1)}};
+    fixture.rebuild(line, floorPoint(.5, 1));
+    WorkBudget work(credits);
+    const auto straight = fixture.smooth(work, funnelSettings());
+    expect(straight, MovementStatus::ready);
+    require(straight.report.changed && straight.sequence->phases().size() == 1,
+            "aligned portals emit no intermediate node");
+}
+
+void funnelCoverage() {
+    FunnelMesh mesh;
+    Fixture fixture;
+    funnelPath(fixture, mesh);
+    WorkBudget work(credits);
+    mesh.edges[8].neighbor.reset();
+    auto refused = fixture.smooth(work, funnelSettings());
+    expect(refused, MovementStatus::ready);
+    require(!refused.report.changed && refused.report.statistics.attempts == 0,
+            "a missing reciprocal portal leaves the input alone");
+    mesh.edges[8].neighbor = 1;
+    mesh.points[6].y = .25;
+    refused = fixture.smooth(work, funnelSettings());
+    expect(refused, MovementStatus::ready);
+    require(!refused.report.changed && refused.report.statistics.attempts == 0,
+            "a surface-height change does not invent a planar corridor");
+    fixture.ground.reset();
+    expect(fixture.smooth(work, funnelSettings()), MovementStatus::unsupported);
+}
+
+void funnelPhysics() {
+    FunnelMesh mesh;
+    Fixture fixture;
+    // Here the current trajectory clears the box, but the model's body
+    // intersects it at the shortest geometric corner.
+    fixture.world.obstacles = {*Aabb::fromCorners({1.84, -.1, 1.84}, {2.02, .1, 2.02})};
+    funnelPath(fixture, mesh);
+    WorkBudget work(credits);
+    const auto blocked = fixture.smooth(work, funnelSettings());
+    expect(blocked, MovementStatus::ready);
+    require(!blocked.report.changed && blocked.report.statistics.rejectedReshapes == 1,
+            "a collision between knots rejects the funnel without replacing the path");
+    fixture.world.obstacles.clear();
+    auto opaque = std::make_shared<MutableModel>(fixture.model);
+    fixture.model = opaque;
+    fixture.allowed[0] = opaque;
+    funnelPath(fixture, mesh);
+    const auto uncertified = fixture.smooth(work, funnelSettings());
+    expect(uncertified, MovementStatus::ready);
+    require(!uncertified.report.changed && uncertified.report.statistics.rejectedReshapes == 1,
+            "the realized trajectory must attest its straight reference");
+}
+
+void funnelComposition() {
+    FunnelMesh mesh;
+    Fixture fixture;
+    funnelPath(fixture, mesh);
+    fixture.fences = {1};
+    auto options = funnelSettings();
+    options.strategy.clear();
+    options.chain = {std::string(smoothingAlgorithms::groundFunnel),
+                     std::string(smoothingAlgorithms::greedyShortcut)};
+    options.maximumPasses = 2;
+    WorkBudget work(credits);
+    const auto result = fixture.smooth(work, options);
+    expect(result, MovementStatus::ready);
+    require(result.report.statistics.completedPasses == 2
+                && result.sequence->phases().front().candidate.request().terminal
+                       == floorPoint(3, 1),
+            "chain preserves a protected stop through compaction");
+}
+
+void funnelResources() {
+    FunnelMesh mesh;
+    Fixture fixture;
+    funnelPath(fixture, mesh);
+    std::uint64_t needed{};
+    {
+        WorkBudget work(credits);
+        const auto result = fixture.smooth(work, funnelSettings());
+        expect(result, MovementStatus::ready);
+        needed = work.used();
+    }
+    const auto live = fixture.memory.live;
+    WorkBudget work(needed - 1);
+    expect(fixture.smooth(work, funnelSettings()), MovementStatus::workLimit);
+    require(fixture.memory.live == live && fixture.input->phases().size() == 3,
+            "quota refusal keeps the old candidate and releases corridor scratch");
+}
 }
 int main(int argc, char** argv) {
     try {
@@ -1952,6 +2123,16 @@ int main(int argc, char** argv) {
             adaptiveProtection();
         else if (category == "adaptive-resources")
             adaptiveResourcesAndComposition();
+        else if (category == "funnel-geometry")
+            funnelGeometry();
+        else if (category == "funnel-coverage")
+            funnelCoverage();
+        else if (category == "funnel-physics")
+            funnelPhysics();
+        else if (category == "funnel-composition")
+            funnelComposition();
+        else if (category == "funnel-resources")
+            funnelResources();
         else if (category == "gradient-energy")
             gradientEnergy();
         else if (category == "gradient-limits")

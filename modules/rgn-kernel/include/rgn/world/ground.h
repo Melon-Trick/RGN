@@ -93,6 +93,10 @@ public:
     virtual GroundSettings settings() const noexcept = 0;
     virtual SourceRevision revision() const noexcept = 0;
 };
+struct GroundCorridorSurface {
+    const GroundMesh* mesh;
+    double maximumProjectionDistance;
+};
 // Host topology, borrowed only through import. Spans need not be packed/disjoint;
 // directed adjacency is allowed. No rasterization or physical certification.
 struct GroundTopologyInput {

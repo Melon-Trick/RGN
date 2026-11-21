@@ -355,10 +355,24 @@ private:
 
 class OwnedSource final : public Source<GroundMovementSource> {
 public:
-    using Source<GroundMovementSource>::Source;
+    OwnedSource(const GroundMesh& mesh,
+                GroundStateSampler& sampler,
+                MovementBody body,
+                GroundMovementSettings settings,
+                GroundMovementLimits limits,
+                SourceRevision revision,
+                std::pmr::memory_resource& upstream)
+        : Source(mesh, sampler, body, limits, revision, upstream),
+          surface_{&mesh, settings.maximumProjectionDistance} {}
     std::span<const MovementState> states() const noexcept override {
         return nodes;
     }
+    std::optional<GroundCorridorSurface> corridorSurface() const noexcept override {
+        return surface_;
+    }
+
+private:
+    GroundCorridorSurface surface_;
 };
 class StateSink final : public GroundStateSink {
 public:
@@ -570,7 +584,8 @@ GroundMovementBuild buildGroundMovementSource(const GroundMesh& mesh,
     std::unique_ptr<OwnedSource> source;
     try {
         checkSettings(settings);
-        source = std::make_unique<OwnedSource>(mesh, sampler, body, limits, revision, upstream);
+        source = std::make_unique<OwnedSource>(
+            mesh, sampler, body, settings, limits, revision, upstream);
         const auto maximumDistance = appendChoices(*source, choices, work);
         appendAnchors(*source, anchors, limits.maximumStates, work);
         sampleStates(*source, mesh, sampler, settings, limits.maximumStates, source->nodes, work);
