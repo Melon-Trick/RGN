@@ -1238,13 +1238,20 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
         if (ground_)
             plan->groundSurface_ =
                 GroundCorridorSurface{ground_->mesh, ground_->settings.maximumProjectionDistance};
-        else if (composition_ && composition_->ground
+        else if (settings.smoothing && composition_ && composition_->ground
                  && (!composition_->volume
                      || settings.routingDomains == NavigationRoutingDomains::ground)) {
-            const auto& ground = *composition_->ground;
-            plan->meshOwner_ = ground.mesh;
-            plan->groundSurface_ =
-                GroundCorridorSurface{ground.mesh.get(), ground.settings.maximumProjectionDistance};
+            const auto strategies = settings.smoothing->strategies();
+            if (std::ranges::find(strategies, smoothingAlgorithms::groundFunnel)
+                != strategies.end()) {
+                // O(P) once over P configured passes, with O(1) metadata and
+                // no mesh copy. Other composed plans retire the search mesh
+                // with their generated source as usual.
+                const auto& ground = *composition_->ground;
+                plan->meshOwner_ = ground.mesh;
+                plan->groundSurface_ = GroundCorridorSurface{
+                    ground.mesh.get(), ground.settings.maximumProjectionDistance};
+            }
         }
         using Goal = MovementSearchCoverage::Goal;
         MovementSearchCoverage coverage{};
