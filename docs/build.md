@@ -157,14 +157,14 @@ mêmes sources avec `:rgn-java-bindings:packageBinding`. Regrouper les dossiers
 machine qui publie. Sous PowerShell, utiliser la commande ci-dessous.
 
 ```powershell
-.\gradlew.bat :rgn-java-bindings:publishToMavenLocal '-Prgn.bindingPlatforms=windows-x64,linux-x64'
+.\gradlew.bat -I ../Indra/scripts/melontrick-publish.init.gradle :rgn-java-bindings:publishAllPublicationsToMelonTrickPublishRepository '-Prgn.bindingPlatforms=windows-x64,linux-x64'
 ```
 
 Cette commande remplace le JAR et le POM à la version `1.0.0`. Le module
 consommateur résout `implementation("dev.vriege.rgn:rgn-java-bindings:1.0.0")`
-depuis `mavenLocal()`. Le build d'Indra a résolu cette coordonnée après son
-ajout au filtre du dépôt Maven Local standard. Si Indra utilise un dépôt local
-isolé, passer le même `-Dmaven.repo.local=<dossier>` à la publication de RGN.
+sur `https://dev.vriege.fr/maven/`. Configurer les identifiants de publication
+`melonTrickPublishUsername` et `melonTrickPublishPassword` dans
+`~/.gradle/gradle.properties` sur la machine qui publie.
 Au démarrage, `rgn.runtime.RgnRuntime.loadBundled(nativeDirectory)`
 renvoie le chemin accepté par les fabriques de planification. Activer l'accès
 natif de la JVM comme pour le paquet installé.
