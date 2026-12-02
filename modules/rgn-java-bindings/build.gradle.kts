@@ -482,6 +482,16 @@ publishing {
     }
 }
 
+tasks.withType<PublishToMavenRepository>().configureEach {
+    doFirst {
+        if (repository.name == "melonTrickPublish") {
+            require(bundledPlatforms.get().containsAll(listOf("windows-x64", "windows-arm64", "linux-x64"))) {
+                "MelonTrick publishing requires the existing Linux x64 package and both Windows architectures"
+            }
+        }
+    }
+}
+
 for (hasNative in listOf(true, false)) {
     tasks.register<JavaExec>(if (hasNative) "testBundledBinding" else "testMissingBundledBinding") {
         group = "verification"

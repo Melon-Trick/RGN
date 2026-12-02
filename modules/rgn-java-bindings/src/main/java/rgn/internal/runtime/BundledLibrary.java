@@ -16,10 +16,21 @@ final class BundledLibrary {
 
     private BundledLibrary() {}
 
+    static boolean available() {
+        try {
+            return BundledLibrary.class.getResource(resource(Platform.current())) != null;
+        } catch (IOException unsupportedPlatform) {
+            return false;
+        }
+    }
+
+    private static String resource(Platform platform) {
+        return RESOURCE_DIRECTORY + platform.classifier() + "/" + platform.fileName();
+    }
+
     static Path load(Path directory, Path loaded) throws IOException {
         var platform = Platform.current();
-        var inputPath = RESOURCE_DIRECTORY + platform.classifier() + "/" + platform.fileName();
-        try (var image = BundledLibrary.class.getResourceAsStream(inputPath)) {
+        try (var image = BundledLibrary.class.getResourceAsStream(resource(platform))) {
             if (image == null)
                 throw new IOException("RGN native image missing for " + platform.classifier());
             var targetDirectory = Files.createDirectories(directory.resolve(platform.classifier())).toRealPath();

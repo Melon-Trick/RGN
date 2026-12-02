@@ -157,7 +157,7 @@ mêmes sources avec `:rgn-java-bindings:packageBinding`. Regrouper les dossiers
 machine qui publie. Sous PowerShell, utiliser la commande ci-dessous.
 
 ```powershell
-.\gradlew.bat -I ../Indra/scripts/melontrick-publish.init.gradle :rgn-java-bindings:publishAllPublicationsToMelonTrickPublishRepository '-Prgn.bindingPlatforms=windows-x64,linux-x64'
+.\gradlew.bat -I ../Indra/scripts/melontrick-publish.init.gradle :rgn-java-bindings:publishAllPublicationsToMelonTrickPublishRepository '-Prgn.bindingPlatforms=windows-x64,windows-arm64,linux-x64'
 ```
 
 Cette commande remplace le JAR et le POM à la version `1.0.0`. Le module

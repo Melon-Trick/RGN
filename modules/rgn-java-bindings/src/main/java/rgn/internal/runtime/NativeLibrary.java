@@ -11,6 +11,10 @@ public final class NativeLibrary {
     private static Path library;
     private NativeLibrary() {}
 
+    public static boolean bundledAvailable() {
+        return BundledLibrary.available();
+    }
+
     public static synchronized Path loadBundled(Path directory) throws IOException {
         return BundledLibrary.load(directory, library);
     }
