@@ -71,8 +71,8 @@ def preserved():
 
 
 def documents():
-    guides = [path for language in ("cpp", "java")
-              for path in (ROOT / "docs" / language).rglob("*.md")]
+    guides = {path for language in ("cpp", "java")
+              for path in (ROOT / "docs" / language).rglob("*.md")}
     for path in [*(ROOT / name for name in DOCUMENTS), *sorted(guides)]:
         text = path.read_text(encoding="utf-8")
         # Code spans and backtick-fenced examples can contain patterns such
@@ -82,6 +82,8 @@ def documents():
             if "://" not in link and not link.startswith("#"):
                 target = (path.parent / link.split("#")[0]).resolve()
                 assert target.is_relative_to(ROOT) and target.exists(), f"Broken link: {path}: {link}"
+                if path in guides:
+                    assert target in guides, f"Website link leaves the published guides: {path}: {link}"
 
 
 def grounding():

@@ -2,8 +2,8 @@
 
 Exécuter `python -B tools/test/development.py --scope foundation` pour
 contrôler les liens et les entrées de référence. Compiler et lancer
-l'[exemple C++](../../docs/cpp/demarrage/README.md) et lancer
-l'[exemple Java](../../docs/java/demarrage/README.md) sous JDK25 avec
+l'[exemple C++](../../docs/cpp/getting-started/README.md) et lancer
+l'[exemple Java](../../docs/java/getting-started/README.md) sous JDK25 avec
 `-Xcheck:jni`. Réutiliser le SDK et le JAR natifs de la plateforme.
 Ces exemples doivent publier une phase de coût 2 et de durée 2.
 

@@ -1,3 +1,52 @@
+# Getting started with Java
+
+## Add the Gradle dependency
+
+Use JDK 25 and make sure the JVM architecture matches the native image. RGN is available from the MelonTrick Maven repository or from Maven Local when you have published your own build.
+
+```kotlin
+plugins { application }
+
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+}
+
+repositories {
+    maven { url = uri("https://dev.vriege.fr/maven/") }
+}
+
+dependencies {
+    implementation("dev.vriege.rgn:rgn-java-bindings:1.0.0")
+}
+
+application {
+    mainClass.set("GroundPlan")
+    applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
+}
+```
+
+To consume a local build, put `mavenLocal()` first in `repositories` and check which artifact Gradle resolved. The runtime selects an image for the operating system and JVM architecture. `RgnRuntime.bundledAvailable()` checks the current combination. Embedded images are under `META-INF/rgn/native/<platform>/`. The build supports selecting Windows, Linux and macOS packages for x64 and ARM64. MelonTrick publication requires at least Windows x64, Windows ARM64 and Linux x64.
+
+With a classpath launch, use `--enable-native-access=ALL-UNNAMED`. For a modular launch, grant native access to the module performing the load. Use `-Xcheck:jni` for local diagnostics. [Java launcher options](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html).
+
+## Load the native library
+
+```java
+import java.nio.file.Path;
+import rgn.navigation.ground.GroundPlanner;
+import rgn.runtime.RgnRuntime;
+
+var image = RgnRuntime.loadBundled(Path.of("build", "rgn-native"));
+var planner = GroundPlanner.load(image);
+```
+
+Run this at application startup. Use an application-owned, writable directory for extracted images. Restart the JVM to load a replacement JAR or library. Stop JVMs sharing the same DLL before replacing it on Windows. For an externally installed image, give its path to a `load(Path)` factory. Use matching Java and JNI versions.
+
+## Open your first plan
+
+The example creates a two-triangle floor, a declared movement and a body-specific host. It opens a plan through `agent → usingProfile → in → from → goal → open`. Copy this program to `src/main/java/GroundPlan.java`.
+
+```java
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 import java.nio.file.Path;
 import java.util.List;
@@ -107,3 +156,29 @@ public final class GroundPlan {
         }
     }
 }
+```
+
+Run `gradle run` in your project. With a JAR already published to Maven Local, you can also launch the source file directly.
+
+```sh
+java --enable-native-access=ALL-UNNAMED -cp "$HOME/.m2/repository/dev/vriege/rgn/rgn-java-bindings/1.0.0/rgn-java-bindings-1.0.0.jar" src/main/java/GroundPlan.java
+```
+
+In PowerShell, use `$env:USERPROFILE` in place of `$HOME`. The example returns one Ground movement phase with cost 2 and duration 2. Its host validates a flat synthetic corridor. Implement your own [geometry, body and contacts](../world/README.md) before applying commands in a real world.
+
+| Next step | Guide |
+| --- | --- |
+| Describe custom bodies and movements | [World and movements](../world/README.md) |
+| Reuse geometry and settings across requests | [Profiles and planning](../navigation/README.md) |
+| Start moving the body | [Observed execution](../control/README.md#observed-execution) |
+| Diagnose startup and query errors | [Java reference](../reference/README.md) |
+
+## Publish a local build
+
+From matching sources, run `:rgn-java-bindings:packageBinding` on each selected platform. Gather the folders `build/gradle/products/rgn-java-bindings/package/<platform>`, then assemble them with the complete list of bundled platforms.
+
+```sh
+./gradlew :rgn-java-bindings:testBundledBinding :rgn-java-bindings:publishToMavenLocal -Prgn.bindingPlatforms=windows-x64,linux-x64
+```
+
+In PowerShell, run `.\gradlew.bat` and quote the `-Prgn.bindingPlatforms=…` argument. Assembly checks package readiness, native images, licenses and matching inputs. Publishing replaces the artifact at the same development coordinates.

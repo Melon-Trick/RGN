@@ -1,16 +1,16 @@
 # RGN
 
-RGN est un noyau de navigation, de mouvement physique et de missions pour applications hôtes. Il relie géométrie, recherche, lissage, steering, évitement local, coordination et exécution observée. Le moteur hôte décrit les corps, les actions disponibles et la physique. Il reste responsable de l'application des commandes.
+RGN is a navigation, physical movement and mission framework for host applications. It connects geometry, search, smoothing, steering, local avoidance, coordination and observed execution. The host defines bodies, available actions and physics, then applies the resulting movement commands.
 
-| Je développe en… | Guide utilisateur | Premier programme |
+| Language | User guide | First program |
 | --- | --- | --- |
-| C++20 | [Documentation C++](docs/cpp/README.md) | [Construire et planifier](docs/cpp/demarrage/README.md) |
-| Java 25 | [Documentation Java](docs/java/README.md) | [Installer et ouvrir un plan Ground](docs/java/demarrage/README.md) |
+| C++20 | [C++ documentation](docs/cpp/README.md) | [Build and open a plan](docs/cpp/getting-started/README.md) |
+| Java 25 | [Java documentation](docs/java/README.md) | [Install and open a Ground plan](docs/java/getting-started/README.md) |
 
-Un bon point de départ est un profil, un corps simple et un plan validé. Ajoutez ensuite le suivi observé, les changements de monde, puis la coordination ou les missions selon le besoin. Les guides proposent les deux parcours avec les mêmes notions et des exemples propres à chaque langage.
+Start with one profile, one body and a validated plan. Add observed movement first, then world changes, coordination or missions as your application needs them.
 
-## Développement
+## Development
 
-- [Règles du dépôt](AGENTS.md), [exigences](cahier_des_charges.md) et [travail restant](remaining.md)
-- [Tests et qualification](tools/test/DEVELOPMENT.md) et [profilage](tools/profiling/README.md)
-- [Licences et provenance](third_party.md)
+- [Repository guidelines](AGENTS.md), [requirements](cahier_des_charges.md) and [backlog](remaining.md)
+- [Validation](tools/test/DEVELOPMENT.md) and [profiling](tools/profiling/README.md)
+- [Licenses and provenance](third_party.md)

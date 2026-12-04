@@ -1,25 +1,25 @@
-# Missions, actions et Robot
+# Missions, actions and Robot
 
-Une mission décide **quelle action lancer et quand**. Une session de navigation décide **quel déplacement proposer**. L'hôte observe les conditions, applique les effets et rapporte les résultats. Vous pouvez utiliser la logique de mission seule, ou ouvrir un `Robot` qui réutilise la même chaîne de navigation.
+A mission selects what to do. Navigation opens and follows a physical plan. The host resolves predicates, applies effects and returns receipts. Use the mission system alone for general tasks or connect it to navigation with `Robot`.
 
-## Conditions et décisions
+## Build a condition and select a branch
 
-`ConditionBuilder` compose un arbre borné de prédicats. Le registre de faits/observations hôte donne vrai, faux, inconnu ou un statut de calcul. Gardez inconnue une donnée indisponible. Gardes et prédicats doivent être stables durant une évaluation, bornés et sans effet.
+`ConditionBuilder` accepts predicates and bounded logic trees. A result can be true, false or unknown. A callback can separately refuse when it cannot complete an operation.
 
-| Opération | Sémantique |
+| Operator | Meaning |
 | --- | --- |
-| `all().…end()` | Toutes les conditions doivent être vraies. Un faux tranche. |
-| `any().…end()` | Au moins une condition doit être vraie. Un vrai tranche. |
-| `negate().…end()` | Inverse vrai et faux et conserve inconnu. |
-| `exclusiveOr().…end()` | XOR binaire. Les entrées inconnues qui empêchent la décision restent inconnues. |
-| `exactlyOne().…end()` | Exactement une condition est vraie. Plusieurs vrais suffisent à exclure le résultat. |
-| `test(predicateId)` | Lit un prédicat via la source fournie au runtime. |
+| `all` | All inputs must be true. One false input settles the result. |
+| `any` | One true input settles the result. |
+| `negate` | Swap true and false. Preserve unknown. |
+| `exclusiveOr` | Apply binary XOR. Propagate uncertainty when it prevents a decision. |
+| `exactlyOne` | Require exactly one true result. Two known true values rule it out. |
+| `test` | Read a host predicate under the current observation and grant. |
 
-`DecisionBuilder` propose `ifThen`, `elseIf`, `otherwise` et `onUnknown`. Respectez l'ordre des gardes. Une condition indécidable peut empêcher de sélectionner une branche de priorité inférieure. Exemple. Si le dock est libre et le niveau de batterie bas, demander un trajet vers le dock. Si la disponibilité du dock est inconnue, attendre une observation cohérente, plutôt que d'engager le déplacement.
+`DecisionBuilder` orders branches through `ifThen`, `elseIf`, `otherwise` and `onUnknown`. An unresolved higher-priority guard can prevent selection of a lower-priority branch. For example, choose a charging journey when the battery is low and the dock is available. Ask for a new observation when its availability is unknown.
 
-## Déclarer une machine
+## Declare a state machine
 
-`StateMachine` est la définition immuable. Chaque `MissionInstance` possède ses faits, événements, minuteries, historique et actions. Les faits et charges utiles sont typés **unit, boolean, integer ou real**. Déclarez le type, l'état initial et les transitions avant d'ouvrir une instance.
+A `StateMachine` is a shareable definition. Each `MissionInstance` has its own facts, events, timers, history and action state. Declare typed facts and payloads using unit, boolean, integer or real values.
 
 ```cpp
 rgn::StateMachineBuilder builder(missionRevision, definitionLimits, context);
@@ -34,24 +34,22 @@ auto built = builder
     .build();
 ```
 
-Vérifiez le résultat, ouvrez la définition avec les plafonds d'instance et publiez l'événement. Avancez avec un temps monotone en nanosecondes. Une définition peut être partagée par plusieurs instances. Donnez à leur exécution des propriétaires distincts.
+Resolve the build before opening an instance. Publish declared events and advance on a monotonic mission clock in nanoseconds.
 
-- **Transition**. Donnez source, événement, destination, priorité éventuelle, comparaison de valeur ou garde, et écritures de faits. Le schéma borne ce que la transition peut produire.
-- **Hiérarchie**. Regroupez plusieurs états sous un état composé. Déclarez un enfant initial. `MissionHistory::none` redémarre selon l'initialisation, `shallow` se rappelle l'enfant actif, et `deep` sa descendance. Une entrée par historique est explicite.
-- **Timer**. `after(state, event, delay)` fournit une échéance liée à l'état. Finissez le traitement des événements et transitions au rythme du propriétaire.
-- **Sous-machine**. `MissionSubmachine` se monte avec ports d'événements et de sortie typés. Exemple. Une mission « livraison » délègue un cycle de recharge autonome, puis reçoit un résultat via le port de sortie.
+- **Transition.** Specify the source, event, destination, optional priority, match or guard, and fact writes.
+- **Hierarchy.** An enclosing state can supply a default child. History can be disabled, shallow for the active immediate child or deep for the descendant chain. Request entry through history explicitly.
+- **Timer.** Use `after(state, event, delay)` for state-owned deadlines.
+- **Submachine.** Connect typed input and output ports. A delivery mission can mount a reusable charging sequence and wait for its result.
 
-## Décrire les actions
+## Define actions and settle their receipts
 
-`MissionActionBuilder` définit les schémas d'effet, types d'entrée/sortie et ressources exclusives. Composez `sequence`, `parallel` et `invoke`. Deux actions nécessitant la même ressource ne doivent pas recevoir une autorisation concurrente. La politique de concurrence et la limite d'actions sont explicites.
+`MissionActionBuilder` declares action inputs, outputs and exclusive resources. Compose `sequence`, `parallel` and `invoke`. Attach a plan to a transition with `act`. A navigation action and a manual drive action should use the same exclusive movement resource when they act on the same body.
 
-Le moteur produit un ordre de début ou d'arrêt avec un ticket. L'hôte retourne une acceptation, un refus, une réussite, un échec ou une annulation selon l'étape. Un ordre accepté conserve sa ressource tant qu'il n'a pas reçu l'issue prévue. L'annulation demande un arrêt, puis attend toujours son reçu. Utilisez `act` pour associer un plan d'action à une transition et publier ses effets de mission par les ports prévus.
+The mission issues start or stop orders with tickets. Report acceptance or rejection at admission, then success, failure or cancellation as appropriate. Resource and concurrency waits have their own outcomes. Cancellation requests a stop and awaits its receipt. Keep the owner alive until the operation settles.
 
-**Exemple.** Un robot approche de sa cible, immobilise le châssis, manipule une charge, puis repart. L'approche et le redépart requièrent tous deux la ressource de mouvement. Une caméra peut fonctionner en parallèle si sa ressource et ses effets sont indépendants. Déliez la destination suivante et le reçu d'arrivée précédente par deux identités d'action propres.
+**Example.** A delivery robot approaches a table and holds while it operates a gripper. The later departure uses the same movement resource as the approach. A camera action can run in parallel when it uses independent resources.
 
-## Relier une mission à la navigation
-
-Configurez le `RobotBuilder` avec une mission, un profil compatible avec la réparation, un contexte de navigation, un `RobotHost` et les clés d'action qui désignent le mouvement.
+## Connect a Robot to navigation
 
 ```cpp
 auto result = rgn::RobotBuilder(owner, body)
@@ -63,10 +61,8 @@ auto result = rgn::RobotBuilder(owner, body)
     .open(robotLimits, openContext);
 ```
 
-L'interface `RobotHost::resolveNavigation` convertit un ordre de mission en demande de navigation. Pour utiliser le suivi, donnez aussi l'entrée cohérente via `resolveFollowing`. À chaque frame, avancez la mission, relisez l'action, puis proposez et recevez les commandes de mouvement avec les méthodes du robot. Les actions restantes passent par le port d'effets générique. L'instance de mission ne crée pas une seconde autorité physique. Une arrivée ou annulation de mission reste suspendue à la bonne observation et au bon reçu. Le profil limite séparément planification, exécution et travail des callbacks.
+Give the Robot a mission, a navigation context, an eligible profile, its host and the IDs of actions that use the movement resource. `RobotHost::resolveNavigation` maps a mission order to a physical request, and `resolveFollowing` can supply guide-following inputs.
 
-[Conditions C++](../../../modules/rgn-kernel/tests/mission_condition_tests.cpp) ·
-[Hiérarchie et timers](../../../modules/rgn-kernel/tests/mission_hierarchy_tests.cpp) ·
-[Actions et ressources](../../../modules/rgn-kernel/tests/mission_action_tests.cpp) ·
-[Parcours Robot, suivi et interruption dans les contrats C++](../../../modules/rgn-kernel/tests/navigation_session_tests.cpp) ·
-[Robot et port hôte](../../../modules/rgn-kernel/include/rgn/mission/robot.h).
+In the host loop, advance the mission and poll actions. Apply robot movement commands returned by `proposeMovement` and settle them with `receiveMovement`. Other effects use `nextAction` and `receiveAction`. Keep action tickets separate from movement command IDs. Read the planning and execution reports when waiting. Confirm the body's arrival or stop before considering that movement action settled.
+
+Set separate quotas for the definition, events, actions, planning, execution and host callback work. Retain the host and upstream resources for the documented lifetime of the owner.

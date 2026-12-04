@@ -1,22 +1,15 @@
-# DSL, profils, algorithmes et sessions
+# Profiles, DSL and planning
 
-## Du prototype au profil partagé
+## Compose a profile
 
-| Votre situation | Entrée recommandée |
-| --- | --- |
-| Un agent Ground à configurer | `GroundProfile.profile()` et `GroundNavigation` |
-| Un profil Ground nommé réutilisé | `GroundProfile.Builder.resolve(...)` et `GroundProfileHandle` |
-| Plusieurs stratégies/domaines et profils | `NavigationProfile.profile(ProfileComposition.Settings)` |
-| Plusieurs requêtes sur la même géométrie | `NavigationContext.ground(...)`, `volume(...)`, `composition(...)` ou `source(...)` |
-| Un trajet brut sans mouvement physique | `SearchQuery.open(...)` ou votre `SearchRegistry` |
+Use `GroundProfile.profile()` with `GroundNavigation` for a first Ground integration. Resolve a named Ground profile when you want to reuse one specialized setup. Use `NavigationProfile.profile(ProfileComposition.Settings)` for shared profiles and `NavigationContext` for reusable geometry, registries and sources.
 
-Commencez par l'[exemple Ground](../demarrage/exemples/GroundPlan.java). Le DSL assemble les entrées d'un même propriétaire JNI. Avancez par tranches avec `advance(maximumExpansions)`, puis lisez `report()` et les phases si le résultat est prêt. `close()` libère les ressources attachées au propriétaire. Quand un corps a déjà pris le mouvement, utilisez d'abord son protocole d'arrêt ou de libération.
+1. Define common search, preparation, sequence, execution and output limits.
+2. Select allowed movement keys and override individual sections through the profile. A missing override inherits existing settings. An explicit zero keeps its normal meaning.
+3. Declare which sections may be overridden by a request. Keep policy, capability and actual selected values separate.
+4. Resolve the profile. Inspect effective settings, provenance and any refusal before publishing it. Use a new snapshot when changing a profile used by live owners.
 
-### Composer un profil
-
-`ProfileComposition.Settings` porte les révisions et plafonds de capture, de staging, de wire et de résolution du profil. Donnez les sections communes, la préparation, les limites et la sélection de mouvements. Les sous-chaînes spécialisent une section sans configuration en double. Fournissez une politique de remplacement quand une requête doit modifier une section, par exemple la préférence de corridor. Une révision de profil doit changer lorsqu'une telle règle change.
-
-Extrait à insérer après la déclaration des réglages et des mouvements. Ici `builder` est un `NavigationProfile.Builder`, `searchLimits` est un `NavigationRequest.Search` et `repair` un `NavigationProfile.RepairSettings`.
+The following fragment assumes an initialized builder and application-supplied settings. The routing subchain configures a search and repair strategy. The smoothing subchain selects an ordered list of passes.
 
 ```java
 builder.routing()
@@ -29,11 +22,9 @@ builder.routing()
     .end();
 ```
 
-`smoothingParameters` est un `PlanSmoothing.Parameters` et la chaîne déclare l'ordre des passes. Appelez `resolve(catalogueRevision)` et gardez le profil dans un bloc `try`. Lorsque plusieurs paramètres héritent de la configuration commune, inspectez la résolution via les rapports de profil. Pour une dérivation autorisée, `forRequest` reçoit les données de demande et ses limites explicites. Une valeur par défaut du profil et une autorisation de la surcharger sont deux décisions distinctes.
+## Open a plan or session
 
-### Ouvrir à partir d'un contexte
-
-`NavigationContext` capture les entrées de géométrie/source et les registries à partager. Les différentes familles transmettent leurs paramètres de construction et leur propre callback hôte. Consultez les surcharges qui partagent un maillage ou volume déjà construit. La capture native conserve ses références selon le contrat de chaque partenaire.
+A context keeps reusable inputs. Each agent request carries its own state, goal, world and grant. This request opens a plan without applying effects.
 
 ```java
 try (var request = context.agent(body, agentLimits)) {
@@ -48,16 +39,11 @@ try (var request = context.agent(body, agentLimits)) {
 }
 ```
 
-`currentWorld` est le monde de validation, `initial` et `destination` sont des `State`. Pour une source composée, renseignez le domaine dans les surcharges de `from` et `goal` lorsque nécessaire. `planning(snapshot)` appartient à l'ouverture d'une session. Un contexte commun peut rester ouvert pendant plusieurs demandes. Les requêtes, plans et sessions utilisent leurs propres plafonds et identités.
+Use `try` with the context and its native dependents. Inspect `report()` and phases after `READY`. Configure `planning(snapshot)` when opening a session with `openSession`. Keep the live world and planning snapshot separate.
 
-[Contrat complet de composition Java](../../../modules/rgn-java-bindings/src/test/java/rgn/ProfileCompositionContract.java).
+## Plan across Ground and Volume
 
-## Choisir Volume ou Mixed dans le DSL
-
-Sur une carte aérienne, le profil résolu sélectionne les déplacements de
-Volume. Définissez `volumeWorld` comme `VolumeNavigation.World`, puis donnez
-les variantes d'état et le validateur `VolumeHost`. La liste `variants`
-déclare les variantes libres que cette tentative peut énumérer.
+The Volume DSL takes a `VolumeNavigation.World`, variants, a `VolumeHost` and volume attempt limits.
 
 ```java
 try (var plan = new VolumeNavigation().agent(body)
@@ -71,60 +57,51 @@ try (var plan = new VolumeNavigation().agent(body)
 }
 ```
 
-Pour un trajet sol–air–sol avec un aller et un retour déclarés, utilisez
-`MixedNavigation` et les branches `groundSource`, `groundMovements`,
-`volumeMovements` et `through(outbound, inbound)`. Les deux ports désignent des
-états et des modèles complets. La surcharge de `open` reçoit notamment l'hôte
-Ground et le classificateur de Volume. Pour un nombre variable de transferts,
-capturez `NavigationSourceComposition` dans un `NavigationContext` et utilisez
-la requête à domaines d'extrémité explicites.
+For a two-transfer journey, `MixedNavigation` connects `groundSource`, `groundMovements`, `volumeMovements` and `through(outbound, inbound)`. For arbitrary transfers, capture a `NavigationSourceComposition` in a context and tag start and goal with their domains.
 
-[Trajet mixte exercé par le binding](../../../modules/rgn-java-bindings/src/test/java/rgn/VolumeContract.java).
+For a floor–air–roof route, define the Ground and Volume states of each transition and validate departure, clearance and landing. Ground endpoints can use a route through Volume. Protect transfer points in the [smoothing permissions](../control/README.md#smooth-a-prepared-path).
 
+## Choose a search algorithm
 
-## Les stratégies disponibles
-
-| Stratégie | Sélection Java | Comportement et bon usage |
+| Algorithm | Java selection | How it searches and when to use it |
 | --- | --- | --- |
-| Dijkstra | `SearchStrategy.DIJKSTRA` ou `rgn.dijkstra` | Développe le graphe selon le coût cumulé. Point de départ pour un graphe à coût arbitraire. |
-| A* | `SearchStrategy.A_STAR` ou `rgn.astar` | Ajoute une borne restante admissible. Donnez une borne informative, ou zéro en l'absence de borne fiable. |
-| Theta* | Clé `rgn.thetastar` via la sous-chaîne `routing().search(...)` | Tente des raccourcis entre états qui ne sont pas voisins directs. La source Volume doit offrir et valider ce protocole. |
-| Lazy Theta* | Clé `rgn.lazythetastar` | Diffère une partie des vérifications de raccourcis. Utile à comparer lorsque les requêtes de visibilité/validation sont coûteuses. |
-| LPA* | `IncrementalStrategy.LPA_STAR` | Répare les labels d'un même problème après un changement de coût ou de transition. |
-| D* Lite | `IncrementalStrategy.D_STAR_LITE` | Réutilise les labels depuis la destination lorsque le départ progresse ou que la carte est découverte. |
-| D* | `IncrementalStrategy.D_STAR` | Autre stratégie de propagation incrémentale, exposée via le même contrat de révision. |
+| Dijkstra | `SearchStrategy.DIJKSTRA` or `rgn.dijkstra` | Orders by cumulative cost. Use with arbitrary nonnegative edge costs or as a baseline. |
+| A* | `SearchStrategy.A_STAR` or `rgn.astar` | Combines cost so far with an admissible lower bound to the goal. Zero is a safe heuristic when no tighter bound is known. |
+| Theta* | `rgn.thetastar` through `routing().search(...)` | Checks eligible shortcuts during relaxation. Use a Volume source that supports the shortcut protocol. |
+| Lazy Theta* | `rgn.lazythetastar` | Defers optimistic shortcut checks until processing a state. Compare it with Theta* and A* plus smoothing if validation is expensive. |
+| LPA* | `IncrementalStrategy.LPA_STAR` | Updates labels after localized graph edits. Use for repeat searches with stable states. |
+| D* Lite | `IncrementalStrategy.D_STAR_LITE` | Repairs a goal-directed graph as costs change or the start moves. Useful for an agent discovering obstacles while traveling. |
+| D* | `IncrementalStrategy.D_STAR` | Provides a distinct incremental propagation strategy under the same graph revision contract. |
 
-Une clé inconnue, une capacité de source indisponible et un graphe sans chemin ont des significations distinctes. Le moteur utilise des coûts d'arête finis, non négatifs et comparés par somme exacte, puis des doubles arrondis dans les rapports. La priorité ne décrit pas une fonction de coût globale. Theta* peut réduire les détours de discrétisation. La quantité de checks, la qualité du chemin et la couverture dépendent de la source, du corps et des quotas.
+Edges and heuristics must be finite and nonnegative. The kernel compares exact sums of the supplied binary floating-point costs and rounds for reports. Queue priority only breaks specific ties. Exhausting a known graph differs from missing data or running out of resources. Any-angle search requires an appropriate source and validated movements. Its guarantees depend on the discrete graph and the permitted shortcuts.
 
-[Exercices any-angle dans VolumeContract](../../../modules/rgn-java-bindings/src/test/java/rgn/VolumeContract.java) ·
-[Recherche C++ et hypothèses](../../cpp/navigation/README.md#choisir-une-recherche-statique).
+## Choose a corridor objective
 
-## Corridors et destinations
+| Mode | Objective |
+| --- | --- |
+| `CorridorPreference.fastest()` | Minimize the sum of prepared phase durations. |
+| `CorridorPreference.clearance(margin)` | Penalize a shortfall from the desired clearance beyond the swept body. The penalty saturates at zero once sufficient margin is reached. |
+| `CorridorPreference.balanced(margin, weight)` | Combine duration with a weighted clearance shortfall. |
+| `CorridorObjective` | Score an admissible movement with a deterministic, nonnegative host objective. |
 
-- `CorridorPreference.fastest()` minimise le temps des phases.
-- `CorridorPreference.clearance(marge)` pénalise le manque de marge au-delà du corps. Une fois la cible atteinte, la pénalité de marge est nulle.
-- `CorridorPreference.balanced(marge, poids)` additionne temps et déficit pondéré.
-- `CorridorObjective` permet un score hôte stable et non négatif sur la phase préparée.
+Clearance modes need conservative margin information from the host. A preference can choose a wider route among admissible options. Validate the body's swept envelope even on that route. Keep the search score separate from the cost of the published movement sequence.
 
-Pour les modes sensibles à la marge, fournissez le callback `CorridorClearance` approprié. Les contrôles physiques précèdent le choix de corridor. Le classement ne se substitue ni au corps ni à l'évitement dynamique. Gardez à disposition le score de recherche et le coût du mouvement publié.
+## Repair or restart
 
-`AgentPlanRequest.rank(...)` classe une liste de destinations depuis l'origine canonique. Ce terminal est exclusif avec `goal` et l'entrée de session. `DestinationTable` et `DestinationField` réutilisent des valeurs pour une cible ou table fixée, avec des limites de construction et de lecture. En multi-agent, un champ permet aux agents de lire un guide commun sans partager leurs autorités.
+A session requires a repair configuration, stable canonical state IDs and a compatible change set. When a door closes:
 
-## Réparer ou repartir
+1. Publish new graph and planning revisions. Include every affected canonical state, or a conservative superset, in `NavigationSession.Change` and the supplied IDs.
+2. Submit repair against the correct source identity. Inspect its outcome and commit status. A repaired proposal does not settle a movement already in progress.
+3. Admit a subsequent phase from the actual observation. If repair cannot map remeshed state IDs, open a fresh source and attempt.
+4. If the body is engaged, handle [recovery and interruption](../control/README.md#recover-after-a-deviation) before handing it to a new plan.
 
-Ouvrir une session demande une section de réparation valide et la source canonique associée. Pour un sol simple, consultez le [banc GroundSession](../../../modules/rgn-java-bindings/src/test/java/rgn/GroundSessionContract.java). Le DSL de contexte ouvre une session avec le snapshot de planification, le monde courant, les révisions du graphe et le grant. Les ouvertures Ground et Mixed spécialisées ont des surcharges propres.
+## Rank destinations and handle partial coverage
 
-1. Lisez la plage canonique si la source l'expose. Construisez les IDs modifiés, ou un surensemble conservateur si nécessaire.
-2. Préparez `NavigationSession.Change` avec ancienne/nouvelle révision de graphe, identité de source, demande, monde et quotas.
-3. Appelez `repair(...)` avec la nouvelle validation de snapshot et inspectez `Repair.disposition()` et `committed()`. Réparez uniquement si les IDs désignent toujours les mêmes états.
-4. Pour `RESTART_REQUIRED`, créez un contexte/tentative pour la nouvelle source. Après un arrêt réel, utilisez la preuve d'arrêt et l'observation pour repartir.
-5. Une autorité déjà engagée doit confirmer les reçus de son mouvement. Le résultat de recherche ne s'y substitue pas.
+- `AgentPlanRequest.rank` evaluates several destinations from the declared origin under one request grant. Use it in place of a single goal and inspect its report before choosing a candidate.
+- `DestinationField` and `DestinationTable` share revision-qualified information for recurring goals. Each agent keeps its own plan and authority.
+- A partial route can end at an admitted holding state when the selected policy permits disconnected topology, missing data or either. Read the cause and preserve the original goal. Resume from a confirmed stop when more data is available.
+- Use [regional streaming](../coordination/README.md) for a world larger than the physically resident area.
 
-Le mode de `PartialRoutePolicy` peut être `DISABLED`, `DISCONNECTED`, `MISSING_DATA` ou `EITHER`. Un plan partiel prêt expose la cause, l'arrêt validé et le but original. Il ne valide pas l'atteinte du but. Exécutez la partie et son maintien, obtenez un arrêt observé puis demandez la continuation lorsque la couverture évolue.
+## Add a strategy
 
-## Extensions de recherche
-
-Pour un graphe hôte, `SearchSpace` expose révision, évaluation, expansion et exhaustivité. `SearchQuery` produit des étapes, avec action absente à la racine. `SearchRegistry.create` et `IncrementalRegistry.create` ajoutent des stratégies en souscrivant les quotas respectifs. Le produit différencie la mémoire native, le wire, les stubs et la sortie. Ne retenez pas un sink ou un contexte de callback entre appels. Reliez le registre personnalisé au contexte pour que les profils sélectionnent leur stratégie via le DSL.
-
-[Contrats Java de requête brute](../../../modules/rgn-java-bindings/src/test/java/rgn/JniRawQueryContract.java) ·
-[Contrats Java des plugins de recherche](../../../modules/rgn-java-bindings/src/test/java/rgn/JniSearchFactoriesContract.java).
+Use `SearchQuery.open(...)` and `SearchRegistry` for raw search on a host graph. A `SearchSpace` supplies revision, state evaluation, transitions and coverage. Respect the sink's stopping signal and distinguish incomplete expansion from no successor. Custom factories use their registered keys, quotas and lifetime contracts. Connect the registry to the DSL so application profiles can select its strategies while retaining normal physical admission.

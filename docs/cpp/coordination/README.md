@@ -1,56 +1,43 @@
-# Coordination, évitement et grandes cartes
+# Coordination, avoidance and streaming
 
-## Choisir une coordination
-
-| Situation | Composant à utiliser |
+| Situation | Native components |
 | --- | --- |
-| Agents qui circulent librement et obstacles mobiles | Instantané de voisins et évitement local avant préparation d'une phase |
-| File, formation ou passage par un côté | Préférences de groupe, plus évitement et validation du corps |
-| Deux corps qui s'engagent près l'un de l'autre | Admission coordonnée, preuves de séparation et permis de phase |
-| Couloir à capacité unique, pont ou porte | Calendrier sur des routes déclarées, avec maintien et progression par créneaux |
-| Carte beaucoup plus grande que la zone active | Topologie régionale, raffinement et gestion de la résidence |
+| Open space with moving bodies | `AvoidancePopulation`, bounded neighbors and `AvoidancePhaseInput` |
+| Queue, passing side or formation | [Collective steering services](../control/modes.md#guided-and-collective-services) plus physical validation |
+| Bodies sharing a movement phase | Group admission, phase separation proofs and `MovementPhasePermit` |
+| Shared narrow passage | Coordination schedule and replay over declared routes |
+| Large world with partial detail | `RegionalRouteSearch`, `RegionalRouteRefinement` and `RegionalGeometryStreaming` |
 
-Chaque agent garde sa propre autorité. Les instantanés de population, les guides et la géométrie peuvent être partagés. Une préférence de groupe ne possède aucun corps.
+## Avoid nearby bodies
 
-## Évitement réciproque
+Give each agent its own authority. Share read-only geometry, guides and population observations. Supply conservative body envelopes, velocities, participation, execution commitments and a bounded horizon. A custom neighbor index must cover the requested region or report incomplete data.
 
-Construisez un `AvoidancePopulation` depuis des observations cohérentes. Définissez qui peut participer à l'évitement réciproque, quels corps gardent une trajectoire engagée et quels objets constituent des obstacles externes. Donnez des enveloppes conservatrices, vitesses, horizons et limites de voisinage. Le noyau peut employer son index ou un `NeighborSource` hôte sous le contrat des voisins. Si vous fournissez un index personnalisé, répondez exhaustivement dans la zone demandée ou rendez le manque de données explicite.
+ORCA-style avoidance builds relative-velocity constraints and selects a feasible velocity close to the preference. Its result depends on neighbor coverage and the motion assumptions over the horizon. Treat non-cooperating bodies according to the commitments they can actually make. Validate the resulting phase with the real body and kinematics. Apply avoidance at phase preparation rather than rewriting the active phase's authorized motion.
 
-L'approche de type ORCA construit des contraintes de vitesse relative et choisit une vitesse admissible proche de la préférence. Elle suppose une enveloppe et une couverture de voisinage cohérentes pour l'horizon demandé. Pour des voisins qui ne coopèrent pas, la responsabilité d'évitement et les engagements doivent être modélisés en conséquence. Une solution en vitesse ne garantit pas la réalisation par le modèle, et l'admission physique peut refuser la correction. Activez cette étape sur un profil et fournissez le contexte `AvoidancePhaseInput` à la frontière de préparation, plutôt que de réécrire une phase active.
+**Example.** Two agents approach the same doorway. They can steer around one another in an open hall. At a narrow door, provide a validated waiting spot and schedule passage. Release the next agent after you observe that the door has cleared.
 
-**Situation.** Deux agents arrivent à une porte. En espace ouvert, une déviation locale peut suffire. Devant un étranglement sans marge de croisement, utilisez une file et un site d'attente validé ou un calendrier. Donnez un vrai mouvement de maintien à celui qui attend. Faites repartir le suivant après observation de la libération.
+## Protect coordinated phases
 
-## Coordination de phases
+A coordinated phase depends on its bodies, time interval, neighbor proofs and current world. For a simultaneous start or group brake, validate the member proposals together. A phase permit must still match the observations, world revision, commitments and authorized trajectory when the host applies the command. If one participant changes its movement unexpectedly, check the permit again and reconcile any already applied commands.
 
-La séparation d'une phase s'appuie sur le corps, l'intervalle de validité, ses voisins engagés et les protections du monde courant. Configurez les limites du calcul. Les primitives `CoordinatedPhase`, `CoordinatedContinuation` et `CoordinatedTrace` décrivent ce que les preuves couvrent. Pour un groupe, faites admettre ensemble ses propositions de départ ou de freinage par le propriétaire existant. Un échec avant commit conserve les autorisations précédentes selon le rapport.
+## Schedule declared routes and replay them
 
-Protégez les permis `MovementPhasePermit` contre un changement de monde, de population ou d'engagement. L'hôte vérifie le permis au moment d'appliquer la commande. Lier le permis uniquement au plan original serait insuffisant après un changement de mouvement. Si le départ, le reçu ou la version de voisinage ne sont plus cohérents, suspendez l'admission de la nouvelle phase et résolvez les effets déjà en cours.
+The scheduler searches over progress along routes provided by the application. Each slot can hold, advance one member or advance a supported group. Prepare holding motions for every member that might wait. The world must validate the entire slot, including holds, moving bodies and external commitments. Bound the horizon, work, search states and simultaneous subgroup options.
 
-## Calendrier et rejeu
+1. Open a schedule, advance it in bounded slices and select a result.
+2. Read the slots and check starting states against observations.
+3. Use the existing authorities to apply the selected commands.
+4. Advance replay after the required receipts are settled.
+5. If the assigned routes cannot be scheduled, revisit waiting locations, route choices or horizon. An exhausted grant does not establish a global no-path result.
 
-Le module `coordination_schedule.h` recherche sur la progression de **routes déjà déclarées**. Un créneau contient l'avancement d'un agent, d'un groupe autorisé, de tous les membres inachevés ou un maintien. Les versions et plafonds sont explicites, notamment la durée des créneaux, la fenêtre et la quantité de sous-groupes. Un `CoordinationScheduleWorld` doit valider les trajectoires et maintiens du créneau complet, les engagements existants et les obstacles externes couverts.
+## Plan a regional route and stream details
 
-1. Préparez les routes et leurs candidats de maintien. Donnez à chaque membre une identité stable.
-2. Cherchez par tranches, sélectionnez une solution et inspectez les créneaux.
-3. Utilisez le propriétaire de [rejeu](../../../modules/rgn-kernel/include/rgn/navigation/coordination_replay.h). Vérifiez la correspondance des départs et transferts aux observations.
-4. Appliquez via les autorités de mouvement et ne faites progresser le calendrier qu'après les reçus observés.
-5. Pour une contention insoluble dans la fenêtre, ajustez la politique de maintien, les itinéraires d'entrée ou les horizons permis. Un refus par quota ne prouve pas l'absence de solution globale.
+Keep the regional anchor graph separate from Ground and Volume detail. Declare stable region and port IDs, directed transitions, placements and geometry revisions.
 
-Ce périmètre couvre la coordination sur les itinéraires fournis et les échanges d'autorité explicites entre phases. Une adaptation du chemin global à toute la population relève d'un autre problème.
+1. Search the anchor graph under its own work grant. A route on this graph is a guide to which windows to refine.
+2. Load or reuse geometry for the starting window. Refine the route to a physical proposal and validate its boundaries.
+3. Prefetch detail as the agent approaches the next port. Give `RegionalGeometryStreaming` an explicit executor and per-frame work, task and residence limits.
+4. Stage one successor when the aggregate residence cap permits both windows. The current execution keeps its physical settings and grant through the handoff. Check the port and required permits at the observed frontier.
+5. For missing or stale detail, preserve valid commitments and stop safely when needed. Use a confirmed regional stop to resume toward the original destination. For a deviated frontier, provide an eligible renewed permit or interrupt.
 
-## Route régionale et streaming
-
-La topologie régionale connaît les ancres, directions, transitions et coûts entre zones. Le détail contient le Ground ou Volume physiquement utilisable. Gardez ces deux responsabilités distinctes.
-
-1. Choisissez des ancres stables et des ports réellement franchissables. La topologie associe leur identité à un placement et à une révision.
-2. Lancez une recherche de route sur le résumé régional avec `RegionalRouteSearch`. Les coûts représentent le modèle de haut niveau choisi, sous le grant de route.
-3. Pour chaque fenêtre nécessaire, hydratez les descriptions et géométries avec les fournisseurs régionaux. Utilisez `RegionalRouteRefinement` pour la proposition physique locale. Une route résumée ne valide pas ses phases en détail.
-4. Pour une demande de détail asynchrone ou incrémentale, utilisez `RegionalGeometryStreaming` avec un exécuteur explicite, un plafond de résidents, des tâches et quotas de frame. Limitez les constructions et gardez seulement les régions nécessaires ou déjà protégées.
-5. Stagez un successeur si le budget de résidence agrégé permet de conserver la fenêtre courante et la suivante. Vérifiez le port, l'observation courante, le permis régional et, selon la politique, le permis de coordination. Le transfert s'effectue à la frontière physique.
-6. Si un détail manque ou change, préservez les engagements valides, arrêtez à un état connu quand nécessaire, puis utilisez la continuation régionale ou repartez d'une observation arrêtée. Un changement de version n'autorise aucune téléportation de l'état.
-
-**Situation.** Une carte a 128 secteurs et un agent en parcourt plusieurs à la suite. Cherchez sur les ancres, chargez le départ et le prochain franchissement, puis préparez la fenêtre suivante à l'approche du port. Surveillez séparément le coût du résumé, le pic de résidents et les crédits d'exécution. Vous pouvez mesurer la croissance d'une route sans charger physiquement tout le monde.
-
-[Contrats régionaux natifs](../../../modules/rgn-kernel/tests/native_regional_tests.cpp) ·
-[Interface du calendrier](../../../modules/rgn-kernel/include/rgn/planning/coordination_schedule.h) ·
-[Contrats d'autorité de groupe](../../../modules/rgn-kernel/tests/coordination_group_tests.cpp).
+**Example.** For a world with 128 regions, search the compact anchor graph and keep physical detail around the current and upcoming handoffs. Measure route search, resident geometry, construction work per frame and physical preparation separately.

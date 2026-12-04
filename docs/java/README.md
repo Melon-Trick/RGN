@@ -1,19 +1,19 @@
-# Guide utilisateur RGN Java
+# RGN Java user guide
 
-RGN Java expose le moteur C++ via JNI. Les façades fluent, les records et les interfaces de callback constituent l'API Java. Le JAR contient les classes et peut embarquer plusieurs images natives.
+RGN Java exposes the C++ kernel through JNI. Fluent builders, records and callback interfaces make up the public API. A single JAR can contain native images for several platforms.
 
-| Responsabilité | Guide |
+| Responsibility | Guide |
 | --- | --- |
-| Installer, charger JNI, obtenir un premier plan | [Démarrage et exemple exécutable](demarrage/README.md) |
-| Donner sa géométrie et ses actions au moteur | [Monde, corps et mouvements](monde/README.md) |
-| Composer un profil et planifier | [DSL, algorithmes et sessions](navigation/README.md) |
-| Lisser, suivre et transmettre les commandes | [Contrôle et exécution](controle/README.md), [modes](controle/modes.md) et [126 intentions de steering](controle/recettes.md) |
-| Charger un monde régional et coordonner des agents | [Coordination et grandes cartes](coordination/README.md) |
-| Construire un comportement de haut niveau | [Missions, actions et Robot](missions/README.md) |
-| Retrouver un type et résoudre un incident | [Référence des packages](reference/README.md) |
+| Install RGN and create a first plan | [Getting started](getting-started/README.md) |
+| Define geometry, bodies and movement | [World and movement models](world/README.md) |
+| Set up the DSL, choose a search and handle changes | [Profiles and planning](navigation/README.md) |
+| Smooth paths, steer and move a body | [Control and execution](control/README.md), [built-in modes](control/modes.md) and [126 steering recipes](control/recipes.md) |
+| Manage other agents and large worlds | [Coordination and streaming](coordination/README.md) |
+| Organize decisions and actions | [Missions and Robot](missions/README.md) |
+| Find an API or diagnose a failure | [Java reference](reference/README.md) |
 
-## Où commencer
+## Where to start
 
-Pour un seul agent au sol, utilisez `GroundProfile.profile()` puis `GroundNavigation.agent(…)`. Pour partager des réglages, un catalogue, de la géométrie ou des stratégies, utilisez `NavigationProfile.profile(…)` et `NavigationContext`. Une requête produit un plan ou une session. Le moteur hôte applique les commandes et rapporte les états réellement observés.
+Use `GroundProfile.profile()` and `GroundNavigation.agent(…)` for a single Ground agent. Use `NavigationProfile.profile(…)` and `NavigationContext` for shared geometry, profiles and strategy registries. A request produces a plan or session. Your host applies its commands and reports the effects it actually observes.
 
-Le [guide C++](../cpp/README.md) décrit le contrat natif sous-jacent.
+See the [C++ guide](../cpp/README.md) for the underlying native contract.

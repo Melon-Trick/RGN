@@ -1,24 +1,24 @@
-# Guide utilisateur RGN C++
+# RGN C++ user guide
 
-Le noyau natif fournit les builders, les propriétaires de planification et d'exécution, ainsi que les stratégies extensibles. Les guides utilisent les headers de `include/rgn/` et la cible CMake `RGN::Kernel`.
+The native kernel provides builders, planning and execution owners, and extensible strategies. Build against the installed `include/rgn/` headers and the `RGN::Kernel` CMake target.
 
-| Responsabilité | Guide |
+| Responsibility | Guide |
 | --- | --- |
-| Installer et obtenir un premier plan | [Démarrage et exemple exécutable](demarrage/README.md) |
-| Décrire le monde, le corps et les mouvements | [Géométrie et modèles physiques](monde/README.md) |
-| Configurer et chercher | [DSL, profils, algorithmes et réparation](navigation/README.md) |
-| Lisser, guider et déplacer | [Contrôle et exécution](controle/README.md), [modes](controle/modes.md) et [126 intentions de steering](controle/recettes.md) |
-| Gérer plusieurs corps ou des zones chargées à la demande | [Coordination et grandes cartes](coordination/README.md) |
-| Orchestrer des tâches | [Missions, actions et Robot](missions/README.md) |
-| Trouver une API ou diagnostiquer un refus | [Référence](reference/README.md) |
+| Install RGN and create a first plan | [Getting started](getting-started/README.md) |
+| Define geometry, bodies and movement | [World and movement models](world/README.md) |
+| Set up the DSL, choose a search and handle changes | [Profiles and planning](navigation/README.md) |
+| Smooth paths, steer and move a body | [Control and execution](control/README.md), [built-in modes](control/modes.md) and [126 steering recipes](control/recipes.md) |
+| Manage other agents and large worlds | [Coordination and streaming](coordination/README.md) |
+| Organize decisions and actions | [Missions and Robot](missions/README.md) |
+| Find an API or diagnose a failure | [C++ reference](reference/README.md) |
 
-## Le trajet d'une demande
+## Request lifecycle
 
-1. Donnez au monde hôte un repère, une unité de temps, un identifiant de corps et une révision.
-2. Préparez une source Ground, Volume, mixte ou déclarée. Sélectionnez les mouvements dans le profil.
-3. Configurez la recherche via `NavigationProfileBuilder` et ouvrez un plan avec `NavigationBuilder` ou un `NavigationContext` partagé.
-4. Avancez par tranches, puis inspectez les phases du résultat. Appliquez une chaîne de lissage si le profil la demande.
-5. Admettez le déplacement et alimentez son autorité avec les observations et les reçus de l'hôte.
-6. Réparez, arrêtez ou replanifiez en fonction de l'état confirmé.
+1. Give the host world a frame, units, a revision and a body ID.
+2. Prepare a Ground, Volume, mixed or declared source and choose the allowed movement keys in a profile.
+3. Configure the search with `NavigationProfileBuilder`. Open a plan with `NavigationBuilder` or use a shared `NavigationContext`.
+4. Advance in slices, inspect the prepared phases and run any configured smoothing passes.
+5. Admit the movement and update its authority with actual host observations and receipts.
+6. Repair, stop or replan when the observed state requires it.
 
-Le [guide Java](../java/README.md) décrit le même modèle via JNI.
+The [Java guide](../java/README.md) describes the same model through JNI.
