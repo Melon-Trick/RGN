@@ -34,7 +34,7 @@ de croissance de capacité sont signalés comme modifications ; les notices
 amont restent présentes. Le pont mémoire privé reçoit ses ressources du propriétaire
 Ground, sans `rcAllocSetCustom` ni fallback malloc. Ce code n'est pas une API
 Recast publique. À la demande de l'utilisateur, il appartient aux sources Ground,
-sans dossier vendor kernel ; licence et provenance restent conservées. Voir [les limites et validations](docs/kernel.md#ground-backend).
+sans dossier vendor kernel ; licence et provenance restent conservées. Voir [les limites et validations](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#ground-backend).
 
 ## Tirage local pour le steering
 
@@ -60,7 +60,7 @@ backend, la capture, la caméra et le rendu adaptés de l'ancien Studio gardent
 Les notices d'ImGuizmo et de portable-file-dialogs et le manifeste historique
 sont conservés dans [les archives de licences](reference/licenses/studio).
 Le code correspondant se trouve dans Git à la révision `f91aedddd`.
-Voir [le périmètre du Studio](docs/studio.md). Les notices précédemment dans le
+Voir [le périmètre du Studio](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/studio.md). Les notices précédemment dans le
 moteur sont conservées dans `reference/licenses/engine` :
 
 | Notice | Provenance antérieure |

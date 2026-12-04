@@ -345,7 +345,7 @@ public:
                     // size classes are STL-dependent and charged by the quota.
                     // Upstream allocation costs are excluded; no CPU gain or
                     // exact one-block allocation is assumed. Comparable Debug
-                    // evidence is retained in docs/kernel.md (T16d.2).
+                    // Evidence is in the pre-guide documentation at c19ed2c01 (T16d.2).
                     std::pmr::pool_options options;
                     options.max_blocks_per_chunk = 1;
                     std::pmr::unsynchronized_pool_resource pool(options, &memory);

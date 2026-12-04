@@ -52,6 +52,36 @@ try (var request = context.agent(body, agentLimits)) {
 
 [Contrat complet de composition Java](../../../modules/rgn-java-bindings/src/test/java/rgn/ProfileCompositionContract.java).
 
+## Choisir Volume ou Mixed dans le DSL
+
+Sur une carte aérienne, le profil résolu sélectionne les déplacements de
+Volume. Définissez `volumeWorld` comme `VolumeNavigation.World`, puis donnez
+les variantes d'état et le validateur `VolumeHost`. La liste `variants`
+déclare les variantes libres que cette tentative peut énumérer.
+
+```java
+try (var plan = new VolumeNavigation().agent(body)
+         .usingProfile(profile)
+         .in(volumeWorld)
+         .variants(variants)
+         .from(initial)
+         .goal(goal)
+         .open(revision, volumeHost, volumeLimits)) {
+    // Avancer par tranches, puis inspecter et admettre la proposition.
+}
+```
+
+Pour un trajet sol–air–sol avec un aller et un retour déclarés, utilisez
+`MixedNavigation` et les branches `groundSource`, `groundMovements`,
+`volumeMovements` et `through(outbound, inbound)`. Les deux ports désignent des
+états et des modèles complets. La surcharge de `open` reçoit notamment l'hôte
+Ground et le classificateur de Volume. Pour un nombre variable de transferts,
+capturez `NavigationSourceComposition` dans un `NavigationContext` et utilisez
+la requête à domaines d'extrémité explicites.
+
+[Trajet mixte exercé par le binding](../../../modules/rgn-java-bindings/src/test/java/rgn/VolumeContract.java).
+
+
 ## Les stratégies disponibles
 
 | Stratégie | Sélection Java | Comportement et bon usage |

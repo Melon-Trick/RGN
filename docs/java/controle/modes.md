@@ -90,4 +90,4 @@ Dans une chaîne, les passes s'exécutent dans l'ordre et réévaluent les prote
 
 **Exemple de décision.** Dans un hall plan où la trajectoire reste au sol, commencez par Funnel et regardez le nombre de phases et le coût. Pour une caméra qui traverse un volume, essayez la spline naturelle en conservant les jonctions nécessaires. Si des mouvements de ports ou d'impulsion prescrits sont présents, protégez leurs frontières. Sous un budget serré, préférez des fenêtres courtes et vérifiez le coût avant/après sur des traces représentatives.
 
-[Retour au contrôle et à l'exécution](README.md).
+[Guide des 126 recettes et intentions recensées](recettes.md) · [Retour au contrôle et à l'exécution](README.md).

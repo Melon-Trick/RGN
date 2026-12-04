@@ -52,6 +52,20 @@ Séparez :
 - **Objectif**, avec coûts et préférences. Une priorité sert à départager certains candidats.
 - **Permission**, avec sélection du profil et possibilités de surcharges autorisées.
 
+## Régler les modes de mouvement
+
+| Réglage | Usage |
+| --- | --- |
+| `MovementMetric.SPATIAL` | La métrique utilise la norme spatiale. Exemple, une translation de drone dans le volume. |
+| `MovementMetric.GRAVITY_PLANE` | La métrique projette dans le plan orthogonal à la gravité. Exemple, mesurer la portée au sol quand l'altitude a son propre contrat. |
+| `Contact.CONTINUOUS_SUPPORT` | Le support doit rester établi sur la phase entière. Exemple, approche sur un sol continu. |
+| `Contact.ENDPOINT_SUPPORT` | La règle de contact porte sur les extrémités, selon la politique de support donnée. |
+| `Contact.TAKEOFF_AND_LANDING` | La phase comporte un départ et un retour de support à valider avec le monde et la trajectoire. |
+| `EndpointSupport.ANY`, `REQUIRED`, `FORBIDDEN` | Déclarer le support permis, obligatoire ou interdit aux extrémités selon la politique du mouvement. |
+
+La métrique de portée ne remplace jamais le balayage physique. Pour des vitesses initiales et terminales différentes, fournissez les états et éventuels transferts admissibles. Une pose requiert une observation et un modèle capable de conserver l'orientation nécessaire au corps.
+
+
 ## Écrire les callbacks
 
 - Retournez des statuts explicites. `WORK_LIMIT` signifie que le callback n'a pas terminé son travail. Une énumération tronquée ne doit pas se faire passer pour une énumération complète.

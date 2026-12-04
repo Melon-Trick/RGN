@@ -41,6 +41,27 @@ auto result = context.agent(body)
 
 Vérifiez `result.problem` et `result.plan`. Si le plan existe, avancez par tranches, lisez `report()` et inspectez `prepared()` à l'état prêt. L'ouverture construit une tentative. Elle n'émet aucune commande de déplacement. Pour une session, ajoutez `.planning(planningSnapshot)`, appelez `openSession` avec `NavigationSessionRevisions` et gardez le monde courant distinct du snapshot de recherche.
 
+## Préparer une composition Ground et Volume
+
+Une `NavigationSourceComposition` décrit les deux domaines, les ports et les
+transferts. Préparez une `NavigationGroundDomain` avec le maillage, la fabrique
+de samplers et les clés autorisées au sol, puis une `NavigationVolumeDomain`
+avec le volume, les variantes, les clés en Volume et son placement. Les
+indices de `NavigationSourceTransfer` indexent la liste de ports. Chaque
+transfert sélectionne un modèle et une durée autorisés par le profil.
+
+Pour un trajet de la base au toit, déclarez un port Ground clair près du
+départ, son pendant Volume, puis le couple inverse à l'arrivée. Construisez le
+contexte avec `NavigationBuilder::composition`. Utilisez les surcharges
+`from(NavigationSourceDomain::ground, état)` et
+`goal(NavigationSourceDomain::ground, état)` quand les deux extrémités se
+trouvent au sol. Le graphe peut utiliser les arêtes Volume et les transferts
+déclarés même si les deux états terminaux appartiennent à Ground. Les ports
+restent des frontières physiques et doivent être protégés du lissage.
+
+[Entrées de composition](../../../modules/rgn-kernel/include/rgn/navigation/source_composition.h).
+
+
 ## Choisir une recherche statique
 
 | Algorithme | Clé et calcul | Quand l'utiliser |

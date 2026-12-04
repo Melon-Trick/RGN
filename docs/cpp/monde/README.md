@@ -38,7 +38,7 @@ Une cellule libre décrit une disponibilité géométrique. L'hôte doit encore 
 
 ## Déclarer ce que le corps sait faire
 
-Le corps est une identité `MovementBody`. Le hôte lui associe son gabarit, ses masses ou limites utiles, sa vitesse et ses contacts selon le modèle. Trois familles couvrent les intégrations principales.
+Le corps est une identité `MovementBody`. L'hôte lui associe son gabarit, ses masses ou limites utiles, sa vitesse et ses contacts selon le modèle. Trois familles couvrent les intégrations principales.
 
 | Famille | API et contrat | Exemple |
 | --- | --- | --- |
@@ -49,6 +49,20 @@ Le corps est une identité `MovementBody`. Le hôte lui associe son gabarit, ses
 Le catalogue `MovementCatalogueBuilder` associe clé, révision, description/modèle et choix de durée ou d'horizon de génération. Le profil choisit ses clés. Pour un dash, déclarez par exemple sa durée, la plage de vitesse autorisée, la façon d'obtenir ses états, sa politique de support et son prix. Utilisez des noms et des règles propres au jeu. Un type métier peut distinguer un saut chargé et un saut normal par état opaque, modèle, coût ou génération permise.
 
 La distance de génération décide quelles arêtes seront proposées. Les limites cinématiques décident quelles arêtes sont réalisables. Le coût de mouvement sélectionne parmi les arêtes admissibles. Augmenter une priorité ou baisser un coût ne relâche aucune limite physique.
+
+## Régler les modes de mouvement
+
+| Réglage | Usage |
+| --- | --- |
+| `MovementMetric::spatial` | La métrique utilise la norme spatiale. Exemple, une translation de drone dans le volume. |
+| `MovementMetric::gravityPlane` | La métrique projette dans le plan orthogonal à la gravité. Exemple, mesurer la portée au sol quand l'altitude a son propre contrat. |
+| `MovementContact::continuousSupport` | Le support doit rester établi sur la phase entière. Exemple, approche sur un sol continu. |
+| `MovementContact::endpointSupport` | La règle de contact porte sur les extrémités, selon la politique de support donnée. |
+| `MovementContact::takeoffAndLanding` | La phase comporte un départ et un retour de support à valider avec le monde et la trajectoire. |
+| `EndpointSupport::any`, `required`, `forbidden` | Déclarer le support permis, obligatoire ou interdit aux extrémités selon la politique du mouvement. |
+
+La métrique de portée ne remplace jamais le balayage physique. Pour des vitesses initiales et terminales différentes, fournissez les états et éventuels transferts admissibles. Une pose requiert une observation et un modèle capable de conserver l'orientation nécessaire au corps.
+
 
 ## Valider une phase
 

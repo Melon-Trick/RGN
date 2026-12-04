@@ -9,14 +9,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "test/benchmarks/reports/refoundation-20261103/retirement.json"
-DOCUMENTS = ["README.md", "AGENTS.md", "remaining.md", "objectif.md", "docs/developpement.md",
-             "docs/architecture.md",
-             "docs/build.md",
-             "docs/studio.md",
-             "docs/navigation.md",
-             "docs/kernel.md",
-             "cahier_des_charges.md", "third_party.md",
-             "docs/research/refoundation_sources.md",
+DOCUMENTS = ["README.md", "AGENTS.md", "remaining.md", "objectif.md",
+             "cahier_des_charges.md", "third_party.md", "tools/test/refoundation_sources.md",
              "test/fixtures/README.md", "test/benchmarks/README.md", "tools/profiling/README.md",
              "tools/test/DEVELOPMENT.md",
              "test/benchmarks/reports/refoundation-20261103/README.md"]
@@ -101,7 +95,7 @@ def grounding():
             listed.add(name)
             assert hashlib.sha256((backend / name).read_bytes()).hexdigest() == item["sha256"], name
         assert {p.name for p in backend.iterdir() if p.is_file()} == listed | {"manifest.json"}
-    sources = (ROOT / "docs/research/refoundation_sources.md").read_text(encoding="utf-8")
+    sources = (ROOT / "tools/test/refoundation_sources.md").read_text(encoding="utf-8")
     proposals = []
     for line in (ROOT / "cahier_des_charges.md").read_text(encoding="utf-8").splitlines():
         if re.match(r"\| P\d+", line):

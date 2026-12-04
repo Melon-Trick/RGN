@@ -9,30 +9,31 @@ supersede all previous single-agent retirement and architecture mandates.
 
 - RGN restarts from zero. The old Engine and Java bindings have been removed;
   do not restore disabled runtime implementations, old ABI stubs or competing paths.
-  Studio and profiling materials may be retained explicitly as reference inputs.
-  This is not a working SDK release. Do not publish old artifacts as the new product.
+  Keep the Studio and profiling materials that serve as reference inputs.
+  The current products are described in the [C++ guide](docs/cpp/README.md)
+  and the [Java guide](docs/java/README.md). Publish artifacts from matching sources.
 - Design the new architecture, support and bindings WITH the user before coding
   a replacement kernel. No automatic reuse of the old five-contract framework,
   registries' implementation, ABI, module graph or support classes.
-  The user approved [the C++/Gradle organisation](docs/architecture.md) and
+  The user approved [the C++/Gradle organisation](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/architecture.md) and
   authorized implementation. Apply it without repeatedly asking to proceed.
   The user subsequently delegated architecture decisions within the agreed
   product: document rationale, alternatives, limitations and at least three
   independent relevant sources, then implement without step-by-step approval.
   Ask only when missing product intent or a genuine scope change needs a user
   decision; architecture/API work alone is not a new approval gate.
-  The user subsequently approved [the navigation contracts](docs/navigation.md)
+  The user subsequently approved [the navigation contracts](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/navigation.md)
   (Recast-style Ground, sparse Volume, shared A*, host movement models, double
   coordinates, public configuration/quotas), asking for one unified product.
   Implement this agreement without requesting approval again; preserve shared
   geometry/resources/search/results rather than separate engines per domain.
 - The user approved T13's sourced movement catalogue/profile recommendations
-  R1–R4 in docs/navigation.md and requested implementation. Apply typed atomic
+  R1–R4 in the navigation contracts and requested implementation. Apply typed atomic
   resolution, cost/permission separation, immutable versions with observed
   interruption, and bounded sharing through existing owners. Do not reopen
   these principles; catalogue implementation alone does not close profile work.
 - The user approved T15 P01-P08, now documented with the
-  [family audit](docs/kernel.md#incremental-family): stable revisable graphs, shared
+  [family audit](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#incremental-family): stable revisable graphs, shared
   immutable change sets, bounded isolated sessions, LPA* first, exact scalar
   costs with transition-count tie breaking, and common physical preparation.
   Implement without reopening that agreement. Remesh without identity mapping
@@ -48,7 +49,7 @@ supersede all previous single-agent retirement and architecture mandates.
   reconnect its removed navigation/CBS runners merely to restore compilation.
 - Product: multi-agent, host-supplied executable movements, common and per-profile
   configuration, selectable search/incremental search/smoothing/steering,
-  low memory, very long distance, generic C++ with future Java bindings.
+  low memory, very long distance, generic C++ and Java bindings.
   Minecraft is the first host experiment, not a dependency of the kernel.
 - The user reaffirmed the high-level C++ builders and declarative composition
   boundary (requirements U19-U22): host-owned movement descriptions plus geometry,
@@ -91,8 +92,8 @@ supersede all previous single-agent retirement and architecture mandates.
 - Use the pinned clang-format/style for owned C++: `python tools/format_cpp.py
   --write`, then `--check` (Gradle: formatCpp/checkCppFormat). Do not leave dense
   hand-compressed code. Never format retained upstreams, references or integrations.
-- Follow the [C++ naming convention](docs/developpement.md#nommage-c) and
-  `.clang-tidy`: PascalCase types; lowerCamelCase functions, variables, values;
+- Follow the C++ naming convention enforced by `.clang-tidy`:
+  PascalCase types; lowerCamelCase functions, variables, values;
   trailing `_` for private/protected instance state, including const members.
   Public data records use unsuffixed names; internal implementation state may
   retain the suffix when exposed to its local builder. Namespaces are lowercase
@@ -156,8 +157,9 @@ supersede all previous single-agent retirement and architecture mandates.
 - Follow the Codex goal through objectif.md. Keep only the current task there,
   including its context and every decision, rationale, alternatives, sources,
   validation and next action. On completion, document the result and context
-  in docs/ before replacing the entire task block with the next task. Follow
-  [the task lifecycle](docs/developpement.md); no completed-task journal in objectif.md.
+  in the relevant C++ and Java guide chapters before replacing the entire task
+  block with the next task. Keep qualification commands in tools/test/DEVELOPMENT.md
+  and the historical decisions in Git. Keep objectif.md free of completed-task entries.
   Keep remaining.md as the global backlog and cahier_des_charges.md as requirements.
   Do not recreate parallel ticket/debt/strategy/handoff documents. Check only
   evidenced work; old code deletion is not a solved algorithm.

@@ -90,7 +90,7 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   réalisation dans `docs/`, puis remplacer entièrement son contexte actif.
 - **U14 — Revue préalable.** Proposer l’organisation C++ pour revue utilisateur
   avant de la réaliser. La préférence pour des sous-projets Gradle est confirmée ;
-  [l’organisation détaillée](docs/architecture.md) a ensuite été approuvée et sa
+  [l’organisation détaillée](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/architecture.md) a ensuite été approuvée et sa
   réalisation autorisée. Les choix d’API et de bindings restent à qualifier.
   Le 5 novembre, il demande de ne plus solliciter une validation à chaque étape
   d'architecture : les décisions dans le périmètre convenu sont déléguées,
@@ -115,7 +115,7 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   navigation sur des surfaces superposées. Cette sélection ne retire pas les
   exigences multi-agent ou très longue distance du produit final.
 - **U18 — Socle approuvé et unifié.** L'utilisateur approuve les
-  [contrats Ground/Volume et mouvements](docs/navigation.md), avec un produit
+  [contrats Ground/Volume et mouvements](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/navigation.md), avec un produit
   unifié : géométrie, ressources, recherche et résultats partagés, adaptations
   de domaine cohésives. Cette approbation autorise la réalisation ; elle ne
   certifie ni les futurs algorithmes ni leurs performances.
@@ -257,10 +257,10 @@ nécessitent un arbitrage utilisateur.
 ## 2. Propositions initiales et périmètre retenu
 
 Les propositions suivantes synthétisent les sources. L'organisation T02 et les
-[contrats T05](docs/navigation.md) ont depuis été approuvés dans leur périmètre ;
+[contrats T05](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/navigation.md) ont depuis été approuvés dans leur périmètre ;
 les autres arbitrages restent ouverts. Aucune publication ne valide à elle seule
 l’architecture de RGN. Les références détaillées et leurs
-limites sont dans le [dossier de recherche](docs/research/refoundation_sources.md).
+limites sont dans le [dossier de recherche](tools/test/refoundation_sources.md).
 
 | ID | Proposition, sans décision d’implémentation | Fondements distincts |
 | --- | --- | --- |
@@ -292,7 +292,7 @@ simplement ; aucun propriétaire, wrapper ou type n’est conservé par son seul
 ### Profils et configuration commune
 
 L'ordre commun → profil → surcharges de requête autorisées est approuvé dans
-[D05 des contrats de navigation](docs/navigation.md). Réaliser cette résolution,
+[D05 des contrats de navigation](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/navigation.md). Réaliser cette résolution,
 préciser les règles de fusion, les paramètres surchargeables et le moment
 d’application d’une modification.
 Le résultat doit être observable : valeur effective, provenance et révision.
@@ -300,7 +300,7 @@ Deux agents peuvent partager un profil sans partager leur état mutable.
 Les contraintes de sécurité ne deviennent pas négociables par un poids de coût.
 Pour la première tranche, D05 retient le coût scalaire additif et la priorité
 comme départage à coût égal. D'autres politiques demandent un arbitrage distinct.
-Le [premier résolveur natif](docs/kernel.md#navigation-composition) qualifie les
+Le [premier résolveur natif](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#navigation-composition) qualifie les
 sections de navigation et leur provenance ; le catalogue commun des déclarations
 de mouvements/capacités et sa politique de changement restent à préciser.
 

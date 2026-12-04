@@ -24,7 +24,7 @@ L'approche de type ORCA construit des contraintes de vitesse relative et choisit
 
 La séparation d'une phase s'appuie sur le corps, l'intervalle de validité, ses voisins engagés et les protections du monde courant. Configurez les limites du calcul. Les primitives `CoordinatedPhase`, `CoordinatedContinuation` et `CoordinatedTrace` décrivent ce que les preuves couvrent. Pour un groupe, faites admettre ensemble ses propositions de départ ou de freinage par le propriétaire existant. Un échec avant commit conserve les autorisations précédentes selon le rapport.
 
-Protégez les permis `MovementPhasePermit` contre un changement de monde, de population ou d'engagement. Le hôte vérifie le permis au moment d'appliquer la commande. Lier le permis uniquement au plan original serait insuffisant après un changement de mouvement. Si le départ, le reçu ou la version de voisinage ne sont plus cohérents, suspendez l'admission de la nouvelle phase et résolvez les effets déjà en cours.
+Protégez les permis `MovementPhasePermit` contre un changement de monde, de population ou d'engagement. L'hôte vérifie le permis au moment d'appliquer la commande. Lier le permis uniquement au plan original serait insuffisant après un changement de mouvement. Si le départ, le reçu ou la version de voisinage ne sont plus cohérents, suspendez l'admission de la nouvelle phase et résolvez les effets déjà en cours.
 
 ## Calendrier et rejeu
 

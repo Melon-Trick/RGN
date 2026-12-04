@@ -2,7 +2,7 @@
 
 Consultations des 3 et 4 novembre 2026. Les groupes P01–P06 du
 [cahier des charges](../../cahier_des_charges.md) sont des propositions de synthèse ;
-le périmètre retenu est dans [les contrats approuvés](../navigation.md).
+le périmètre retenu est dans [les contrats approuvés](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/navigation.md).
 Une source prouve seulement les faits indiqués.
 Les références ne constituent pas une décision d’intégration de bibliothèque.
 
@@ -232,7 +232,7 @@ Le contrôle des liens n'est pas une relecture intégrale de 78 publications.
 Relecture des passages utiles au lot courant : S01/S03/S05/S08/S18,
 S55/S66/S67/S70/S72/S73/S74/S75/S76/S77/S78 ; contrôle de la page de remplacement
 S35 et de la notice/résumé auteur S09. La preuve bornée conserve méthode,
-constats HTTP et périmètre dans [source-review.zip](../evidence/source-review.zip).
+constats HTTP et périmètre dans [source-review.zip](../../docs/evidence/source-review.zip).
 Les pages courantes décrivent leur version propre, pas nécessairement les outils
 locaux ou les snapshots de sources intégrés. Le PDF HPA* et sa notice auteur
 restent identifiés dans l'index web ; leurs accès directs ont échoué. Aucune
@@ -269,7 +269,7 @@ un contrat algébrique dont les doubles ne possèdent pas toutes les propriété
 S77 explique la perte d'associativité. Le témoin natif à cinq états utilise une
 borne réellement cohérente, mais g+h ne borne pas son total scalaire calculé
 par additions en avant. La garde de frontière, ses alternatives mémoire et ses
-limites sont documentées dans [le kernel](../kernel.md#informed-rounding).
+limites sont documentées dans [le kernel](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#informed-rounding).
 Ces trois travaux motivent l'analyse RGN, sans prouver cette réalisation ou
 transformer le corpus d'oracle en démonstration numérique générale.
 
@@ -277,7 +277,7 @@ La relecture statique confronte également S40 (critère du but, A* et
 réouverture), S75 (distances/relaxation) et S77 (arrondis) au noyau partagé
 A*/Dijkstra. Le témoin réel cohérent réussit avec Dijkstra mais expose l'arrêt
 prématuré A* pour le coût double publié. La phase candidate et la garde de
-préfixes sont une adaptation RGN documentée dans [le kernel](../kernel.md#static-rounding),
+préfixes sont une adaptation RGN documentée dans [le kernel](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#static-rounding),
 sans second solveur ou revendication sur les sommes réelles exactes. Les
 références ne garantissent ni les quotas, ni la qualité ou le coût CPU de cette
 adaptation ; leurs hypothèses ne sont pas remplacées par un simple compte de citations.
@@ -289,7 +289,7 @@ réalise une recherche vers le but et km/clés différées ; le partage de works
 avec LPA* ne transforme pas D* original en un alias. Les coûts nuls, quotas et
 commits sont des adaptations RGN qualifiées par leurs oracles/refus propres.
 Sources et décisions n'attestent ni les triples de borne hôte non visités ni
-le raccord physique d'un départ déplacé : [périmètre livré](../kernel.md#dstar-lite).
+le raccord physique d'un départ déplacé : [périmètre livré](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#dstar-lite).
 
 Raccord du départ physique T15 : S08 direction/départ relu, S03 State Validity
 Checking, S18 R.1/R.34 et I.23, S55 actions/CANCELING/CANCELED reconfrontés à la
@@ -298,7 +298,7 @@ propriété pour l'état canonique ; propriété/validité/autorité pour adopti
 exécution. L'intention d'annulation ne prouve pas l'arrêt réel ; un shared_ptr
 ne reconstitue pas un snapshot déjà muté. Aucun import d'OMPL/ROS ou transposition
 de leur thread safety. Contrats, alternatives et preuves propres à RGN :
-[NavigationSession mobile](../kernel.md#mobile-navigation).
+[NavigationSession mobile](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#mobile-navigation).
 
 D* original T15 : S67 section 2.2 (PROCESS-STATE/INSERT/MODIFY-COST) et
 section 3 relues. Sa notation c(X,Y) est le coût de Y→X, à traduire vers nos arcs
@@ -308,7 +308,7 @@ et la comparaison statique ; S77 motive D08. S67, S08/S66 et Boost sont trois
 groupes indépendants, complétés par S18 pour les propriétaires. Ni ces lectures
 ni le pilote Fraction ne prouvent le programme C++ ou l'extension aux coûts nuls :
 raisonnement/adaptation, corpus indépendants, mesures et limites dans
-[le lot original](../kernel.md#original-dstar) et [l'audit T15](../kernel.md#incremental-family).
+[le lot original](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#original-dstar) et [l'audit T15](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#incremental-family).
 
 ### Formatage natif demandé par l'utilisateur
 

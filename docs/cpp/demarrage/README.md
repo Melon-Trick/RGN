@@ -10,7 +10,7 @@ cmake --build build/sdk-native --target rgn_kernel --parallel
 cmake --install build/sdk-native --prefix build/sdk-install
 ```
 
-Dans votre projet, liez la cible exportée. Vous pouvez aussi définir `RGNKernel_DIR` au répertoire qui contient précisément `RGNKernelConfig.cmake`. Le paquet exporte sa bibliothèque et les répertoires d'en-têtes, dont `rgn/version.h` généré.
+Dans votre projet, liez la cible exportée. Vous pouvez aussi définir `RGNKernel_DIR` au répertoire qui contient précisément `RGNKernelConfig.cmake`. Le paquet exporte sa bibliothèque et les répertoires d'en-têtes, dont `rgn/version.h` généré. [CMake, paquets et cibles importées](https://cmake.org/cmake/help/latest/guide/using-dependencies/index.html).
 
 ```cmake
 find_package(RGNKernel CONFIG REQUIRED)

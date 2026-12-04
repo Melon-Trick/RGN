@@ -68,4 +68,5 @@ L'interface `RobotHost::resolveNavigation` convertit un ordre de mission en dema
 [Conditions C++](../../../modules/rgn-kernel/tests/mission_condition_tests.cpp) ·
 [Hiérarchie et timers](../../../modules/rgn-kernel/tests/mission_hierarchy_tests.cpp) ·
 [Actions et ressources](../../../modules/rgn-kernel/tests/mission_action_tests.cpp) ·
+[Parcours Robot, suivi et interruption dans les contrats C++](../../../modules/rgn-kernel/tests/navigation_session_tests.cpp) ·
 [Robot et port hôte](../../../modules/rgn-kernel/include/rgn/mission/robot.h).

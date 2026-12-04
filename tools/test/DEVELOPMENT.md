@@ -1,3 +1,12 @@
+<!-- Scope : guides utilisateur -->
+
+Exécuter `python -B tools/test/development.py --scope foundation` pour
+contrôler les liens et les entrées de référence. Compiler et lancer
+l'[exemple C++](../../docs/cpp/demarrage/README.md) et lancer
+l'[exemple Java](../../docs/java/demarrage/README.md) sous JDK25 avec
+`-Xcheck:jni`. Réutiliser le SDK et le JAR natifs de la plateforme.
+Ces exemples doivent publier une phase de coût 2 et de durée 2.
+
 <!-- Scope : Funnel Ground -->
 
 Construire `rgn.smoothing-contracts`, `rgn.navigation-smoothing-contracts`,
@@ -324,7 +333,7 @@ avec `disabled`, `exact` et `missing-data`, de 16 à 256 états, puis
 Utiliser `rgn.PartialNavigationContract <bibliothèque JNI> profile-report 21`
 pour isoler la projection Java. Garder les timings Release hors
 instrumentation et profiler séparément. Les commandes et compteurs sont
-dans la [preuve U28](../../docs/navigation.md#partial-navigation-scale).
+dans la [preuve U28](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/navigation.md#partial-navigation-scale).
 
 <!-- Scope T178 : classement de destinations canoniques -->
 
@@ -398,7 +407,7 @@ la réparation, le trajet après fermeture des profils, la borne des
 contrôles du callback et les refus de score, de budget et d'exception.
 Sous Windows, ajouter le dossier du compilateur MinGW configuré au PATH
 de la commande pour compiler la sonde C de compatibilité.
-La [référence Release](../../docs/navigation.md#référence-locale-avant-la-projection-du-corridor)
+La [référence Release](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/navigation.md#référence-locale-avant-la-projection-du-corridor)
 conserve le pilote et les compteurs avant la projection.
 
 Pour la mesure et le sélecteur Studio, cibler
@@ -484,7 +493,7 @@ callback, ainsi que le passage au second mouvement sous le même propriétaire.
 Cibler `rgn.steering-recipe-{axes,ownership,validity,resources,composition}`
 dans les arbres noyau existants. Vérifier le mélange des axes, les emprunts
 de données, les refus de paramètres, les plafonds et la composition imbriquée.
-Rapprocher les résultats des preuves du [catalogue](../../docs/steering_coverage.csv)
+Rapprocher les résultats des preuves du [catalogue](steering_coverage.csv)
 avant d'élargir aux parcours physiques de la famille concernée.
 Pour le témoin PURSUE documenté, cibler `rgn.steering-realization-`
 avec les catégories `realization`, `composition`, `refusals`, `authority`
@@ -1578,7 +1587,7 @@ exports et les dispositions bindgen. Vérifier l'accord de contrat, le
 refus d'une autre empreinte, le partage après fermeture et les refus de
 quota sans publication. Rejouer la mutation de déclaration depuis C++
 et comparer le résultat de la page Rust à celui du paquet JNI existant.
-[Commandes](../../docs/build.md#search-change-java-rust-probe).
+[Commandes](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#search-change-java-rust-probe).
 
 <!-- Scope T172 P46 : retrait des vues d'inspection C61 -->
 
@@ -1596,7 +1605,7 @@ Vérifier `testIncrementalFfmContractsJava`, `testNativeAbiJava` et
 `testBindingRuntimeFfmJava`. Contrôler les exports C61, JNI et l'inventaire
 jextract. Garder la disposition partagée du rapport de lissage en comparant
 les quotas du registre sur `testSmoothingRegistryResourcesPackage`.
-[Résultats](../../docs/build.md#profile-inspection-c-abi-retirement).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#profile-inspection-c-abi-retirement).
 
 <!-- Scope T172 P46 : sections de profil et choix de stratégies C60 -->
 
@@ -1614,7 +1623,7 @@ Régénérer le seul jeu de tests FFM, puis exécuter
 `test{Search,Incremental}FfmContractsJava`, `testNativeAbiJava` et
 `testBindingRuntimeFfmJava`. Comparer les exports C60 aux 181 entrées C59 et
 vérifier les exports du paquet JNI installé.
-[Résultats](../../docs/build.md#profile-section-request-c-abi-consolidation).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#profile-section-request-c-abi-consolidation).
 
 <!-- Scope T172 P46 : lissage intégré C59 transféré au paquet JNI -->
 
@@ -1629,7 +1638,7 @@ Reconstruire les bancs Volume, Mixte, contexte et sections. Exécuter
 `rgn.java-{volume-contract,mixed-contract,context-values,section-request-resolution,section-request-resources,section-request-integration,jni-exports}`.
 Régénérer le banc FFM et vérifier ses contrats d'ABI et de chargement. Comparer
 les exports C59 à C58 et vérifier les symboles JNI du paquet installé.
-[Résultats](../../docs/build.md#integrated-smoothing-c-abi-retirement).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#integrated-smoothing-c-abi-retirement).
 
 <!-- Scope T172 P46 : dispositions wire communes au paquet JNI et au banc C -->
 
@@ -1644,7 +1653,7 @@ Rejouer `testDestinationFieldPackage`, `testSteeringFieldPackage`,
 `testSmoothingRegistryResourcesPackage` sur les bibliothèques installées.
 Régénérer les projections de test et exécuter `testNativeAbiJava` et
 `testBindingRuntimeFfmJava`. Contrôler les exports du C privé et du JNI installé.
-[Résultats](../../docs/build.md#binding-shared-wire-layout).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#binding-shared-wire-layout).
 
 <!-- Scope T172 P46 : registre et passes de lissage C58 -->
 
@@ -1655,7 +1664,7 @@ et l'arrivée physique après une passe hôte seule ou suivie d'un raccourci.
 Relier les bancs C Volume, Mixte et sections qui utilisent encore les passes
 intégrées. Vérifier l'ouverture des plans et sessions, les layouts C/FFM,
 les crédits calculés pour le registre JNI et les exports des deux binaires.
-[Résultats C58](../../docs/build.md#smoothing-registry-c-abi-retirement).
+[Résultats C58](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#smoothing-registry-c-abi-retirement).
 
 <!-- Scope T172 P46 : prêt de trajectoire C57 transféré au paquet JNI -->
 
@@ -1667,7 +1676,7 @@ parcours de validation, de réentrance et de budget. Vérifier aussi les bancs
 de layouts et de chargement C/FFM (`testNativeAbiJava` et
 `testBindingRuntimeFfmJava`) et les exports de la bibliothèque JNI.
 Contrôler l'absence des quatre exports retirés et des trois records générés.
-[Résultats C57](../../docs/build.md#trajectory-c-abi-retirement).
+[Résultats C57](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#trajectory-c-abi-retirement).
 
 <!-- Scope T172 P46 : fermeture d'une autorité, consommateurs Java et Rust -->
 
@@ -1681,7 +1690,7 @@ Relancer les cinq catégories de `rgn.generated.probe.ExecutionContract` dans
 les arbres Java SWIG existants. Cibler `ownership` et `consumers` dans
 `JniExecutionContract` et `JniStaticExecutionContract`, et vérifier les exports
 JNI. Réutiliser les outils, bibliothèques et paquets en place.
-[Résultats](../../docs/build.md#generated-execution-rust-parity).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#generated-execution-rust-parity).
 
 <!-- Scope T172 P46 : mondes et pose du transport historique, C56 -->
 
@@ -1707,7 +1716,7 @@ Cibler `rgn.java-{ground,volume,mixed}-contract`,
 `rgn.java-jni-exports`. Exécuter `testNativeAbiJava` et
 `testBindingRuntimeFfmJava`. Vérifier l'absence des deux ouvertures C
 orientées et la présence des terminaux C de contexte et de suivi commun.
-[Résultats C55](../../docs/build.md#standalone-oriented-c-abi-retirement).
+[Résultats C55](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#standalone-oriented-c-abi-retirement).
 
 <!-- Scope T172 P46 : prêt de trajectoire générique, C54 -->
 
@@ -1718,7 +1727,7 @@ avec le seul paquet JNI. Relier `rgn_java_trajectory_contract`, `rgn_java_contra
 `rgn.java-context-journeys` et `rgn.java-jni-exports`. Exécuter `testNativeAbiJava`
 et `testBindingRuntimeFfmJava`. Vérifier l'absence des deux anciens exports
 et la présence des quatre opérations génériques dans la bibliothèque C54.
-[Résultats C54](../../docs/build.md#trajectory-borrow-c-consolidation).
+[Résultats C54](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#trajectory-borrow-c-consolidation).
 
 <!-- Scope T172 P46 : retrait des phases C et snapshots, C53 -->
 
@@ -1732,7 +1741,7 @@ et engagement. Cibler `rgn.java-ground-contract`, `rgn.java-volume-contract`,
 `rgn.java-engagement-consumers` et `rgn.java-jni-exports`.
 Exécuter `testNativeAbiJava` et `testBindingRuntimeFfmJava`. Vérifier les 15
 exports C absents ainsi que les deux anciens bancs de phase et leurs catégories.
-[Résultats C53](../../docs/build.md#steering-phase-c-abi-retirement).
+[Résultats C53](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#steering-phase-c-abi-retirement).
 
 Les commandes des lots précédents qui appellent les bancs C de phase directe
 ou de phase par profil sont historiques à partir de C53.
@@ -1746,7 +1755,7 @@ d'un index signé.
 Relier `rgn_changes_rust` dans l'arbre existant et cibler ses deux CTest.
 Comparer le scénario paritaire Java/Rust avec le paquet JNI installé.
 Vérifier les manifestes des producteurs qui partagent le lecteur Clang.
-[Résultats](../../docs/build.md#change-probe-native-signatures).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#change-probe-native-signatures).
 
 <!-- Scope T172 P46 : raccord Rust des trois bancs de génération -->
 
@@ -1756,7 +1765,7 @@ Comparer les headers C, codecs, exports et déclarations Rust aux octets
 antérieurs. Refaire un build ciblé et vérifier l'absence de travail redondant.
 Les scénarios vérifient les changements partagés, les rappels de recherche,
 le rejeu, les layouts et la propagation d'une modification C++.
-[Résultats](../../docs/build.md#rust-binding-probe-build).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#rust-binding-probe-build).
 
 <!-- Scope T172 P46 : preuves de groupe, retrait C52 -->
 
@@ -1770,7 +1779,7 @@ Cibler `rgn.java-profile-steering-{physics,continuation,resources}` et
 `rgn.java-group-contract`. Les commandes historiques de ce banc restent des
 preuves des lots précédents. Exécuter `testNativeAbiJava` et
 `testBindingRuntimeFfmJava` avec jextract local.
-[Résultats C52](../../docs/build.md#group-proof-c-abi-retirement).
+[Résultats C52](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#group-proof-c-abi-retirement).
 
 <!-- Scope T172 P46 : retrait du propriétaire C de programme, C51 -->
 
@@ -1790,7 +1799,7 @@ l'absence des 13 exports et des 11 cas CTest retirés. Les deux anciens bancs
 de programme documentés dans les lots précédents sont historiques.
 Relier `rgn_java_contract` et cibler `steering-registry-following` et
 `following-shared-driver` pour les admissions C avec et sans registre fourni.
-[Résultats C51](../../docs/build.md#steering-program-owner-c-abi-retirement).
+[Résultats C51](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#steering-program-owner-c-abi-retirement).
 
 <!-- Scope T172 P46 : phases par programme et registre, retrait C50 -->
 
@@ -1807,7 +1816,7 @@ programme configuré. Vérifier les exports C50, les exports JNI et l'absence
 des dix CTest de l'ancien banc programme. Avec jextract local, exécuter
 `testNativeAbiJava` et `testBindingRuntimeFfmJava`. Le banc C49 décrit à la
 suite est historique pour les phases source et registre retirées.
-[Résultats C50](../../docs/build.md#steering-program-phase-c-abi-retirement).
+[Résultats C50](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#steering-program-phase-c-abi-retirement).
 
 <!-- Scope T172 P46 : acquisition des programmes, retrait C49 -->
 
@@ -1826,11 +1835,11 @@ C49 retire les cinq signatures tout en gardant les cinq entrées source.
 Avec le jextract local, relancer `testNativeAbiJava` et `testBindingRuntimeFfmJava`.
 Les références au banc `steering-program-phase` dans les anciens lots
 décrivent les validations historiques.
-[Résultats C49](../../docs/build.md#steering-program-observation-c-abi-retirement).
+[Résultats C49](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#steering-program-observation-c-abi-retirement).
 
 <!-- Scope historique T172 P46 : steering autonome, retrait C48 -->
 
-Depuis [C71](../../docs/build.md#steering-recipe-shortcuts-retirement), utiliser
+Depuis [C71](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#steering-recipe-shortcuts-retirement), utiliser
 le scope recette JNI et registre C en tête de ce document.
 
 Avec un chemin jextract absent, lancer `testSteeringCompositionPackage`,
@@ -1851,7 +1860,7 @@ sept exports et de l'ancien cas CTest ainsi que la présence des opérations
 enregistrées, des recettes et des programmes.
 Les commandes des lots précédents qui citent `rgn_java_steering_contract`
 ou `rgn.java-steering-contract` documentent les validations historiques.
-[Résultats C48](../../docs/build.md#standalone-steering-c-abi-retirement).
+[Résultats C48](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#standalone-steering-c-abi-retirement).
 
 <!-- Scope T172 P46 : cibles autonomes, retrait C47 -->
 
@@ -1870,7 +1879,7 @@ Relier `rgn.steering-target-contracts` pour `offset-frame`, `region-selection`,
 Avec le jextract local, exécuter `testNativeAbiJava` et
 `testBindingRuntimeFfmJava`. Vérifier l'absence des huit exports retirés,
 et la présence des compositions et du suivi orienté toujours utilisés.
-[Résultats C47](../../docs/build.md#autonomous-targets-c-abi-retirement).
+[Résultats C47](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#autonomous-targets-c-abi-retirement).
 
 <!-- Scope T172 P46 : flock et formations, retrait C46 -->
 
@@ -1889,7 +1898,7 @@ Exécuter ces deux bancs et les catégories de `rgn.steering-target-contracts`
 et `formation-revisions`. Avec le jextract local, exécuter `testNativeAbiJava`
 et `testBindingRuntimeFfmJava`. Vérifier les cinq exports absents et la
 présence des entrées de preuve et de cible encore consommées.
-[Résultats C46](../../docs/build.md#flock-formation-c-abi-retirement).
+[Résultats C46](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#flock-formation-c-abi-retirement).
 
 <!-- Scope T172 P46 : préférences de circulation, retrait C45 -->
 
@@ -1909,7 +1918,7 @@ Relier `rgn.steering-target-contracts` et exécuter
 Avec le jextract local, exécuter `testNativeAbiJava` et
 `testBindingRuntimeFfmJava`. Vérifier les quatre exports retirés et la
 présence des entrées C de flock et de formation.
-[Résultats C45](../../docs/build.md#traffic-steering-c-abi-retirement).
+[Résultats C45](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#traffic-steering-c-abi-retirement).
 
 <!-- Scope T172 P46 : guides latéraux et sections, retrait C44 -->
 
@@ -1925,7 +1934,7 @@ Relier `rgn.steering-target-contracts` et exécuter les catégories natives
 Avec le jextract local, exécuter `testNativeAbiJava` et
 `testBindingRuntimeFfmJava`. Vérifier les cinq exports retirés et les deux
 exports de manoeuvres de trafic conservés dans les bibliothèques du banc.
-[Résultats C44](../../docs/build.md#steering-guide-c-abi-retirement).
+[Résultats C44](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#steering-guide-c-abi-retirement).
 
 <!-- Scope T172 P46 : préférences autonomes de champ, retrait C43 -->
 
@@ -1941,7 +1950,7 @@ seul scénario C qui conserve les guides et la phase. Relier
 Avec le jextract local, cibler `testNativeAbiJava` et
 `testBindingRuntimeFfmJava`. Vérifier l'absence des cinq exports retirés et
 la présence des entrées C de guide encore utilisées par le test de phase.
-[Résultats C43](../../docs/build.md#field-steering-c-abi-retirement).
+[Résultats C43](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#field-steering-c-abi-retirement).
 
 <!-- Scope T172 P46 : tables et champs de destination, retrait C42 -->
 
@@ -1956,7 +1965,7 @@ Cibler `rgn.incremental-destination-(routes|resources)` et
 Avec le jextract local, exécuter `testNativeAbiJava`, `testBindingRuntimeFfmJava`
 et `testSearchFfmContractsJava`. Vérifier les neuf exports de destination
 retirés, les trois projections jextract et les dix cas CTest de destination.
-[Résultats C42](../../docs/build.md#destination-fields-c-abi-retirement).
+[Résultats C42](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#destination-fields-c-abi-retirement).
 
 <!-- Scope T172 P46 : mouvement hôte, profil source et retrait C41 -->
 
@@ -1971,7 +1980,7 @@ et `testMovementCatalogueFfm{Composition,Contracts}Java`. Relier le catalogue C
 `rgn.declared-source-contracts`, puis cibler `rgn.java-movement-catalogue-*`
 et `rgn.declared-source-*`. Vérifier l'absence des trois exports retirés,
 des quatre structures, des trois types de rappel projetés et du banc CTest.
-[Résultats C41](../../docs/build.md#host-movement-source-c-abi-retirement).
+[Résultats C41](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#host-movement-source-c-abi-retirement).
 
 <!-- Scope T172 P46 : sélection commune des registres de contexte et retrait C40 -->
 
@@ -1988,7 +1997,7 @@ Cibler `rgn.java-context-registry-(journeys|ownership|resources|epochs|keys)`,
 `rgn.java-composition-(registry|journeys|ownership|resources|repair-layers|domains)`.
 Vérifier l'absence des six exports historiques et la présence des trois
 entrées `WithRegistries` dans les deux binaires C et leurs projections.
-[Résultats C40](../../docs/build.md#context-registry-c-abi-consolidation).
+[Résultats C40](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#context-registry-c-abi-consolidation).
 
 <!-- Scope T172 P46 : géométries résidentes sur JNI et retrait C39 -->
 
@@ -2010,7 +2019,7 @@ Régénérer le C/FFM avec le jextract local et vérifier `testNativeAbiJava`,
 `testBindingRuntimeFfmJava` et `testJniContextCRegistryComparisonJava`.
 Inventorier les six exports retirés, les six projections et les huit
 enregistrements CTest de ressources qui dépendaient du chemin résident.
-[Résultats C39](../../docs/build.md#resident-geometry-c-abi-retirement).
+[Résultats C39](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#resident-geometry-c-abi-retirement).
 
 <!-- Scope historique T172 P46 : consultations Ground et retrait C38 -->
 
@@ -2028,7 +2037,7 @@ et `rgn.java-composition-resident-{journeys,branches,resources}`.
 Avec le jextract local, vérifier le layout C/FFM, le runtime FFM
 et le rejet du registre C par JNI. Contrôler les quatre exports supprimés
 et les projections d'inspection et de pagination.
-[Résultats C38](../../docs/build.md#ground-query-c-abi-retirement).
+[Résultats C38](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#ground-query-c-abi-retirement).
 
 <!-- Scope historique T172 P46 : import Ground et requêtes Volume C37 -->
 
@@ -2051,7 +2060,7 @@ valeurs, contexte et composition. Exécuter les catégories C
 `rgn.java-geometry-{topology,resources,ownership,consumers,values-consumers}`
 et `rgn.java-composition-resident-{journeys,branches,resources}`.
 Vérifier les exports et l'absence des quatre cas CTest retirés.
-[Résultats C37](../../docs/build.md#geometry-query-c-abi-retirement).
+[Résultats C37](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#geometry-query-c-abi-retirement).
 
 <!-- Scope historique T172 P46 : diagnostics et retrait du fournisseur externe C36 -->
 
@@ -2071,7 +2080,7 @@ Relier les cibles `rgn_java_geometry_contract`,
 `rgn.java-composition-resident-{journeys,branches,resources}`. Vérifier
 l'absence des deux exports du fournisseur et des projections jextract
 retirées. Cibler `rgn.volume-search-validity` pour le mode d'arrondi.
-[Résultats du retrait C36](../../docs/build.md#external-volume-c-abi-retirement).
+[Résultats du retrait C36](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#external-volume-c-abi-retirement).
 
 <!-- Scope qualifié T172 P46 : contexte et Volume sur le paquet JNI -->
 
@@ -2093,7 +2102,7 @@ charge C35 et JNI85 et exige le refus d'un registre C avant le rappel hôte.
 Le lancement direct ajoute `classes/java/ffmContract/Linux` au classpath
 et passe le JNI, `registry` et la bibliothèque C dans cet ordre. Réutiliser
 les paquets, caches et bibliothèques existants.
-[Résultats de contexte et de Volume](../../docs/build.md#jni-context-volume-package).
+[Résultats de contexte et de Volume](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-context-volume-package).
 
 <!-- Scope qualifié T172 P46 : émission commune des valeurs C -->
 Sous WSL, reconstruire les arbres existants `binding-probe/changes`,
@@ -2105,7 +2114,7 @@ après régénération. Pour la dérive Java/C/Rust, exécuter
 `--clang-java-home /usr/lib/jvm/java-25-openjdk-amd64 --bindgen <RGN_BINDGEN>`.
 Lire `RGN_BINDGEN` dans le `CMakeCache.txt` du banc `changes`. Réutiliser le
 noyau, les outils et les répertoires configurés.
-[Résultats](../../docs/build.md#shared-c-binding-values).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#shared-c-binding-values).
 
 <!-- Scope qualifié T172 P46 : inventaire des exports JNI -->
 Reconfigurer les arbres existants du binding Java avec `BUILD_TESTING=ON`, puis
@@ -2117,7 +2126,7 @@ du build Windows, ou `elf` et `CMAKE_NM` sous Linux, puis le fichier natif
 installé et le dossier de headers. Cibler aussi un export manquant et un
 export étranger avec de petits binaires temporaires recréés dans le build.
 Aucun banc C/FFM ni noyau à reconstruire pour ce contrôle.
-[Résultats](../../docs/build.md#jni-export-inventory).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-export-inventory).
 
 <!-- Scope qualifié T172 P46 : parité Java/Rust du rejeu coordonné -->
 Conserver le noyau construit et le paquet JNI85. Le banc indépendant sous
@@ -2141,7 +2150,7 @@ et `testJniCoordinationReplayResourcesPackage`. Passer au script
 `platform-test/bindings-generation/replay/compare.py` le JDK25 (`--java`),
 le JAR et le JNI Linux x64 (`--jar`, `--jni`), les classes de contrat Linux
 (`--classes`) et l'exécutable `rgn-replay-rust` (`--rust`).
-[Résultats du rejeu](../../docs/build.md#coordination-replay-java-rust).
+[Résultats du rejeu](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#coordination-replay-java-rust).
 
 <!-- Scope qualifié T172 P46 : autorités et reçus de rejeu coordonné -->
 Paquets JNI85 Windows/Linux avec JDK25 et `-Xcheck:jni`. Cibler les
@@ -2151,7 +2160,7 @@ Rejouer `rgn.coordination-schedule-(corridor|replay-stale|replay-receipts|replay
 sur les deux noyaux. L'instance remplacée conserve l'adresse et la révision
 publique dans le banc natif. Le banc Java règle les reçus originaux de deux
 autorités physiques et vérifie le refus de fermeture pendant l'incertitude.
-[Résultats](../../docs/build.md#jni-coordination-replay).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-coordination-replay).
 
 <!-- Scope qualifié T172 P46 : sélection et lecture du calendrier de coordination -->
 Paquet JNI avec JDK25 et `-Xcheck:jni` sur Windows et Linux. Cibler le cycle
@@ -2160,7 +2169,7 @@ rappels, les quotas et les propositions de sous-groupes. Rejouer les cas
 natifs de calendrier (`corridor`, `refusals`, `bounds`, `epochs`,
 `subgroups`, `replay-boundary`) et les régressions Java directes de
 recherche brute, coordination et compatibilité.
-[Résultats](../../docs/build.md#jni-coordination-schedule).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-coordination-schedule).
 
 <!-- Scope qualifié T172 P46 : index de voisinage hôte -->
 Paquet JNI avec JDK25 et `-Xcheck:jni` sur Windows et Linux. Vérifier la
@@ -2168,7 +2177,7 @@ composition de source, les révisions, les résultats mal formés, les limites
 exactes, la portée des rappels et une vraie phase consommant l'index.
 Rejouer les contrats natifs `rgn.neighbor-*` et les régressions directes
 du voisinage public, de coordination et de compatibilité.
-[Résultats](../../docs/build.md#jni-host-neighbor-index).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-host-neighbor-index).
 
 <!-- Scope qualifié T172 P46 : voisinage observé public -->
 Windows et Linux sur les paquets JNI82 avec JDK25 et `-Xcheck:jni`.
@@ -2177,7 +2186,7 @@ les refus de révision/couverture et l'écriture atomique, les quotas
 de lecture/setup, les alias et la consommation par l'évitement.
 Cibler les contrats natifs `rgn.neighbor-*` et les consommateurs Java
 directs de population, de coordination, de protection et de steering.
-[Résultats](../../docs/build.md#jni-public-neighbor-snapshot).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-neighbor-snapshot).
 
 <!-- Scope qualifié T172 P46 : contingences publiques des permis coordonnés -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Exercices sur le paquet JNI81
@@ -2187,7 +2196,7 @@ le règlement. Rejouer le permis sans contingence, les contrats JNI internes
 de contingence, l'enregistrement de protection et le refus ABI JNI80.
 Banc natif `rgn.navigation-following-contracts`, catégories
 `contingency-(execution|binding|window-execution|window-binding|window-resources)`.
-[Résultats](../../docs/build.md#jni-public-contingency).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-contingency).
 
 <!-- Scope qualifié T172 P46 : précontrôle public de sélection des sources -->
 Windows/Linux sur le paquet JNI80 et JDK25 avec `-Xcheck:jni`. Vérifier le
@@ -2198,7 +2207,7 @@ du profil. Rejouer les parcours, la réparation, les refus hôtes et les
 ressources du banc de composition Java, puis les contrôles natifs
 `rgn.navigation-source-resources` et `rgn.navigation-source-domains` qui
 exercent directement le sélecteur. Les exports JNI restent identiques.
-[Résultats](../../docs/build.md#jni-public-source-selection).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-source-selection).
 
 <!-- Scope qualifié T172 P46 : retrait des sept exports historiques C35 -->
 Windows/Linux. Comparer la table C35 aux déclarations et à C34. Vérifier le
@@ -2209,7 +2218,7 @@ et de réparation. Vérifier sur le paquet JNI80 installé les appels de monde
 et de pose du modèle, la délégation, les profils orientés et la géométrie
 partagée Ground/Volume. Comparer le refus sans pose de snapshot et les
 quotas déjà fixés. Réutiliser les arbres et ne relier que ces cibles.
-[Résultats](../../docs/build.md#binding-advanced-parity-c35).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#binding-advanced-parity-c35).
 
 <!-- Scope qualifié T172 P46 : paquet JNI et bibliothèque C de vérification -->
 Windows/Linux sous JDK25 et `-Xcheck:jni`. Sélectionner séparément
@@ -2226,7 +2235,7 @@ Pour chaque catégorie Java modifiée, utiliser sa vraie tâche Gradle ou
 le classpath du source set et les mêmes arguments. Réutiliser l'arbre,
 les objets actifs et les paquets existants. Nettoyer les anciens objets C
 hors graphe et les exécutables de cette qualification après le dernier test.
-[Résultats](../../docs/build.md#binding-separate-native-products).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#binding-separate-native-products).
 
 <!-- Scope qualifié T172 P46 : séparation des tailles de protocole -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Comparer les sorties JNI du même JAR
@@ -2239,7 +2248,7 @@ bancs C directs de steering, destination et lissage. Sur les deux OS, vérifier 
 lien strict et les exports d'une bibliothèque temporaire issue des seuls
 objets JNI, de leur support et du noyau. Exercer les mêmes consommateurs JNI
 avant de retirer ce binaire. Réutiliser les classes et les arbres existants.
-[Résultats](../../docs/build.md#binding-shared-wire-layouts).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#binding-shared-wire-layouts).
 
 <!-- Scope qualifié T172 P46 : gardes JNI et C indépendantes -->
 Cibler `testJniCompatibilityJava`, `testBindingRuntimePackage`,
@@ -2251,7 +2260,7 @@ mêmes arbres. Contrôler la publication des en-têtes après retrait d'une
 méthode JNI, l'inventaire natif avant installation et la construction
 du JAR sans jextract. Relier seulement `rgn_java`, les deux sondes de
 compatibilité et le banc C de layout utilisé par `testNativeAbiJava`.
-[Résultats](../../docs/build.md#binding-independent-revisions).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#binding-independent-revisions).
 
 <!-- Scope qualifié T172 P46 : table générique de destination sur JNI -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Cibler les cinq catégories de
@@ -2260,7 +2269,7 @@ Ground/Volume. Rejouer les contrats des callbacks, du graphe révisable et
 des sources JNI qui partagent le dispatch. Comparer les compteurs de
 travail, de wire et la révision avec le paquet JNI71. Vérifier le refus du
 paquet précédent, les exports et le runtime du paquet installé.
-[Résultats](../../docs/build.md#jni-destination-table).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-destination-table).
 
 <!-- Scope qualifié T172 P46 : sélection et gardes autonomes sur JNI -->
 Windows/Linux sous JDK25 et `-Xcheck:jni`. Comparer les quatre surcharges
@@ -2269,7 +2278,7 @@ retenue après un refus, les plafonds exacts et le parcours de gardes
 profondes. Exercer aussi la composition directe, les programmes et recettes,
 les consommateurs physiques de gardes et le contrat C de sélection.
 Vérifier la garde du paquet et le retrait des projections orphelines.
-[Résultats](../../docs/build.md#jni-steering-selection).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-steering-selection).
 
 <!-- Scope qualifié T172 P46 : composition autonome directe sur JNI -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Exercer le banc de composition, le
@@ -2278,7 +2287,7 @@ registre et recette qui partagent les lecteurs de valeurs. Rejouer les
 contrats C de composition et de ressort. Vérifier la compatibilité JNI,
 les compteurs de ressources et les projections du paquet installé.
 Comparer les mêmes 963 cas sur JNI et FFM par système.
-[Résultats](../../docs/build.md#jni-direct-steering).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-direct-steering).
 
 <!-- Scope qualifié T172 P46 : évaluation autonome des termes sur JNI -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Vérifier `SteeringContract
@@ -2291,7 +2300,7 @@ et refus de la bibliothèque JNI68 avec le nouvel adaptateur.
 Comparer 640 rapports complets de la façade avec le paquet FFM précédent
 par système. Exercer le runtime du paquet installé avant de nettoyer les
 exécutables de test relinkés.
-[Résultats](../../docs/build.md#jni-weighted-steering).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-weighted-steering).
 
 <!-- Scope qualifié T172 P46 : fournisseur natif commun du registre intégré -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Rejouer `SteeringContract
@@ -2299,7 +2308,7 @@ standalone-terms` sur le paquet de référence et la nouvelle bibliothèque.
 Vérifier les contrats de recette et du registre JNI, ainsi que les
 consommateurs C directs de steering, phase, recette et suivi. Vérifier
 la garde et les exports sans régénérer les projections FFM.
-[Résultats](../../docs/build.md#steering-builtin-registry).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#steering-builtin-registry).
 
 <!-- Scope qualifié T172 P46 : retrait des populations Java FFM orphelines -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Exercer l'ownership et les refus
@@ -2309,7 +2318,7 @@ yield et trafic. Vérifier aussi les contrats JNI de population et les
 preuves de groupe. Contrôler l'inventaire et les dépendances des JAR
 installés, ainsi que les consommateurs C directs de groupe et de steering
 par profil. Réutiliser les bibliothèques JNI68/C34.
-[Résultats](../../docs/build.md#java-ffm-population-retirement).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#java-ffm-population-retirement).
 
 <!-- Scope qualifié T172 P46 : retrait du propriétaire C de protection des permis -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Vérifier les cinq catégories de
@@ -2318,7 +2327,7 @@ de proposition, de reprise et de preuves de groupe. Exécuter les bancs C
 de groupe, de suivi partagé et d'intégration des sections. Comparer les
 exports et les projections avec C33, vérifier le refus du vrai paquet C33
 et qualifier les paquets JNI68/C34 installés.
-[Résultats](../../docs/build.md#permit-protection-c-abi-retirement).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#permit-protection-c-abi-retirement).
 
 <!-- Scope qualifié T172 P46 : retrait des terminaux C orphelins de plan/exécution -->
 Windows/Linux. Comparer les exports natifs et les projections jextract à C32
@@ -2328,7 +2337,7 @@ avec registre, propositions avec frontière et reçus. Java JDK25 avec
 `-Xcheck:jni` : fabriques Ground/Volume, suivi orienté, préparation avec
 évitement, rapport propriétaire et exécution coordonnée. Préserver le
 raccord de réparation avec pose demandé par l'ouverture C de session mixte.
-[Résultats](../../docs/build.md#plan-execution-c-abi-retirement).
+[Résultats](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#plan-execution-c-abi-retirement).
 
 <!-- Scope T172 P46 : frontière d'exports des pilotes Rust -->
 
@@ -2349,7 +2358,7 @@ empreintes. Réutiliser les arbres et les JAR existants si les classes
 générées sont identiques. Banc C/Rust sous WSL avec Java et javac absents du
 PATH, contrôle C11, layouts de bindgen et parité du résultat avec JNI.
 Éprouver l'ajout et le retrait d'un champ natif sur des copies des headers.
-[Résultats et commandes](../../docs/build.md#search-change-java-rust-probe).
+[Résultats et commandes](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#search-change-java-rust-probe).
 
 <!-- Scope T172 P46 : retrait des propriétaires Java FFM sans fabrique -->
 Windows/Linux, JDK25 et `-Xcheck:jni`, avec les bibliothèques JNI68/C32
@@ -2360,7 +2369,7 @@ les chemins directs C/FFM de géométrie/mouvements. Vérifier l'absence des
 anciens propriétaires dans le JAR et conserver le plafond de l'allocateur
 FFM de géométrie. Aucune recompilation native pour ce lot Java.
 Vérifier aussi les contrats JNI de reprise et de ressources Volume.
-[Preuves et trois échecs historiques](../../docs/build.md#java-ffm-plan-owners-retired).
+[Preuves et trois échecs historiques](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#java-ffm-plan-owners-retired).
 
 <!-- Scope qualifié T172 P46 : retrait des quatre terminaux C de recette -->
 Windows/Linux, JDK25, -Xcheck:jni. Rejouer le scénario public complet de
@@ -2369,7 +2378,7 @@ consommateurs de steering autonome. C/C++ : phase de base, préparation et
 continuation par profil, par programme et par registre, et source de programme.
 Comparer les exports à C31 avant le remplacement du paquet. Vérifier la
 garde C32, l'absence des quatre projections jextract et le paquet installé.
-[Preuves](../../docs/build.md#steering-recipe-phase-c-abi-retirement).
+[Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#steering-recipe-phase-c-abi-retirement).
 
 <!-- Scope qualifié T172 P46 : retrait de six ouvertures C de profils -->
 Windows/Linux. Comparer les exports des bibliothèques avant remplacement du
@@ -2380,7 +2389,7 @@ intégration des sections et les catégories composition/publication du registre
 de smoothing. Côté Java, vérifier les ouvertures publiques avec suivi orienté
 et évitement, les consommateurs de profils et la composition mixte statique
 et incrémentale, sous JDK25 et -Xcheck:jni.
-[Preuves](../../docs/build.md#profile-openings-c-abi-retirement).
+[Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#profile-openings-c-abi-retirement).
 
 <!-- Scope qualifié T172 P46 : migration des contrats d'ownership et de frames -->
 `OwnerAccessContract`, `GroundContract` et `SourceCompositionContract`
@@ -2390,7 +2399,7 @@ plan/exécution contracts/ownership. JDK25 et `-Xcheck:jni`, avec les JAR
 Windows/Linux déjà validés. Compiler uniquement les trois fixtures modifiées
 dans les classes de contrat existantes. Le passage final ajoute ownership
 de la composition aux 27 contrôles du retrait. Le lot réutilise les JAR et
-bibliothèques installés. [Preuves](../../docs/build.md#jni-owner-snapshot-contracts).
+bibliothèques installés. [Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-owner-snapshot-contracts).
 
 <!-- Scope qualifié T172 P46 : retrait des adaptateurs Java FFM des profils -->
 `JniProfileFacadeContract` et `SourceProfileContract`, cinq catégories chacun.
@@ -2406,7 +2415,7 @@ Windows/Linux, JDK25 et `-Xcheck:jni` sur les JAR du produit. Le contrat ABI
 consomme ses probes natifs de l'arbre de build existant. Vérifier
 l'absence des classes orphelines y compris imbriquées, l'égalité des classes
 FFM générées et l'identité des bibliothèques natives avant packaging.
-[Preuves](../../docs/build.md#java-ffm-profile-adapters-retired).
+[Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#java-ffm-profile-adapters-retired).
 
 <!-- Scope qualifié T172 P46 : profil sur source physique -->
 Cinq catégories de `SourceProfileContract` et de `MovementSourceContract`,
@@ -2416,7 +2425,7 @@ et les cinq catégories de `JniProfileFacadeContract`. Windows/Linux,
 JDK25 et `-Xcheck:jni`. Vérifier aussi le contrat ABI et la garde JNI68
 contre la bibliothèque de test et le vrai paquet précédent JNI67/C30.
 Comparer les exports avant packaging et contrôler le paquet final.
-[Preuves](../../docs/build.md#jni-source-managed-profile).
+[Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-source-managed-profile).
 
 <!-- Scope qualifié T172 P46 : retrait C du profil Ground spécialisé -->
 Rejouer `GroundContract`, `FollowingOwnersContract`, les cinq catégories
@@ -2427,7 +2436,7 @@ profil, qui ouvrent les plans partagés conservés. Vérifier le refus de setup
 sans crédit, la mutation des entrées hôtes après résolution, `NativeAbiContract`,
 `JniCompatibilityContract`, le rejet de C29 sur JNI67, les exports, les
 sources jextract et les paquets Windows/Linux.
-[Preuves](../../docs/build.md#specialized-ground-c-abi-retirement).
+[Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#specialized-ground-c-abi-retirement).
 
 <!-- Scope qualifié T172 P46 : profil Ground spécialisé -->
 `GroundContract` vérifie la résolution, les budgets de tentative avant rappel
@@ -2436,7 +2445,7 @@ hôte, l'encodage réentrant et la fermeture du profil après ouverture.
 catégories de `JniPublicGroundContract` et de `JniProfileFacadeContract`, puis
 le corpus `GroundParityContract` avec sa seule cible C++ et le contrat runtime
 du paquet local Windows/Linux. La compilation Java réutilise le natif JNI67/C29.
-[Preuves](../../docs/build.md#jni-specialized-ground-profile).
+[Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-specialized-ground-profile).
 
 <!-- Scope qualifié T172 P46 : retrait C de la préparation -->
 Contrats directs Java PreparedMovementContract, GenericPreparationContract et
@@ -2448,7 +2457,7 @@ de la séquence déclarée fixe. Le noyau couvre le protocole, les jonctions,
 observations, interruptions et ressources de cette séquence. Contrôler
 NativeAbiContract, le rejet de C28, les sept exports retirés, les dix layouts de
 préparation retirés, la régénération et le paquet existant sur Windows et Linux
-avec `-Xcheck:jni`. [Preuves](../../docs/build.md#preparation-c-abi-retirement).
+avec `-Xcheck:jni`. [Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#preparation-c-abi-retirement).
 
 <!-- Scope qualifié T172 P46 : ouvertures avec évitement et recherche échantillonnée C28 -->
 FollowingOwnersContract, SampledSearchContract, JniSampledSearchContract (les
@@ -2456,7 +2465,7 @@ cinq catégories), JniPermitProtectionContract contracts/resources/consumers,
 garde JNI, NativeAbiContract et BindingRuntimeContract. CTest Ground, Volume,
 suivi et contexte C conservés, noyau adaptive-avoidance et sampled-search.
 Vérifier la disparition des cinq exports et des trois types, jextract et
-le rejet de C27 sous JNI67. [Preuves](../../docs/build.md#avoiding-sampled-c-abi-retirement).
+le rejet de C27 sous JNI67. [Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#avoiding-sampled-c-abi-retirement).
 
 <!-- Scope qualifié T172 P46 : fabriques et captures du DSL Java -->
 Sous Windows et Linux, JDK25 avec -Xcheck:jni. Rejouer les consommateurs
@@ -2481,7 +2490,7 @@ exactes, fermeture/partage et aboutissement du trajet.
 
 Les cinq contrôles de génération sont vérifiés. Refaire les vérifications
 d'ABI, de paquet et de nettoyage au retrait de symboles qui modifie le produit
-assemblé. [Résultats et limites](../../docs/build.md#jni-public-factory-cutover).
+assemblé. [Résultats et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-factory-cutover).
 
 <!-- Scope qualifié T172 P46 : création du registre de steering public -->
 JniPublicChoiceContract composition/contracts/ownership/resources/consumers,
@@ -2493,7 +2502,7 @@ Résultat : 20 catégories Windows/Linux, quatre gardes JNI40/39, trois catégor
 Gradle/JAR par OS, zéro avertissement JNI. Producteur controls, 23 records/codecs ;
 les cinq vérificateurs générés passent. Naming : 49 couverts/708 hors scope,
 non-parsés [], aucun diagnostic ; format 757 fichiers et quatre sources Java.
-[Preuves et limites](../../docs/build.md#jni-steering-registry-factory).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-steering-registry-factory).
 Prochain scope à fixer sur la composition publique des fabriques et captures
 inventoriées dans objectif.md, avec leurs régressions directes.
 
@@ -2508,7 +2517,7 @@ Résultat : 22 exécutions Windows/Linux (20 catégories et deux fixtures C25),
 quatre gardes JNI39/38, trois catégories Gradle/JAR par OS, zéro avertissement JNI.
 Naming : 71 couverts/686 hors scope, non-parsés [], aucun diagnostic ; format
 757 fichiers, six sources Java et cinq vérificateurs générés passent.
-[Preuves et limites](../../docs/build.md#jni-group-stop).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-group-stop).
 Prochain scope à fixer après inventaire des captures effectives des fabriques
 publiques. La bascule cohérente et le retrait C/FFM restent requis.
 
@@ -2525,7 +2534,7 @@ Format/naming ciblés et cinq vérificateurs générés ; aucun SDK/campagne gé
 Résultat : 18 exécutions Windows/Linux (14 catégories natives, quatre
 consommateurs C25). Naming : 77 couverts/677 hors scope, non-parsés [], aucun
 diagnostic ; format 754 fichiers et cinq vérificateurs générés passent.
-[Preuves et limites](../../docs/build.md#native-endpoint-trajectories).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#native-endpoint-trajectories).
 Prochain scope à fixer : les deux formes JNI de GroupStop et régressions GroupStart
 pour le préflight et la capture partagés.
 
@@ -2545,7 +2554,7 @@ format/naming ciblés et vérificateurs générés ; aucun SDK/campagne globale.
 Résultat : 34 exécutions Windows/Linux (32 catégories, deux fixtures C25),
 quatre gardes JNI38/37, trois catégories Gradle/JAR par OS, zéro avertissement JNI.
 Naming : 69 couverts/683 hors scope, non-parsés [], aucun diagnostic ; format
-752 fichiers et cinq vérificateurs générés passent. [Preuves](../../docs/build.md#jni-group-start).
+752 fichiers et cinq vérificateurs générés passent. [Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-group-start).
 Prochain scope à fixer : les deux formes GroupStop avec vrais engagements et
 traces hôtes, puis bascule cohérente des fabriques publiques et retrait C/FFM.
 
@@ -2562,7 +2571,7 @@ Résultat : 18 exécutions Windows/Linux (16 catégories natives, deux fixtures
 Java C25), zéro avertissement JNI. Exact : 209 crédits/408 octets, un de moins
 refusé. Naming : 69 couverts/682 hors scope, non-parsés [], aucun diagnostic.
 Cinq vérificateurs générés et format 751 fichiers passent.
-[Preuves et limites](../../docs/build.md#native-coordinated-start).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#native-coordinated-start).
 Prochain scope à fixer : GroupStart JNI sur cette opération, ses deux formes
 et consommateurs réels, puis GroupStop et la bascule cohérente des fabriques.
 
@@ -2584,7 +2593,7 @@ Résultat : 42 exécutions ciblées Windows/Linux (40 catégories et deux fixtur
 C25), quatre gardes JNI37/36, trois catégories Gradle/JAR par OS, zéro
 avertissement JNI. Controls : 22 projections ; cinq vérificateurs passent.
 Naming : 74 couverts/675 hors scope, non-parsés [], aucun diagnostic.
-[Preuves et limites](../../docs/build.md#jni-permit-protection).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-permit-protection).
 Prochain scope à fixer : GroupStart/Stop et leurs consommateurs réels, puis
 bascule cohérente des fabriques publiques et retrait C/FFM.
 
@@ -2635,7 +2644,7 @@ Relancer `FollowingOwnersContract` avec les fabriques du lot. Vérifier le
 reçu de début sans permis, avec permis incorrect, puis exact, et l'arrêt
 vérifié sans permis, puis exact. Régression directe `JniPermitProtectionContract`
 (composition, contracts, ownership, resources, consumers), JDK25/`-Xcheck:jni`
-sous Windows/Linux. [Preuve et limite de ce scope](../../docs/build.md#permit-receipt-fixture).
+sous Windows/Linux. [Preuve et limite de ce scope](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#permit-receipt-fixture).
 
 <!-- Scope T172 P46 : choix de mouvement sans catalogue -->
 Cibler les cinq catégories de `JniContextContract`, resources et consumers
@@ -2662,7 +2671,7 @@ permissions de lissage périmées avant toute lecture d'indice.
 Régressions directes `JniContextContract` resources, `JniGroundContract`
 consumers et `JniSmoothingContract` contracts/resources/ownership, sur les deux
 OS avec JDK25/`-Xcheck:jni` et le garde JNI55/54.
-[Validation](../../docs/build.md#jni-public-static-options).
+[Validation](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-static-options).
 
 <!-- Scope T172 P46 : orientation des plans directs -->
 `OrientedFollowingContract.standalone` avec Ground et Volume publics,
@@ -2672,7 +2681,7 @@ Exécuter `JniFollowingContract` contracts/resources/consumers et
 `JniPublicPlanContract` ownership. Comparer la taille logique au layout C25
 pendant son retrait. Vérifier la génération FFM sans les sept entrées
 statiques obsolètes et les gardes JNI56/55 sur Windows/Linux avec
-JDK25/`-Xcheck:jni`. [Validation](../../docs/build.md#jni-public-oriented-static).
+JDK25/`-Xcheck:jni`. [Validation](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-oriented-static).
 
 <!-- Scope T172 P46 : sessions directes incrémentales -->
 `GroundSessionContract`, `VolumeContract` et
@@ -2695,7 +2704,7 @@ génération controls, format/naming ciblés. Pas de campagne globale ou SDK.
 Résultat : 32 exécutions Windows/Linux (30 catégories et deux fixtures C25),
 quatre gardes JNI36/35, trois catégories Gradle/JAR par OS, zéro avertissement JNI.
 Controls : 21 projections ; cinq vérificateurs passent. Naming : 63 couverts/
-684 hors scope, non-parsés [], aucun diagnostic. [Preuves](../../docs/build.md#jni-sampled-search).
+684 hors scope, non-parsés [], aucun diagnostic. [Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-sampled-search).
 Prochain scope à fixer : fabriques publiques et fermeture cohérente des captures
 modèles/catalogues/profils/contextes, puis retrait des anciens consumers.
 
@@ -2711,7 +2720,7 @@ ciblés. Le terminal JNI est l'étape suivante, pas une capacité déjà qualifi
 Résultat : 10/10 catégories natives, 6/6 catégories C25 et la fixture Java
 SampledSearchContract sur Windows/Linux (18 exécutions ciblées au total).
 Naming : 50 couverts/696 hors scope, non-parsés [], aucun diagnostic.
-[Preuves](../../docs/build.md#declared-movement-source). Fixer le scope JNI et
+[Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#declared-movement-source). Fixer le scope JNI et
 ses régressions du plan commun avant son implémentation.
 
 <!-- Scope qualifié T172 P46 : séquence déclarée cubic/sampled -->
@@ -2726,7 +2735,7 @@ nommage ciblés. Aucun SDK/campagne globale.
 Résultat : 34/34 catégories Windows/Linux, quatre gardes JNI35/34, zéro
 avertissement JNI. Controls : 20 projections ; cinq vérificateurs passent.
 Naming : 62 couverts/681 hors scope, non-parsés [], aucun diagnostic.
-[Preuves et limites](../../docs/build.md#jni-declared-preparation).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-declared-preparation).
 Prochain scope à fixer avant implémentation : recherche finie sampled et
 ses consommateurs du plan commun, puis bascule de la fabrique complète.
 
@@ -2746,7 +2755,7 @@ Gradle/JAR, contrôles générés et format/nommage ciblés. Aucun SDK/campagne 
 Résultat : 50/50 catégories Windows/Linux ; quatre gardes JNI34/33, trois
 catégories Gradle/JAR par OS, zéro avertissement JNI final. Génération : 19
 projections, cinq vérificateurs passent ; naming 78 couverts/663 hors scope,
-non-parsés [], aucun diagnostic. [Preuves](../../docs/build.md#jni-generic-preparation).
+non-parsés [], aucun diagnostic. [Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-generic-preparation).
 Prochain scope à fixer avant implémentation : séquences déclarées cubic/sampled
 et recherche finie sampled, avec leurs consommateurs du plan commun.
 
@@ -2761,7 +2770,7 @@ controls et format/naming ciblés. Aucun SDK ou campagne globale.
 Résultat : 28/28 catégories Windows/Linux, quatre gardes JNI33/32 et trois
 catégories Gradle/JAR par OS, zéro avertissement JNI. Contrôles dérivés : 18
 projections ; cinq vérificateurs passent. Naming : 43 couverts, 697 hors scope,
-non-parsés [], aucun diagnostic. [Preuves](../../docs/build.md#jni-public-prepared).
+non-parsés [], aucun diagnostic. [Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-prepared).
 Prochain scope à fixer avant implémentation : les trois autres terminaux de
 préparation générique et leurs consommateurs réels, puis la fabrique complète.
 
@@ -2779,7 +2788,7 @@ Résultat : 36/36 catégories Windows/Linux, quatre gardes JNI32/31, zéro
 avertissement JNI ; Gradle/JAR composition/resources/consumers sur les deux OS.
 Génération controls : 17 projections ; cinq vérificateurs de sorties passent.
 Naming : 57 couverts, 683 hors scope, non-parsés [], aucun diagnostic.
-[Preuves et limites](../../docs/build.md#jni-profile-builder).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-profile-builder).
 Prochain scope à fixer avant implémentation : fermeture des fabriques globales
 et de leurs consommateurs publics ; préparation générique/DSL et retrait C/FFM
 restent requis par P46.
@@ -2798,7 +2807,7 @@ Résultat : 38/38 catégories Windows/Linux, quatre gardes JNI31/30, aucun
 avertissement JNI ; Gradle/JAR composition/resources/consumers sur les deux OS.
 Génération controls : 17 projections, dérive publique refusée ; autres sorties
 inchangées après régénération de l'outil partagé. Naming : 76 couverts, 662 hors
-scope, non-parsés [], aucun diagnostic. [Preuves](../../docs/build.md#jni-profile-facade).
+scope, non-parsés [], aucun diagnostic. [Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-profile-facade).
 Prochain scope à fixer avant implémentation : builder de profil public entier.
 
 <!-- Scope qualifié T172 P46 : propriétaire de contexte public entier -->
@@ -2814,7 +2823,7 @@ Arbres/objets/classes réutilisés ; aucune campagne globale ou copie SDK.
 Résultat : 32/32 catégories ciblées Windows/Linux, quatre gardes JNI30/29,
 aucun avertissement JNI ; Gradle/JAR composition/resources/consumers sur les deux OS.
 Génération controls : 15 projections ; naming 60 couverts, 676 hors scope,
-non-parsés [], aucun diagnostic. [Preuves et limites](../../docs/build.md#jni-public-context).
+non-parsés [], aucun diagnostic. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-context).
 
 <!-- Scope qualifié T172 P46 : façade de demande et arrêt configuré -->
 JniPublicAgentRequestContract : composition/contracts/ownership/resources/consumers.
@@ -2832,7 +2841,7 @@ aucun SDK/archive/campagne globale.
 Résultat : 38/38 catégories Windows/Linux, quatre gardes JNI29/28 et zéro
 avertissement JNI. Windows Gradle/jar composition/resources/consumers et Linux
 Gradle/jar composition passent ; génération controls vérifiée sur 14 projections.
-[Preuves et limites](../../docs/build.md#jni-public-agent-request).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-agent-request).
 Profils/contextes/fabriques publics et retrait C/FFM restent dans P46.
 
 <!-- Scope qualifié T172 P46 : sections publiques sur le résolveur commun -->
@@ -2849,7 +2858,7 @@ Mêmes arbres/objets/classes ; aucun SDK/archive/campagne globale.
 Résultat : 32/32 catégories Windows/Linux, quatre gardes JNI28/27, zéro
 avertissement JNI. Windows Gradle/jar composition/resources/consumers passe,
 avec composition finale revérifiée. Linux Gradle/jar composition passe.
-[Preuves et limites](../../docs/build.md#jni-public-sections-request).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-sections-request).
 Façade entière et fabriques/contextes/demandes/DSL restent dans P46.
 
 <!-- Scope qualifié T172 P46 : MovementRequest data-only dans le profil -->
@@ -2864,7 +2873,7 @@ Windows/Linux JDK25/-Xcheck:jni ; gardes, Gradle/jar, format/naming ciblés.
 Mêmes arbres/objets/classes ; aucun SDK/archive/campagne globale.
 Résultat : 30/30 catégories Windows/Linux, quatre gardes JNI27/26, zéro
 avertissement JNI. Windows Gradle/jar composition/resources/consumers passe ;
-Linux Gradle/jar composition passe. [Preuves et limites](../../docs/build.md#jni-public-movement-request).
+Linux Gradle/jar composition passe. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-movement-request).
 Façade entière, sections, fabriques et DSL restent dans P46.
 
 <!-- Scope qualifié T172 P46 : demandes et rapports fixes des profils -->
@@ -2880,7 +2889,7 @@ Aucun SDK/archive/campagne globale. Fabriques et façade complète restent dans 
 Résultat : 24/24 catégories Windows/Linux, quatre gardes JNI26/25, aucun
 avertissement JNI. Windows Gradle/jar composition/resources/consumers et Linux
 Gradle/jar composition passent.
-[Preuves et limites](../../docs/build.md#jni-public-profile-request). Aucun compteur
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-profile-request). Aucun compteur
 global clos par ce raccord.
 
 <!-- Scope qualifié T172 P46 : session publique et mondes de requête communs -->
@@ -2898,7 +2907,7 @@ Gradle/jar ciblé ; mêmes arbres/classes/objets, aucun SDK/archive ou campagne 
 Résultat : 32/32 catégories Windows/Linux, quatre gardes JNI25/24, zéro
 avertissement JNI. Windows Gradle/jar composition/resources/consumers et Linux
 Gradle/jar composition passent.
-[Preuves et limites](../../docs/build.md#jni-public-session).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-session).
 
 <!-- Scope qualifié T172 P46 : captures de profils et préparation de phases publiques -->
 JniPublicProfileContract : composition/contracts/ownership/resources/consumers.
@@ -2914,7 +2923,7 @@ Mêmes arbres/objets/classes, cibles rgn_java/mismatch, format/naming ciblés ; 
 SDK/archive ou campagne générale. Le profil public entier et les fabriques/DSL
 restent dans P46. Résultat : 38/38 catégories ciblées, quatre gardes JNI24/23,
 compositions Gradle/jar Windows (composition/resources/consumers) et Linux
-(composition), zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-profile-choice-phase).
+(composition), zéro avertissement JNI. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-profile-choice-phase).
 
 <!-- Scope qualifié T172 P46 : recettes et programmes publics sur captures natives -->
 JniPublicChoiceContract : composition/contracts/ownership/resources/consumers.
@@ -2929,7 +2938,7 @@ gardes JNI23/22 deux sens et composition Gradle/jar ciblée. Arbres/objets/class
 réutilisés, cibles rgn_java/mismatch, format/naming ciblés ; aucun SDK/archive ni
 campagne générale. Les fabriques/profils et le retrait C/FFM restent dans P46.
 Résultat : 38/38 catégories ciblées, quatre gardes et les compositions Gradle/jar
-passent, zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-public-choice).
+passent, zéro avertissement JNI. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-choice).
 
 <!-- Scope qualifié T172 P46 : phase publique et modèles déclarés sous le grant conservé -->
 JniPublicPhaseContract : composition/contracts/ownership/resources/consumers.
@@ -2944,7 +2953,7 @@ Arbres/objets/classes existants, cibles rgn_java/mismatch uniquement ; format/na
 ciblés. Pas de SDK/archive ni campagne générale. Les fabriques publiques et autres
 façades de choix/profils restent dans P46. Résultat : 34/34 catégories, quatre
 gardes JNI22/21 et compositions Gradle/jar passent, zéro avertissement JNI.
-[Preuves et limites](../../docs/build.md#jni-public-phase).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-phase).
 
 <!-- Scope qualifié T172 P46 : vues publiques plan/exécution et registre de steering -->
 JniPublicPlanContract : composition/contracts/ownership/resources/consumers.
@@ -2960,7 +2969,7 @@ rgn_java/mismatch, déclarations modifiées seulement ; format/naming ciblés.
 Pas de SDK/archive/campagne kernel/Studio/Paper. Fabriques et choix/phases/profils
 publics restent dans P46 ; la qualification des vues ne clôture pas la migration.
 Résultat : 34/34 catégories Windows/Linux, quatre gardes et les compositions
-Gradle/jar passent, zéro avertissement JNI. [Preuves](../../docs/build.md#jni-public-plan-execution).
+Gradle/jar passent, zéro avertissement JNI. [Preuves](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-plan-execution).
 
 <!-- Scope qualifié T172 P46 : opérations régionales communes et plafond de sampling -->
 JniRegionalPlanContract, JniExecutionContract, JniStaticExecutionContract et
@@ -2976,7 +2985,7 @@ pas les fabriques publiques et ne clôture pas P46. Inclure la composition
 JniStandaloneSteeringContract pour les plafonds propres aux configurations locales.
 Résultat : 48/48 catégories ciblées Windows/Linux, quatre gardes JNI20/19 et deux
 compositions Gradle/jar passent ; zéro avertissement JNI.
-[Preuves et limites](../../docs/build.md#jni-common-regional-execution).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-common-regional-execution).
 
 <!-- Scope qualifié T172 P46 : guide, registre intégré et source publique de suivi -->
 JniFollowingContract cinq catégories composition/contracts/ownership/resources/consumers,
@@ -2991,7 +3000,7 @@ Deux OS JDK25/-Xcheck:jni, JNI19/18 gardes deux sens et jar/Gradle par OS.
 Mêmes arbres/objets/classes, cibles rgn_java/mismatch, javac -h seulement déclarations
 changées ; formatter/naming ciblés. Aucun SDK/archive/campagne kernel/Studio/Paper.
 Résultat : 26/26 cellules ciblées, quatre gardes JNI19/18 et deux compositions
-Gradle/jar passent ; zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-public-following-inputs).
+Gradle/jar passent ; zéro avertissement JNI. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-following-inputs).
 
 <!-- Scope qualifié T172 P46 : formes intégrées/hôte et rapports publics de smoothing -->
 JniSmoothingContract cinq catégories : mêmes plans/sessions physiques, trois formes
@@ -3004,7 +3013,7 @@ Seuls javac -h NativePlan/NativeSession/NativeLibrary, cibles rgn_java/mismatch,
 arbres/objets/classes existants. Formatter/naming ciblés ; pas de SDK/archive/campagne
 kernel/Studio/Paper. Le propriétaire public entier et la fabrique restent dans P46.
 Résultat : 18/18 cellules ciblées étendues aux trois formes, quatre gardes JNI18/17
-et deux compositions Gradle/jar passent ; zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-smoothing-forms).
+et deux compositions Gradle/jar passent ; zéro avertissement JNI. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-smoothing-forms).
 
 <!-- Scope qualifié T172 P46 : registre public de smoothing et consommateurs JNI -->
 JniSmoothingContract cinq catégories composition/contracts/ownership/resources/consumers :
@@ -3017,7 +3026,7 @@ une composition Gradle/jar par OS. Mêmes arbres/objets, cibles rgn_java/mismatc
 formatter/naming ciblés ; aucun SDK, archive ou campagne kernel/Studio/Paper.
 La fabrique publique C25 ne bascule pas avant fermeture de ses consommateurs.
 Résultat : 18/18 cellules ciblées, quatre gardes JNI17/16 et deux compositions
-Gradle/jar passent ; zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-public-smoothing-registry).
+Gradle/jar passent ; zéro avertissement JNI. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-public-smoothing-registry).
 
 <!-- Scope T172 P46 : bascule de la fabrique publique du registre de lissage -->
 
@@ -3046,7 +3055,7 @@ aucun nouveau frontend. Cibles rgn_java/mismatch, mêmes arbres/objets, pas de S
 archive ou campagne kernel/Studio/Paper. Formatter/naming ciblés.
 Résultat : 44/44 cellules ciblées, quatre gardes et deux compositions Gradle/jar
 passent. Guide : payload 96 octets, contrôle 432 ; plan 1 712 ; pic PMR partagé
-des fenêtres 2 048 à 4/12 passages. [Preuves et limites](../../docs/build.md#jni-regional-guide).
+des fenêtres 2 048 à 4/12 passages. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-regional-guide).
 
 <!-- Scope qualifié T172 P46 : peers appliqués et grant explicite de conversion -->
 JniAvoidingExecutionContract : composition/contracts/ownership/resources/consumers,
@@ -3061,7 +3070,7 @@ headers des seules déclarations changées, objets réutilisés. Aucun kernel,
 Studio/Paper/SDK/archive ; formatter write/check et naming des TU affectées.
 Résultat : 34/34 cellules ciblées, quatre gardes de compatibilité, deux compositions
 Gradle et consommateurs des jars après nettoyage passent ; zéro avertissement JNI.
-Le contrat supplémentaire pending-peer passe sur les deux OS. [Preuves et limites](../../docs/build.md#jni-applied-peer-conversion).
+Le contrat supplémentaire pending-peer passe sur les deux OS. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-applied-peer-conversion).
 
 <!-- Scope qualifié T172 P46 : exécution JNI commune aux trois owners -->
 Huit opérations et propositions avec évitement affectées. Cinq catégories ciblées
@@ -3079,7 +3088,7 @@ Studio/Paper/SDK ou archive brute ; formatter/naming TU affectées et Java cibl�
 Avant suppression, inspecter CMake/CI/scripts/docs/fixtures pour les anciennes
 entrées privées et retirer leurs déclarations/exportations ensemble.
 Résultat : 48/48 cellules ciblées passent, quatre gardes de compatibilité et
-exports effectifs vérifiés, deux compositions Gradle, zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-common-execution).
+exports effectifs vérifiés, deux compositions Gradle, zéro avertissement JNI. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-common-execution).
 
 <!-- Scope qualifié T172 P46 : fenêtres régionales JNI réelles -->
 JniRegionalPlanContract composition/contracts/ownership/resources/consumers :
@@ -3098,7 +3107,7 @@ Java tokens/imports/idempotence. Une composition Gradle/jar par OS après builds
 Résultat : 22/22 cellules directes, quatre gardes de compatibilité et deux
 compositions Gradle passent. Pic partagé 2 048 octets à 4 et 12 fenêtres ;
 contrôle du plan 1 688 octets. IDs joints hors 62 bits et mondes distincts refusés
-avant effet. [Preuves et limites](../../docs/build.md#jni-regional-plan).
+avant effet. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-regional-plan).
 
 <!-- Scope qualifié T172 P46 : captures minimales du plan JNI -->
 JniStaticExecutionContract composition/contracts/ownership/resources/consumers :
@@ -3116,7 +3125,7 @@ Exécuter ensuite seulement testJniStaticExecutionCompositionJava via le vrai
 runner Gradle/jar sur chaque OS, compileJava/buildProduct/generateFfm exclus :
 classes et bibliothèque de ce lot déjà construites, aucun SDK réinstallé.
 Résultat : 16/16 cellules directes et deux compositions Gradle passent ; contrôle
-2 192 → 1 632 octets/plan sur les deux OS. [Preuves et limites](../../docs/build.md#jni-minimal-plan-captures).
+2 192 → 1 632 octets/plan sur les deux OS. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jni-minimal-plan-captures).
 
 <!-- Scope qualifié T172 P46 : engagements et preuves d'arrêt publics JNI -->
 JniPublicExecutionSnapshotsContract composition/contracts/ownership/resources/consumers :
@@ -5497,7 +5506,7 @@ Sous Windows, chronométrer le processus avec `Stopwatch` et relever
 `Process.TotalProcessorTime` après la sortie, en conservant son handle.
 Le profil CPU séparé rejoue 40 fois `mixed-joint-profile` dans un
 dossier temporaire borné. Voir
-[l'enveloppe et le manifeste](../../docs/kernel.md#measured-navigation-envelope).
+[l'enveloppe et le manifeste](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#measured-navigation-envelope).
 
 Cibler les expressions CTest suivantes dans leurs arbres respectifs.
 
@@ -6180,7 +6189,7 @@ Sous ASan/UBSan, rejouer `plane-distance`, `plane-composition` et
 Studio et rejouer `^rgn[.]studio-local-steering-` pour vérifier
 ses compositions existantes.
 
-T24k cible [le steering local desktop](../../docs/studio.md#local-steering-desktop).
+T24k cible [le steering local desktop](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/studio.md#local-steering-desktop).
 Construire `rgn.studio`, `rgn.studio-local-steering`, `rgn.studio-settings`,
 ainsi que les exécutables `force`, `journey`, `volume`, `coordinated` et
 `preview` dans les caches Studio existants. Filtre CTest ciblé :
@@ -6202,25 +6211,25 @@ l'affichage Xvfb/Mesa documenté dans T23b. Surveiller la différence
 entre reçu inconnu et arrêt réglé. La régression graphique directe
 utilise `journey_desktop.py --domain volume --case forward`.
 
-T23b cible [le desktop Linux](../../docs/studio.md#desktop-linux-t23b) sous
+T23b cible [le desktop Linux](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/studio.md#desktop-linux-t23b) sous
 Xvfb/Mesa. Exercer le lanceur, `desktop_smoke.py`, puis les cinq
 cas sélectionnés de `journey_desktop.py` avec captures inspectées.
 
-T23a/P02 prépare le [banc Paper](../../docs/build.md#minecraft-ground-probe)
+T23a/P02 prépare le [banc Paper](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-ground-probe)
 et son contrat hors serveur avec `run.py --check-contract` dans
 `platform-test/minecraft`. P03 y ajoute l'arrivée
 en deux phases, l'interruption, les refus de tick et le règlement
 d'un effet incertain avec le pilote du plugin. Tester le lancement
 réel séparément dans le dossier de validation prévu, avec
 `--run-server` après acceptation explicite de l'EULA.
-P04 vérifie le [cache Paperclip](../../docs/build.md#minecraft-paper-runtime)
+P04 vérifie le [cache Paperclip](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-paper-runtime)
 avec `--prepare-runtime`. Le mode s'arrête avant de démarrer Minecraft.
 P05 étend `--check-contract` à deux hauteurs sous le même plafond
 et au refus avant commande sur agrandissement de la hitbox observée.
 P06 cible `test_runner.py` pour le contrôle de la
-[séquence de fin Paper](../../docs/build.md#minecraft-console-evidence).
+[séquence de fin Paper](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-console-evidence).
 
-T27c/P03 cible le [client connecté](../../docs/build.md#minecraft-connected-client).
+T27c/P03 cible le [client connecté](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-connected-client).
 Exécuter les tests de contrat du lanceur avec
 `python -B -m unittest discover -s platform-test/minecraft -p 'test_*.py'`.
 Sous Linux x64 avec Xvfb et Mesa, reprendre les artefacts vérifiés
@@ -6258,23 +6267,23 @@ application, même si le port confirme sa libération et Paper
 observe le repos. Le plan doit conserver l'autorité inconnue.
 
 Pour T27c/P05, les cinq lignes contiennent les mesures des
-[deux horloges](../../docs/build.md#minecraft-player-kinematics).
+[deux horloges](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-player-kinematics).
 Le contrat simule deux applications traitées au même tick Paper,
 avec déplacement, vitesses distinctes et désaccord de contact.
-Pour T27c/P06, le [modèle de support plat](../../docs/build.md#minecraft-player-ground-state)
+Pour T27c/P06, le [modèle de support plat](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-player-ground-state)
 exerce le calcul horizontal et les refus pour support, changement de
 friction ou hauteur et pas hors limites. Le banc connecté exige au
 moins une estimation valide par phase active et vérifie sa borne
 à chaque paire concordante. Il compte les paires ambiguës au neutre
 et qualifie le repos avec les observations de fin de tick Paper.
 Pour T27c/P08, ajouter `--native-phase` au même lanceur et vérifier
-le [reçu d'avance et l'arrêt natifs](../../docs/build.md#minecraft-player-native-phase).
+le [reçu d'avance et l'arrêt natifs](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-player-native-phase).
 Le mode standard continue d'exercer le transport directionnel.
 Pour T27c/P09, `--native-faults` couvre le [refus pour collision
-et la confirmation perdue](../../docs/build.md#minecraft-player-native-faults)
+et la confirmation perdue](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-player-native-faults)
 dans deux mondes successifs. Vérifier le joueur encore connecté
 au neutre, puis le déplacement réel dont le reçu reste en attente.
-Pour T27c/P10, `--jump` exerce le [saut observé](../../docs/build.md#minecraft-player-jump-observation).
+Pour T27c/P10, `--jump` exerce le [saut observé](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-player-jump-observation).
 Vérifier le regard avant l'appel, l'appui retrouvé et la libération
 du port. `run.py --check-contract --check-client-input --build-player-adapters`
 couvre aussi le codec, le saut sur un seul tick et les refus si
@@ -6327,15 +6336,15 @@ Pour T107, cibler `connected.py --case step-profile-low
 sous Xvfb. `run.py --check-contract` exerce la même capture
 avec deux corps et vérifie le refus dû au plafond.
 Pour T27c/P12, `:rgn-java-bindings:testNative` et `:rgn-java-bindings:testGroundJava`
-couvrent la [séquence mixte](../../docs/build.md#ground-sampled-sequence)
+couvrent la [séquence mixte](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#ground-sampled-sequence)
 avec jextract local. Vérifier les limites avant d'indexer le tampon,
 le refus pour collision, la copie retenue après fermeture de l'arène
 et la réception observée sous la même autorité.
-Pour T27c/P13, `--jump` exerce la [prédiction par tick](../../docs/build.md#minecraft-player-jump-prediction)
+Pour T27c/P13, `--jump` exerce la [prédiction par tick](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-player-jump-prediction)
 après observation au neutre. Vérifier les états et les enveloppes,
 le rejet d'une position ou d'un contact incohérent, et la corrélation
 de tous les ticks prédits avec Paper.
-Pour T27c/P14, `--native-jump` couvre le [saut admis et la réception obstruée](../../docs/build.md#minecraft-player-native-jump).
+Pour T27c/P14, `--native-jump` couvre le [saut admis et la réception obstruée](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-player-native-jump).
 Vérifier la visée avant l'appel, le freinage groupé, la libération
 et l'arrivée observée. Le second monde doit refuser le balayage
 pour collision avant toute commande. Les contrats hors serveur
@@ -6345,7 +6354,7 @@ un second appui Paper, puis les refus avant commande sur obstacle et
 sur manque de portée. Un dernier monde rejoue le saut sur sol uniforme.
 `run.py --check-contract --check-client-input` exerce la capture, les
 appuis intermédiaires, les quotas et la validation native hors serveur.
-Pour T27e, `--native-height` cible les [réceptions à une autre hauteur](../../docs/build.md#minecraft-player-native-height).
+Pour T27e, `--native-height` cible les [réceptions à une autre hauteur](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#minecraft-player-native-height).
 Vérifier la réception un bloc plus haut et un bloc plus bas, le
 refus sur une face trop haute avant commande et le franchissement
 coplanaire. Le contrat hors serveur vérifie aussi la couverture
@@ -6358,7 +6367,7 @@ inconnu et révision périmée. `-Prgn.measureGround=true` mesure
 les appels du trajet simple après échauffement. Cibler aussi le
 format et le nommage du transport C.
 
-T27c/P07 couvre la [séquence déclarée](../../docs/build.md#ground-declared-sequence)
+T27c/P07 couvre la [séquence déclarée](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#ground-declared-sequence)
 avec `:rgn-java-bindings:testNative` et `:rgn-java-bindings:testGroundJava`. Contrôler
 l'absence de projection, la collision, les quotas, les durées de
 phases distinctes, la vitesse de jonction et l'arrivée observée.
@@ -6442,7 +6451,7 @@ T22a qualifie la frontière native Java dans le banc autonome
 du kernel existant, exécuter son unique test CTest puis `run.py`
 avec JDK 25, JDK 21 et jextract 25 locaux. Exercer Windows et
 Linux x64. `--measure` ajoute les mesures unitaires et groupées.
-Voir la [reproduction](../../docs/build.md#java-binding-probe).
+Voir la [reproduction](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#java-binding-probe).
 
 T21b/D111 exerce le voisin indépendant dans le parcours Volume.
 Cibler `^rgn[.]studio-(volume-(external-|journeys$|edits$)|force-external-|settings$|coordinated-crossing$)`
@@ -6570,7 +6579,7 @@ et `far-refused` dans `rgn.native-regional-sanitized`.
 Pour une mesure isolée, appeler `rgn.native-regional-contracts profile
 <ground|volume> <12|32|128>`. Le pilote écrit uniquement sur stdout. Les
 budgets, le tableau de mesures et la capture bornée sont décrits dans
-[D95](../../docs/kernel.md#regional-route-scale).
+[D95](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#regional-route-scale).
 
 Pour T63, reconstruire les cibles `rgn.long-distance-contracts`,
 `rgn.native-regional-contracts` et `rgn.studio-force-regional`.
@@ -6583,7 +6592,7 @@ profile <ground|volume> 3` et lancer trois fois chacun des deux
 `rgn.studio-force-regional joint-course-triple`. Chronométrer ces trois
 derniers cas autour du processus. Le corridor chronomètre ses phases
 internes. Exécuter les mesures séquentiellement hors compilation.
-Les [seuils et la capture optée](../../docs/kernel.md#reference-performance-thresholds)
+Les [seuils et la capture optée](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#reference-performance-thresholds)
 sont propres à ces bancs.
 
 T19d/D94 couvre le recalcul régional après un refus physique établi.
@@ -6786,40 +6795,40 @@ Vérifier format et nommage de l'unité ajoutée. Le corpus fixe la topologie
 pour isoler les contraintes physiques. Les parcours natifs existants
 restent une régression distincte.
 
-T24j couvre le [steering local dans l'hôte de forces](../../docs/studio.md#local-force-steering).
+T24j couvre le [steering local dans l'hôte de forces](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/studio.md#local-force-steering).
 Cibler `^rgn[.]studio-(force-|volume-(external-|journeys$)|following-(journeys|authority)$|coordinated-(crossing|interruption)$)`
 et `^rgn[.]steering-execution-` côté noyau. Rejouer `local-ground`,
 `local-volume`, `local-fallback`, `local-revoked` et
 `local-brake-refusal` dans `rgn.studio-force-sanitized`.
 
-T24i couvre l'[enchaînement de phases locales](../../docs/kernel.md#local-steering-continuation).
+T24i couvre l'[enchaînement de phases locales](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#local-steering-continuation).
 Cibler `^rgn[.](steering-execution-|execution-|oriented-following-|coordination-permits-|navigation-(avoidance|following)-|joined-movement-regional|regional-movement-(handoff|rolling))`.
 Rejouer les cinq catégories `continuation-*` dans
 `rgn.steering-execution-sanitized`. Vérifier la direction après
 transition, le même propriétaire et la clôture de chaque permis.
 
-T24h couvre l'[évitement sous limite d'accélération](../../docs/kernel.md#reachable-avoidance).
+T24h couvre l'[évitement sous limite d'accélération](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#reachable-avoidance).
 Cibler `^rgn[.](velocity-projection-|orca-|steering-execution-|oriented-following-|path-following-|navigation-(following|avoidance)-)`.
 Rejouer `reachable-geometry` et `reachable-refusals` dans
 `rgn.velocity-projection-sanitized`, puis `reachable-ground`,
 `reachable-volume` et `reachable-endpoint` dans
 `rgn.steering-execution-sanitized`.
 
-T24g couvre l'[évitement dans le plan de locomotion](../../docs/kernel.md#planar-avoidance).
+T24g couvre l'[évitement dans le plan de locomotion](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#planar-avoidance).
 Cibler `^rgn[.](velocity-projection-|orca-|steering-execution-|oriented-following-|path-following-|navigation-(following|avoidance)-)`.
 Rejouer `planar-geometry` et `planar-refusals` dans
 `rgn.velocity-projection-sanitized`, `planar-avoidance` et
 `planar-endpoint` dans `rgn.steering-execution-sanitized`,
 puis `adaptive-avoidance-planar` dans `rgn.oriented-following-sanitized`.
 
-T24f couvre l'[approche directe avec évitement](../../docs/kernel.md#direct-steering-avoidance).
+T24f couvre l'[approche directe avec évitement](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#direct-steering-avoidance).
 Cibler `^rgn[.](steering-(axes|execution)-|oriented-following-|path-following-|navigation-(configuration|following|avoidance)-|coordination-permits-)`.
 Rejouer les cinq catégories `direct-avoidance-*` dans
 `rgn.steering-execution-sanitized` et `linear-base` dans
 `rgn.steering-axes-sanitized`. Vérifier le déplacement d'un acteur
 indépendant, l'admission continue, les quotas et l'échange du permis.
 
-T24e couvre le [maintien de pose relative](../../docs/kernel.md#relative-pose-steering).
+T24e couvre le [maintien de pose relative](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#relative-pose-steering).
 Cibler `^rgn[.](steering-(target|realization|range|axes|execution)-|oriented-following-)`.
 Rejouer `relative-pose` et `relative-pose-validity` dans
 `rgn.steering-axes-sanitized`, puis `relative-pose-ground`,
@@ -6827,25 +6836,25 @@ Rejouer `relative-pose` et `relative-pose-validity` dans
 `rgn.steering-execution-sanitized`. Vérifier le mouvement observé,
 le refus du roulis au sol et le contact pendant la rotation en volume.
 
-T24d couvre la [cible de steering dans un repère mobile](../../docs/kernel.md#moving-frame-steering-target).
+T24d couvre la [cible de steering dans un repère mobile](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#moving-frame-steering-target).
 Cibler `^rgn[.](steering-(target|realization|range|axes)-|oriented-following-)`.
 Rejouer `offset-frame` et `offset-validity` dans
 `rgn.steering-target-sanitized`, puis `offset-ground` et
 `offset-volume` dans `rgn.steering-realization-sanitized`.
 
-T24c couvre le [suivi orienté avec évitement](../../docs/kernel.md#oriented-following-avoidance). Cibler
+T24c couvre le [suivi orienté avec évitement](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#oriented-following-avoidance). Cibler
 `^rgn[.](oriented-following-|steering-execution-|path-following-|navigation-(following|avoidance)-|coordination-(crossing|geometry|receipts|epochs|resources|permit|permit-receipt|protected-stop)$)`.
 Rejouer les quatre cas `adaptive-avoidance-*` sous ASan/UBSan.
 Vérifier l'effet d'un voisin indépendant, la couverture du corps
 tournant, la couverture du voisinage et le reçu avec permis.
 
-T24b couvre le [suivi adaptatif avec regard indépendant](../../docs/kernel.md#adaptive-independent-facing).
+T24b couvre le [suivi adaptatif avec regard indépendant](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#adaptive-independent-facing).
 Cibler `^rgn[.](oriented-following-|steering-(axes|execution)-|path-following-|navigation-(following|avoidance)-)`.
 Rejouer `adaptive-facing-plan`, `adaptive-facing-session` et
 `adaptive-facing-refusals` sous ASan/UBSan. Le corpus vérifie les
 poids explicites, la jonction contrôlée et l'autorité observée.
 
-T24a couvre la [cible de regard indépendante](../../docs/kernel.md#independent-facing-orbit).
+T24a couvre la [cible de regard indépendante](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#independent-facing-orbit).
 Cibler `^rgn[.](oriented-following-|steering-(axes|execution)-|path-following-)`.
 Rejouer les cinq catégories `independent-*` sous ASan/UBSan.
 Le corpus compare la trajectoire linéaire en cible commune et indépendante.
@@ -7169,7 +7178,7 @@ Pour T28a, reconstruire les cibles `rgn.path-following-contracts`,
 Sélectionner `^rgn[.](path-following-|navigation-following-|phase-policy-|execution-|sequence-|oriented-following-)`.
 Les catégories recovery, recovery-window et recovery-refusals du suivi,
 ainsi que recovery de l'admission, couvrent le
-[raccord du guide](../../docs/kernel.md#guide-recovery).
+[raccord du guide](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#guide-recovery).
 
 Pour T28b, reconstruire `rgn.navigation-session-contracts`,
 `rgn.incremental-contracts`, `rgn.dstar-lite-contracts`,
@@ -7177,7 +7186,7 @@ Pour T28b, reconstruire `rgn.navigation-session-contracts`,
 `rgn.navigation-following-contracts`. Cibler
 `^rgn[.](navigation-session-|incremental-|dstar-|dstar-lite-|execution-|sequence-|navigation-following-)`.
 Les catégories stop-canonical, stop-connector et stop-refresh
-vérifient la [reprise depuis un arrêt confirmé](../../docs/kernel.md#stop-replanning).
+vérifient la [reprise depuis un arrêt confirmé](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#stop-replanning).
 
 Pour T28c, reconstruire `rgn.native-regional-contracts`,
 `rgn.regional-movement-contracts`, `rgn.execution-contracts`,
@@ -7509,7 +7518,7 @@ sans relancer Ground/Volume/Studio pour ce changement du moteur commun.
 Le filtre est transmis à CTest avec refus d'une sélection vide. Éviter `|` dans
 un argument au wrapper batch Windows sans échappement propre au shell.
 Les graphes de contrat ne qualifient pas encore Ground/Volume ni les mouvements.
-Voir [la portée](../../docs/kernel.md).
+Voir [la portée](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md).
 
 Backend Ground privé : `^rgn[.]backend-` sélectionne ses cinq catégories.
 Exécution observée : `^rgn[.]execution-` sélectionne protocole, parcours,
@@ -7724,7 +7733,7 @@ Studio : `./gradlew :rgn-studio:check` sélectionne ses vingt-huit contrats sans
 affichage (cinq catégories Volume, cinq forces, cinq éditions, cinq parcours, cinq preview scène/caméra/précision/admission/
 ressources, réglages, aide, vendors). Son kernel producteur est une dépendance de
 build, sans relancer les tests kernel. Les essais graphiques sont optés : voir
-[la commande et ses limites](../../docs/studio.md#lancer-et-vérifier).
+[la commande et ses limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/studio.md#lancer-et-vérifier).
 Pour un lot rendu seulement, ne pas relancer les tests kernel inchangés.
 `desktop_smoke.py` lance dix processus dans cinq catégories, dont deux layouts
 et les refus des quotas GPU. `journey_desktop.py` est opté et rejoue six
@@ -7771,7 +7780,7 @@ existantes (vingt-cinq), sans test package instrumenté artificiel.
 Le CLI `rgn.studio-force profile <répétitions-positives>` joue arrêt et quarante
 ticks explicites par simulation, imprime les compteurs et n'écrit aucun fichier.
 Pilote, limites, versions, mesures et FlameGraph de référence :
-[preuve native](../../docs/studio.md#free-control-native). Aucun de ces tests
+[preuve native](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/studio.md#free-control-native). Aucun de ces tests
 sans GPU ne qualifie la scène Volume visible ou un clic de son interface.
 
 Migration du consommateur Studio vers NavigationBuilder : seulement
@@ -7781,7 +7790,7 @@ physique inchangés ne demandent pas leur campagne. Compiler le renderer qui
 consomme JourneyReport. Pour les effets visibles de cette migration, le pilote
 `journey_desktop.py --case forward --case interruption --case edited` sélectionne
 trois scénarios au lieu des six ; captures à inspecter. Profil et périmètre :
-[composition commune](../../docs/studio.md#shared-composition).
+[composition commune](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/studio.md#shared-composition).
 
 Raccord Volume de Studio : cinq catégories `^rgn[.]studio-volume-`
 (`geometry journeys interruption edits resources`) et réglages
@@ -7803,7 +7812,7 @@ Le même `journey_desktop.py` accepte `--domain volume` et filtre `--case` : cin
 scénarios Volume, six Ground par défaut. L'état d'édition Volume en attente est
 couvert nativement, pas par une capture à frame fixe. Après un changement du cycle
 de fenêtre seulement, cibler ces scénarios et `desktop_smoke.py` ; aucune campagne
-kernel/modèle. Preuves et limites : [Volume Studio](../../docs/studio.md#volume-studio).
+kernel/modèle. Preuves et limites : [Volume Studio](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/studio.md#volume-studio).
 
 Pour le seul refus source avancée + mouvements distincts dans NavigationBuilder,
 utiliser `^rgn[.]navigation-selection$` et `^rgn[.]kernel-build-contract$` si le header
@@ -8095,7 +8104,7 @@ corps/modèle, les quotas et le rollback. Pas de campagne entière du kernel
 ou Studio. Le transport C/Java est une unité ultérieure de T171, non qualifiée
 par ces seuls tests C++.
 
-Pour le [lissage adaptatif](../../docs/kernel.md#adaptive-smoothing), relier
+Pour le [lissage adaptatif](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/kernel.md#adaptive-smoothing), relier
 `rgn.smoothing-contracts`, `rgn.navigation-smoothing-contracts`,
 `rgn.navigation-profile-contracts` et `rgn.native-regional-contracts`.
 Les cinq cas `^rgn[.]smoothing-adaptive-` couvrent la B-spline, les coûts,
@@ -9081,7 +9090,7 @@ C seule n'est pas une preuve de façade JVM ; noter distinctement les résultats
 
 
 Résultat P36e1 (10 novembre 2026) : 43 entrées distinctes par OS qualifiées,
-12 C + 16 JVM + 15 natives directes, [détail et bornes](../../docs/build.md#profile-following-recovery-bindings).
+12 C + 16 JVM + 15 natives directes, [détail et bornes](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#profile-following-recovery-bindings).
 Les catégories Journeys/Epochs de reprise font d'abord avancer le corps à une
 vitesse mesurée non nulle, puis perturbent l'observation et intègrent son freinage.
 Le dernier renforcement de ces deux catégories est requalifié seul sur chaque
@@ -9113,7 +9122,7 @@ ou copie SDK. Les modèles non exposables dans les profils restent au backlog.
 
 
 Résultat P36e2 (10 novembre 2026) : **31 entrées distinctes par OS** qualifiées
-(10 C + 16 JVM + 5 C++ natives), [preuves et limites](../../docs/build.md#owned-stop-restart-binding).
+(10 C + 16 JVM + 5 C++ natives), [preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#owned-stop-restart-binding).
 Capture native 160 octets, capture wire Java 168, setup connector 211 ; bornes
 exactes puis moins un vérifiées, crédits de lookup 13/1 (avec/sans connector).
 Le banc C vérifie aussi la destruction depuis un mauvais thread et les grants
@@ -9147,7 +9156,7 @@ anciennes, sans annoncer compatibilité de release. Pas de Studio/Paper global.
 
 Résultat P36e3 (10 novembre 2026) : **80 entrées distinctes par OS** qualifiées
 (10 C++ kernel, 10 C++ binding, 32 C, 28 JVM), sans campagne globale.
-[Commandes, preuves et limites](../../docs/build.md#common-profile-assembly).
+[Commandes, preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#common-profile-assembly).
 Commun Java : travail 178, wire 1382, table Following 128 octets ; limites
 exactes puis insuffisantes et zéro, cap global et cap local distincts.
 ABI 7/probes/exports et génération jextract 25 vérifiés sur les deux OS ;
@@ -9175,7 +9184,7 @@ existants. Aucun raccord C/Java ni mixed n'est déduit de ces contrôles natifs.
 
 
 Résultat P36f1a : **13/13 contrôles par OS**, Windows et Linux,
-[preuves et exclusions](../../docs/build.md#oriented-native-context).
+[preuves et exclusions](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#oriented-native-context).
 Trois nouveaux contrats + dix régressions directes ; ArcSource ne qualifie pas
 les providers générés Recast/SVO. Format 478 fichiers, un formaté puis aucun écart ;
 nommage ciblé 1/1 chemin parsé, zéro diagnostic, 442 hors périmètre. Aucun runtime,
@@ -9203,7 +9212,7 @@ réutilisés. Un passage C ne qualifie pas une façade Java encore absente.
 
 
 Étape C P36f1b qualifiée : **26 contrôles par OS** (dix C, seize JVM de régression),
-[preuves et limites](../../docs/build.md#oriented-context-world-transport).
+[preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#oriented-context-world-transport).
 Les nouveaux services sont testés en C sur Ground/Volume générés × statique/LPA*.
 La façade/whitelist/probe FFM de ces nouveaux services restent à réaliser ; les
 JVM n'en constituent pas une preuve. La jonction de pose protégée et le guide
@@ -9218,7 +9227,7 @@ Les cinq catégories P36f1b sont matérialisées par
 :rgn-java-bindings:testOrientedContext{Values,Ownership,Resources,Journeys,Epochs}Java.
 Qualification : **27 tâches JVM distinctes par OS** (cinq nouvelles, ABI,
 vingt et une régressions directes), Windows/Linux x64.
-[Commandes, preuves et limites](../../docs/build.md#java-oriented-context-worlds).
+[Commandes, preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#java-oriented-context-worlds).
 Caps logiques live 144/snapshot 96 octets, exacts et moins un, anciens scopes
 conservés après refus. Ground/Volume × statique/LPA*, arrêt et receipts inconnus
 réconciliés, profil fermé/GC/thread/réentrance/callbacks exceptionnels.
@@ -9252,7 +9261,7 @@ Les snapshots de réparation sont distincts et immuables ; le monde live est
 publié explicitement. Le premier défaut de métadonnées est conservé, sans vue
 zéro faussement cohérente. Format 516 fichiers sans écart ; nommage 4/4 chemins
 parsés (3 TUs + 1 header), zéro diagnostic, unparsed [], 512 hors périmètre.
-[Résultats, commande et exclusions](../../docs/build.md#host-physical-source-transport).
+[Résultats, commande et exclusions](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#host-physical-source-transport).
 Les nouveaux stubs/layouts et la façade Java restent l'étape suivante ; aucune
 qualification globale ou campagne supplémentaire n'est déduite de ce passage.
 
@@ -9281,7 +9290,7 @@ des quatre records comparés ; buffers d'arguments 63 743/63 712 octets sous
 65 536 inchangé. C/C++ format 516 sans écart, probe nommé 1/1 parsé, zéro diagnostic,
 unparsed [], 515 hors scope. Deux Java idempotents/tokens conservés. Générés non
 formatés ; aucune nouvelle API publique de source qualifiée par ce protocole.
-[Commandes, résultats et limites](../../docs/build.md#host-physical-source-ffm).
+[Commandes, résultats et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#host-physical-source-ffm).
 
 ### T172 P43b2b1 — profil public pour source hôte
 
@@ -9302,7 +9311,7 @@ Résultat : 28 tâches JVM passent (14 par OS), cinq nouvelles catégories et ne
 régressions ci-dessus. Limites exactes work/conversion/wire et moins un vérifiées ;
 aucune génération C/FFM ni reconstruction native. Six Java formatés avec 22.1.8,
 idempotents/tokens conservés. Pas de C/C++ changé : nommage/format C++ hors scope.
-[Preuves, commandes et limites](../../docs/build.md#java-source-profile).
+[Preuves, commandes et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#java-source-profile).
 
 
 ### T172 P43b2b2 — façade publique de source physique Java
@@ -9348,7 +9357,7 @@ Résultat : 52 tâches JVM distinctes passent, 26 par OS (5 nouvelles catégorie
 frontière ne devient pas un réglage produit. Neuf Java idempotents/tokens
 conservés, formatter 22.1.8 ; zéro input C/FFM modifié, aucun build natif ni
 nouveau package/SDK/arbre. Nommage/format C++ hors scope (pas de C/C++ changé).
-[Commandes, preuves et limites](../../docs/build.md#host-physical-source-java).
+[Commandes, preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#host-physical-source-java).
 
 
 ### T172 — audit du fence de diagnostic entre épisodes
@@ -9371,7 +9380,7 @@ Résultat du correctif : 16 tâches ciblées passent (huit/OS), dont les trois
 scénarios avant/après commit et arrivée observée. Windows 7 s, Linux 3 min 18 s
 compilation incluse ; aucune prétention de benchmark. Quatre Java formatés
 22.1.8, idempotents/tokens conservés. Aucun input C/FFM/build natif, package ou
-arbre ajouté. [Preuves et limites](../../docs/build.md#episode-planning-diagnostics).
+arbre ajouté. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#episode-planning-diagnostics).
 
 
 ### T172 P43c — sélection planaire complète
@@ -9402,7 +9411,7 @@ probe nouveau DTO taille/alignement/tous offsets, arguments FFM 64152/64121 sous
 65536. C++ write/check 516 propres ; naming ciblé 3 couverts / unparsed [] /
 513 hors scope, 2 TU sans diagnostic. Quatre Java formatés/idempotents/tokens
 conservés. Pas de SDK/package/arbre/rapport brut nouveau, ni campagne globale.
-[Preuves et limites](../../docs/build.md#complete-planar-controls).
+[Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#complete-planar-controls).
 
 
 ### T172 P43d — rotation commune exacte, migration ABI 12
@@ -9434,7 +9443,7 @@ nouveaux offsets qualifiés, génération locale 64653/64622 octets sous 65536.
 CPP 518 propres, naming ciblé neuf fichiers couverts / unparsed [] / sept TU /
 509 hors scope / zéro diagnostic. Dix-neuf Java formatés et deux compléments,
 tokens conservés/idempotence. Aucun SDK/arbre/package natif/archive nouveau.
-[Commandes, résultats et limites](../../docs/build.md#exact-placement-rotations).
+[Commandes, résultats et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#exact-placement-rotations).
 
 ### T172 P43e — préalable du fichier d'arguments jextract
 
@@ -9459,7 +9468,7 @@ passent sur les deux OS ; refus attendus à 1 et 58651, 410 fichiers/OS inchang�
 (contenu et timestamps) au refus. Fichier 58652 octets/OS, cap 65536 conservé,
 409 sources/OS byte-identiques avant/après. Aucun build natif, package ou archive.
 Un Java de probe formaté/idempotent, C++ hors scope. Les ressources géométriques
-restent ouvertes. [Preuves et limites](../../docs/build.md#jextract-argument-preflight).
+restent ouvertes. [Preuves et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#jextract-argument-preflight).
 
 ### T172 P43e — ressources géométriques C
 
@@ -9494,7 +9503,7 @@ la petite référence avant initialisation du résultat, sans modifier le kernel
 Résultat : 16 contrôles distincts, huit par OS, passent dans ce scope. ABI 13,
 18 DTO/119 champs sondés ; arguments FFM 62169 octets/OS sous 65536. CPP 524
 propres ; naming 13 fichiers/huit TU, unparsed [], 511 hors scope, zéro diagnostic.
-[Commandes, résultats et limites](../../docs/build.md#geometry-resource-transport).
+[Commandes, résultats et limites](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#geometry-resource-transport).
 
 ### T172 P43e — façades Java des ressources géométriques
 
@@ -9530,7 +9539,7 @@ Résultat : **20 contrôles distincts passent**, dix par OS (cinq nouvelles cat�
 et cinq régressions directes). Compléments Windows ciblés seuls ; le dernier
 passage Linux qualifie tout le scope. Douze Java formatés/tokens/idempotence,
 aucun C/ABI/FFM changé, pas de rebuild natif ou nouvel SDK. P43e reste ouvert
-pour mixte/imports ; [preuves et commandes](../../docs/build.md#java-geometry-resources).
+pour mixte/imports ; [preuves et commandes](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#java-geometry-resources).
 
 ### T172 P43e — ressources dans la composition mixte, ABI 14
 
@@ -9556,7 +9565,7 @@ simples après capture mixte et fermeture. ABI 14, trois nouveaux DTO/deux domai
 33 offsets ; arguments 62487 octets/OS sous 65536. CPP 524 propres ; nommage quatre
 fichiers/trois TU, unparsed [], 520 hors scope, zéro diagnostic. Six Java formatés
 et idempotents. Aucun nouveau SDK/arbre/archive ; quatre anciens exécutables C
-hors scope retirés, objets conservés. [Preuves/commandes](../../docs/build.md#shared-composition-geometry).
+hors scope retirés, objets conservés. [Preuves/commandes](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#shared-composition-geometry).
 
 ### T172 P43e — import de topologie Ground hôte
 
@@ -9587,7 +9596,7 @@ cap 65536 inchangé ; Java exclut ensuite buildNative/generateFfm. Noyau/librair
 existants consommés directement, aucune copie SDK créée.
 
 T172 P43e Volume externe, scope historique retiré par
-[C36](../../docs/build.md#external-volume-c-abi-retirement). Cinq catégories C
+[C36](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/build.md#external-volume-c-abi-retirement). Cinq catégories C
 rgn.java-volume-host-{values,contracts,resources,ownership,consumers}. Provider
 de trois slabs de tailles inégales et IDs 17/203/4097, sans SVO/rebuild ; quatre
 queries, statut/presence/cellules mal formées, changement de révision, contrôle

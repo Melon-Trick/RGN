@@ -7,7 +7,7 @@ Le noyau natif fournit les builders, les propriétaires de planification et d'ex
 | Installer et obtenir un premier plan | [Démarrage et exemple exécutable](demarrage/README.md) |
 | Décrire le monde, le corps et les mouvements | [Géométrie et modèles physiques](monde/README.md) |
 | Configurer et chercher | [DSL, profils, algorithmes et réparation](navigation/README.md) |
-| Lisser, guider et déplacer | [Contrôle et exécution](controle/README.md) et [catalogue des modes](controle/modes.md) |
+| Lisser, guider et déplacer | [Contrôle et exécution](controle/README.md), [modes](controle/modes.md) et [126 intentions de steering](controle/recettes.md) |
 | Gérer plusieurs corps ou des zones chargées à la demande | [Coordination et grandes cartes](coordination/README.md) |
 | Orchestrer des tâches | [Missions, actions et Robot](missions/README.md) |
 | Trouver une API ou diagnostiquer un refus | [Référence](reference/README.md) |
