@@ -77,8 +77,9 @@ def preserved():
 
 
 def documents():
-    for name in DOCUMENTS:
-        path = ROOT / name
+    guides = [path for language in ("cpp", "java")
+              for path in (ROOT / "docs" / language).rglob("*.md")]
+    for path in [*(ROOT / name for name in DOCUMENTS), *sorted(guides)]:
         text = path.read_text(encoding="utf-8")
         # Code spans and backtick-fenced examples can contain patterns such
         # as [.] followed by a group. Those are literal Markdown, not links.
@@ -86,7 +87,7 @@ def documents():
         for link in re.findall(r"\]\(([^)]+)\)", text):
             if "://" not in link and not link.startswith("#"):
                 target = (path.parent / link.split("#")[0]).resolve()
-                assert target.is_relative_to(ROOT) and target.exists(), f"Broken link: {name}: {link}"
+                assert target.is_relative_to(ROOT) and target.exists(), f"Broken link: {path}: {link}"
 
 
 def grounding():
