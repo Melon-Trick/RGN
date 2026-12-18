@@ -11,6 +11,6 @@ Start with one profile, one body and a validated plan. Add observed movement fir
 
 ## Development
 
-- [Repository guidelines](AGENTS.md), [requirements](cahier_des_charges.md) and [backlog](remaining.md)
+- [Requirements](cahier_des_charges.md) and [backlog](remaining.md)
 - [Validation](tools/test/DEVELOPMENT.md) and [profiling](tools/profiling/README.md)
 - [Licenses and provenance](third_party.md)

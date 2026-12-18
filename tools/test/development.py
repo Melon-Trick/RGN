@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "test/benchmarks/reports/refoundation-20261103/retirement.json"
-DOCUMENTS = ["README.md", "AGENTS.md", "remaining.md", "objectif.md",
+DOCUMENTS = ["README.md", "remaining.md", "objectif.md",
              "cahier_des_charges.md", "third_party.md", "tools/test/refoundation_sources.md",
              "test/fixtures/README.md", "test/benchmarks/README.md", "tools/profiling/README.md",
              "tools/test/DEVELOPMENT.md",

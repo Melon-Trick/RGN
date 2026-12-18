@@ -1,5 +1,5 @@
 ---
-# Owned C++ house style; see AGENTS.md. Never apply fixes to upstreams.
+# Naming style for owned C++ sources.
 Checks: '-*,readability-identifier-naming,bugprone-reserved-identifier'
 WarningsAsErrors: '*'
 HeaderFilterRegex: '.*[/\\](modules[/\\]rgn-(kernel|studio|java-bindings)[/\\](include|src|tests)|platform-test[/\\]bindings-generation[/\\]cpp)[/\\].*'
