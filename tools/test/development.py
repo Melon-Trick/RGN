@@ -31,7 +31,6 @@ def retirement():
     for name in ("modules/rgn-engine", "config",
                  "test/lab", "test/runtime", "test/benchmarks/src"):
         assert not (ROOT / name).exists(), f"Old implementation still present: {name}"
-    assert (ROOT / "docs/edgn/steering.txt").is_file(), "Missing user steering input"
 
 
 def entrypoints():

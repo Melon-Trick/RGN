@@ -141,8 +141,9 @@ comparables et ses contrôles de ressources/arrivées propres.
 Les choix du support, du transport et du générateur de bindings restent **ouverts** :
 ces arbitrages sont dans le cahier des charges, à revoir avant réalisation.
 Aucun outil n’est sélectionné sans comparaison dédiée et trois sources pertinentes.
-Le fichier `docs/edgn/steering.txt` appartient à l’utilisateur ; son inventaire est
-une exigence de discussion, pas une preuve scientifique ni 126 algorithmes livrés.
+La [proposition de steering archivée](https://github.com/Melon-Trick/RGN/blob/6a492ecfc347a1b9636f717c672a273e97aa8b5d/docs/edgn/steering.txt)
+définit les intentions de l'utilisateur. Leur qualification figure dans le
+[catalogue de couverture](steering_coverage.csv).
 
 Relecture du 4 novembre pour l'autorité composée : S02 (continuité d'état),
 S03 (revalidation d'un mouvement), S18 (ownership/contrats) et S55 (progression,

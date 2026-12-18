@@ -64,9 +64,9 @@ supersede all previous single-agent retirement and architecture mandates.
   user reminders clarify that agreement rather than reopen its authorization.
   Check the agreed boundary before adding APIs or behaviors and correct drift
   in code and consumers instead of narrowing requirements to the prototype.
-- Preserve docs/edgn/steering.txt exactly as user-owned material; do not stage
-  or modify their current edit. Read its proposals critically: it is not code
-  already implemented, and compositions are not all independent algorithms.
+- The [original steering proposal](https://github.com/Melon-Trick/RGN/blob/6a492ecfc347a1b9636f717c672a273e97aa8b5d/docs/edgn/steering.txt)
+  remains in Git history. Use the [coverage catalogue](tools/test/steering_coverage.csv)
+  to distinguish implemented primitives, compositions and host intents.
 - Keep FlameGraph and useful profiling/Studio/fixture inputs. Keep licences and
   provenance for retained derived sources. Do not modify test/integrations/foxglove.
 - No production dependency on an external GitHub project, submodule or source

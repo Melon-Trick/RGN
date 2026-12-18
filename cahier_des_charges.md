@@ -57,7 +57,7 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   Il approuve ensuite T15 P09–P12 : session possédant planning et unique autorité
   existante, composition dans le builder commun, snapshots possédés distincts du
   monde courant et quotas incrémentaux dans la configuration commune/profils.
-- **U06 — Steering complet et composable.** Le [document utilisateur](docs/edgn/steering.txt)
+- **U06 — Steering complet et composable.** Le [document utilisateur archivé](https://github.com/Melon-Trick/RGN/blob/6a492ecfc347a1b9636f717c672a273e97aa8b5d/docs/edgn/steering.txt)
   est une entrée du cahier des charges, pas une implémentation existante.
   Il inventorie 126 entrées et propose des axes combinables, notamment distance,
   mouvement tangentiel et orientation. Prévoir l’implémentation et le builder
@@ -324,7 +324,7 @@ attendre ou refuser. Pas de téléportation ou de succès fabriqué pour masquer
 
 ### Steering et smoothing
 
-Classer les 126 entrées de `docs/edgn/steering.txt` en primitives, compositions,
+Classer les 126 entrées de [l'inventaire de steering](tools/test/steering_coverage.csv) en primitives, compositions,
 objectifs de navigation et comportements relevant de l’application. Ne pas créer
 126 implémentations indépendantes ni figer cet inventaire en enum géant.
 La couverture de chaque entrée sera explicite : native, composée, hôte ou différée.
