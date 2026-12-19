@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "test/benchmarks/reports/refoundation-20261103/retirement.json"
-DOCUMENTS = ["README.md", "objectif.md", "third_party.md", "tools/test/refoundation_sources.md",
+DOCUMENTS = ["README.md", "docs/RGN_AI_MAPPING.md", "objectif.md", "third_party.md", "tools/test/refoundation_sources.md",
              "test/fixtures/README.md", "test/benchmarks/README.md", "tools/profiling/README.md",
              "tools/test/DEVELOPMENT.md",
              "test/benchmarks/reports/refoundation-20261103/README.md"]
@@ -82,6 +82,8 @@ def documents():
                 assert target.is_relative_to(ROOT) and target.exists(), f"Broken link: {path}: {link}"
                 if path in guides:
                     assert target in guides, f"Website link leaves the published guides: {path}: {link}"
+    subprocess.run([sys.executable, "-B", ROOT / "tools/docs/update_ai_mapping.py", "--check"],
+                   cwd=ROOT, check=True)
 
 
 def grounding():

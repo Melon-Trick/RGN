@@ -9,6 +9,8 @@ RGN is a navigation, physical movement and mission framework for host applicatio
 
 Start with one profile, one body and a validated plan. Add observed movement first, then world changes, coordination or missions as your application needs them.
 
+For AI-assisted integration, see the [AI integration and repository map](docs/RGN_AI_MAPPING.md).
+
 ## Development
 
 - [Validation](tools/test/DEVELOPMENT.md) and [profiling](tools/profiling/README.md)
