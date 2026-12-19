@@ -2,7 +2,7 @@
 
 L’ancien moteur et ses bindings sont retirés. Le nouveau kernel reprend une
 sélection locale de génération Recast décrite ci-dessous. Les références techniques du
-[cahier des charges](cahier_des_charges.md) ne sont pas des dépendances sélectionnées.
+[ancien cahier des charges](https://github.com/Melon-Trick/RGN/blob/add744c82935bff27a5f5852b4f323439969cd96/cahier_des_charges.md) ne sont pas des dépendances sélectionnées.
 
 La phase de refonte est privée/closed source. Le code original nouveau sous
 `modules/` porte [son avis de droits](modules/LICENSE), distinct de la licence

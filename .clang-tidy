@@ -2,7 +2,7 @@
 # Naming style for owned C++ sources.
 Checks: '-*,readability-identifier-naming,bugprone-reserved-identifier'
 WarningsAsErrors: '*'
-HeaderFilterRegex: '.*[/\\](modules[/\\]rgn-(kernel|studio|java-bindings)[/\\](include|src|tests)|platform-test[/\\]bindings-generation[/\\]cpp)[/\\].*'
+HeaderFilterRegex: '.*[/\\](modules[/\\]rgn-(kernel|studio|java-bindings)[/\\](include|src|tests))[/\\].*'
 ExcludeHeaderFilterRegex: '.*[/\\](recast|vendor)[/\\].*'
 CheckOptions:
   readability-identifier-naming.ClassCase: CamelCase

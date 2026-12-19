@@ -14,7 +14,7 @@ OWNERS = ("modules/rgn-kernel/include/", "modules/rgn-kernel/src/", "modules/rgn
           "modules/rgn-c-bindings/src/", "modules/rgn-c-bindings/tests/",
           "modules/rgn-java-bindings/src/main/cpp/",
           "modules/rgn-java-bindings/src/test/c/",
-          "modules/rgn-java-bindings/src/test/cpp/", "platform-test/bindings-generation/cpp/")
+          "modules/rgn-java-bindings/src/test/cpp/")
 UPSTREAM = "modules/rgn-kernel/src/world/ground/recast/"
 SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".c"}
 
@@ -45,7 +45,7 @@ def main():
     if not found or found.group(1) != VERSION:
         raise RuntimeError(f"Version attendue {VERSION}, obtenue : {version}")
     paths = run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "modules",
-                 "tools/studio", "platform-test/bindings-generation/cpp"]).stdout
+                 "tools/studio"]).stdout
     changed = []
     selected = sorted({name for name in paths.decode("utf-8").split("\0")
                        if name.startswith(OWNERS) and not name.startswith(UPSTREAM)

@@ -1,4 +1,0 @@
-name: RGNGroundProbe
-version: 0.1
-main: rgn.minecraft.probe.PaperProbe
-api-version: '26.1.2'

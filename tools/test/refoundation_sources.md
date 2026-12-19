@@ -1,7 +1,7 @@
 # Sources du cahier des charges
 
 Consultations des 3 et 4 novembre 2026. Les groupes P01–P06 du
-[cahier des charges](../../cahier_des_charges.md) sont des propositions de synthèse ;
+[ancien cahier des charges](https://github.com/Melon-Trick/RGN/blob/add744c82935bff27a5f5852b4f323439969cd96/cahier_des_charges.md) sont des propositions de synthèse ;
 le périmètre retenu est dans [les contrats approuvés](https://github.com/Melon-Trick/RGN/blob/c19ed2c01f8b546a606d94f6ecbe0331541d4b67/docs/navigation.md).
 Une source prouve seulement les faits indiqués.
 Les références ne constituent pas une décision d’intégration de bibliothèque.

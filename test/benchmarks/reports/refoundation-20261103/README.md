@@ -2,7 +2,7 @@
 
 Décision utilisateur : repartir de zéro, supprimer l’ancien moteur maintenant,
 garder Studio/FlameGraph et définir ensemble architecture, support et bindings.
-Le [cahier des charges](../../../../cahier_des_charges.md) ne sélectionne pas une
+L'[ancien cahier des charges](https://github.com/Melon-Trick/RGN/blob/add744c82935bff27a5f5852b4f323439969cd96/cahier_des_charges.md) ne sélectionne pas une
 nouvelle architecture et ne revendique aucune navigation implémentée.
 
 `retirement.json` décrit la référence Git, les six déplacements de matériaux,

@@ -81,4 +81,4 @@ avec taille/rétention bornées ; réutiliser l’outillage installé et les arb
 configurés, ne pas copier un SDK par tentative. Ne pas supprimer les entrées
 ou captures non possédées. La navigation ne crée pas de profil implicitement.
 Voir les [scopes ciblés](../test/DEVELOPMENT.md) et le
-[cahier des charges](../../cahier_des_charges.md).
+[ancien cahier des charges](https://github.com/Melon-Trick/RGN/blob/add744c82935bff27a5f5852b4f323439969cd96/cahier_des_charges.md).

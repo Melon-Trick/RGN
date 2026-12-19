@@ -19,4 +19,4 @@ Les nouveaux contrats de test seront écrits pour les interfaces choisies ensemb
 Ne pas reproduire les anciens budgets/défauts à partir de ces seules fixtures.
 Les guides de validation de l’ancien moteur sont retirés ; leurs explications
 restent dans Git à `4cef97cbc`. Les données et les images restent conservées.
-Voir [le cahier des charges](../../cahier_des_charges.md).
+Voir [l'ancien cahier des charges](https://github.com/Melon-Trick/RGN/blob/add744c82935bff27a5f5852b4f323439969cd96/cahier_des_charges.md).

@@ -1,3 +1,7 @@
+Les anciens bancs externes Minecraft/Paper et C/Rust de `platform-test/` ont
+été retirés. Les commandes et mesures qui les concernent dans ce journal sont
+des références historiques. Les contrats natifs et JNI restent disponibles.
+
 <!-- Scope : guides utilisateur -->
 
 Exécuter `python -B tools/test/development.py --scope foundation` pour

@@ -55,8 +55,7 @@ def main():
     if re.search(r"\b(warning|error):", verified.stdout + verified.stderr):
         raise RuntimeError(verified.stdout + verified.stderr)
     names = subprocess.run(["git", "ls-files", "-z", "--cached", "--others",
-                            "--exclude-standard", "--", "modules", "tools/studio",
-                            "platform-test/bindings-generation/cpp"], cwd=ROOT,
+                            "--exclude-standard", "--", "modules", "tools/studio"], cwd=ROOT,
                            check=True, capture_output=True, timeout=30).stdout
     inventory = sorted({name for name in names.decode("utf-8").split("\0") if owned(name)})
     units = {}

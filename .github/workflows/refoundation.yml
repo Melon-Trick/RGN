@@ -50,11 +50,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Install binding build and generation tools
-        run: sudo bash .github/scripts/install-ubuntu-binding-tools.sh libclang-22-dev bindgen
+      - name: Install binding build tools
+        run: sudo bash .github/scripts/install-ubuntu-binding-tools.sh
       - name: Qualify installed bindings
-        env:
-          LIBCLANG_PATH: /usr/lib/llvm-22/lib
         run: python -B tools/test/development.py --scope bindings --jobs 2
 
   native-platform:

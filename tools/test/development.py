@@ -9,8 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "test/benchmarks/reports/refoundation-20261103/retirement.json"
-DOCUMENTS = ["README.md", "remaining.md", "objectif.md",
-             "cahier_des_charges.md", "third_party.md", "tools/test/refoundation_sources.md",
+DOCUMENTS = ["README.md", "objectif.md", "third_party.md", "tools/test/refoundation_sources.md",
              "test/fixtures/README.md", "test/benchmarks/README.md", "tools/profiling/README.md",
              "tools/test/DEVELOPMENT.md",
              "test/benchmarks/reports/refoundation-20261103/README.md"]
@@ -96,15 +95,6 @@ def grounding():
             listed.add(name)
             assert hashlib.sha256((backend / name).read_bytes()).hexdigest() == item["sha256"], name
         assert {p.name for p in backend.iterdir() if p.is_file()} == listed | {"manifest.json"}
-    sources = (ROOT / "tools/test/refoundation_sources.md").read_text(encoding="utf-8")
-    proposals = []
-    for line in (ROOT / "cahier_des_charges.md").read_text(encoding="utf-8").splitlines():
-        if re.match(r"\| P\d+", line):
-            ids = set(re.findall(r"S\d+", line))
-            works = {"ORCA-RVO2" if value in {"S05", "S06"} else value for value in ids}
-            assert len(works) >= 3 and all(f"| {value} |" in sources for value in ids), line
-            proposals.append(line.split("|")[1].strip())
-    assert proposals and len(proposals) == len(set(proposals)), "Missing or duplicate proposal IDs"
     lock = (ROOT / "tools/profiling/analysis-tools.lock").read_text(encoding="utf-8")
     assert re.search(r"^FlameGraph\|https://github.com/brendangregg/FlameGraph.git\|[^|]+\|[0-9a-f]{40}$",
                      lock, re.MULTILINE), "FlameGraph must remain pinned"
@@ -157,19 +147,6 @@ def binding_commands(jobs, offline):
     yield from binding_ctests(bridge, "rgn.c-bindings-exports")
     yield ["cmake", "--install", bridge, "--prefix", package]
 
-    rust_scopes = {
-        "execution": ("engagement", "settlement", "layout"),
-        "session": ("repair", "ownership", "cancel_planning", "host_model_engagement",
-                    "stopped_departure", "path_copy", "path_copy_work", "mixed", "layout"),
-    }
-    for family, scopes in rust_scopes.items():
-        tree = probe / f"{family}-external"
-        yield ["cmake", "-S", ROOT / "platform-test/bindings-generation" / family,
-               "-B", tree, "-G", "Ninja", "-DBUILD_TESTING=ON",
-               f"-DRGNCBindings_DIR={package / 'lib/cmake/RGNCBindings'}"]
-        yield ["cmake", "--build", tree, "--parallel", str(jobs), "--target", f"rgn_{family}_rust"]
-        yield from binding_ctests(tree, *(f"rgn.{family}-rust-{scope}" for scope in scopes))
-
 
 def binding_ctests(tree, *tests):
     for name in tests:
@@ -179,7 +156,7 @@ def binding_ctests(tree, *tests):
 
 CHECKS = {"retired-implementation": retirement, "approved-foundation-entrypoints": entrypoints,
           "preserved-reference-inputs": preserved, "active-document-links": documents,
-          "proposal-grounding-and-flamegraph": grounding}
+          "recast-provenance-and-flamegraph": grounding}
 
 
 def main():
