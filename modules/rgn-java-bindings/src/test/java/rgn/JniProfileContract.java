@@ -360,9 +360,20 @@ public final class JniProfileContract {
                 Optional.of(new RepairSelection("host.profile-repair", 0, 3, new Revision(15, 1))));
             try (var profile = create(selected)) {
                 var data = info(profile, false);
-                for (var section : Section.values())
+                // This fixture leaves both optional route policies unset. They must not
+                // acquire a synthetic origin just because the section catalogue grows.
+                var configured =
+                    List.of(Section.STRATEGY, Section.SEARCH, Section.CHECKS, Section.SEQUENCE,
+                            Section.EXECUTION, Section.PATH, Section.INCREMENTAL, Section.STEERING,
+                            Section.SMOOTHING, Section.FOLLOWING, Section.STEERING_AVOIDANCE,
+                            Section.STEERING_CHOICE);
+                require(data.origins().size() == configured.size() &&
+                            data.values().routePreference().isEmpty() &&
+                            data.values().partialRoute().isEmpty(),
+                        "only configured sections have origins");
+                for (var section : configured)
                     require(data.origins().contains(new SectionOrigin(section, Origin.PROFILE)),
-                            "all twelve profile section origins: " + section);
+                            "profile section origin: " + section);
                 require(data.values().checks().equals(overrides.checks().orElseThrow()) &&
                             data.values().sequence().equals(overrides.sequence().orElseThrow()) &&
                             data.values().steering().equals(overrides.steering()) &&
