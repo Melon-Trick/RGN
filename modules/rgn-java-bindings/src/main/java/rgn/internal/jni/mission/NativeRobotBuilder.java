@@ -2,14 +2,18 @@
 package rgn.internal.jni.mission;
 
 import java.util.Objects;
+import java.util.Optional;
 import rgn.internal.jni.navigation.context.BoundContext;
+import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.mission.MissionAction.Id;
 import rgn.mission.MissionAction.Resource;
+import rgn.mission.MissionValue;
 import rgn.mission.Robot.Builder;
 import rgn.mission.Robot.Limits;
 import rgn.mission.Robot.Open;
 import rgn.mission.RobotHost;
+import rgn.mission.RobotJourney;
 import rgn.mission.StateMachine;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.profile.NavigationProfile;
@@ -57,16 +61,33 @@ public final class NativeRobotBuilder implements Builder {
         return this;
     }
 
-    @Override
-    public Open open(Limits limits, long work, long startNanos) {
-        Objects.requireNonNull(limits);
+    private NativeContext context(long work) {
         if (work < 0)
             throw new IllegalArgumentException("Negative Robot opening work");
         if (context != null && !(context instanceof BoundContext))
             throw new IllegalArgumentException("An RGN JNI navigation context is required");
-        var nativeContext = context == null ? null : ((BoundContext)context).nativeValue();
+        return context == null ? null : ((BoundContext)context).nativeValue();
+    }
+
+    @Override
+    public Open open(Limits limits, long work, long startNanos) {
+        Objects.requireNonNull(limits);
+        var nativeContext = context(work);
         var nativeProfile = profile == null ? null : NativeProfile.nativeValue(profile);
         return NativeRobot.open(owner, body, mission, nativeProfile, nativeContext, host, movement,
                                 actions, limits, work, startNanos);
+    }
+
+    @Override
+    public RobotJourney.Open navigateTo(MissionValue destination, RobotJourney.Limits limits,
+                                        long work, long startNanos,
+                                        Optional<RobotJourney.Actuation> actuation) {
+        Objects.requireNonNull(destination);
+        Objects.requireNonNull(limits);
+        if (mission != null || actions.length != 0)
+            throw new IllegalStateException("A standard journey supplies its own mission and actions");
+        return NativeJourney.open(owner, body, profile == null ? null : NativeProfile.nativeValue(profile),
+                                  context(work), host, destination, limits, work, startNanos,
+                                  actuation.orElse(null));
     }
 }

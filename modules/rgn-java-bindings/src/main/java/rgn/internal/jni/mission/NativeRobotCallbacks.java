@@ -7,6 +7,8 @@ import java.util.Optional;
 import rgn.internal.jni.motion.steering.BoundSteeringRegistry;
 import rgn.internal.jni.motion.steering.NativeRegistry;
 import rgn.internal.jni.navigation.following.NativeFollowing;
+import rgn.internal.jni.navigation.execution.ExecutionValues;
+import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.support.NativeCallback;
 import rgn.internal.jni.support.NativeQueryContext;
@@ -18,6 +20,7 @@ import rgn.mission.MissionStatus;
 import rgn.mission.RobotHost;
 import rgn.mission.RobotHost.Guide;
 import rgn.mission.RobotHost.NavigationInput;
+import rgn.mission.RobotJourney.Target;
 import rgn.mission.RobotHost.PreparedPhase;
 import rgn.motion.following.PathFollowing;
 import rgn.support.Revision;
@@ -73,5 +76,19 @@ public final class NativeRobotCallbacks extends NativeCallback {
         }
     }
 
+    private static NativeExecution.Receipt submit(Target target, NativeExecution.Command command,
+                                                  NativeExecution.Samples samples, long token) {
+        try (var context = NativeQueryContext.open(token)) {
+            return ExecutionValues.receipt(target.submit(ExecutionValues.command(command),
+                Optional.ofNullable(samples).map(ExecutionValues::samples), context));
+        }
+    }
+
+    private static NativeExecution.Receipt reconcile(Target target, Revision execution,
+                                                     long sequence, long token) {
+        try (var context = NativeQueryContext.open(token)) {
+            return ExecutionValues.receipt(target.reconcile(execution, sequence, context));
+        }
+    }
     private static native Optional<NativePlan.PreparedPhase> phaseValue(long token, long index);
 }

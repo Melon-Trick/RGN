@@ -1,10 +1,13 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import com.sun.management.ThreadMXBean;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.navigation.context.RequestWorld;
@@ -26,6 +29,7 @@ import rgn.mission.MissionValue;
 import rgn.mission.MissionValue.Kind;
 import rgn.mission.Robot;
 import rgn.mission.RobotHost;
+import rgn.mission.RobotJourney;
 import rgn.mission.StateMachine;
 import rgn.mission.StateMachine.Entry;
 import rgn.mission.StateMachine.StateId;
@@ -41,6 +45,7 @@ import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.MovementExecution.SampleResult;
 import rgn.navigation.execution.NavigationStop;
 import rgn.support.QueryContext;
 import rgn.support.Revision;
@@ -182,18 +187,24 @@ public final class JniMissionRobotContract {
         }
     }
 
-    private static Robot.Open open(Host host, long owner, long transportBytes, long credits) {
+    private static <T> T withBuilder(Host host, long owner, Function<Robot.Builder, T> operation) {
         var source = new JniSessionContract.Host();
         source.body = host.body.current.body();
-        try (var machine = mission(); var context = JniPublicContextContract.source(
+        try (var context = JniPublicContextContract.source(
                 source,
                 new NavigationContext.Limits(16, 16, 16, BYTES, WORK, BYTES, BYTES));
              var profile = BoundProfile.adopt(host.followed
                  ? JniFollowingContract.profile("rgn.seek", true, Optional.empty())
                  : JniMovementSourceContract.repairProfile("rgn.lpastar"))) {
-            return Robot.builder(owner, source.body).mission(machine).usingProfile(profile).in(context)
-                .host(host).navigationActions(BODY_RESOURCE, MOVE).open(limits(transportBytes),
-                                                                        credits, 0);
+            return operation.apply(Robot.builder(owner, source.body).usingProfile(profile)
+                                       .in(context).host(host));
+        }
+    }
+
+    private static Robot.Open open(Host host, long owner, long transportBytes, long credits) {
+        try (var machine = mission()) {
+            return withBuilder(host, owner, builder -> builder.mission(machine)
+                .navigationActions(BODY_RESOURCE, MOVE).open(limits(transportBytes), credits, 0));
         }
     }
 
@@ -218,9 +229,9 @@ public final class JniMissionRobotContract {
     private static void admit(Robot robot) {
         for (int i = 0; i < MAX_POLLS; ++i) {
             var poll = robot.nextAction(WORK);
-            require(poll.status() == MissionStatus.READY && poll.navigation() == Status.READY &&
-                        poll.cause().isEmpty() && poll.order().isEmpty(),
-                    "Navigation stays in the C++ Robot " + poll);
+            if (poll.status() != MissionStatus.READY || poll.navigation() != Status.READY ||
+                poll.cause().isPresent() || poll.order().isPresent())
+                throw new AssertionError("Navigation stays in the C++ Robot " + poll);
             var navigation = robot.navigation();
             if (navigation.flatMap(Robot.Navigation::execution).isPresent()) {
                 var value = navigation.orElseThrow();
@@ -269,9 +280,7 @@ public final class JniMissionRobotContract {
         for (int i = 0; i < MAX_COMMANDS; ++i) {
             var command = command(robot, host);
             var receipt = apply(robot, host, command);
-            trace.add(new Evidence(new Frame(command.kind(), command.sequence(),
-                        host.body.current.state().position().x(), host.body.current.time(),
-                        host.body.current.owner().isEmpty()), receipt));
+            trace.add(evidence(host, command, receipt));
             if (settleArrival(robot, host))
                 return List.copyOf(trace);
         }
@@ -337,6 +346,10 @@ public final class JniMissionRobotContract {
                     "Actual physical goal after a single explicit recovery");
         }
         replay(trace);
+        printTrace(trace);
+    }
+
+    private static void printTrace(List<Evidence> trace) {
         for (var evidence : trace) {
             var frame = evidence.frame();
             System.out.printf("rgn-mission %s %d %d %d %d%n", frame.kind(), frame.sequence(),
@@ -459,12 +472,304 @@ public final class JniMissionRobotContract {
         }
     }
 
+    private static Evidence evidence(Host host, Command command, Receipt receipt) {
+        return new Evidence(new Frame(command.kind(), command.sequence(),
+                        host.body.current.state().position().x(), host.body.current.time(),
+                        host.body.current.owner().isEmpty()), receipt);
+    }
+
+    private static RobotJourney.Open standardOpen(Host host, Optional<RobotJourney.Actuation> target,
+                                                   long credits, long planBytes) {
+        var limits = new RobotJourney.Limits(limits(BYTES), planBytes, BYTES, BYTES);
+        return withBuilder(host, 800, builder -> builder.navigateTo(GOAL, limits, credits, 0, target));
+    }
+
+    private static RobotJourney standardReady(Host host, Actuator actuator) {
+        var target = Optional.ofNullable(actuator).map(value -> new RobotJourney.Actuation(
+            value, WORK, BYTES, Optional.of(new RobotJourney.Sampling(WORK, BYTES))));
+        var opened = standardOpen(host, target, WORK, BYTES);
+        require(opened.status() == MissionStatus.READY, "Standard journey " + opened.status());
+        return opened.journey().orElseThrow();
+    }
+
+    private static final class Actuator implements RobotJourney.Target {
+        final Host host;
+        final long[] times;
+        final RuntimeException lost = new IllegalStateException("lost after application");
+        Receipt last;
+        int submitted, reconciled;
+        boolean loseFirst;
+        List<Evidence> trace;
+
+        Actuator(Host host, long[] times) {
+            this.host = host;
+            this.times = times;
+        }
+        @Override public Receipt submit(Command command, Optional<SampleResult> samples,
+                                        QueryContext context) {
+            if (++submitted == 1)
+                times[0] = System.nanoTime();
+            require(context.consume(1) && (samples.isPresent() == (command.kind() == CommandKind.ADVANCE)),
+                    "Physical grant and advance samples");
+            last = host.body.apply(command, samples.map(s -> s.references().orElseThrow()).orElse(null));
+            if (times[1] == 0 && host.body.current.state().position().x() != 0)
+                times[1] = System.nanoTime();
+            if (trace != null)
+                trace.add(evidence(host, command, last));
+            if (loseFirst && submitted == 1)
+                throw lost;
+            return last;
+        }
+        @Override public Receipt reconcile(Revision execution, long sequence, QueryContext context) {
+            require(context.consume(1) && last.execution().equals(execution) &&
+                        last.sequence() == sequence, "Reconcile the exact pending effect");
+            ++reconciled;
+            return last;
+        }
+    }
+
+    private static void runStandard(RobotJourney journey, Host host, int start) {
+        for (int i = start; i < MAX_POLLS + MAX_COMMANDS && !journey.finished(); ++i) {
+            var result = journey.tick(i, host.body.current, STEP, WORK);
+            require(result.status() == MissionStatus.READY && result.command().isEmpty() &&
+                        result.cause().isEmpty(), "Unexpected automatic step");
+        }
+        require(journey.finished(), "Journey exceeds tick bound");
+    }
+
+    private static void standard() {
+        var host = new Host(500, false);
+        var trace = new ArrayList<Evidence>();
+        try (var journey = standardReady(host, null)) {
+            for (int tick = 0; tick < MAX_POLLS + MAX_COMMANDS && !journey.finished(); ++tick) {
+                var result = journey.tick(tick, host.body.current, STEP, WORK);
+                require(result.status() == MissionStatus.READY && result.cause().isEmpty(),
+                        "Explicit tick " + result);
+                if (result.command().isEmpty())
+                    continue;
+                var command = result.command().orElseThrow();
+                require(journey.pendingMovement().orElseThrow().equals(command), "One pending identity");
+                var refs = command.kind() == CommandKind.ADVANCE
+                    ? journey.samplePending(command.sequence(), host.body.current.source(), WORK, BYTES)
+                          .references().orElseThrow()
+                    : null;
+                var receipt = host.body.apply(command, refs);
+                require(journey.receiveMovement(receipt, WORK).status() == MissionStatus.READY,
+                        "Standard receipt");
+                trace.add(evidence(host, command, receipt));
+            }
+            require(journey.phase() == RobotJourney.Phase.ARRIVED && journey.finished() &&
+                        journey.failure() == MissionStatus.READY &&
+                        journey.navigation().orElseThrow().execution().orElseThrow().arrival()
+                            .orElseThrow().equals(host.body.current), "Retained real arrival");
+        }
+        var automatic = new Host(500, false);
+        var actuator = new Actuator(automatic, new long[2]);
+        actuator.trace = new ArrayList<>();
+        try (var journey = standardReady(automatic, actuator)) {
+            runStandard(journey, automatic, 0);
+            require(journey.phase() == RobotJourney.Phase.ARRIVED && trace.equals(actuator.trace),
+                    "Automatic and explicit journeys agree on every frame and full receipt");
+        }
+        printTrace(trace);
+    }
+
+    private static void standardStop() {
+        for (boolean moving : new boolean[] {false, true}) {
+            var host = new Host(501, false);
+            var actuator = new Actuator(host, new long[2]);
+            try (var journey = standardReady(host, actuator)) {
+                int tick = 0;
+                if (moving) {
+                    while (actuator.times[1] == 0 && tick < MAX_POLLS)
+                        journey.tick(tick++, host.body.current, STEP, WORK);
+                    require(actuator.times[1] != 0, "Motion observed");
+                }
+                journey.cancel();
+                runStandard(journey, host, tick);
+                require(journey.phase() == RobotJourney.Phase.CANCELLED && host.body.current.owner().isEmpty(),
+                        "Confirmed cancellation");
+                if (moving) {
+                    try (var proof = journey.stopped(new NavigationStop.Limits(BYTES, BYTES)).orElseThrow()) {
+                        require(proof.info().observation().equals(host.body.current), "Stop survives settlement");
+                    }
+                } else
+                    require(actuator.submitted == 0, "No effect before admission");
+            }
+        }
+    }
+
+    private static void standardReceipts() {
+        var host = new Host(502, false);
+        var actuator = new Actuator(host, new long[2]);
+        actuator.loseFirst = true;
+        try (var journey = standardReady(host, actuator)) {
+            int tick = 0;
+            while (tick < MAX_POLLS) {
+                var result = journey.tick(tick++, host.body.current, STEP, WORK);
+                if (actuator.submitted == 0)
+                    continue;
+                require(result.status() == MissionStatus.CALLBACK_FAILURE &&
+                            result.cause().orElseThrow() == actuator.lost &&
+                            result.phase() == RobotJourney.Phase.RECONCILING &&
+                            journey.pendingMovement().isPresent(), "Lost receipt retains cause and owner");
+                break;
+            }
+            try {
+                journey.close();
+                throw new AssertionError("Premature close");
+            } catch (IllegalStateException expected) {
+                require(!journey.finished(), "Owner survives refused close");
+            }
+            journey.tick(tick++, host.body.current, STEP, WORK);
+            require(actuator.reconciled == 1 && actuator.submitted == 1 &&
+                        journey.pendingMovement().isEmpty(), "One reconciliation without resubmission");
+            require(journey.receiveMovement(actuator.last, WORK).status() != MissionStatus.READY,
+                    "Duplicate receipt rejected");
+            runStandard(journey, host, tick);
+            require(journey.phase() == RobotJourney.Phase.ARRIVED && actuator.reconciled == 1,
+                    "Arrival after lost reply");
+        }
+    }
+
+    private static void standardResources() {
+        var host = new Host(503, false);
+        require(standardOpen(host, Optional.empty(), 0, BYTES).status() == MissionStatus.WORK_LIMIT,
+                "Bounded opening work");
+        require(standardOpen(host, Optional.empty(), WORK, 0).journey().isEmpty(),
+                "Plan quota enforced");
+        host.waiting = true;
+        try (var journey = standardReady(host, new Actuator(host, new long[2]))) {
+            int tick = 0;
+            while (tick < MAX_POLLS && host.resolutions == 0) {
+                var result = journey.tick(tick++, host.body.current, STEP, WORK);
+                if (host.resolutions != 0)
+                    require(result.status() == MissionStatus.WAITING_FOR_OBSERVATION,
+                            "Unavailable input is retryable");
+            }
+            require(host.resolutions == 1 && host.body.effects == 0, "No effect while waiting");
+            host.waiting = false;
+            runStandard(journey, host, tick);
+            require(journey.phase() == RobotJourney.Phase.ARRIVED, "Recovery from missing input");
+        }
+    }
+
+    private static void standardRefusal() {
+        var host = new Host(507, false);
+        host.failure = new IllegalArgumentException("Unresolvable destination");
+        try (var journey = standardReady(host, null)) {
+            int tick = 0;
+            while (tick < MAX_POLLS) {
+                var result = journey.tick(tick++, host.body.current, STEP, WORK);
+                if (host.resolutions == 0)
+                    continue;
+                require(result.status() == MissionStatus.CALLBACK_FAILURE &&
+                            result.cause().orElseThrow() == host.failure && result.command().isEmpty(),
+                        "Keep the original resolution failure");
+                break;
+            }
+            journey.cancel();
+            for (; tick < MAX_POLLS && !journey.finished(); ++tick)
+                journey.tick(tick, host.body.current, STEP, WORK);
+            require(host.resolutions == 1 && journey.finished() &&
+                        journey.phase() != RobotJourney.Phase.ARRIVED && host.body.effects == 0,
+                    "No false arrival or unauthorized retry");
+        }
+    }
+
+    private static void standardIsolation() {
+        var a = new Host(504, true);
+        var b = new Host(505, false, BODY + 1);
+        try (var first = standardReady(a, new Actuator(a, new long[2]));
+             var second = standardReady(b, new Actuator(b, new long[2]))) {
+            first.tick(0, a.body.current, STEP, WORK);
+            second.cancel();
+            runStandard(second, b, 0);
+            runStandard(first, a, 1);
+            require(first.phase() == RobotJourney.Phase.ARRIVED && a.permissions > 0 &&
+                        second.phase() == RobotJourney.Phase.CANCELLED && b.body.effects == 0,
+                    "Independent control and following policy");
+        }
+    }
+
+    private static void measureStandard(Host host, long[] times) {
+        try (var journey = standardReady(host, new Actuator(host, times))) {
+            runStandard(journey, host, 0);
+            require(journey.phase() == RobotJourney.Phase.ARRIVED &&
+                        journey.navigation().orElseThrow().execution().orElseThrow().arrival().isPresent(),
+                    "Confirmed automatic arrival");
+        }
+    }
+
+    private static void measureManual(Host host, long[] times) {
+        try (var robot = ready(host, 800)) {
+            start(robot);
+            admit(robot);
+            for (int i = 0; i < MAX_COMMANDS; ++i) {
+                var proposal = robot.proposeMovement(host.body.current, STEP, WORK);
+                var next = proposal.proposal().orElseThrow().command().orElseThrow();
+                if (i == 0)
+                    times[0] = System.nanoTime();
+                var refs = next.kind() == CommandKind.ADVANCE
+                    ? robot.samplePending(next.sequence(), host.body.current.source(), WORK, BYTES)
+                          .references().orElseThrow()
+                    : null;
+                var receipt = host.body.apply(next, refs);
+                if (times[1] == 0 && host.body.current.state().position().x() != 0)
+                    times[1] = System.nanoTime();
+                require(robot.receiveMovement(receipt, WORK).status() == MissionStatus.READY,
+                        "bench receipt");
+                if (settleArrival(robot, host))
+                    return;
+            }
+        }
+        throw new AssertionError("manual journey exceeded the command limit");
+    }
+
+    private static void measure(boolean standard, int warmup, int count) {
+        require(warmup >= 0 && count > 0, "positive benchmark count");
+        var bean = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
+        long id = Thread.currentThread().threadId();
+        for (int i = -warmup; i < count; ++i) {
+            var host = new Host(500, false);
+            var times = new long[2];
+            long bytes = bean.getThreadAllocatedBytes(id), cpu = bean.getCurrentThreadCpuTime();
+            long start = System.nanoTime();
+            if (standard)
+                measureStandard(host, times);
+            else
+                measureManual(host, times);
+            long elapsed = System.nanoTime() - start;
+            cpu = bean.getCurrentThreadCpuTime() - cpu;
+            bytes = bean.getThreadAllocatedBytes(id) - bytes;
+            require(times[0] > start && times[1] > times[0] && host.body.current.owner().isEmpty()
+                        && Math.abs(host.body.current.state().position().x() - 2) < 1e-6,
+                    "benchmark requires observed motion, arrival and release");
+            if (i >= 0)
+                System.out.println("sample " + (times[0] - start) + " " + (times[1] - start) + " "
+                                   + elapsed + " " + cpu + " " + bytes + " " + host.validations);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         if (args.length == 3)
             BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
+        if (args.length == 4 &&
+            (args[1].equals("measure-manual") || args[1].equals("measure-standard"))) {
+            measure(args[1].equals("measure-standard"), Integer.parseInt(args[2]), Integer.parseInt(args[3]));
+            return;
+        }
         var category = args[args.length - 1];
         switch (category) {
+            case "standard" -> standard();
+            case "standardStop" -> standardStop();
+            case "standardReceipts" -> standardReceipts();
+            case "standardResources" -> {
+                standardResources();
+                standardRefusal();
+            }
+            case "standardIsolation" -> standardIsolation();
             case "journey" -> journey();
             case "interruption" -> interruption();
             case "following" -> following();

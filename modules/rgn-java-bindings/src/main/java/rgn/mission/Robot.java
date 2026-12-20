@@ -83,6 +83,13 @@ public interface Robot extends AutoCloseable {
         Builder host(RobotHost host);
         Builder navigationActions(Resource movement, Id... actions);
         Open open(Limits limits, long work, long startNanos);
+        RobotJourney.Open navigateTo(MissionValue destination, RobotJourney.Limits limits,
+                                     long work, long startNanos,
+                                     Optional<RobotJourney.Actuation> actuation);
+        default RobotJourney.Open navigateTo(MissionValue destination, RobotJourney.Limits limits,
+                                             long work, long startNanos) {
+            return navigateTo(destination, limits, work, startNanos, Optional.empty());
+        }
     }
 
     StateId state();

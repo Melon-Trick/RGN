@@ -1,5 +1,7 @@
 # Missions, actions and Robot
 
+For a single destination, start with [RobotJourney](journey.md). The host supplies observations and applies authorized effects.
+
 A mission selects what to do. Navigation opens and follows a physical plan. The host resolves predicates, applies effects and returns receipts. Use the mission system alone for general tasks or connect it to navigation with `Robot`.
 
 ## Build a condition and select a branch

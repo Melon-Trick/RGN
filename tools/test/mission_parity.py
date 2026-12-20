@@ -32,20 +32,16 @@ def main():
                "PATH": os.pathsep.join((str(compiler.parent), os.environ.get("PATH", "")))}
     native = trace([executable.resolve(strict=True), "robot-parity"], runtime)
     journey = trace([executable, "robot-journey-parity"], runtime)
-    if native != journey:
-        sys.stderr.writelines(difflib.unified_diff(
-            [row + "\n" for row in native], [row + "\n" for row in journey],
-            "C++ mission", "C++ journey"))
-        return 1
     classpath = os.pathsep.join(str(path.resolve(strict=True)) for path in (args.classes, args.jar))
-    java = trace([args.java.resolve(strict=True), "--enable-native-access=ALL-UNNAMED", "-Xcheck:jni",
-                  "-cp", classpath, "rgn.JniMissionRobotContract", args.jni.resolve(strict=True),
-                  "journey"])
-    if native != java:
-        sys.stderr.writelines(difflib.unified_diff(
-            [row + "\n" for row in native], [row + "\n" for row in java], "C++", "Java"))
-        return 1
-    print(f"{len(native) - 1} commandes et reçus avec la même trace C++ et Java")
+    binding = [args.java.resolve(strict=True), "--enable-native-access=ALL-UNNAMED", "-Xcheck:jni",
+               "-cp", classpath, "rgn.JniMissionRobotContract", args.jni.resolve(strict=True)]
+    for label, rows in (("C++ journey", journey), ("Java mission", trace([*binding, "journey"])),
+                        ("Java journey", trace([*binding, "standard"]))):
+        if native != rows:
+            sys.stderr.writelines(difflib.unified_diff(
+                [row + "\n" for row in native], [row + "\n" for row in rows], "C++ mission", label))
+            return 1
+    print(f"{len(native) - 1} commandes et reÃ§us avec la mÃªme trace C++ et Java")
     return 0
 
 

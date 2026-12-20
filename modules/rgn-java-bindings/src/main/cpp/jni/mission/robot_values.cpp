@@ -79,11 +79,10 @@ jobject robotActionPoll(JNIEnv& env, const rgn::RobotActionPoll& value) {
     return poll;
 }
 
-jobject
-robotNavigation(JNIEnv& env, const rgn::Robot& robot, const rgn::RobotNavigationStatus& value) {
+jobject robotNavigationValue(JNIEnv& env,
+                             const navigation::execution::View& execution,
+                             const rgn::RobotNavigationStatus& value) {
     navigation::reserveLocals(env);
-    const navigation::execution::View execution{
-        value.execution, robot.arrival(), robot.pendingMovement()};
     const auto report = value.execution
                             ? navigation::execution::snapshot(
                                   env, execution, {rgn::ExecutionEvent::none, *value.execution})
@@ -101,17 +100,13 @@ robotNavigation(JNIEnv& env, const rgn::Robot& robot, const rgn::RobotNavigation
         static_cast<jboolean>(value.awaitingMissionReceipt));
 }
 
-jobject robotMovement(JNIEnv& env,
-                      const rgn::Robot& robot,
-                      rgn::DecisionStatus value,
-                      std::optional<rgn::ExecutionUpdate> update,
-                      const rgn::MovementCommand* command) {
+jobject robotMovementValue(JNIEnv& env,
+                           const navigation::execution::View& execution,
+                           rgn::DecisionStatus value,
+                           std::optional<rgn::ExecutionUpdate> update,
+                           const rgn::MovementCommand* command) {
     auto& call = *Call::current();
     const auto cause = call.cause();
-    const navigation::execution::View execution{update ? std::optional{update->report}
-                                                       : std::nullopt,
-                                                robot.arrival(),
-                                                robot.pendingMovement()};
     const auto outcome = construct(
         env,
         "rgn/internal/jni/mission/NativeRobot$MovementValue",

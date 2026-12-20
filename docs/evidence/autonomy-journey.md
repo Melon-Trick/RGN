@@ -15,7 +15,7 @@ Eleven Robot categories passed on Windows x64 Release and Linux x64 Debug. The o
 | Isolation | Shared geometry, two body identities. A foreign receipt failed. One body stopped while the other completed. |
 | Parity | The manual and standard native traces matched on all 18 rows including command type, sequence, observed position and time at six decimal places and release flag. Both ended with a confirmed arrival. |
 
-Use the navigation session contract executable and the CTest filter `^rgn\.robot-`. On Linux the last two categories were also run directly as `robot-journey-isolation` and `robot-journey-parity` because the local test inventory was configured before those entries were added. Compare the latter's `rgn-mission` rows against `robot-parity`. This comparison is native only. Java journey parity requires the new binding.
+Use the navigation session contract executable and the CTest filter `^rgn\.robot-`. On Linux the last two categories were also run directly as `robot-journey-isolation` and `robot-journey-parity` because the local test inventory was configured before those entries were added. Compare the latter's `rgn-mission` rows against `robot-parity`. The [binding comparison](autonomy-java-journey.md) extends both traces to Java.
 
 ## Windows Release
 

@@ -31,6 +31,7 @@ inline void requireReleased(const View& owner) {
 }
 rgn::ExecutionReceipt readReceipt(JNIEnv&, jobject);
 rgn::MovementPhasePermit readPhasePermitHeader(JNIEnv&, Record&);
+jobject eventValue(JNIEnv&, rgn::ExecutionEvent);
 jobject snapshot(JNIEnv&, const View&, const rgn::ExecutionUpdate&);
 jobject command(JNIEnv&, const rgn::MovementCommand&);
 jobject result(JNIEnv&,

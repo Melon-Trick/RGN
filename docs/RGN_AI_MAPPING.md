@@ -639,6 +639,7 @@ The mission layer selects what to do; movement execution confirms what actually 
 | Hierarchy / submachines | `state_machine.h`, `submachine.h` | `MissionSubmachine` |
 | Actions, orders and resources | `MissionActionBuilder`, `action.h` | `MissionAction`, `MissionActionPlan`, `MissionActionRun` |
 | Integration with navigation | `RobotBuilder`, `Robot`, `RobotHost` | `Robot.builder`, `Robot`, `RobotHost` |
+| Single destination | [RobotBuilder::navigateTo and RobotJourney](cpp/missions/journey.md) | [Robot.builder(...).navigateTo and RobotJourney](java/missions/journey.md) |
 
 Conditions support `all`, `any`, `negate`, `exclusiveOr`, `exactlyOne`, and host predicate `test`. Results can be true, false or unknown; a callback may also refuse under its work/validity contract. Decisions support ordered `ifThen`, `elseIf`, `otherwise`, `onUnknown`. Unknown is not false.
 
@@ -1007,7 +1008,7 @@ Base: `modules/rgn-java-bindings/src/main/java/rgn/`, with generated public type
 | `rgn.geometry` | `Bounds`, `GeometryException`, `PlacementRotation`, `Rotation`, `Triangle`, `Vec3` |
 | `rgn.geometry.ground` | `GroundFrame`, `GroundMesh` |
 | `rgn.geometry.volume` | `VolumeGeometry`, `VolumeProvider` |
-| `rgn.mission` | `MissionAction`, `MissionActionPlan`, `MissionActionRun`, `MissionCondition`, `MissionDecision`, `MissionEvent`, `MissionFact`, `MissionInstance`, `MissionStatistics`, `MissionStatus`, `MissionSubmachine`, `MissionValue`, `Robot`, `RobotHost`, `StateMachine` |
+| `rgn.mission` | `MissionAction`, `MissionActionPlan`, `MissionActionRun`, `MissionCondition`, `MissionDecision`, `MissionEvent`, `MissionFact`, `MissionInstance`, `MissionStatistics`, `MissionStatus`, `MissionSubmachine`, `MissionValue`, `Robot`, `RobotHost`, `RobotJourney`, `StateMachine` |
 | `rgn.motion.avoidance` | `AvoidanceSnapshot`, `AvoidanceTrace`, `Contingency`, `NeighborIndex`, `NeighborSnapshot`, `SeparationProof` |
 | `rgn.motion.controls` | `PlanarControls` |
 | `rgn.motion.following` | `OrientedFollowing`, `PathFollowing`, `ProfileFollowing` |

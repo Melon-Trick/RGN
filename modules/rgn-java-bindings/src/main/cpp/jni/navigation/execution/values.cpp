@@ -128,6 +128,12 @@ rgn::ExecutionReceipt readReceipt(JNIEnv& env, jobject value) {
         readRevision(env, input, "regionalContinuation"),
         readRevision(env, input, "steeringBoundary")};
 }
+jobject eventValue(JNIEnv& env, rgn::ExecutionEvent event) {
+    return enumValue(env,
+                     "rgn/navigation/execution/MovementExecution$Event",
+                     events.at(static_cast<std::size_t>(event)),
+                     "Lrgn/navigation/execution/MovementExecution$Event;");
+}
 jobject snapshot(JNIEnv& env, const View& owner, const rgn::ExecutionUpdate& update) {
     const auto& value = update.report;
     const auto& arrival = owner.arrival;
@@ -136,10 +142,7 @@ jobject snapshot(JNIEnv& env, const View& owner, const rgn::ExecutionUpdate& upd
         env,
         "rgn/internal/jni/navigation/execution/NativeExecution$Snapshot",
         "(Lrgn/navigation/execution/MovementExecution$Event;Lrgn/navigation/execution/MovementExecution$Phase;Lrgn/navigation/execution/MovementExecution$Authority;Lrgn/navigation/execution/MovementExecution$Issue;Lrgn/movement/MovementStatus;Lrgn/movement/MovementRefusal;DZJJJDJLjava/util/Optional;ZLjava/util/Optional;Ljava/util/Optional;Ljava/util/OptionalLong;)V",
-        enumValue(env,
-                  "rgn/navigation/execution/MovementExecution$Event",
-                  events.at(static_cast<std::size_t>(update.event)),
-                  "Lrgn/navigation/execution/MovementExecution$Event;"),
+        eventValue(env, update.event),
         enumValue(env,
                   "rgn/navigation/execution/MovementExecution$Phase",
                   phases.at(static_cast<std::size_t>(value.phase)),
