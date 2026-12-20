@@ -429,6 +429,11 @@ public:
     }
     bool execution(std::optional<MovementExecution>& destination,
                    SourceRevision identity) override {
+        return execution(destination, identity, work_);
+    }
+    bool execution(std::optional<MovementExecution>& destination,
+                   SourceRevision identity,
+                   WorkBudget& executionWork) override {
         if (busy_) {
             fault_ = true;
             return false;
@@ -449,7 +454,7 @@ public:
                             configuration_.values().execution,
                             configuration_.values().checks,
                             identity,
-                            work_,
+                            executionWork,
                             upstream_,
                             std::shared_ptr<const MovementPhasePolicy>{},
                             std::exchange(regional_, std::nullopt),

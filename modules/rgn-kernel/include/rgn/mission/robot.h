@@ -4,6 +4,10 @@
 #include <rgn/navigation/navigation.h>
 
 namespace rgn {
+struct RobotRegionalRoute;
+struct RobotRegionalDemand;
+struct RobotRegionalHandoff;
+struct RobotRegionalPermit;
 namespace mission_detail {
 struct RobotStorage;
 }
@@ -27,6 +31,9 @@ struct RobotNavigationRequest {
     // different identity from its proof. Robot supplies the attempt revision.
     std::uint64_t executionIdentity;
     std::optional<RobotStoppedStart> stopped;
+    // Regional requests use the live world for physical refinement. Revisions
+    // identify the first window, published topology and private route query.
+    std::shared_ptr<const RobotRegionalRoute> regional{};
 };
 
 struct RobotNavigationInput {
@@ -47,6 +54,12 @@ class RobotHost : public MissionObservation {
 public:
     virtual RobotNavigationInput
     resolveNavigation(const MissionActionOrder&, MovementBody, WorkContext&) = 0;
+    // Owner-thread only. Publish demand into the host's shared frame. Neither
+    // callback may apply movement or retain the borrowed work context.
+    virtual void requestRegion(const RobotRegionalDemand&, WorkContext&) {}
+    virtual bool permitRegional(const RobotRegionalHandoff&, RobotRegionalPermit&, WorkContext&) {
+        return false;
+    }
     // With no following input, the session uses ordinary admission.
     virtual RobotFollowingInput
     resolveFollowing(const MissionActionOrder&, const MovementSequence&, WorkContext&) {
@@ -69,12 +82,19 @@ struct RobotActionPoll {
     NavigationProblem navigation;
 };
 
+struct RobotRegionalProgress {
+    NavigationProblem problem;
+    std::size_t confirmedTransfers, residentBytes;
+    std::uint64_t planningWork, executionWork;
+};
+
 struct RobotNavigationStatus {
     MissionActionTicket ticket;
     std::optional<NavigationSessionReport> planning;
     std::optional<ExecutionReport> execution;
     std::optional<SourceRevision> configuration;
     bool stopping, awaitingMissionReceipt;
+    std::optional<RobotRegionalProgress> regional{};
 };
 
 struct RobotMovementProposal {
@@ -220,6 +240,9 @@ public:
     RobotBuilder& mission(const StateMachine&) noexcept;
     RobotBuilder& usingProfile(const NavigationProfile&) noexcept;
     RobotBuilder& in(const NavigationContext&) noexcept;
+    // Alternative to a fixed local context. Use the profile's static strategy
+    // for both route selection and physical refinement.
+    RobotBuilder& regional(std::shared_ptr<const SearchRegistry>) noexcept;
     RobotBuilder& host(std::shared_ptr<RobotHost>) noexcept;
     // The input span lives through open(), which captures it under quota.
     RobotBuilder& navigationActions(std::span<const MissionActionId>, MissionResourceId) noexcept;
@@ -237,6 +260,7 @@ private:
     std::optional<StateMachine> mission_;
     std::optional<NavigationProfile> profile_;
     std::optional<NavigationContext> context_;
+    std::shared_ptr<const SearchRegistry> regional_;
     std::shared_ptr<RobotHost> host_;
     std::span<const MissionActionId> navigationActions_;
     MissionResourceId movementResource_{};

@@ -55,7 +55,8 @@ RobotJourneyOpen RobotBuilder::navigateTo(MissionValue destination,
                                           RobotJourneyLimits limits,
                                           WorkContext& context,
                                           MissionTime start) const noexcept {
-    if (mission_ || !navigationActions_.empty() || !profile_ || !context_ || !host_)
+    if (mission_ || !navigationActions_.empty() || !profile_ || bool(context_) == bool(regional_)
+        || !host_)
         return {DecisionStatus::invalidInput, {}};
     try {
         auto machine = journeyMission(destination, limits, context);
@@ -175,6 +176,8 @@ RobotJourneyStep RobotJourney::tick(MissionTime now,
     // One bounded planning poll OR one proposal. O(1) bookkeeping and retained
     // evidence, no polling loop. The physical owner alone advances the path.
     auto state = robot_.navigation();
+    if (state && state->regional && state->regional->problem.issue != NavigationIssue::none)
+        problem_ = state->regional->problem;
     const bool retiring = robot_.terminalReceipt() != nullptr;
     if (retiring) {
         // A successful poll may retire the entire attempt. Copy proof first,

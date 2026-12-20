@@ -4,6 +4,7 @@
 #include <vector>
 
 namespace rgn::mission_detail {
+struct RobotRegionalAttempt;
 struct RobotRegistration {
     MissionActionId id;
     bool declared{};
@@ -21,6 +22,13 @@ struct RobotNavigationAttempt {
     WorkBudget planning, execution;
     // Destroy the session before its grants. Its authority borrows execution.
     std::unique_ptr<NavigationSession> session;
+    std::shared_ptr<RobotRegionalAttempt> regional;
+    bool opened() const noexcept {
+        return session || regional;
+    }
+    const MovementExecution* authority() const noexcept;
+    std::optional<MovementObservation> arrival() const noexcept;
+    void interrupt() noexcept;
     bool stopping{}, issuedMovement{}, ownedMovement{};
 };
 
@@ -37,6 +45,7 @@ struct RobotStorage {
     RobotLimits limits{};
     std::shared_ptr<RobotHost> host;
     std::optional<NavigationContext> context;
+    std::shared_ptr<const SearchRegistry> regional;
     std::optional<NavigationProfile> profile;
     std::optional<MissionInstance> mission;
     std::pmr::vector<RobotRegistration> actions;

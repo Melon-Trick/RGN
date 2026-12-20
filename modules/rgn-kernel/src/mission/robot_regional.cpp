@@ -1,0 +1,300 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "detail/robot_regional.h"
+#include "detail/robot_host.h"
+#include <limits>
+
+namespace rgn::mission_detail {
+namespace {
+NavigationProblem hostProblem(DecisionStatus status) noexcept {
+    switch (status) {
+        case DecisionStatus::workLimit:
+            return {NavigationIssue::workLimit};
+        case DecisionStatus::memoryLimit:
+            return {NavigationIssue::memoryLimit};
+        case DecisionStatus::allocationFailure:
+            return {NavigationIssue::allocationFailure};
+        default:
+            return {NavigationIssue::callbackFailure};
+    }
+}
+}
+RobotRegionalAttempt::RobotRegionalAttempt(RobotStorage& robot,
+                                           const RobotNavigationRequest& request)
+    : route(*request.regional), world(request.world), revisions(request.revisions),
+      initial(request.observation), goal(request.goal.state), repair(*route.topology,
+                                                                     *world,
+                                                                     robot.body,
+                                                                     robot.profile->configuration,
+                                                                     revisions.request,
+                                                                     {},
+                                                                     robot.attempt->planning),
+      search(
+          *route.topology, robot.profile->configuration.values().maximumPathBytes, *robot.memory) {
+    builder.body(robot.body, *world)
+        .configuration(robot.profile->configuration)
+        .search(*robot.regional);
+    const auto& settings = robot.profile->configuration.values();
+    if (revisions.graph != route.topology->revision() || repair.revision() != revisions.request
+        || !revisions.request.identity || !revisions.source.identity
+        || !revisions.source.revision) {
+        problem = {NavigationIssue::stale};
+        return;
+    }
+    const auto status = search.start(*robot.regional,
+                                     settings.strategy,
+                                     repair,
+                                     route.initial,
+                                     robot.attempt->planning,
+                                     settings.search);
+    if (status != SearchCreationStatus::ready)
+        problem = {NavigationIssue::strategy, SearchSourceStatus::ready, status};
+}
+
+DecisionStatus RobotRegionalAttempt::fail(NavigationProblem cause) noexcept {
+    problem = cause;
+    if (problem.issue == NavigationIssue::none)
+        problem.issue = NavigationIssue::invalidInput;
+    if (problem.issue == NavigationIssue::memoryLimit)
+        return DecisionStatus::memoryLimit;
+    if (problem.issue == NavigationIssue::workLimit)
+        return DecisionStatus::workLimit;
+    if (problem.issue == NavigationIssue::allocationFailure)
+        return DecisionStatus::allocationFailure;
+    if (problem.issue == NavigationIssue::callbackFailure)
+        return DecisionStatus::callbackFailure;
+    return DecisionStatus::refused;
+}
+
+DecisionStatus RobotRegionalAttempt::select(RobotStorage& robot) {
+    search.advance(robot.limits.planningStepsPerPoll);
+    const auto report = search.report();
+    if (!report || report->status == SearchStatus::stale)
+        return fail({NavigationIssue::stale});
+    switch (report->status) {
+        case SearchStatus::inProgress:
+            return DecisionStatus::ready;
+        case SearchStatus::found:
+            break;
+        case SearchStatus::workLimit:
+            return fail({NavigationIssue::workLimit});
+        case SearchStatus::memoryLimit:
+            return fail({NavigationIssue::memoryLimit});
+        case SearchStatus::missingData:
+            return fail({NavigationIssue::source, SearchSourceStatus::missingData});
+        default:
+            return fail({NavigationIssue::search});
+    }
+    const auto copied = search.cachePath();
+    if (copied == SearchCopyStatus::bufferTooSmall)
+        return fail({NavigationIssue::memoryLimit});
+    if (copied == SearchCopyStatus::workLimit)
+        return fail({NavigationIssue::workLimit});
+    const auto path = search.path();
+    if (copied != SearchCopyStatus::copied || path.empty() || path.front().state != route.initial
+        || path.back().state != route.destination)
+        return fail({NavigationIssue::path});
+    return DecisionStatus::ready;
+}
+
+bool RobotRegionalAttempt::last(std::size_t edge) const noexcept {
+    return edge + 2 >= search.path().size();
+}
+
+DecisionStatus RobotRegionalAttempt::missing(RobotStorage& robot,
+                                             SourceRevision region,
+                                             const MovementObservation& observed) {
+    refinement.reset();
+    if (retries >= route.maximumMissingRetries)
+        return fail({NavigationIssue::source, SearchSourceStatus::missingData});
+    ++retries;
+    // The chord is a lower bound on remaining path length. O(1) time and
+    // storage, no scan of the guide. A blocked departure is immediately due.
+    const bool moving = authority && authority->report().authority == ExecutionAuthority::owned;
+    const auto remaining =
+        moving ? (current.terminal.position - observed.state.position).length() : 0.;
+    const auto demand = RegionalStreamingHorizon{remaining,
+                                                 observed.state.velocity.length(),
+                                                 route.guaranteedDeceleration,
+                                                 route.responseTime,
+                                                 route.preparationTime}
+                            .predict();
+    if (!demand)
+        return fail({NavigationIssue::invalidInput});
+    const auto status =
+        invokeHost(robot, {robot.attempt->planning, *robot.memory}, [&](WorkContext& work) {
+            robot.host->requestRegion({robot.attempt->order.ticket,
+                                       robot.body,
+                                       world->revision(),
+                                       revisions.graph,
+                                       region,
+                                       *demand},
+                                      work);
+        });
+    if (status != DecisionStatus::ready)
+        return fail(hostProblem(status));
+    if (repair.revision() != revisions.request)
+        return fail({NavigationIssue::stale});
+    if (moving && demand->reason == RegionalDemandReason::brakingReserve)
+        return fail({NavigationIssue::source, SearchSourceStatus::missingData});
+    return DecisionStatus::waitingForObservation;
+}
+
+DecisionStatus RobotRegionalAttempt::admit(RobotStorage& robot, SourceRevision revision) {
+    auto plan = refinement->takePlan();
+    refinement.reset();
+    if (!plan || !plan->prepared() || repair.revision() != revisions.request)
+        return fail({NavigationIssue::stale});
+    const auto& sequence = *plan->prepared();
+    const auto& movement = sequence.request();
+    const auto edge = authority ? index + 1 : index;
+    if (movement.body.value != robot.body.value || (!authority && movement.initial != initial.state)
+        || (last(edge) && movement.terminal != goal) || (!last(edge) && sequence.phases().empty()))
+        return fail({NavigationIssue::invalidInput});
+    const Window window{revision, movement.terminal, sequence.phases().size()};
+    auto& attempt = *robot.attempt;
+    if (!authority) {
+        if (!plan->execution(authority, attempt.revision, attempt.execution))
+            return fail({NavigationIssue::movement});
+        current = window;
+    } else {
+        const RobotRegionalHandoff handoff{attempt.order.ticket,
+                                           attempt.revision,
+                                           world->revision(),
+                                           revisions.graph,
+                                           current.revision,
+                                           revision,
+                                           movement.initial,
+                                           robot.body.value};
+        RobotRegionalPermit permit{};
+        bool granted = false;
+        const auto checked =
+            invokeHost(robot, {attempt.planning, *robot.memory}, [&](WorkContext& work) {
+                granted = robot.host->permitRegional(handoff, permit, work);
+            });
+        if (checked != DecisionStatus::ready)
+            return fail(hostProblem(checked));
+        if (!granted || permit.handoff != handoff || repair.revision() != revisions.request)
+            return fail({NavigationIssue::stale});
+        const auto status =
+            plan->stageRegional(*authority, permit.identity, route.limits.maximumLoadBytes);
+        if (status != MovementStatus::ready)
+            return fail({NavigationIssue::movement,
+                         SearchSourceStatus::ready,
+                         SearchCreationStatus::ready,
+                         status});
+        successor = window;
+        staged = true;
+    }
+    retries = 0;
+    return DecisionStatus::ready;
+}
+
+DecisionStatus RobotRegionalAttempt::prepare(RobotStorage& robot,
+                                             const MovementObservation& observed) {
+    if (repair.revision() != revisions.request)
+        return fail({NavigationIssue::stale});
+    if (search.path().empty())
+        return select(robot);
+    if (staged || (authority && last(index)))
+        return DecisionStatus::ready;
+    const auto edge = authority ? index + 1 : index;
+    if (edge > std::numeric_limits<std::uint64_t>::max() - revisions.source.revision)
+        return fail({NavigationIssue::invalidInput});
+    const SourceRevision revision{revisions.source.identity, revisions.source.revision + edge};
+    if (!refinement) {
+        auto limits = route.limits;
+        const auto resident = authority ? authority->regionalResidentBytes() : 0;
+        if (resident > limits.maximumLoadBytes)
+            return fail({NavigationIssue::memoryLimit});
+        limits.maximumLoadBytes -= resident;
+        const auto report = search.report();
+        if (!report || report->status != SearchStatus::found)
+            return fail({NavigationIssue::stale});
+        refinement.emplace(builder.refineRegional(repair,
+                                                  *report,
+                                                  search.path(),
+                                                  edge,
+                                                  *route.provider,
+                                                  revision,
+                                                  limits,
+                                                  *robot.memory));
+        if (const auto key = refinement->missingRegion())
+            return missing(robot, *key, observed);
+    }
+    const auto result = refinement->advance(robot.limits.planningStepsPerPoll);
+    if (result.phase == NavigationPhase::planning)
+        return DecisionStatus::ready;
+    if (result.phase != NavigationPhase::ready)
+        return fail(result.problem);
+    return admit(robot, revision);
+}
+
+RobotMovementProposal RobotRegionalAttempt::propose(RobotStorage& robot,
+                                                    const MovementObservation& observed,
+                                                    double step,
+                                                    const AvoidancePhaseInput* avoidance) {
+    if (!authority)
+        return {DecisionStatus::refused, {}};
+    const auto report = authority->report();
+    if (!authority->pending() && !report.interruptionRequested
+        && (report.phase == ExecutionPhase::ready || report.phase == ExecutionPhase::active)) {
+        if (observed.body.value != robot.body.value || observed.source != world->revision())
+            return {DecisionStatus::waitingForObservation, {}};
+        const auto status = prepare(robot, observed);
+        if (problem.issue != NavigationIssue::none) {
+            authority->requestInterruption();
+            if (report.phase == ExecutionPhase::ready)
+                return {status, {}};
+        } else if (!staged && !last(index)) {
+            if (report.phase == ExecutionPhase::ready)
+                return {status, {}};
+            // Never issue a local release for an intermediate destination.
+            if (report.movementIndex + 1 >= current.phases) {
+                fail({NavigationIssue::source, SearchSourceStatus::missingData});
+                authority->requestInterruption();
+            }
+        }
+    }
+    auto proposal = authority->propose(observed, step, avoidance);
+    confirm(proposal.update.event);
+    return {DecisionStatus::ready, std::move(proposal)};
+}
+
+ExecutionUpdate RobotRegionalAttempt::acknowledge(const ExecutionReceipt& receipt) {
+    const auto& pending = authority->pending();
+    const bool transfer = pending && pending->kind() == MovementCommandKind::transition
+                          && pending->regionalContinuation();
+    const auto update = authority->acknowledge(receipt);
+    // Only the native receipt transition commits a new prefix. Unknown,
+    // foreign or duplicate receipts leave the cursor and leases unchanged.
+    if (transfer && update.event == ExecutionEvent::began) {
+        ++index;
+        current = successor;
+        staged = false;
+    }
+    confirm(update.event);
+    return update;
+}
+
+void RobotRegionalAttempt::confirm(ExecutionEvent event) noexcept {
+    if (event != ExecutionEvent::completed)
+        return;
+    // Validate the route epoch at receipt, never again on a read-only poll.
+    // A later publication cannot revoke a previously observed arrival.
+    confirmedArrival = last(index) && !staged && current.terminal == goal
+                       && repair.revision() == revisions.request
+                       && authority->arrival().has_value();
+    if (!confirmedArrival)
+        problem = {NavigationIssue::stale};
+}
+
+RobotRegionalProgress RobotRegionalAttempt::progress(const RobotStorage& robot) const noexcept {
+    const auto active = authority ? authority->regionalResidentBytes() : 0;
+    const auto incoming = refinement ? refinement->regionalResidentBytes() : 0;
+    return {problem,
+            index,
+            active + incoming,
+            robot.attempt->planning.used(),
+            robot.attempt->execution.used()};
+}
+} // namespace rgn::mission_detail

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "detail/robot_storage.h"
+#include "detail/robot_regional.h"
 #include "detail/setup.h"
 
 namespace rgn {
@@ -50,7 +51,7 @@ RobotActionPoll Robot::nextAction(WorkContext& context) noexcept {
         poll.phase = robot.mission->actionPhase();
         return poll;
     }
-    if (robot.attempt && !robot.attempt->session && phase != MissionActionPhase::stopping) {
+    if (robot.attempt && !robot.attempt->opened() && phase != MissionActionPhase::stopping) {
         advanceNavigation(robot, context, poll);
         return poll;
     }
@@ -114,32 +115,31 @@ std::optional<RobotNavigationStatus> Robot::navigation() const noexcept {
     if (data_->busy || !data_->attempt)
         return {};
     const auto& attempt = *data_->attempt;
+    const auto* execution = attempt.authority();
     return RobotNavigationStatus{
         attempt.order.ticket,
         attempt.session ? std::optional{attempt.session->report()} : std::nullopt,
-        attempt.session ? attempt.session->execution() : std::nullopt,
-        attempt.session ? std::optional{attempt.session->configuration().provenance().effective}
-                        : std::nullopt,
+        execution ? std::optional{execution->report()} : std::nullopt,
+        attempt.session    ? std::optional{attempt.session->configuration().provenance().effective}
+        : attempt.regional ? std::optional{data_->profile->configuration.provenance().effective}
+                           : std::nullopt,
         attempt.stopping,
-        data_->receipt && data_->receipt->receipt.ticket == attempt.order.ticket};
+        data_->receipt && data_->receipt->receipt.ticket == attempt.order.ticket,
+        attempt.regional ? std::optional{attempt.regional->progress(*data_)} : std::nullopt};
 }
 
 const MovementCommand* Robot::pendingMovement() const noexcept {
-    return !data_->busy && data_->attempt && data_->attempt->session
-               ? data_->attempt->session->pending()
-               : nullptr;
+    const auto* execution = !data_->busy && data_->attempt ? data_->attempt->authority() : nullptr;
+    return execution && execution->pending() ? &*execution->pending() : nullptr;
 }
 
 std::optional<MovementObservation> Robot::arrival() const noexcept {
-    return !data_->busy && data_->attempt && data_->attempt->session
-               ? data_->attempt->session->arrival()
-               : std::nullopt;
+    return !data_->busy && data_->attempt ? data_->attempt->arrival() : std::nullopt;
 }
 
 std::optional<NavigationStop> Robot::stopped() const noexcept {
-    return !data_->busy && data_->attempt && data_->attempt->session
-               ? data_->attempt->session->stopped()
-               : std::nullopt;
+    const auto* execution = !data_->busy && data_->attempt ? data_->attempt->authority() : nullptr;
+    return execution ? NavigationStop::capture(*execution) : std::nullopt;
 }
 
 RobotMovementProposal Robot::proposeMovement(const MovementObservation& observation,
@@ -147,7 +147,7 @@ RobotMovementProposal Robot::proposeMovement(const MovementObservation& observat
                                              WorkBudget& work,
                                              const AvoidancePhaseInput* avoidance) noexcept {
     auto& robot = *data_;
-    if (robot.busy || !robot.attempt || !robot.attempt->session || robot.receipt
+    if (robot.busy || !robot.attempt || !robot.attempt->opened() || robot.receipt
         || (robot.mission->actionPhase() == MissionActionPhase::stopping
             && !robot.attempt->stopping))
         return {DecisionStatus::refused, {}};
@@ -156,11 +156,15 @@ RobotMovementProposal Robot::proposeMovement(const MovementObservation& observat
     robot.busy = true;
     LeaveSetup leave{robot.busy};
     try {
-        auto proposal = robot.attempt->session->propose(observation, step, avoidance);
-        if (proposal && proposal->command)
+        auto result = robot.attempt->regional
+                          ? robot.attempt->regional->propose(robot, observation, step, avoidance)
+                          : RobotMovementProposal{
+                                DecisionStatus::ready,
+                                robot.attempt->session->propose(observation, step, avoidance)};
+        if (result.proposal && result.proposal->command)
             robot.attempt->issuedMovement = true;
         settleNavigation(robot);
-        return {DecisionStatus::ready, std::move(proposal)};
+        return result;
     } catch (const QuotaResource::LimitExceeded&) {
         return {DecisionStatus::memoryLimit, {}};
     } catch (const std::bad_alloc&) {
@@ -173,14 +177,16 @@ RobotMovementProposal Robot::proposeMovement(const MovementObservation& observat
 RobotMovementUpdate Robot::receiveMovement(const ExecutionReceipt& receipt,
                                            WorkBudget& work) noexcept {
     auto& robot = *data_;
-    if (robot.busy || !robot.attempt || !robot.attempt->session)
+    if (robot.busy || !robot.attempt || !robot.attempt->authority())
         return {DecisionStatus::refused, {}};
     if (!work.consume(1))
         return {DecisionStatus::workLimit, {}};
     robot.busy = true;
     LeaveSetup leave{robot.busy};
     try {
-        auto update = robot.attempt->session->acknowledge(receipt);
+        auto update = robot.attempt->regional
+                          ? std::optional{robot.attempt->regional->acknowledge(receipt)}
+                          : robot.attempt->session->acknowledge(receipt);
         if (update && update->report.authority == ExecutionAuthority::owned)
             robot.attempt->ownedMovement = true;
         settleNavigation(robot);

@@ -198,6 +198,11 @@ public:
     // deliberately nonmovable; never overwrite an existing authority, even
     // an unstarted/terminal one. No allocation, actuation or implicit retirement.
     virtual bool execution(std::optional<MovementExecution>&, SourceRevision) = 0;
+    // Explicit execution grant outlives the transferred authority. Preparation
+    // remains charged to the plan. Extensions must opt in to split accounting.
+    virtual bool execution(std::optional<MovementExecution>&, SourceRevision, WorkBudget&) {
+        return false;
+    }
     // Stages at most one regional successor on the same execution. The host
     // owns the physical permit and its fallback. Refusal keeps the plan unless
     // its window is stale. Apply the aggregate PMR cap also when loading. The

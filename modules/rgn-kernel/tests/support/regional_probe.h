@@ -6,8 +6,20 @@
 #include <chrono>
 #include <cstdio>
 #include <string_view>
+#include <vector>
 
 namespace rgn_tests {
+struct RegionalSample {
+    std::uint64_t sequence, version;
+    rgn::MovementCommandKind kind;
+    rgn::SourceRevision execution, source, model;
+    std::optional<rgn::SourceRevision> region, permit, owner;
+    rgn::MovementState before, initial, terminal;
+    double time, begin, end;
+    bool release;
+    friend bool operator==(const RegionalSample&, const RegionalSample&) = default;
+};
+using RegionalTrace = std::vector<RegionalSample>;
 // Timing is wall-clock diagnostic data. A frontier deadline is on the
 // simulated observation clock, never inferred from how fast the test runs.
 struct RegionalProbe {
@@ -18,8 +30,29 @@ struct RegionalProbe {
     std::size_t commands{}, interruptions{}, transfers{}, allocations{}, summaryAllocations{};
     std::size_t detailPeak{}, summaryPeak{}, joint{}, cachePeak{}, cacheAllocations{};
     std::uint64_t routeWork{}, streamWork{};
+    RegionalTrace* trace{};
 
     void submit(const rgn::MovementCommand& command) {
+        if (trace) {
+            const auto& before = command.before();
+            const auto& request = command.candidate().request();
+            trace->push_back({command.sequence(),
+                              before.version,
+                              command.kind(),
+                              command.execution(),
+                              before.source,
+                              command.candidate().modelRevision(),
+                              command.regionalRevision(),
+                              command.regionalContinuation(),
+                              before.owner,
+                              before.state,
+                              request.initial,
+                              request.terminal,
+                              before.time,
+                              command.begin(),
+                              command.end(),
+                              command.releasesAtPhaseEnd()});
+        }
         if (++commands == 1)
             firstCommand = elapsed();
         if (command.kind() == rgn::MovementCommandKind::interrupt)

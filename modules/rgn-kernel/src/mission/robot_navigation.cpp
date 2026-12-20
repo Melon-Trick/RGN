@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "detail/robot_storage.h"
+#include "detail/robot_host.h"
+#include "detail/robot_regional.h"
 #include "detail/setup.h"
 #include <limits>
 
@@ -28,24 +29,11 @@ bool waitsForInput(DecisionStatus status) noexcept {
 template <class Read>
 auto readHost(RobotStorage& robot, WorkContext& upstream, Read read) noexcept
     -> decltype(read(upstream)) {
-    QuotaResource memory(robot.limits.maximumHostScratchBytes, upstream.memory);
-    WorkContext context{upstream.work, memory};
-    try {
-        auto input = read(context);
-        if (context.work.exhausted())
-            return {DecisionStatus::workLimit, {}};
-        if (memory.exhausted())
-            return {DecisionStatus::memoryLimit, {}};
-        if (memory.allocationFailed())
-            return {DecisionStatus::allocationFailure, {}};
-        return input;
-    } catch (const QuotaResource::LimitExceeded&) {
-        return {DecisionStatus::memoryLimit, {}};
-    } catch (const std::bad_alloc&) {
-        return {DecisionStatus::allocationFailure, {}};
-    } catch (...) {
-        return {DecisionStatus::callbackFailure, {}};
-    }
+    decltype(read(upstream)) input{};
+    const auto status = invokeHost(robot, upstream, [&](WorkContext& work) { input = read(work); });
+    if (status != DecisionStatus::ready)
+        return {status, {}};
+    return input;
 }
 
 RobotNavigationInput resolve(RobotStorage& robot, WorkContext& context) noexcept {
@@ -54,7 +42,8 @@ RobotNavigationInput resolve(RobotStorage& robot, WorkContext& context) noexcept
     });
     if (input.status != DecisionStatus::ready)
         return {input.request ? DecisionStatus::invalidInput : input.status, {}};
-    if (!input.request || !input.request->world || !input.request->snapshot
+    if (!input.request || !input.request->world || (!robot.regional && !input.request->snapshot)
+        || bool(input.request->regional) != bool(robot.regional)
         || !input.request->executionIdentity
         || input.request->observation.body.value != robot.body.value
         || input.request->observation.owner)
@@ -75,6 +64,26 @@ void openSession(RobotStorage& robot, WorkContext& context, RobotActionPoll& pol
     auto& attempt = *robot.attempt;
     auto& value = *input.request;
     attempt.revision.identity = value.executionIdentity;
+    if (value.regional) {
+        const auto& route = *value.regional;
+        const RegionalStreamingHorizon horizon{
+            0, 0, route.guaranteedDeceleration, route.responseTime, route.preparationTime};
+        if (!route.topology || !route.provider || !horizon.predict()
+            || (value.snapshot && value.snapshot != value.world)
+            || value.initial.state != value.observation.state || value.stopped
+            || value.initial.domain || value.goal.domain) {
+            poll.status = DecisionStatus::invalidInput;
+            record(robot, MissionActionReceiptKind::rejected);
+            return;
+        }
+        attempt.regional = std::allocate_shared<RobotRegionalAttempt>(
+            std::pmr::polymorphic_allocator<RobotRegionalAttempt>(robot.memory), robot, value);
+        poll.navigation = attempt.regional->problem;
+        record(robot,
+               poll.navigation.issue == NavigationIssue::none ? MissionActionReceiptKind::accepted
+                                                              : MissionActionReceiptKind::rejected);
+        return;
+    }
     auto request = robot.context->agent(robot.body);
     request.usingProfile(*robot.profile)
         .in(std::move(value.world))
@@ -144,6 +153,27 @@ void planOrAdmit(RobotStorage& robot, WorkContext& context, RobotActionPoll& pol
 }
 }
 
+const MovementExecution* RobotNavigationAttempt::authority() const noexcept {
+    if (regional && regional->authority)
+        return &*regional->authority;
+    return session ? session->currentAuthority() : nullptr;
+}
+
+std::optional<MovementObservation> RobotNavigationAttempt::arrival() const noexcept {
+    if (session)
+        return session->arrival();
+    if (!regional || !regional->confirmedArrival)
+        return {};
+    return regional->authority->arrival();
+}
+
+void RobotNavigationAttempt::interrupt() noexcept {
+    if (session)
+        static_cast<void>(session->requestInterruption());
+    else if (regional && regional->authority)
+        regional->authority->requestInterruption();
+}
+
 void beginNavigation(RobotStorage& robot,
                      MissionActionOrder order,
                      RobotActionPoll& poll) noexcept {
@@ -173,37 +203,39 @@ void beginNavigation(RobotStorage& robot,
 void stopNavigation(RobotStorage& robot) noexcept {
     auto& attempt = *robot.attempt;
     attempt.stopping = true;
-    if (!attempt.session || !attempt.session->execution()) {
+    if (!attempt.authority()) {
         if (attempt.session)
             attempt.session->cancel();
         record(robot, MissionActionReceiptKind::cancelled);
         return;
     }
-    static_cast<void>(attempt.session->requestInterruption());
+    attempt.interrupt();
     settleNavigation(robot);
 }
 
 void settleNavigation(RobotStorage& robot) noexcept {
-    if (!robot.attempt || !robot.attempt->session || robot.receipt)
+    if (!robot.attempt || robot.receipt)
         return;
     const auto& attempt = *robot.attempt;
-    const auto& session = *attempt.session;
-    const auto report = session.execution();
-    if (!report || report->authority != ExecutionAuthority::notOwned || session.pending())
+    const auto* execution = attempt.authority();
+    if (!execution || execution->pending())
         return;
-    if (session.arrival()) {
+    const auto report = execution->report();
+    if (report.authority != ExecutionAuthority::notOwned)
+        return;
+    if (attempt.arrival()) {
         record(robot, MissionActionReceiptKind::succeeded);
-    } else if (session.stopped()) {
+    } else if (execution->stopped()) {
         record(robot,
                attempt.stopping ? MissionActionReceiptKind::cancelled
                                 : MissionActionReceiptKind::failed);
-    } else if (report->phase == ExecutionPhase::interrupted && !attempt.issuedMovement) {
+    } else if (report.phase == ExecutionPhase::interrupted && !attempt.issuedMovement) {
         record(robot,
                attempt.stopping ? MissionActionReceiptKind::cancelled
                                 : MissionActionReceiptKind::failed);
     } else if ((!attempt.stopping || !attempt.ownedMovement)
-               && (report->phase == ExecutionPhase::failed
-                   || report->phase == ExecutionPhase::completed)) {
+               && (report.phase == ExecutionPhase::failed
+                   || report.phase == ExecutionPhase::completed)) {
         record(robot, MissionActionReceiptKind::failed);
     }
 }
@@ -223,9 +255,14 @@ DecisionStatus flushRobotReceipt(RobotStorage& robot, WorkBudget& work) noexcept
 void advanceNavigation(RobotStorage& robot, WorkContext& context, RobotActionPoll& poll) noexcept {
     auto& attempt = *robot.attempt;
     try {
-        if (!attempt.session)
+        if (!attempt.opened())
             openSession(robot, context, poll);
-        else if (!attempt.session->execution())
+        else if (attempt.regional && !attempt.authority()) {
+            poll.status = attempt.regional->prepare(robot, attempt.regional->initial);
+            poll.navigation = attempt.regional->problem;
+            if (poll.navigation.issue != NavigationIssue::none)
+                record(robot, MissionActionReceiptKind::failed);
+        } else if (!attempt.authority())
             planOrAdmit(robot, context, poll);
         else
             settleNavigation(robot);
@@ -239,12 +276,12 @@ void advanceNavigation(RobotStorage& robot, WorkContext& context, RobotActionPol
     }
     if (robot.receipt)
         return;
-    if (!attempt.session) {
+    if (!attempt.opened()) {
         record(robot, MissionActionReceiptKind::rejected);
-    } else if (!attempt.session->execution()) {
+    } else if (!attempt.authority()) {
         record(robot, MissionActionReceiptKind::failed);
     } else {
-        static_cast<void>(attempt.session->requestInterruption());
+        attempt.interrupt();
         settleNavigation(robot);
     }
 }

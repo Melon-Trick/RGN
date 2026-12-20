@@ -98,6 +98,10 @@ RobotBuilder& RobotBuilder::in(const NavigationContext& context) noexcept {
     context_ = context;
     return *this;
 }
+RobotBuilder& RobotBuilder::regional(std::shared_ptr<const SearchRegistry> registry) noexcept {
+    regional_ = std::move(registry);
+    return *this;
+}
 
 RobotBuilder& RobotBuilder::host(std::shared_ptr<RobotHost> host) noexcept {
     host_ = std::move(host);
@@ -115,7 +119,7 @@ RobotOpen
 RobotBuilder::open(RobotLimits limits, WorkContext& context, MissionTime start) const noexcept {
     if (!mission_ || !mission_->data_ || !host_
         || (!navigationActions_.empty()
-            && (!profile_ || !context_ || !limits.planningStepsPerPoll)))
+            && (!profile_ || bool(context_) == bool(regional_) || !limits.planningStepsPerPoll)))
         return {DecisionStatus::invalidInput, {}};
     if (navigationActions_.size() > limits.maximumNavigationActions)
         return {DecisionStatus::nodeLimit, {}};
@@ -132,6 +136,7 @@ RobotBuilder::open(RobotLimits limits, WorkContext& context, MissionTime start) 
         robot->body = body_;
         robot->limits = limits;
         robot->context = context_;
+        robot->regional = regional_;
         robot->profile = profile_;
         robot->host = host_;
         robot->actions.reserve(navigationActions_.size());

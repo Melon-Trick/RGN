@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
+#include <rgn/mission/robot.h>
+#include <rgn/mission/robot_regional.h>
 #include <rgn/navigation/navigation.h>
 #include <rgn/navigation/regional_route.h>
 #include <rgn/planning/joined_movement.h>
@@ -2559,7 +2561,7 @@ enum class StoppedRouteCase {
 };
 
 struct StreamedRouteFixture {
-    explicit StreamedRouteFixture(const std::shared_ptr<Atlas>& atlas)
+    explicit StreamedRouteFixture(const std::shared_ptr<Atlas>& atlas, bool deferLast = false)
         : revisions{{{atlas->detailKey({firstRegion, 1})},
                      {atlas->detailKey({firstRegion + 1, 1})},
                      {atlas->detailKey({firstRegion + 2, 1})}}},
@@ -2572,9 +2574,10 @@ struct StreamedRouteFixture {
                  controls) {
         atlas->cache = &cache;
         atlas->streaming = true;
-        const std::array initial{RegionalStreamingObservation{revisions[0].key, {}},
-                                 RegionalStreamingObservation{revisions[1].key, {}},
-                                 RegionalStreamingObservation{revisions[2].key, {}}};
+        const std::array keys{RegionalStreamingObservation{revisions[0].key, {}},
+                              RegionalStreamingObservation{revisions[1].key, {}},
+                              RegionalStreamingObservation{revisions[2].key, {}}};
+        const auto initial = std::span{keys}.first(keys.size() - std::size_t(deferLast));
         require(stream.advance(initial, {initial.size(), initial.size(), 1}, work).submitted
                     == initial.size(),
                 "initial regional suffix is built through the worker path");
@@ -3075,10 +3078,13 @@ void localWindowCompletion(Domain domain) {
     require(!resource.live, "the diagnostic must release its entire window");
 }
 
-void regionalProbe(Domain domain, std::string_view scenario) {
+void regionalProbe(Domain domain,
+                   std::string_view scenario,
+                   rgn_tests::RegionalTrace* trace = nullptr) {
     constexpr std::size_t windows = 3;
     RegionalTiming timing;
     RegionalProbe probe;
+    probe.trace = trace;
     const bool ready = scenario == "ready";
     if (ready) {
         MovingRouteSettings settings;
@@ -3097,6 +3103,301 @@ void regionalProbe(Domain domain, std::string_view scenario) {
                 && probe.interruptions == (ready ? 0u : 1u) && probe.transfers == (ready ? 2u : 1u),
             "only a settled stop may replace the authority");
     probe.print(domain == Domain::ground ? "ground" : "volume", scenario, step);
+}
+
+enum class RouteCase {
+    ready,
+    late,
+    missing,
+    wrongPermit,
+    wrongGoal,
+    stale,
+    revoked,
+    cancel,
+    reconcile,
+    planningLimit,
+    executionLimit,
+    memoryLimit,
+    movingDemand,
+    throwingPermit,
+    staleArrival,
+    afterArrival
+};
+
+struct RegionalRobotHost final : RobotHost {
+    Domain domain;
+    RouteCase scenario;
+    std::uint64_t count;
+    std::shared_ptr<PhysicalWorld> world;
+    std::shared_ptr<Atlas> atlas;
+    std::shared_ptr<AtlasTopology> topology;
+    MovementState destination;
+    MovingHost target;
+    MissionActionTicket ticket{};
+    std::optional<RobotRegionalDemand> demandToPublish;
+    std::size_t resolutions{}, permits{}, requests{};
+    static constexpr SourceRevision first{53, 1}, owner{56, 1};
+
+    RegionalRobotHost(Domain type, RouteCase mode, std::uint64_t windows)
+        : domain(type), scenario(mode), count(windows),
+          world(std::make_shared<PhysicalWorld>(type)), atlas(std::make_shared<Atlas>(type, true)),
+          topology(std::make_shared<AtlasTopology>(*atlas, count)),
+          destination(anchor(type, true, true)),
+          target{*world, {body, worldRevision, 1, 0, anchor(type, false, true), {}}, first, {}} {
+        target.observed.state.position = target.observed.state.position + origin(0);
+        destination.position = destination.position + origin(count - 1);
+        if (mode == RouteCase::wrongGoal)
+            ++destination.hostState;
+        if (mode == RouteCase::missing || mode == RouteCase::movingDemand)
+            atlas->absent = firstRegion + count - 1;
+    }
+
+    ConditionReading read(PredicateId, const MissionObservationView&, WorkContext&) override {
+        return {DecisionStatus::ready, ConditionTruth::trueValue};
+    }
+
+    RobotNavigationInput
+    resolveNavigation(const MissionActionOrder& order, MovementBody actor, WorkContext&) override {
+        require(order.input == MissionValue{std::int64_t(count)} && actor.value == body.value,
+                "same typed global destination and body");
+        ++resolutions;
+        ticket = order.ticket;
+        auto route = std::make_shared<RobotRegionalRoute>(
+            RobotRegionalRoute{topology,
+                               atlas,
+                               {0},
+                               {count},
+                               {windowBytes, scenario == RouteCase::memoryLimit ? 0 : windowBytes},
+                               2,
+                               1,
+                               step,
+                               step});
+        return {DecisionStatus::ready,
+                RobotNavigationRequest{world,
+                                       {},
+                                       target.observed,
+                                       {target.observed.state, {}},
+                                       {destination, {}},
+                                       {first, topology->revision(), {64, 1}},
+                                       owner.identity,
+                                       {},
+                                       std::move(route)}};
+    }
+
+    void requestRegion(const RobotRegionalDemand& demand, WorkContext&) override {
+        require(demand.ticket == ticket && demand.body.value == body.value
+                    && demand.world == worldRevision && demand.topology == topology->revision()
+                    && demand.region == SourceRevision{firstRegion + count - 1, 1},
+                "only the absent regional dependency may be requested");
+        ++requests;
+        if (scenario == RouteCase::movingDemand)
+            require(target.observed.owner == owner && demand.priority.usefulTime > 0
+                        && demand.priority.reason == RegionalDemandReason::prefetch,
+                    "moving demand uses current speed");
+        else
+            require(!target.observed.owner && demand.priority.usefulTime == 0
+                        && demand.priority.reason == RegionalDemandReason::brakingReserve,
+                    "blocked departure is urgent");
+        if (scenario == RouteCase::late)
+            demandToPublish = demand;
+        else if (scenario != RouteCase::missing)
+            atlas->absent.reset();
+    }
+
+    bool permitRegional(const RobotRegionalHandoff& handoff,
+                        RobotRegionalPermit& result,
+                        WorkContext&) override {
+        require(handoff.ticket == ticket && handoff.body == body.value
+                    && handoff.world == worldRevision && handoff.execution == owner
+                    && handoff.current == target.region && !target.permit
+                    && handoff.topology == topology->revision()
+                    && handoff.successor
+                           == SourceRevision{first.identity, handoff.current.revision + 1},
+                "only one exact successor is requested under this owner");
+        result = {handoff, {57, ++permits}};
+        if (scenario == RouteCase::throwingPermit)
+            throw std::runtime_error("host permit failure");
+        if (scenario == RouteCase::wrongPermit)
+            ++result.handoff.ticket.attempt;
+        if (scenario == RouteCase::stale)
+            ++topology->version.revision;
+        target.permit =
+            PortPermit{result.identity, handoff.current, handoff.successor, handoff.frontier};
+        return true;
+    }
+};
+
+void robotRoute(Domain domain,
+                RouteCase scenario,
+                std::uint64_t count = 3,
+                rgn_tests::RegionalTrace* trace = nullptr) {
+    RegionalProbe probe;
+    probe.trace = trace;
+    TrackingResource memory;
+    WorkBudget grant(credits);
+    WorkContext context{grant, memory};
+    auto host = std::make_shared<RegionalRobotHost>(domain, scenario, count);
+    std::optional<StreamedRouteFixture> streamed;
+    if (scenario == RouteCase::late)
+        streamed.emplace(host->atlas, true);
+    host->target.probe = &probe;
+    auto& target = host->target;
+    RobotJourneyLimits limits{
+        {{2, 1 << 16, 1 << 16, 0, 0}, 1 << 24, 1, 1 << 16, credits, credits, 4096},
+        16384,
+        32768,
+        8192};
+    if (scenario == RouteCase::planningLimit)
+        limits.robot.planningCredits = 1;
+    if (scenario == RouteCase::executionLimit)
+        limits.robot.executionCredits = 0;
+    {
+        const auto config = fixtureConfiguration();
+        auto opened = RobotBuilder(51, body)
+                          .usingProfile({config, {}})
+                          .regional(std::make_shared<SearchRegistry>())
+                          .host(host)
+                          .navigateTo(std::int64_t(count), limits, context);
+        require(opened.journey.has_value(), "open the native regional journey");
+        auto& journey = *opened.journey;
+        bool lost = false;
+        std::size_t peakResident{};
+        for (std::size_t tick = 0; tick < 256 && !journey.finished(); ++tick) {
+            const auto update = journey.tick({}, target.observed, step, context);
+            if (host->demandToPublish) {
+                const auto& demand = *host->demandToPublish;
+                const std::array corridor{host->atlas->detailKey(demand.region)};
+                const std::array frame{demand.priority.observe(corridor)};
+                auto& io = *streamed;
+                require(!update.command
+                            && io.stream.advance(frame, {1, 0, 3}, io.work).submitted == 1
+                            && io.executor.queued.front()->key() == corridor.front(),
+                        "the exact missing key reaches the shared stream before departure");
+                io.executor.finish(0);
+                require(io.stream.advance(frame, {0, 1, 4}, io.work).published == 1
+                            && host->atlas->retainedBuilds == 3
+                            && io.cache.residence().peakBytes <= io.quota->limit(),
+                        "publish one late detail under the original cache quota");
+                host->demandToPublish.reset();
+            }
+            if (const auto state = journey.navigation(); state && host->resolutions) {
+                require(state->ticket == host->ticket, "window changes retain the action ticket");
+                if (state->regional) {
+                    peakResident = std::max(peakResident, state->regional->residentBytes);
+                    require(peakResident <= windowBytes
+                                && state->regional->planningWork <= limits.robot.planningCredits
+                                && state->regional->executionWork <= limits.robot.executionCredits,
+                            "each grant and the aggregate regional cap remain independent");
+                }
+            }
+            if (!update.command)
+                continue;
+            const auto& command = *update.command;
+            require(command.execution() == host->owner && command.sequence() == probe.commands + 1
+                        && !journey.arrival(),
+                    "commands stay ordered under one physical execution");
+            const auto receipt = target.apply(command);
+            if (command.kind() == MovementCommandKind::transition && command.regionalContinuation()
+                && scenario == RouteCase::reconcile && !lost) {
+                lost = true;
+                auto foreign = receipt;
+                ++foreign.execution.revision;
+                require(journey.receiveMovement(foreign, grant).status
+                            == DecisionStatus::invalidInput,
+                        "foreign receipt does not own the handoff");
+                const ExecutionReceipt unknown{
+                    receipt.execution, receipt.sequence, ExecutionReceiptStatus::unknown, {}, {}};
+                require(journey.receiveMovement(unknown, grant).update->event
+                                == ExecutionEvent::awaitingReceipt
+                            && !journey.tick({}, target.observed, step, context).command
+                            && journey.pendingMovement() && !journey.arrival(),
+                        "no replay while outcome unknown");
+            }
+            if (command.final() && scenario == RouteCase::staleArrival)
+                ++host->topology->version.revision;
+            require(journey.receiveMovement(receipt, grant).status == DecisionStatus::ready,
+                    "acknowledge the actual command exactly once");
+            if (command.final() && scenario == RouteCase::afterArrival)
+                ++host->topology->version.revision;
+            if (target.brakingReserved) {
+                require(!journey.arrival() && !journey.finished(),
+                        "a moving port cannot finish the mission");
+                if (scenario == RouteCase::cancel)
+                    journey.cancel();
+                if (scenario == RouteCase::revoked)
+                    target.permit->available = false;
+            }
+        }
+        require(journey.finished() && !target.observed.owner && !journey.pendingMovement()
+                    && host->resolutions == 1,
+                "one action settles without an outstanding physical grant");
+        if (scenario == RouteCase::ready || scenario == RouteCase::late
+            || scenario == RouteCase::reconcile || scenario == RouteCase::movingDemand
+            || scenario == RouteCase::afterArrival) {
+            require(journey.phase() == RobotJourneyPhase::arrived && journey.arrival()
+                        && journey.arrival()->state == host->destination
+                        && target.observed.state == host->destination
+                        && probe.transfers == count - 1 && probe.interruptions == 0
+                        && host->permits == count - 1 && lost == (scenario == RouteCase::reconcile)
+                        && host->requests
+                               == std::size_t(scenario == RouteCase::late
+                                              || scenario == RouteCase::movingDemand),
+                    "arrival needs the actual global destination and each confirmed transfer");
+            const auto progress = journey.navigation()->regional;
+            require(progress && progress->confirmedTransfers == count - 1
+                        && progress->residentBytes == 0 && progress->executionWork > 0
+                        && progress->planningWork > 0 && peakResident > 0,
+                    "retain the final counters after retiring the windows");
+        } else if (scenario == RouteCase::staleArrival) {
+            require(journey.phase() == RobotJourneyPhase::failed && !journey.arrival()
+                        && journey.problem().issue == NavigationIssue::stale,
+                    "a superseded route at receipt cannot prove arrival");
+        } else if (scenario == RouteCase::cancel || scenario == RouteCase::revoked) {
+            require(journey.stopped() && !journey.arrival() && probe.interruptions == 1
+                        && journey.phase()
+                               == (scenario == RouteCase::cancel ? RobotJourneyPhase::cancelled
+                                                                 : RobotJourneyPhase::failed),
+                    "only an applied stop releases the original authority");
+        } else {
+            require(journey.phase() == RobotJourneyPhase::failed && !journey.arrival()
+                        && !probe.commands,
+                    "failed preparation or admission must have no physical effect");
+            if (scenario == RouteCase::missing)
+                require(host->requests == 2 && journey.problem().source == Status::missingData,
+                        "unchanged missing dependency has bounded retries and a reason");
+            if (scenario == RouteCase::throwingPermit)
+                require(host->permits == 1
+                            && journey.problem().issue == NavigationIssue::callbackFailure,
+                        "throwing permit service cannot be retried implicitly");
+            if (scenario == RouteCase::planningLimit)
+                require(journey.problem().issue == NavigationIssue::workLimit,
+                        "planning grant identified");
+            if (scenario == RouteCase::executionLimit)
+                require(journey.problem().movement == MovementStatus::workLimit
+                            && host->permits == 1,
+                        "actual transfer consumes execution credits only after preparation");
+            if (scenario == RouteCase::memoryLimit)
+                require(journey.problem().source == Status::memoryLimit, "detail quota identified");
+        }
+        if (scenario == RouteCase::ready) {
+            const auto progress = journey.navigation()->regional;
+            std::printf("robot-region %s %llu %lld %lld %lld %zu %zu %zu %zu %llu %llu %llu %zu\n",
+                        domain == Domain::ground ? "ground" : "volume",
+                        static_cast<unsigned long long>(count),
+                        static_cast<long long>(probe.firstCommand.count()),
+                        static_cast<long long>(probe.firstMotion.count()),
+                        static_cast<long long>(probe.elapsed().count()),
+                        probe.commands,
+                        probe.transfers,
+                        memory.peak,
+                        memory.allocations,
+                        static_cast<unsigned long long>(grant.used()),
+                        static_cast<unsigned long long>(progress->planningWork),
+                        static_cast<unsigned long long>(progress->executionWork),
+                        peakResident);
+        }
+    }
+    require(!memory.live, "journey releases the route, both windows, and mission state");
 }
 
 void moving(Domain domain) {
@@ -3704,7 +4005,39 @@ int main(int argc, char** argv) {
         if (argc != 2)
             return 2;
         const std::string_view category = argv[1];
-        if (category == "probe-local") {
+        if (category == "robot-ground" || category == "robot-volume") {
+            const auto domain = category == "robot-ground" ? Domain::ground : Domain::volume;
+            robotRoute(domain, RouteCase::ready, 1);
+            rgn_tests::RegionalTrace manual, automatic;
+            regionalProbe(domain, "ready", &manual);
+            robotRoute(domain, RouteCase::ready, 3, &automatic);
+            require(
+                !manual.empty() && manual == automatic,
+                "Robot preserves each observed state, command, permit and release of the manual route");
+            robotRoute(domain, RouteCase::late);
+            robotRoute(domain, RouteCase::movingDemand, 4);
+        } else if (category == "robot-refusals") {
+            for (auto mode : {RouteCase::missing,
+                              RouteCase::wrongPermit,
+                              RouteCase::wrongGoal,
+                              RouteCase::stale,
+                              RouteCase::throwingPermit})
+                robotRoute(Domain::volume, mode, mode == RouteCase::wrongGoal ? 2 : 3);
+        } else if (category == "robot-receipts") {
+            for (auto mode : {RouteCase::reconcile,
+                              RouteCase::cancel,
+                              RouteCase::revoked,
+                              RouteCase::staleArrival,
+                              RouteCase::afterArrival})
+                robotRoute(Domain::volume, mode);
+        } else if (category == "robot-resources") {
+            for (auto mode :
+                 {RouteCase::planningLimit, RouteCase::executionLimit, RouteCase::memoryLimit})
+                robotRoute(Domain::volume, mode);
+        } else if (category == "robot-profile") {
+            for (auto domain : {Domain::ground, Domain::volume})
+                robotRoute(domain, RouteCase::ready);
+        } else if (category == "probe-local") {
             localWindowCompletion(Domain::ground);
             localWindowCompletion(Domain::volume);
         } else if (category == "probe-ready" || category == "probe-late"
