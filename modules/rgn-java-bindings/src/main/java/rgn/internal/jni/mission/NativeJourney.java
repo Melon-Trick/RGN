@@ -13,6 +13,7 @@ import rgn.mission.MissionValue;
 import rgn.mission.Robot;
 import rgn.mission.RobotHost;
 import rgn.mission.RobotJourney;
+import rgn.mission.RobotTrace;
 import rgn.movement.Observation;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Status;
@@ -32,13 +33,40 @@ final class NativeJourney extends NativeRobotPeer implements RobotJourney {
     @Override
     public Step tick(long nowNanos, Observation observation, double step, long work,
                      Optional<Robot.Avoidance> avoidance) {
+        return drive(nowNanos, observation, step, work, avoidance, null);
+    }
+
+    @Override
+    public RobotTrace.Status startRecording(RobotTrace.Scenario scenario, RobotTrace.Limits limits) {
+        return call(handle -> NativeTrace.start(handle, Objects.requireNonNull(scenario),
+                                                Objects.requireNonNull(limits)));
+    }
+    @Override
+    public Step tickRecorded(long nowNanos, Observation observation, double step, long work,
+                             Optional<Robot.Avoidance> avoidance, byte[] events) {
+        return drive(nowNanos, observation, step, work, avoidance, Objects.requireNonNull(events));
+    }
+    @Override
+    public void missingTraceInput() {
+        call(handle -> {
+            NativeTrace.missing(handle);
+            return null;
+        });
+    }
+    @Override
+    public RobotTrace.Capture capture() {
+        return call(NativeTrace::capture);
+    }
+
+    private Step drive(long nowNanos, Observation observation, double step, long work,
+                       Optional<Robot.Avoidance> avoidance, byte[] events) {
         requireWork(work);
         Objects.requireNonNull(observation);
         Objects.requireNonNull(avoidance);
         return call(handle
                     -> tickValue(handle, nowNanos, observation, step, work,
                                  NativeRobot.neighbors(avoidance),
-                                 avoidance.map(Robot.Avoidance::maximumInputBytes).orElse(0L))
+                                 avoidance.map(Robot.Avoidance::maximumInputBytes).orElse(0L), events)
                            .publicValue());
     }
 
@@ -74,7 +102,8 @@ final class NativeJourney extends NativeRobotPeer implements RobotJourney {
                             long startNanos, Actuation actuation);
     private static native Tick tickValue(long handle, long nowNanos, Observation observation,
                                          double step, long work,
-                                         NativeAvoidance.Independent neighbors, long maximumBytes);
+                                         NativeAvoidance.Independent neighbors, long maximumBytes,
+                                         byte[] events);
     private static native void cancelValue(long handle);
     private static native boolean finishedValue(long handle);
     private static native Phase phaseValue(long handle);

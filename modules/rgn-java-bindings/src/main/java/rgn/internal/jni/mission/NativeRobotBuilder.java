@@ -17,6 +17,7 @@ import rgn.mission.Robot.Limits;
 import rgn.mission.Robot.Open;
 import rgn.mission.RobotHost;
 import rgn.mission.RobotJourney;
+import rgn.mission.RobotTrace;
 import rgn.mission.StateMachine;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.profile.NavigationProfile;
@@ -106,12 +107,25 @@ public final class NativeRobotBuilder implements Builder {
     public RobotJourney.Open navigateTo(MissionValue destination, RobotJourney.Limits limits,
                                         long work, long startNanos,
                                         Optional<RobotJourney.Actuation> actuation) {
+        requireJourney(destination, limits);
+        return NativeJourney.open(owner, body, profile == null ? null : NativeProfile.nativeValue(profile),
+                                  context(work), selection(), host, destination, limits, work, startNanos,
+                                  actuation.orElse(null));
+    }
+
+    @Override
+    public RobotTrace.Report replayTo(MissionValue destination, RobotJourney.Limits limits,
+                                      long work, long startNanos, RobotTrace.Replay input) {
+        requireJourney(destination, limits);
+        return NativeTrace.replay(owner, body, profile == null ? null : NativeProfile.nativeValue(profile),
+                                  context(work), selection(), host, destination, limits, work,
+                                  startNanos, Objects.requireNonNull(input));
+    }
+
+    private void requireJourney(MissionValue destination, RobotJourney.Limits limits) {
         Objects.requireNonNull(destination);
         Objects.requireNonNull(limits);
         if (mission != null || actions.length != 0)
             throw new IllegalStateException("A standard journey supplies its own mission and actions");
-        return NativeJourney.open(owner, body, profile == null ? null : NativeProfile.nativeValue(profile),
-                                  context(work), selection(), host, destination, limits, work, startNanos,
-                                  actuation.orElse(null));
     }
 }

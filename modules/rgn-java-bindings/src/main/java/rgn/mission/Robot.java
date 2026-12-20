@@ -93,6 +93,9 @@ public interface Robot extends AutoCloseable {
         Builder host(RobotHost host);
         Builder navigationActions(Resource movement, Id... actions);
         Open open(Limits limits, long work, long startNanos);
+        /** Opens a fresh isolated journey. No physical target or command escapes. */
+        RobotTrace.Report replayTo(MissionValue destination, RobotJourney.Limits limits,
+                                   long work, long startNanos, RobotTrace.Replay input);
         RobotJourney.Open navigateTo(MissionValue destination, RobotJourney.Limits limits,
                                      long work, long startNanos,
                                      Optional<RobotJourney.Actuation> actuation);

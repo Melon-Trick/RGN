@@ -7,7 +7,7 @@ import java.lang.annotation.Native;
 
 /** Internal class-loader-local native library owner. Not a supported public API. */
 public final class NativeLibrary {
-    @Native private static final int JNI_REVISION = 131;
+    @Native private static final int JNI_REVISION = 132;
     private static Path library;
     private NativeLibrary() {}
 

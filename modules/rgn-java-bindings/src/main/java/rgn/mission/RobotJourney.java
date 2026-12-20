@@ -57,6 +57,12 @@ public interface RobotJourney extends AutoCloseable {
     default Step tick(long nowNanos, Observation observation, double step, long work) {
         return tick(nowNanos, observation, step, work, Optional.empty());
     }
+    /** Enable once before the first tick of a command-returning journey. */
+    RobotTrace.Status startRecording(RobotTrace.Scenario scenario, RobotTrace.Limits limits);
+    Step tickRecorded(long nowNanos, Observation observation, double step, long work,
+                      Optional<Robot.Avoidance> avoidance, byte[] events);
+    void missingTraceInput();
+    RobotTrace.Capture capture();
     void cancel();
     boolean finished();
     Phase phase();

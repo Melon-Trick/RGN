@@ -1,17 +1,25 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import static java.nio.charset.StandardCharsets.US_ASCII;
+
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.function.DoubleFunction;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.navigation.context.RequestWorld;
 import rgn.internal.jni.navigation.profile.BoundProfile;
+import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.mission.MissionAction;
 import rgn.mission.MissionActionPlan;
@@ -30,6 +38,7 @@ import rgn.mission.MissionValue.Kind;
 import rgn.mission.Robot;
 import rgn.mission.RobotHost;
 import rgn.mission.RobotJourney;
+import rgn.mission.RobotTrace;
 import rgn.mission.StateMachine;
 import rgn.mission.StateMachine.Entry;
 import rgn.mission.StateMachine.StateId;
@@ -39,6 +48,7 @@ import rgn.movement.MovementPhase;
 import rgn.movement.MovementTrajectory;
 import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
+import rgn.movement.State;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.execution.MovementExecution.Command;
@@ -111,6 +121,8 @@ public final class JniMissionRobotContract {
         private final boolean followed;
         private int validations, resolutions, permissions;
         private boolean waiting;
+        private Supplier<NativeProfile> profile = () -> JniMovementSourceContract.repairProfile("rgn.lpastar");
+        private DoubleFunction<State> stateAt = JniMovementSourceContract::state;
         private RuntimeException failure;
         private Guide borrowed;
 
@@ -166,7 +178,7 @@ public final class JniMissionRobotContract {
                 return NavigationInput.unavailable(MissionStatus.WAITING_FOR_OBSERVATION);
             return NavigationInput.ready(
                 new Route(live, snapshot, body.current, new Endpoint(body.current.state(), Optional.empty()),
-                          new Endpoint(JniMovementSourceContract.state(2), Optional.empty()),
+                          new Endpoint(stateAt.apply(2), Optional.empty()),
                           REVISIONS, executionIdentity, Optional.empty()));
         }
 
@@ -190,12 +202,13 @@ public final class JniMissionRobotContract {
     private static <T> T withBuilder(Host host, long owner, Function<Robot.Builder, T> operation) {
         var source = new JniSessionContract.Host();
         source.body = host.body.current.body();
+        source.stateAt = host.stateAt;
         try (var context = JniPublicContextContract.source(
                 source,
                 new NavigationContext.Limits(16, 16, 16, BYTES, WORK, BYTES, BYTES));
              var profile = BoundProfile.adopt(host.followed
                  ? JniFollowingContract.profile("rgn.seek", true, Optional.empty())
-                 : JniMovementSourceContract.repairProfile("rgn.lpastar"))) {
+                 : host.profile.get())) {
             return operation.apply(Robot.builder(owner, source.body).usingProfile(profile)
                                        .in(context).host(host));
         }
@@ -538,7 +551,13 @@ public final class JniMissionRobotContract {
     }
 
     private static void explicitJourney(Host host, List<Evidence> trace, long[] times) {
+        explicitJourney(host, trace, times, false);
+    }
+
+    private static byte[] explicitJourney(Host host, List<Evidence> trace, long[] times, boolean record) {
         try (var journey = standardReady(host, null)) {
+            if (record)
+                require(journey.startRecording(SCENE, TRACE_LIMITS) == RobotTrace.Status.READY, "Capture");
             for (int tick = 0; tick < MAX_POLLS + MAX_COMMANDS && !journey.finished(); ++tick) {
                 var result = journey.tick(tick, host.body.current, STEP, WORK);
                 if (result.status() != MissionStatus.READY || result.cause().isPresent())
@@ -566,6 +585,11 @@ public final class JniMissionRobotContract {
                         journey.failure() == MissionStatus.READY &&
                         journey.navigation().orElseThrow().execution().orElseThrow().arrival()
                             .orElseThrow().equals(host.body.current), "Retained real arrival");
+            if (!record)
+                return null;
+            var capture = journey.capture();
+            require(capture.status() == RobotTrace.Status.COMPLETE, "Capture " + capture.status());
+            return capture.bytes();
         }
     }
 
@@ -736,6 +760,143 @@ public final class JniMissionRobotContract {
         throw new AssertionError("manual journey exceeded the command limit");
     }
 
+    private static final RobotTrace.Limits TRACE_LIMITS = new RobotTrace.Limits(32768, 8);
+    private static final RobotTrace.Scenario SCENE = new RobotTrace.Scenario(
+        new Revision(2, 1), new Revision(12, 1), WORLD, BODY, 1, 1,
+        "rgn.lpastar spatial 20 100 100 10 2 1 3 step .125 driver exact".getBytes(US_ASCII),
+        "empty chain 0 1 2 unit-x state 8 graph 900 1 goal 17".getBytes(US_ASCII));
+
+    private static RobotTrace.Report replay(Host host, byte[] bytes, RobotTrace.Scenario expected,
+                                            long budget, RobotTrace.Restore restore) {
+        var input = new RobotTrace.Replay(bytes, expected, TRACE_LIMITS, budget, restore);
+        var limits = new RobotJourney.Limits(limits(BYTES), BYTES, BYTES, BYTES);
+        var result = withBuilder(host, 800, b -> b.replayTo(GOAL, limits, WORK, 0, input));
+        require(host.body.effects == 0, "Offline replay never actuates");
+        return result;
+    }
+
+    private static RobotTrace.Restore restore(Host host) {
+        return (now, observation, step, events) -> {
+            host.body.current = observation;
+            if (events.length != 0) {
+                require(events.length == 1 && events[0] == 1, "Unknown event");
+                host.waiting = false;
+            }
+            return Optional.of(new RobotTrace.Restored());
+        };
+    }
+
+    private static byte[] record() {
+        return explicitJourney(new Host(500, false), null, new long[2], true);
+    }
+
+    private static void traceRoundTrip() {
+        var bytes = record();
+        var header = RobotTrace.inspect(bytes, bytes.length);
+        var scenario = header.scenario().orElseThrow();
+        require(header.status() == RobotTrace.Status.READY && scenario.body() == BODY &&
+                    scenario.world().equals(WORLD) && Arrays.equals(scenario.geometry(), SCENE.geometry()) &&
+                    Arrays.equals(scenario.configuration(), SCENE.configuration()), "Header round trip");
+        var host = new Host(500, false);
+        var result = replay(host, bytes, SCENE, 64 * WORK, restore(host));
+        require(result.status() == RobotTrace.Status.COMPLETE && result.receipts() == 18 &&
+                    result.work() > 0 && result.work() <= 64 * WORK && result.cause().isEmpty(),
+                "Replay " + result);
+        require(Arrays.equals(bytes, record()), "Repeatable bytes");
+        System.out.println("Replay " + result + " bytes " + bytes.length);
+    }
+
+    private static void traceLimits() {
+        var bytes = record();
+        require(RobotTrace.inspect(bytes, bytes.length - 1).status() == RobotTrace.Status.BYTE_LIMIT,
+                "Refuse before buffer allocation");
+        var host = new Host(500, false);
+        var limited = replay(host, bytes, SCENE, 0, restore(host));
+        require(limited.status() == RobotTrace.Status.WORK_LIMIT && limited.record() == 1 &&
+                    limited.work() == 0 && limited.receipts() == 0, "First work refusal " + limited);
+        var partial = replay(host, Arrays.copyOf(bytes, bytes.length - 1), SCENE, 64 * WORK, restore(host));
+        require(partial.status() == RobotTrace.Status.MISSING_DATA, "Incomplete terminal " + partial);
+        bytes[8]++;
+        require(RobotTrace.inspect(bytes, bytes.length).status() == RobotTrace.Status.UNSUPPORTED_VERSION &&
+                    replay(host, bytes, SCENE, 64 * WORK, restore(host)).status() ==
+                        RobotTrace.Status.UNSUPPORTED_VERSION, "Unsupported version");
+    }
+
+    private static void traceFaults() {
+        var bytes = record();
+        var host = new Host(500, false);
+        var fault = new IllegalStateException("missing input");
+        var failure = replay(host, bytes, SCENE, 64 * WORK, (n, o, s, e) -> { throw fault; });
+        require(failure.status() == RobotTrace.Status.MISSING_DATA && failure.record() == 1 &&
+                    failure.cause().orElseThrow() == fault, "Preserve first host cause " + failure);
+        var absent = replay(host, bytes, SCENE, 64 * WORK, (n, o, s, e) -> Optional.empty());
+        require(absent.status() == RobotTrace.Status.MISSING_DATA && absent.record() == 1 &&
+                    absent.receipts() == 0, "Unrecoverable event " + absent);
+        var changed = new Host(501, false);
+        var mismatch = replay(changed, bytes, SCENE, 64 * WORK, restore(changed));
+        require(mismatch.status() == RobotTrace.Status.COMMAND_MISMATCH && mismatch.receipts() == 0,
+                "Different execution must stop before first receipt " + mismatch);
+        var wrong = new RobotTrace.Scenario(SCENE.schema(), SCENE.profile(), WORLD, BODY,
+                                            Math.nextUp(1.0), 1, SCENE.configuration(), SCENE.geometry());
+        var units = replay(host, bytes, wrong, 64 * WORK, restore(host));
+        require(units.status() == RobotTrace.Status.SCENARIO_MISMATCH && units.record() == 0,
+                "One ULP changes the unit " + units);
+    }
+
+    private static void traceLifecycle() {
+        for (int test = 0; test < 3; test++) {
+            var host = new Host(500, false);
+            try (var journey = standardReady(host, null)) {
+                require(journey.startRecording(SCENE, new RobotTrace.Limits(1, 0)) ==
+                            RobotTrace.Status.BYTE_LIMIT, "Cannot retain scenario");
+                require(journey.startRecording(SCENE, TRACE_LIMITS) == RobotTrace.Status.READY,
+                        "Retry unopened capture");
+                if (test == 0)
+                    journey.missingTraceInput();
+                journey.tickRecorded(0, host.body.current, STEP, WORK, Optional.empty(),
+                                     test == 1 ? new byte[9] : new byte[] {1});
+                require(journey.capture().status() == (test == 2 ? RobotTrace.Status.READY :
+                            RobotTrace.Status.MISSING_DATA), "Event limit and manual gaps");
+                journey.cancel();
+                runStandard(journey, host, 1);
+                require(journey.phase() == RobotJourney.Phase.CANCELLED, "Settlement survives gap");
+            }
+        }
+    }
+
+    private static void replayNative(Path path) throws Exception {
+        byte[] bytes = Files.readAllBytes(path);
+        var expected = new RobotTrace.Scenario(new Revision(1, 1), new Revision(61, 1), WORLD, 1, 1, 1,
+            ("rgn.lpastar 128 128 8388608 1048576 1e-07 1e-07 128 4194304 1048576 " +
+             "1e-06 1e-06 1e-06 0.125 65536 1048576 1048576 128 cubic-spatial-no-support " +
+             "4 1 20 100 100 10 2 1 3 force-free-space 2 1000 20 20 1e-07 1e-07 1e-07 65536 1e-07 ")
+                .getBytes(US_ASCII),
+            ("32 1 -132 zero-gravity half 0.2 0.5 0.2 empty chain 22 1 0 1 2 unit-x " +
+             "graph 900 1 request 17 1 goal 17 ").getBytes(US_ASCII));
+        var host = flight(500);
+        var result = replay(host, bytes, expected, 5_000_000_000L, restore(host));
+        require(!host.waiting && result.status() == RobotTrace.Status.COMPLETE &&
+                    result.record() == 44 && result.receipts() == 18, "Native flight " + result);
+        System.out.println("Native flight " + result);
+        var changed = flight(501);
+        var mismatch = replay(changed, bytes, expected, 5_000_000_000L, restore(changed));
+        require(mismatch.status() == RobotTrace.Status.COMMAND_MISMATCH &&
+                    mismatch.record() == 7 && mismatch.receipts() == 0, "First flight command " + mismatch);
+        var cancelled = flight(500);
+        var decision = replay(cancelled, bytes, expected, 5_000_000_000L,
+            (n, o, s, e) -> Optional.of(new RobotTrace.Restored(true, Optional.empty())));
+        require(decision.status() == RobotTrace.Status.DECISION_MISMATCH &&
+                    decision.record() == 1 && decision.receipts() == 0, "First decision " + decision);
+    }
+
+    private static Host flight(long execution) {
+        var host = new Host(execution, false, 1);
+        host.waiting = true;
+        host.profile = JniMovementSourceContract::flightProfile;
+        host.stateAt = x -> new State(new Vec3(32 + x, 0, 0), new Vec3(1, 0, 0), OptionalLong.empty(), 0);
+        return host;
+    }
+
     private static void measure(String mode, int warmup, int count) {
         require(warmup >= 0 && count > 0, "positive benchmark count");
         var bean = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
@@ -749,6 +910,7 @@ public final class JniMissionRobotContract {
                 case "measure-standard" -> measureStandard(host, times);
                 case "measure-manual" -> measureManual(host, times);
                 case "measure-explicit" -> explicitJourney(host, null, times);
+                case "measure-recorded" -> explicitJourney(host, null, times, true);
                 default -> throw new IllegalArgumentException(mode);
             }
             long elapsed = System.nanoTime() - start;
@@ -764,9 +926,13 @@ public final class JniMissionRobotContract {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length == 3)
+        if (args.length == 3 && !args[1].equals("replay-native"))
             BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
+        if (args.length == 3 && args[1].equals("replay-native")) {
+            replayNative(Path.of(args[2]));
+            return;
+        }
         if (args.length == 4 && args[1].startsWith("measure-")) {
             measure(args[1], Integer.parseInt(args[2]), Integer.parseInt(args[3]));
             return;
@@ -774,6 +940,10 @@ public final class JniMissionRobotContract {
         var category = args[args.length - 1];
         switch (category) {
             case "standard" -> standard();
+            case "traceRoundTrip" -> traceRoundTrip();
+            case "traceLimits" -> traceLimits();
+            case "traceFaults" -> traceFaults();
+            case "traceLifecycle" -> traceLifecycle();
             case "standardStop" -> standardStop();
             case "standardReceipts" -> standardReceipts();
             case "standardResources" -> {

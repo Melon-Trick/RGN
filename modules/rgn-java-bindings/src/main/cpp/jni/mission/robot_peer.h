@@ -2,6 +2,7 @@
 #pragma once
 #include "values.h"
 #include "robot_host.h"
+#include "robot_trace.h"
 #include "action_delivery.h"
 #include "../motion/avoidance/input.h"
 #include <variant>
@@ -52,8 +53,11 @@ private:
 };
 
 struct StandardRobot final : RobotOwner {
-    StandardRobot(std::shared_ptr<RobotHost>, JNIEnv&, rgn::RobotJourney, jobject);
+    StandardRobot(std::shared_ptr<RobotHost>, JNIEnv&, rgn::RobotJourney, jobject, jlong);
     rgn::RobotJourney controller;
+    const jlong body;
+    bool started{};
+    std::unique_ptr<JourneyRecording> recording;
     std::optional<CallbackDispatch> target;
     std::optional<GlobalReference> sampling;
     jmethodID submit{}, reconcile{};

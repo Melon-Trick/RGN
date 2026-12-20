@@ -9,6 +9,7 @@ import rgn.internal.navigation.AlgorithmKey;
 import rgn.internal.navigation.SmoothingSelection;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.function.DoubleFunction;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.movement.catalogue.NativeCatalogue;
@@ -79,6 +80,7 @@ public final class JniMovementSourceContract {
         return new State(new Vec3(x, 0, 0), VELOCITY, OptionalLong.empty(), 8);
     }
     static class Host implements MovementSource {
+        DoubleFunction<State> stateAt = JniMovementSourceContract::state;
         long version = 1, revisions, states, expands, describes, exhaustions, model = 1;
         long body = BODY;
         boolean empty, missing, nonfinite, wrongFrom, repeat, overdraw, allocate, oversized,
@@ -114,7 +116,7 @@ public final class JniMovementSourceContract {
                 throw stateError;
             if (polluted)
                 return polluted();
-            var value = JniMovementSourceContract.state(id == 0 ? 0 : id == MID ? 1 : 2);
+            var value = stateAt.apply(id == 0 ? 0 : id == MID ? 1 : 2);
             if (nonfinite)
                 value = new State(new Vec3(Double.NaN, 0, 0), VELOCITY, OptionalLong.empty(), 8);
             return new Node(Availability.READY, missing || (id != 0 && id != MID && id != GOAL)
@@ -129,8 +131,8 @@ public final class JniMovementSourceContract {
             boolean first = from == 0;
             return new Transition(
                 wrongFrom ? 123 : from, first ? MID : GOAL, first ? ACTION : 0, model,
-                new MovementModel.Request(JniMovementSourceContract.state(first ? 0 : 1),
-                                          JniMovementSourceContract.state(first ? 1 : 2), body, 1));
+                new MovementModel.Request(stateAt.apply(first ? 0 : 1),
+                                          stateAt.apply(first ? 1 : 2), body, 1));
         }
         @Override
         public Availability expand(long id, Sink output, Context input) {
@@ -243,10 +245,26 @@ public final class JniMovementSourceContract {
             new Execution(1e-6, 1e-6, 1e-6, .25, BYTES, Optional.empty()), BYTES, Optional.empty(),
             Optional.empty(), smoothing, Optional.empty(), Optional.empty(), Optional.empty(),
             NativeProfile.Domains.GROUND_AND_VOLUME);
+        return profile(settings, repair, new Revision(12, 1));
+    }
+
+    static NativeProfile flightProfile() {
+        var settings = new NativeProfile.Settings(
+            "rgn.astar", new NavigationRequest.Search(128, 128, 8 * BYTES),
+            new Checks(BYTES, 1e-7, 1e-7), new Sequence(128, 4 * BYTES, BYTES),
+            new Execution(1e-6, 1e-6, 1e-6, .125, 65536, Optional.empty()), BYTES, Optional.empty(),
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+            NativeProfile.Domains.GROUND_AND_VOLUME);
+        var repair = new RepairSelection("rgn.lpastar", BYTES, 128, new Revision(14, 1));
+        return profile(settings, Optional.of(repair), new Revision(61, 1));
+    }
+
+    private static NativeProfile profile(NativeProfile.Settings settings, Optional<RepairSelection> repair,
+                                         Revision effective) {
         var input = new NativeProfile.Input(settings, NativeProfile.Overrides.none(),
                                             new ProfileComposition.Revisions(new Revision(10, 1),
                                                                              new Revision(11, 1),
-                                                                             new Revision(12, 1)),
+                                                                             effective),
                                             Optional.empty(), Optional.empty(), POLICY,
                                             Optional.of(POLICY), repair, Optional.empty());
         var result = NativeProfile.create(

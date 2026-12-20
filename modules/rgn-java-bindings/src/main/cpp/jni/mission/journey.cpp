@@ -5,6 +5,7 @@
 #include "../navigation/execution/values.h"
 #include "../support/query_context.h"
 #include "rgn_internal_jni_mission_NativeJourney.h"
+#include "rgn_internal_jni_mission_NativeTrace.h"
 #include <array>
 #include <bit>
 
@@ -12,8 +13,9 @@ namespace rgn_java::jni::mission {
 StandardRobot::StandardRobot(std::shared_ptr<RobotHost> host,
                              JNIEnv& env,
                              rgn::RobotJourney journey,
-                             jobject actuation)
-    : RobotOwner(std::move(host)), controller(std::move(journey)) {
+                             jobject actuation,
+                             jlong identity)
+    : RobotOwner(std::move(host)), controller(std::move(journey)), body(identity) {
     if (!actuation)
         return;
     Record input(env, actuation);
@@ -142,6 +144,45 @@ tickResult(JNIEnv& env, const rgn::RobotJourneyStep& value, const rgn::Navigatio
 }
 }
 
+namespace {
+struct JourneySetup {
+    Status status;
+    std::unique_ptr<StandardRobot> value;
+};
+JourneySetup createJourney(JNIEnv* env,
+                           jlong owner,
+                           jlong body,
+                           jobject profile,
+                           jobject world,
+                           jobject regional,
+                           jobject host,
+                           jobject destination,
+                           jobject options,
+                           jlong credits,
+                           jlong start,
+                           jobject actuation) {
+    if (!host)
+        return {Status::invalidInput, {}};
+    Record input(*env, options);
+    Record limits(*env, input.object("robot", "Lrgn/mission/Robot$Limits;"));
+    const rgn::RobotJourneyLimits configured{readLimits(*env, limits),
+                                             size(input.wide("planBytes")),
+                                             size(input.wide("machineBytes")),
+                                             size(input.wide("actionBytes"))};
+    rgn::RobotBuilder builder(std::bit_cast<std::uint64_t>(owner),
+                              {std::bit_cast<std::uint64_t>(body)});
+    auto bridge = configureRobot(*env, builder, profile, world, regional, host, limits);
+    rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
+    rgn::WorkContext context{work, *std::pmr::new_delete_resource()};
+    auto result = builder.navigateTo(
+        readPayload(*env, destination), configured, context, rgn::MissionTime{start});
+    std::unique_ptr<StandardRobot> value;
+    if (result.journey)
+        value = std::make_unique<StandardRobot>(
+            std::move(bridge), *env, std::move(*result.journey), actuation, body);
+    return {result.status, std::move(value)};
+}
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeJourney_open(JNIEnv* env,
                                                                            jclass,
                                                                            jlong owner,
@@ -156,43 +197,72 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeJourney_open(JNIEn
                                                                            jlong start,
                                                                            jobject actuation) {
     return invoke<jobject>(*env, [&] {
-        if (!host)
-            return openRobot(*env, Status::invalidInput, {}, RobotApi::journey);
-        Record input(*env, options);
-        Record limits(*env, input.object("robot", "Lrgn/mission/Robot$Limits;"));
-        const rgn::RobotJourneyLimits configured{readLimits(*env, limits),
-                                                 size(input.wide("planBytes")),
-                                                 size(input.wide("machineBytes")),
-                                                 size(input.wide("actionBytes"))};
-        rgn::RobotBuilder builder(std::bit_cast<std::uint64_t>(owner),
-                                  {std::bit_cast<std::uint64_t>(body)});
-        auto bridge = configureRobot(*env, builder, profile, world, regional, host, limits);
-        rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
-        rgn::WorkContext context{work, *std::pmr::new_delete_resource()};
-        auto result = builder.navigateTo(
-            readPayload(*env, destination), configured, context, rgn::MissionTime{start});
-        std::unique_ptr<RobotOwner> value;
-        if (result.journey)
-            value = std::make_unique<StandardRobot>(
-                std::move(bridge), *env, std::move(*result.journey), actuation);
-        return openRobot(*env, result.status, std::move(value), RobotApi::journey);
+        auto result = createJourney(env,
+                                    owner,
+                                    body,
+                                    profile,
+                                    world,
+                                    regional,
+                                    host,
+                                    destination,
+                                    options,
+                                    credits,
+                                    start,
+                                    actuation);
+        return openRobot(*env, result.status, std::move(result.value), RobotApi::journey);
     });
 }
 
-JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_mission_NativeJourney_tickValue(JNIEnv* env,
-                                                      jclass,
-                                                      jlong handle,
-                                                      jlong now,
-                                                      jobject observation,
-                                                      jdouble step,
-                                                      jlong credits,
-                                                      jobject neighbors,
-                                                      jlong maximumBytes) {
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeTrace_replay(JNIEnv* env,
+                                                                           jclass,
+                                                                           jlong owner,
+                                                                           jlong body,
+                                                                           jobject profile,
+                                                                           jobject world,
+                                                                           jobject regional,
+                                                                           jobject host,
+                                                                           jobject destination,
+                                                                           jobject options,
+                                                                           jlong credits,
+                                                                           jlong start,
+                                                                           jobject input) {
+    return invoke<jobject>(*env, [&] {
+        // This isolated owner is never published. The simulation has no target,
+        // so early termination cannot abandon a physical control lease.
+        auto result = createJourney(env,
+                                    owner,
+                                    body,
+                                    profile,
+                                    world,
+                                    regional,
+                                    host,
+                                    destination,
+                                    options,
+                                    credits,
+                                    start,
+                                    nullptr);
+        return replayJourney(*env, result.value.get(), result.status, body, input);
+    });
+}
+
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeJourney_tickValue(JNIEnv* env,
+                                                                                jclass,
+                                                                                jlong handle,
+                                                                                jlong now,
+                                                                                jobject observation,
+                                                                                jdouble step,
+                                                                                jlong credits,
+                                                                                jobject neighbors,
+                                                                                jlong maximumBytes,
+                                                                                jbyteArray events) {
     return invoke<jobject>(*env, [&] {
         auto& owner = peer<RobotOwner>(handle);
         auto& state = owner.standard();
         auto& journey = state.controller;
+        if (events && !state.recording)
+            throw std::logic_error("Start trace recording before passing events");
+        state.started = true;
+        bool recorded = false;
         owner.host().begin();
         rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
         rgn::WorkContext context{work, *std::pmr::new_delete_resource()};
@@ -206,10 +276,22 @@ Java_rgn_internal_jni_mission_NativeJourney_tickValue(JNIEnv* env,
                 rgn::WorkContext physical{grant, scratch};
                 JourneyTarget target(state, current);
                 result = journey.tick(time, current, step, context, target, physical, input);
-            } else
+            } else {
+                auto* trace = state.recording.get();
+                const auto payload =
+                    trace ? trace->events(*env, events) : std::span<const std::byte>{};
+                const auto available = work.limit() - work.used();
                 result = journey.tick(time, current, step, context, input);
+                if (trace) {
+                    trace->writer.tick(
+                        {time, current, step, available, payload}, result, journey.problem());
+                    recorded = true;
+                }
+            }
             return result.status;
         });
+        if (state.recording && !recorded)
+            state.recording->writer.missing();
         owner.host().releaseFollowingInput();
         return tickResult(*env, result, journey.problem());
     });
@@ -219,7 +301,9 @@ JNIEXPORT void JNICALL Java_rgn_internal_jni_mission_NativeJourney_cancelValue(J
                                                                                jclass,
                                                                                jlong handle) {
     invoke<jboolean>(*env, [&] {
-        peer<RobotOwner>(handle).standard().controller.cancel();
+        auto& owner = peer<RobotOwner>(handle).standard();
+        owner.started = true;
+        owner.controller.cancel();
         return JNI_TRUE;
     });
 }

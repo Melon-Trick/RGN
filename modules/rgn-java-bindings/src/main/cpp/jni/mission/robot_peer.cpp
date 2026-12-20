@@ -139,8 +139,14 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeRobotPeer_receiveV
         owner.host().begin();
         rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
         return owner.visit([&](auto& robot) {
-            auto result =
-                robot.receiveMovement(navigation::execution::readReceipt(*env, value), work);
+            const auto receipt = navigation::execution::readReceipt(*env, value);
+            auto result = robot.receiveMovement(receipt, work);
+            if constexpr (std::is_same_v<std::remove_cvref_t<decltype(robot)>, rgn::RobotJourney>) {
+                auto& state = owner.standard();
+                state.started = true;
+                if (state.recording)
+                    state.recording->writer.receipt({receipt, work.limit()}, result);
+            }
             return robotMovement(*env, robot, result.status, std::move(result.update));
         });
     });
