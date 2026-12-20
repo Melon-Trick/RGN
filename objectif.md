@@ -27,7 +27,7 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
   - [x] [Témoin et comparaison des commandes](docs/evidence/autonomy-controls.md), trois cadences et trois repères.
   - [x] [Politique C++](docs/cpp/control/planar-drive.md), 10 catégories sous Windows et Linux.
   - [x] [Binding Java](docs/java/control/planar-drive.md), 2 520 décisions identiques par plateforme. Les [mesures JNI](docs/evidence/autonomy-controls.md) identifient le coût des recherches de champs à revoir dans P1.2.
-- [ ] P0.3 — Destination persistante entre fenêtres.
+- [ ] P0.3 — Destination persistante entre fenêtres, quatre validations sur cinq.
 - [ ] P0.4 — Rejeu et première divergence.
 - [ ] P1.1 — Découverte de transitions et profils.
 - [ ] P1.2 — Budgets et traitement par lots.
@@ -35,19 +35,22 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
 
 ## Travail actif — P0.3, destination persistante
 
-Le trajet régional natif conserve le ticket, le chemin abstrait et l'état final à travers les transferts. Le cache protège les détails empruntés. `NavigationPlan::stageRegional` prépare un successeur sur l'exécution existante. Le prochain travail porte sur les reprises après changement de géométrie ou déviation. Un arrêt confirmé libère encore l'autorité sans déclencher de nouveau départ automatique.
+Le trajet régional natif conserve le ticket, le chemin abstrait et l'état final à travers les transferts. Le cache protège les détails empruntés. `NavigationPlan::stageRegional` prépare un successeur sur l'exécution existante. Le raccord sur écart faible et le réancrage après arrêt confirmé sont facultatifs. Il reste à exposer cette composition dans le DSL Java et à comparer ses traces au C++.
 
 - [x] Distinguer les primitives existantes de l'orchestration manquante. [21 contrôles régionaux ciblés](docs/evidence/autonomy-regional.md) sous Windows.
 - [x] [Témoin natif multi-fenêtres](docs/evidence/autonomy-regional.md). Six trajets sur trois fenêtres, seuil de réserve, crédits, allocations et résidence mesurés. Arrivée locale isolée du but global. 25 contrôles sous Windows, les quatre nouveaux sous Linux et FlameGraph de référence.
 - [x] Conserver le but, le ticket et les preuves au-dessus de la fenêtre. Piloter les demandes selon la vitesse observée, le freinage garanti et le délai mesuré. Réutiliser l'exécution et le cache existants. Écarter les résultats étrangers ou périmés et borner les reprises sans progrès.
   - [x] [Calcul natif de priorité](docs/cpp/coordination/README.md#when-to-request-the-next-region) et passage à la file existante. [Mesures et contrôles](docs/evidence/autonomy-regional.md#streaming-priority) sous Windows et Linux.
   - [x] [Trajet Robot régional C++](docs/cpp/missions/regional.md). [44 contrôles par plateforme et 75 commandes comparées](docs/evidence/autonomy-regional.md#native-robot-handoffs). Reprises de chargement plafonnées par fenêtre, permis liés au ticket et preuve finale vérifiée au reçu.
-- [ ] Valider raccord local, réancrage, arrêt confirmé, réparation d'un segment futur et transfert de milieu, sans autorité concurrente. Vérifier la libération sous pression mémoire.
+- [x] Valider raccord local, réancrage, arrêt confirmé, réparation d'un segment futur et transfert de milieu, sans autorité concurrente. Vérifier la libération sous pression mémoire.
+  - [x] [Récupération régionale native](docs/evidence/autonomy-regional.md#native-regional-recovery). 65 contrôles ciblés sous Windows et autant sous Linux. 26 variantes de récupération et quatre traversées sol–vol–sol avec arrivée ou révocation. FlameGraphs et 21 paires de mesures en Release.
 - [ ] Exposer le contrat vérifié en Java. Comparer les traces, publier les exemples et les mesures avec FlameGraphs avant/après.
 
 **Propriété du trajet.** Une action par fenêtre perdrait le lien entre le but et les reçus. Retenir une seule action comme dans le modèle de [ROS 2 Actions](https://design.ros2.org/articles/actions.html), un corridor évolutif comme dans [Detour](https://recastnav.com/classdtPathCorridor.html) et une destination stable à travers les changements comme dans [D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf). Le trajet régional emploie la stratégie statique choisie par profil. Son coût supplémentaire est le chemin abstrait conservé et un successeur au maximum. Le transfert physique utilise un budget d'exécution distinct. Les demandes de données alimentent la file partagée de l'hôte. Le premier successeur est exigé avant le départ. Ce choix retarde la première commande et évite d'engager le corps vers une frontière sans relais.
 
 - **Priorité des régions.** Une profondeur fixe d'anticipation ne dit pas quand la prochaine donnée devient urgente. Conserver le corridor ordonné de [Detour](https://recastnav.com/classdtPathCorridor.html), tenir compte de la vitesse comme dans [Regulated Pure Pursuit](https://arxiv.org/pdf/2305.20026) et réserver la distance d'arrêt motivée par [Dynamic Window](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf). Calcul propre à RGN pour une vitesse constante jusqu'au freinage. Déduire du temps avant la limite le délai de réaction et la distance de freinage divisée par la vitesse. Comparer le temps utile restant au délai mesuré de préparation. Promouvoir uniquement la tête du corridor dans la file existante. Cette estimation n'autorise aucun mouvement. Réévaluer à chaque observation, utiliser une vitesse majorante si le corps accélère. Une donnée déjà bloquante reste prioritaire même à vitesse nulle.
+
+**Décision de reprise.** Conserver le ticket de l'action et son but. Renouveler le permis sur l'état observé uniquement dans l'enveloppe physique. Si le raccord échoue, exiger un arrêt confirmé et une autorisation explicite avant un éventuel nouveau départ. Les crédits et plafonds restent cumulatifs. Le corridor de [Detour](https://recastnav.com/classdtPathCorridor.html), le cycle de vie des [actions ROS 2](https://design.ros2.org/articles/actions.html) et le maintien du but de [D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) motivent cette séparation. La recherche régionale relancée reste statique.
 
 ## Lots à livrer dans l'ordre
 

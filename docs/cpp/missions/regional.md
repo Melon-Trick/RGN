@@ -85,4 +85,42 @@ The callback runs before staging. Keep the permit revocable and expire unused re
 
 Read `journey.navigation()->regional` when both optionals are present. It reports confirmed transfers, current window bytes, planning and execution credits and any regional problem. A transfer counts only after its applied receipt. No new search runs for each accepted port. The final arrival proof survives a later topology publication. A revision already stale at the final receipt cannot prove mission success.
 
-This version requires the first successor before motion on a multi-window route. Subsequent refinement advances during motion. If the next transfer cannot be secured in time, Robot requests interruption before a local release. Keep ticking until physical authority is resolved. Automatic replacement after a stop, local deviation repair and mixed-domain recovery still require separate qualification.
+Robot requires the first successor before motion on a multi-window route. Subsequent refinement advances during motion. If the next transfer cannot be secured in time, Robot requests interruption before a local release. Keep ticking until physical authority is resolved.
+
+## Recover at a moving frontier
+
+Set the recovery policy on the navigation settings before resolving the profile. Supply error bounds in world distance and speed units. A zero speed error requires an exact velocity match.
+
+```cpp
+settings.execution.recovery = rgn::NavigationRecoverySettings{
+    rgn::RecoveryDeviationLimits{positionError, velocityError},
+    rgn::RecoveryContinuation::replan,
+    rgn::RecoveryContinuation::replan};
+```
+
+For a small deviation at a staged frontier, check `handoff.renewal` inside `permitRegional`. Verify its previous permit, observation version and timestamp. Reserve a safe fallback at the **observed** state and return a fresh permit with the complete handoff. RGN checks the incoming movement again. The ticket, current execution and staged route stay in place until the transfer receipt. This path requires matching support and host state. It is unavailable when passing an avoidance phase to that tick.
+
+## Restart after a confirmed stop
+
+Set `RobotRegionalRoute::maximumRestarts` explicitly to allow a bounded number of restarts per action. The default is zero. The recovery settings independently select the response to a deviation and stale input. An unknown stop receipt keeps the command pending. A cancellation takes precedence over replanning.
+
+Implement the following callback to approve an anchor in the current topology. The functions that locate the anchor and allocate a fresh identity belong to the host.
+
+```cpp
+bool restartRegional(const rgn::RobotRegionalRestartKey& key,
+                     const rgn::MovementObservation& stopped,
+                     rgn::RobotRegionalRestart& reply,
+                     rgn::WorkContext& work) override {
+    if (!sameDestination(key.ticket, key.destination, key.topology))
+        return false;
+    auto departure = locateDeparture(stopped, key.world, key.topology, work);
+    if (!departure)
+        return false;
+    reply = {key, departure->anchor, departure->connector, freshExecutionId()};
+    return true;
+}
+```
+
+Refuse a remesh without a trustworthy mapping. A displaced stop needs a connector to the new anchor. A newer world revision also requires a fresh observation of the same released body and an explicit connector, even at the anchor. RGN checks the connector against the live world. Keep the stopped state stable during planning. Publish the new execution only through the usual command protocol.
+
+The route retains its original goal and ticket. Search starts again from the approved anchor using the remaining budgets. Window numbering skips the old successor. Read `restarting` for pending work and `restarts` for accepted restart requests, including those whose new plan subsequently fails. A confirmed stop can therefore be intermediate. Use `journey.finished()` to decide when to retire the action.

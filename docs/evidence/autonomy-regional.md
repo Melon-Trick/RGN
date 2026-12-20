@@ -111,3 +111,39 @@ The same paired procedure on the local standard journey produced the following r
 Process CPU was 15.625 / 31.250 ms for both. Ground allocations remain 258 with a 39,926-byte peak. Volume allocations remain 5,581 with peak bytes rising from 29,605 to 29,637. Live bytes at settlement increased by 16 on both fixtures. Planning / execution work remains 8,969 / 99 and 523,062 / 1,003 credits. Linux Debug [before](autonomy-regional-robot-before.svg) and [after](autonomy-regional-robot-after.svg) profiles at 399 Hz cover 600 repetitions of each domain (19,780 and 21,068 samples). Session advance accounts for 97.0% and 96.9% inclusive, with no direct leaf samples. The incremental repair session accounts for 96.6% and 96.4% inclusive, 1.0% and 1.2% exclusive.
 
 These are synthetic integrations. No Java parity, automatic resumption after an interruption or production latency guarantee follows from these runs.
+
+## Native regional recovery
+
+Windows x64 Release and Linux x64 Debug each passed 65 targeted CTest categories. The selection covers Robot, following recovery, retargeting, policy and profile consumers, native regional windows, streaming, repair and joined regional movements. The new cases exercise the public C++ journey.
+
+- Both Ground and Volume cover 13 variants each. An offset of 0.125 at the inclusive limit arrives by receipt or by a later observation. Reusing the old permit fails. A 0.25 offset requires a confirmed stop. Tests cover a new world observation with a connector, closure of the preferred future port, an unknown stop receipt followed by reconciliation, refusal, a reused owner, a foreign ticket, cancellation after release, allocation refusal after release and restart exhaustion. The closure test checks the actual duration of the alternate crossing.
+- In the mixed fixture a single ticket covers Ground, takeoff, Volume, landing and Ground. Direct and Robot drivers share the same integrator and check every command against the expected phase, owner, revision and permit. Both resident and streamed geometry reach the supported goal at time 8. Revocation of the landing permit results in an observed unowned hover at time 6 in both variants. No leases remain after either outcome. The streamed cases build each geometry once.
+- A local renewal screens the deviation in constant time and space. It requests one new permit, then invokes the existing phase validation. A stopped restart discards the obsolete search and performs a new bounded graph search and physical refinement. Planning and execution credits stay cumulative. A refused restart leaves the body stopped. These tests cover known anchor mappings. An unrecognized destination after remeshing must be rejected by the host.
+
+### Recovery measurements
+
+Each process ran the same three-window Ground and Volume routes with small and large offsets. Windows x64 Release used three warm-up pairs then 21 alternating process pairs. Each cell gives median / nearest-rank p95 in milliseconds. The baseline uses the same disturbances with recovery disabled. All baseline runs stopped at the first frontier. All recovered runs reached the physical goal. The different amount of completed work prevents an equal-distance throughput comparison.
+
+| Route | Policy | First command | First observed motion | Settlement |
+|---|---|---:|---:|---:|
+| Ground small | Before | 37.370 / 55.778 | 37.376 / 55.784 | 37.453 / 55.856 |
+| Ground small | Rejoin | 41.892 / 57.749 | 41.904 / 57.756 | 52.799 / 71.332 |
+| Ground large | Before | 38.134 / 58.619 | 38.140 / 58.626 | 38.200 / 58.727 |
+| Ground large | Restart | 38.301 / 53.214 | 38.311 / 53.221 | 67.207 / 96.365 |
+| Volume small | Before | 2.474 / 4.107 | 2.477 / 4.115 | 2.529 / 4.196 |
+| Volume small | Rejoin | 2.602 / 3.228 | 2.605 / 3.233 | 3.920 / 4.927 |
+| Volume large | Before | 2.748 / 4.974 | 2.752 / 4.981 | 2.791 / 5.051 |
+| Volume large | Restart | 2.436 / 3.998 | 2.438 / 4.004 | 5.076 / 7.775 |
+
+Process CPU across all four scenarios rose from 78.125 / 140.625 to 125.000 / 203.125 ms. Windows process accounting is coarse and the first-command measurements vary substantially before any deviation occurs. No speedup is inferred. Counts below were stable across the recorded pairs. Peaks cover the tracked memory resource. The two windows share a single residence cap.
+
+| Domain | Policy | Commands / transfers / stops | Planning / execution credits | Allocations | Peak bytes | Peak window bytes |
+|---|---|---:|---:|---:|---:|---:|
+| Ground | Before, either offset | 10 / 0 / 1 | 1,344,566 / 73 | 574 | 101,209 | 48,800 |
+| Ground | Rejoin | 24 / 2 / 0 | 1,692,602 / 238 | 772 | 101,441 | 48,800 |
+| Ground | Restart | 28 / 1 / 1 | 2,364,920 / 257 | 1,045 | 101,441 | 48,800 |
+| Volume | Before, either offset | 19 / 0 / 1 | 63,302 / 151 | 1,270 | 19,273 | 2,272 |
+| Volume | Rejoin | 51 / 2 / 0 | 92,055 / 427 | 1,834 | 19,505 | 2,272 |
+| Volume | Restart | 55 / 1 / 1 | 123,741 / 449 | 2,455 | 19,505 | 2,272 |
+
+Linux Debug [before](autonomy-recovery-before.svg) and [after](autonomy-recovery-after.svg) FlameGraphs use frame pointers and 999 Hz user CPU sampling on the four scenarios (267 and 627 samples). Inclusive shares were 92.5% and 94.3% for plan advance, 92.1% and 94.1% for best-first advance and 77.2% and 73.8% for movement expansion. Each had zero direct leaf samples. The hottest individual leaf after recovery was the finite-number check at 8.9%. These short profiles locate physical search work. They cannot isolate callback latency or justify weakening numerical checks. The benchmark excludes JNI and production host I/O.
