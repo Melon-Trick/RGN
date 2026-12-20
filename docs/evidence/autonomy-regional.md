@@ -1,4 +1,14 @@
-# Regional navigation before Robot integration
+# Regional navigation with Robot
+
+## Decisions and trade-offs
+
+A separate mission per window would break the association between the final goal and physical receipts. RGN retains one action ticket, the abstract corridor, one current window and at most one incoming window. It requires the first successor before departing. This increases initial preparation time and avoids committing to an unprepared boundary. Later windows can load during movement. The design draws on the goal lifecycle of [ROS 2 Actions](https://design.ros2.org/articles/actions.html), the [Detour corridor](https://recastnav.com/classdtPathCorridor.html) and the stable destination in [D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf). Regional search and approved restarts use the static strategy selected by the profile.
+
+A fixed lookahead depth misses the deadline implied by speed and braking. Keep corridor order as in [Detour](https://recastnav.com/classdtPathCorridor.html), consider speed as in [Regulated Pure Pursuit](https://arxiv.org/pdf/2305.20026) and reserve braking distance as motivated by the [Dynamic Window Approach](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf). RGN estimates useful time by subtracting reaction time and braking distance divided by speed from the time to the frontier. This assumes constant speed until braking. Reevaluate with each observation. The estimate promotes only the first pending region in the shared queue. It grants no physical permission.
+
+Renew within the observed physical envelope or obtain a confirmed stop and explicit permission to restart. This preserves the same action, destination and cumulative limits through replanning. The host can reject a remesh without a trustworthy mapping. A new execution never takes over an unresolved command.
+
+## Baseline contracts
 
 The Windows x64 Release baseline passed 21 targeted CTest cases after the planar controls change. Each row lists the exact suffixes used with its test family.
 
@@ -153,3 +163,46 @@ Linux Debug [before](autonomy-recovery-before.svg) and [after](autonomy-recovery
 The Java permission fixture exposed 1,184 bytes in the last report after denying the first transfer. Native refusal and resource cases reproduced the stale count. An unstarted interruption deliberately defers lease destruction until the next outer operation. The journey copied its last report before the terminal mission receipt released the attempt. It now clears current residence on that successful retirement and preserves transfer and credit counters. No lease lifetime or interruption rule changed.
 
 The targeted selection passed 70 native categories on Windows x64 Release and Linux x64 Debug, including deferred teardown and bounded refusal. Linux Debug [before](autonomy-refusal-before.svg) and [after](autonomy-refusal-after.svg) profiles cover the same five rejected routes at 999 Hz (116 and 74 samples). Plan advance accounted for 93.1% and 89.2% inclusive, both with zero direct samples. This is a reporting fix. These samples cannot measure the cost of the final field update.
+
+## Java regional journeys
+
+The [Java guide](../java/missions/regional.md) uses the [same native owner](../cpp/missions/regional.md). JNI revision 131 reuses the topology and refinement adapters for declared movements, geometry and host sources. A displaced restart exposed a reentrant profile read. The reply now borrows an open profile synchronously on the owner thread. Native code retains the selected movement.
+
+On Windows x64 Release and Linux x64 Debug under WSL, JDK 25 with `-Xcheck:jni` passed the following 17 checks per platform. Both libraries matched all 483 declared JNI exports.
+
+| Selection | Observed result |
+|---|---|
+| Regional Robot, windows | The low-level and Robot Java drivers produced identical command and observed state pairs for declared (81), Ground (54) and Volume (54) trips. Validation counts and peak window bytes agreed. |
+| Permissions and resources | A declined permit, a foreign body and a stale topology blocked departure. Planning, transport and combined window refusals produced no motion. Delayed geometry recovered and persistent misses exhausted the notification allowance. |
+| Recovery | A renewed permit covered the observed frontier. Reusing the prior identity failed. A topology edit allowed a remapped restart. A displaced body needed a connector. Missing mapping or connector preserved the observed stop. |
+| Registry and source | Each registered search opened and released one guide and three detail queries. Host sources covered available, missing and stale detail. |
+| Shared contracts | Ten local Robot cases and the existing regional route suite passed. |
+
+The separate cross-language comparator (`mission_parity.py --regional`) compared 54 commands and observations over one, two and three windows. Rows contain the command kind, sequence, execution identity, window, permit, observation version, time, longitudinal position and velocity, support and release. The constant-speed fixture checks raw Java integration error against 1e-12 before reporting velocity at 1e-12 sensor resolution. Time, position and velocity are printed to six decimal places on both sides. This is a synthetic sensor model. Production tolerances are unchanged. The local comparator also matched 18 commands and receipts and the planar comparator matched 2,520 decisions on each platform.
+
+### Java cost of three ready windows
+
+Windows x64 Release with JDK 25, `-Xbatch -XX:TieredStopAtLevel=1`. Nine alternating process pairs used the same absolute DLL path. Each process ran `JniRegionalRobotContract` with the library path, `manual` or `robot`, 10 warmup rounds and 20 measured rounds in declared, Ground and Volume order. Each row covers 180 successful journeys. Timings start after scene construction, before profile resolution. First command is entry into the common effect handler after reference sampling. First motion is the first measured position change. Total includes settlement and closure. Rows show median / nearest-rank p95 in milliseconds, mean current-thread CPU in milliseconds and Java thread allocated bytes (median and p95 equal).
+
+| Detail and driver | First command | First motion | Total | CPU | Java bytes |
+|---|---:|---:|---:|---:|---:|
+| Declared manual | 3.910 / 8.881 | 4.125 / 9.058 | 18.388 / 27.401 | 18.056 | 272,776 |
+| Declared Robot | 3.697 / 8.285 | 3.934 / 8.540 | 19.152 / 29.774 | 18.750 | 255,808 |
+| Ground manual | 9.299 / 18.212 | 9.472 / 18.523 | 22.006 / 35.276 | 21.962 | 283,384 |
+| Ground Robot | 9.835 / 16.921 | 10.140 / 17.160 | 23.459 / 37.538 | 21.962 | 262,208 |
+| Volume manual | 3.551 / 5.535 | 3.752 / 5.899 | 13.158 / 19.408 | 13.108 | 197,200 |
+| Volume Robot | 3.427 / 5.758 | 3.639 / 6.022 | 14.141 / 22.823 | 14.583 | 181,976 |
+
+Both drivers used 29, 104 and 23 validation calls per trip, respectively. Their peaks for combined window residence were 2,368, 3,552 and 480 bytes. Java allocations fell by 6.2–7.7%. Median total time increased by 0.76–1.45 ms with mission ownership and checks. Windows CPU accounting is coarse. Across runs the absolute latencies fluctuated considerably. No general speedup is established. These figures exclude world capture, external I/O and process-wide native memory. Native allocation measurements appear in the earlier sections.
+
+### JNI CPU profiles
+
+Linux x64 Debug, JDK 25 with the same compiler flags and preserved frame pointers, 399 Hz user CPU, frame-pointer unwinding, 10 warmups and 80 measured rounds per domain. The [manual baseline](autonomy-regional-java-manual.svg) and [Robot profile](autonomy-regional-java-robot.svg) include startup and warmup. Keep stacks from the first RGN JNI frame onward (2,748 and 2,624 distinct folded rows). Shares below are inclusive / exclusive percentages of retained period weight. Nested frames overlap.
+
+| Frame | Manual | Robot |
+|---|---:|---:|
+| Plan advance | 25.6 / 0.0 | 22.7 / 0.0 |
+| World revision | 22.6 / 0.1 | 23.4 / 0.1 |
+| Best-first advance | 21.9 / 0.0 | 21.3 / 0.0 |
+
+The native journey tick entry accounted for 67.0% inclusive and 0.0% exclusive. JVM shared symbol lookup accounted for 6.6% and 5.9% exclusive. Repeated world metadata checks and field lookup warrant separate measurement in the binding budget work. These stacks cannot isolate real host latency or establish the cause of the original Voyager delay.

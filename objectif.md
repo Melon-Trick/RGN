@@ -16,7 +16,7 @@ Le retour Voyager du 20 décembre 2026 concerne la révision `7c99ded39`. Sur so
 
 Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missions/README.md), de [navigation](docs/cpp/navigation/README.md), de [contrôle](docs/cpp/control/README.md) et de [coordination](docs/cpp/coordination/README.md). Pour une nouvelle décision d'algorithme ou d'architecture, consigner le problème, les alternatives, les compromis et au moins trois références solides dans le lot actif.
 
-## Avancement — 3 lots validés sur 8
+## Avancement — 4 lots validés sur 8
 
 - [x] A0 — [Audit initial des duplications et revue des responsabilités](docs/evidence/autonomy-ownership.md). Le [périmètre et les exclusions](docs/evidence/autonomy-baseline.md) couvrent les 1 353 fichiers examinés à la révision de référence.
 - [x] P0.1 — Trajet standard, trois validations sur trois.
@@ -27,36 +27,31 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
   - [x] [Témoin et comparaison des commandes](docs/evidence/autonomy-controls.md), trois cadences et trois repères.
   - [x] [Politique C++](docs/cpp/control/planar-drive.md), 10 catégories sous Windows et Linux.
   - [x] [Binding Java](docs/java/control/planar-drive.md), 2 520 décisions identiques par plateforme. Les [mesures JNI](docs/evidence/autonomy-controls.md) identifient le coût des recherches de champs à revoir dans P1.2.
-- [ ] P0.3 — Destination persistante entre fenêtres, quatre validations sur cinq.
+- [x] P0.3 — Destination persistante entre fenêtres, cinq validations sur cinq.
+  - [x] [Inventaire et 21 contrôles des primitives régionales](docs/evidence/autonomy-regional.md#baseline-contracts).
+  - [x] [Témoin natif sur trois fenêtres](docs/evidence/autonomy-regional.md#windows-x64-release-baseline), six parcours avec mesures des crédits, allocations et résidence.
+  - [x] [Priorité des régions](docs/cpp/coordination/README.md#when-to-request-the-next-region) et [trajet Robot C++](docs/cpp/missions/regional.md). Un ticket jusqu'à la destination, 75 commandes comparées.
+  - [x] [Raccord, reprise, transfert de milieu et libération](docs/evidence/autonomy-regional.md#native-regional-recovery). 70 contrôles natifs ciblés par plateforme après correction du dernier rapport.
+  - [x] [Binding Java](docs/java/missions/regional.md), [mesures et FlameGraphs](docs/evidence/autonomy-regional.md#java-regional-journeys). Sur Windows et Linux, 17 contrôles Java/JNI, 189 effets comparés entre pilotes Java et 54 commandes et observations régionales concordantes entre C++ et Java.
 - [ ] P0.4 — Rejeu et première divergence.
 - [ ] P1.1 — Découverte de transitions et profils.
 - [ ] P1.2 — Budgets et traitement par lots.
 - [ ] P2 — Calibration et inspection.
 
-## Travail actif — P0.3, destination persistante
+## Travail actif — P0.4, rejeu et première divergence
 
-Le trajet régional natif conserve le ticket, le chemin abstrait et l'état final à travers les transferts. Le cache protège les détails empruntés. `NavigationPlan::stageRegional` prépare un successeur sur l'exécution existante. Le raccord sur écart faible et le réancrage après arrêt confirmé sont facultatifs. Il reste à exposer cette composition dans le DSL Java et à comparer ses traces au C++.
+Le comparateur Robot exécute actuellement le C++ et Java dans le même banc et compare les lignes émises. Les trajets standard, régionaux et le contrôle planaire ont chacun un jeu de traces vérifié. Le curseur `CoordinationReplay` vérifie les autorisations d'un calendrier coordonné. Il ne contient pas les entrées d'un trajet Robot. Le retour Voyager ne contient que des agrégats. Distinguer les scénarios synthétiques des captures réelles.
 
-- [x] Distinguer les primitives existantes de l'orchestration manquante. [21 contrôles régionaux ciblés](docs/evidence/autonomy-regional.md) sous Windows.
-- [x] [Témoin natif multi-fenêtres](docs/evidence/autonomy-regional.md). Six trajets sur trois fenêtres, seuil de réserve, crédits, allocations et résidence mesurés. Arrivée locale isolée du but global. 25 contrôles sous Windows, les quatre nouveaux sous Linux et FlameGraph de référence.
-- [x] Conserver le but, le ticket et les preuves au-dessus de la fenêtre. Piloter les demandes selon la vitesse observée, le freinage garanti et le délai mesuré. Réutiliser l'exécution et le cache existants. Écarter les résultats étrangers ou périmés et borner les reprises sans progrès.
-  - [x] [Calcul natif de priorité](docs/cpp/coordination/README.md#when-to-request-the-next-region) et passage à la file existante. [Mesures et contrôles](docs/evidence/autonomy-regional.md#streaming-priority) sous Windows et Linux.
-  - [x] [Trajet Robot régional C++](docs/cpp/missions/regional.md). [44 contrôles par plateforme et 75 commandes comparées](docs/evidence/autonomy-regional.md#native-robot-handoffs). Reprises de chargement plafonnées par fenêtre, permis liés au ticket et preuve finale vérifiée au reçu.
-- [x] Valider raccord local, réancrage, arrêt confirmé, réparation d'un segment futur et transfert de milieu, sans autorité concurrente. Vérifier la libération sous pression mémoire.
-  - [x] [Récupération régionale native](docs/evidence/autonomy-regional.md#native-regional-recovery). 65 contrôles ciblés sous Windows et autant sous Linux. 26 variantes de récupération et quatre traversées sol–vol–sol avec arrivée ou révocation. FlameGraphs et 21 paires de mesures en Release.
-- [ ] Exposer le contrat vérifié en Java. Comparer les traces, publier les exemples et les mesures avec FlameGraphs avant/après.
-
-**Propriété du trajet.** Une action par fenêtre perdrait le lien entre le but et les reçus. Retenir une seule action comme dans le modèle de [ROS 2 Actions](https://design.ros2.org/articles/actions.html), un corridor évolutif comme dans [Detour](https://recastnav.com/classdtPathCorridor.html) et une destination stable à travers les changements comme dans [D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf). Le trajet régional emploie la stratégie statique choisie par profil. Son coût supplémentaire est le chemin abstrait conservé et un successeur au maximum. Le transfert physique utilise un budget d'exécution distinct. Les demandes de données alimentent la file partagée de l'hôte. Le premier successeur est exigé avant le départ. Ce choix retarde la première commande et évite d'engager le corps vers une frontière sans relais.
-
-- **Priorité des régions.** Une profondeur fixe d'anticipation ne dit pas quand la prochaine donnée devient urgente. Conserver le corridor ordonné de [Detour](https://recastnav.com/classdtPathCorridor.html), tenir compte de la vitesse comme dans [Regulated Pure Pursuit](https://arxiv.org/pdf/2305.20026) et réserver la distance d'arrêt motivée par [Dynamic Window](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/fox_dieter_1997_1/fox_dieter_1997_1.pdf). Calcul propre à RGN pour une vitesse constante jusqu'au freinage. Déduire du temps avant la limite le délai de réaction et la distance de freinage divisée par la vitesse. Comparer le temps utile restant au délai mesuré de préparation. Promouvoir uniquement la tête du corridor dans la file existante. Cette estimation n'autorise aucun mouvement. Réévaluer à chaque observation, utiliser une vitesse majorante si le corps accélère. Une donnée déjà bloquante reste prioritaire même à vitesse nulle.
-
-**Décision de reprise.** Conserver le ticket de l'action et son but. Renouveler le permis sur l'état observé uniquement dans l'enveloppe physique. Si le raccord échoue, exiger un arrêt confirmé et une autorisation explicite avant un éventuel nouveau départ. Les crédits et plafonds restent cumulatifs. Le corridor de [Detour](https://recastnav.com/classdtPathCorridor.html), le cycle de vie des [actions ROS 2](https://design.ros2.org/articles/actions.html) et le maintien du but de [D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) motivent cette séparation. La recherche régionale relancée reste statique.
+- [ ] Qualifier le comparateur existant avec des divergences injectées. Identifier le premier écart de valeur, d'ordre ou de longueur, y compris les traces incomplètes.
+- [ ] Décrire puis vérifier en C++ une capture versionnée et bornée avec unités, configuration résolue, géométrie, révisions, cadence, événements externes, observations, commandes, reçus et lacunes explicites.
+- [ ] Rejouer les observations hors application jusqu'à la première divergence. Distinguer donnée absente, refus et commande différente. Ne pas attribuer une ancienne observation à une nouvelle commande.
+- [ ] Comparer le binding Java au même témoin C++ et vérifier les limites, la version et les tolérances. Mesurer le coût avec et sans capture.
+- [ ] Évaluer les nouvelles commandes séparément dans une boucle fermée avec actionneur identifié. Documenter les limites et la qualification sur hôte réel.
 
 ## Lots à livrer dans l'ordre
 
 | Lot | Besoin et décision à mettre en œuvre | Preuve de sortie |
 |---|---|---|
-| P0.3 | Conserver la destination à travers les fenêtres. Réutiliser raccord, réparation locale, réancrage ou arrêt confirmé selon la validité des preuves. Anticiper avec vitesse, freinage et délai mesuré. Protéger fenêtre active et successeur, évincer uniquement les données libérables, rejeter les résultats périmés et borner les reprises sans progrès. | Obstacle futur, faible puis forte déviation, changement de milieu, région absente et remeshing sans correspondance. Vérifier que la fin locale ne clôt pas le trajet, que l'autorité reste unique et que la mémoire plafonne. |
 | P0.4 | Rendre une divergence reproductible. Étendre le comparateur Robot avec scénario versionné, configuration résolue, géométrie, événements, commandes, reçus, cadence, observations et données manquantes. | Trouver la première divergence hors application, comparer C++ et Java et simuler séparément en boucle fermée. Une nouvelle commande exige une nouvelle observation ou une simulation identifiée. Qualifier les effets réels sur l'hôte. |
 | P1.1 | Supprimer les seuils clients redondants. Découvrir à la demande les transitions des modèles sélectionnés, conserver les variantes terminales pertinentes, borner sans éliminer de candidat réalisable, valider le corps entier et invalider les preuves dépendantes. Prévoir des profils équilibré, réactif, précis, naturel, rapide et mémoire réduite, développables en paramètres explicites. | Une transition de 2,09 unités demeure candidate si le modèle autorise 2,3. Valider ensuite élan, appui et dégagement. Deux profils sur la même carte produisent des choix distincts sans éditer le graphe. Tester couverture incomplète et capacité refusée. |
 | P1.2 | Répartir temps, crédits et octets sous plafonds explicites. Comparer les appels unitaires aux lots de propositions et de bornes indépendantes après attribution du coût. Conserver ordre, arrêt du consommateur, erreurs, durées de vie et subdivisions paresseuses. | Gain reproductible sur plusieurs charges et sorties équivalentes. Vérifier annulation anticipée, faute de callback, quotas et première commande. Écarter les chemins expérimentaux sans gain démontré. |

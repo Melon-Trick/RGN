@@ -2,6 +2,8 @@
 
 Choose this mode when a compact graph describes long-distance travel and a provider can load precise geometry near the body. The caller supplies one final destination. Robot searches the graph and refines each selected edge using the static strategy in the resolved profile. The same action ticket and movement execution survive each accepted transfer.
 
+The [Java binding](../../java/missions/regional.md) exposes the same native journey.
+
 ## Open the journey
 
 Include `<rgn/mission/robot.h>` and `<rgn/mission/robot_regional.h>`. The host implements the callbacks described below. Keep the owner, registry, shared world and upstream memory alive through settlement.

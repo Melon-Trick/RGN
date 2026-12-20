@@ -2,6 +2,8 @@
 
 Use `Robot.builder(...).navigateTo(...)` when the application knows the destination and wants one native mission to plan, drive and settle it. Use [a custom mission](README.md) for branching behavior or several actions. The Java binding delegates both paths to the same native Robot and execution authority.
 
+When the provider loads the route one region at a time, choose [regional navigation](regional.md). Both modes use the same tick and receipt protocol.
+
 ## Open on the observation thread
 
 Give each live body a distinct owner lifetime and each physical execution a unique revision. Supply a resolved profile, a navigation context and a `RobotHost`. In `resolveNavigation`, read the destination from the order input and return the live world, planning snapshot, initial observation, endpoints and revisions. The key below is an application identifier. Its meaning belongs to the host.
