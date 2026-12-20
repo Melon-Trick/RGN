@@ -1,4 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/mission/robot.h>
+#include <rgn/mission/robot_regional.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <rgn/planning/ground_movement.h>
@@ -619,8 +621,9 @@ struct MixedRelay {
     bool revoke;
 };
 
+template <class Driver>
 MovementObservation observeJourney(Fixture&,
-                                   MovementExecution&,
+                                   Driver&,
                                    const MovementState&,
                                    std::span<const SourceRevision>,
                                    std::optional<SourceRevision> = {},
@@ -669,15 +672,169 @@ void regional(VolumeFrame frame = VolumeFrame::cardinal) {
             "native crossing reports the actual airborne terminal state");
 }
 
+// The same two windows feed the manual fixture and Robot. The graph exposes
+// only stable anchors and the two host-defined links between domains.
+struct RelayTopology final : RegionalRouteTopology {
+    using Status = SearchSourceStatus;
+    std::array<RegionalMovementRequest, 2> windows;
+    RelayTopology(const RegionalMovementRequest& first, const RegionalMovementRequest& second)
+        : windows{first, second} {}
+    SourceRevision revision() const noexcept override {
+        return {70, 1};
+    }
+    SearchEvaluation evaluate(SearchState state, WorkContext&) override {
+        return {state.value <= 2 ? Status::ready : Status::invalid, state.value == 2, 0};
+    }
+    Status expand(SearchState state, SearchTransitionSink& sink, WorkContext&) override {
+        if (state.value < 2)
+            (void)sink.offer({{state.value + 1}, {1}, 1, 0});
+        return Status::ready;
+    }
+    RegionalRouteAnchor anchor(SearchState state, WorkContext&) override {
+        if (state.value > 2)
+            return {Status::invalid, {}};
+        return {Status::ready,
+                state.value == 0 ? windows.front().initial : windows[state.value - 1].terminal};
+    }
+    RegionalRouteLink
+    link(SearchState from, SearchState to, SearchAction action, WorkContext&) override {
+        if (from.value >= 2 || to.value != from.value + 1 || action != SearchAction{1})
+            return {Status::invalid, {}};
+        return {Status::ready, windows[from.value].port};
+    }
+};
+struct RelayHost final : RobotHost {
+    std::shared_ptr<Fixture> scene;
+    std::shared_ptr<RobotRegionalRoute> route;
+    MixedRelay relay{};
+    MissionActionTicket ticket{};
+    std::size_t permits{};
+    ConditionReading read(PredicateId, const MissionObservationView&, WorkContext&) override {
+        return {DecisionStatus::ready, ConditionTruth::trueValue};
+    }
+    RobotNavigationInput
+    resolveNavigation(const MissionActionOrder& order, MovementBody actor, WorkContext&) override {
+        require(actor.value == body.value && order.input == MissionValue{std::int64_t(2)},
+                "one mixed destination");
+        ticket = order.ticket;
+        return {
+            DecisionStatus::ready,
+            RobotNavigationRequest{{scene, &scene->host},
+                                   {},
+                                   {body, scene->host.revision(), 1, 0, scene->floor.front(), {}},
+                                   {scene->floor.front(), {}},
+                                   {scene->floor.back(), {}},
+                                   {joinedRevision, route->topology->revision(), {71, 1}},
+                                   57,
+                                   {},
+                                   route}};
+    }
+    bool permitRegional(const RobotRegionalHandoff& handoff,
+                        RobotRegionalPermit& reply,
+                        WorkContext&) override {
+        require(handoff.ticket == ticket && handoff.current == joinedRevision
+                    && handoff.successor == relay.incoming && handoff.frontier == scene->airEnd
+                    && !handoff.renewal,
+                "reserve the moving airborne frontier for the same action");
+        ++permits;
+        reply = {handoff, relay.permit};
+        return true;
+    }
+};
+
+// Adapt only the poll and receipt calls so both paths use the same physical
+// integrator, owner checks, airborne braking proof and command assertions.
+struct RelayDriver {
+    RobotJourney& journey;
+    WorkContext& context;
+    RobotJourneyStep propose(const MovementObservation& observed, double dt) {
+        for (unsigned i = 0; i < 32 && !journey.finished(); ++i) {
+            auto result = journey.tick({}, observed, dt, context);
+            if (result.command)
+                return result;
+        }
+        throw std::runtime_error("mixed Robot did not produce its next command");
+    }
+    ExecutionUpdate acknowledge(const ExecutionReceipt& receipt) {
+        return journey.receiveMovement(receipt, context.work).update.value();
+    }
+    std::size_t regionalResidentBytes() const {
+        return journey.navigation().value().regional.value().residentBytes;
+    }
+    auto report() const {
+        return journey.navigation()
+            .value_or(RobotNavigationStatus{})
+            .execution.value_or(ExecutionReport{});
+    }
+    auto arrival() const {
+        return journey.arrival();
+    }
+};
+
+void robotRelay(std::shared_ptr<Fixture> fixture,
+                std::shared_ptr<RegionalMovementProvider> provider,
+                const RegionalMovementRequest& takeoff,
+                const RegionalMovementRequest& landing,
+                MixedRelay relay,
+                std::span<const SourceRevision> models,
+                const MovementObservation& expected,
+                std::size_t capacity) {
+    auto host = std::make_shared<RelayHost>();
+    host->scene = fixture;
+    host->relay = relay;
+    host->route = std::make_shared<RobotRegionalRoute>(
+        RobotRegionalRoute{std::make_shared<RelayTopology>(takeoff, landing),
+                           provider,
+                           {0},
+                           {2},
+                           {capacity, capacity},
+                           0,
+                           1,
+                           step,
+                           step});
+    WorkBudget grant(credits);
+    WorkContext context{grant, fixture->memory};
+    RobotJourneyLimits limits{
+        {{2, 1 << 16, 1 << 16, 0, 0}, 1 << 22, 1, 1 << 16, credits, credits, 512},
+        16384,
+        32768,
+        8192};
+    auto opened = RobotBuilder(51, body)
+                      .usingProfile({Fixture::configuration(searchAlgorithms::aStar), {}})
+                      .regional(std::make_shared<SearchRegistry>())
+                      .host(host)
+                      .navigateTo(std::int64_t(2), limits, context);
+    auto& journey = opened.journey.value();
+    RelayDriver driver{journey, context};
+    const auto observed =
+        observeJourney(*fixture, driver, fixture->floor.front(), models, joinedRevision, relay);
+    for (unsigned tick = 0; tick < 8 && !journey.finished(); ++tick)
+        require(!journey.tick({}, observed, step, context).command,
+                "no extra command while settling the mixed mission");
+    const auto status = journey.navigation().value();
+    require(journey.finished() && status.ticket == host->ticket && host->permits == 1
+                && status.regional.value().confirmedTransfers == std::size_t(!relay.revoke)
+                && driver.regionalResidentBytes() == 0 && observed.state == expected.state
+                && observed.time == expected.time && observed.version == expected.version
+                && !observed.owner
+                && (relay.revoke ? journey.stopped().has_value()
+                                       && journey.phase() == RobotJourneyPhase::failed
+                                 : journey.arrival().has_value()
+                                       && journey.phase() == RobotJourneyPhase::arrived),
+            "manual and Robot agree on physical arrival or observed hover and release");
+}
+
 void regionalRelay(bool revoke, bool streamed = false) {
     auto fixture = std::make_shared<Fixture>(Vec3{1024, -2048, 4096},
                                              SceneVariant{.frame = VolumeFrame::cardinal});
-    RegionalProvider baselineProvider(fixture);
-    std::optional<MixedRegionalStreaming> streaming;
-    if (streamed)
-        streaming.emplace(*fixture);
-    auto& provider = streamed ? static_cast<RegionalMovementProvider&>(streaming->provider)
-                              : static_cast<RegionalMovementProvider&>(baselineProvider);
+    std::shared_ptr<MixedRegionalStreaming> streaming;
+    std::shared_ptr<RegionalMovementProvider> provider;
+    if (streamed) {
+        streaming = std::make_shared<MixedRegionalStreaming>(*fixture);
+        provider = {streaming, &streaming->provider};
+    } else {
+        provider = std::make_shared<RegionalProvider>(fixture);
+    }
     WorkBudget work(credits);
     const auto baseline = fixture->memory.live;
     constexpr std::size_t capacity = 1 << 16;
@@ -698,7 +855,7 @@ void regionalRelay(bool revoke, bool streamed = false) {
     if (streaming)
         streaming->prepare(takeoff, *fixture);
     const auto prepare = [&](const RegionalMovementRequest& request, std::size_t cap) {
-        auto built = RegionalMovementWindow::build(provider, request, cap, work, fixture->memory);
+        auto built = RegionalMovementWindow::build(*provider, request, cap, work, fixture->memory);
         require(built.status == SearchSourceStatus::ready && built.window
                     && built.statistics.residentBytes > 0,
                 "native regions are leased under the available allowance");
@@ -737,6 +894,14 @@ void regionalRelay(bool revoke, bool streamed = false) {
     }
     require(execution->regionalResidentBytes() == 0, "terminal receipt releases regional leases");
     execution.reset();
+    robotRelay(fixture,
+               provider,
+               takeoff,
+               landing,
+               {landingRevision, permit, 3, revoke},
+               models,
+               observed,
+               capacity);
     require(fixture->memory.live == baseline, "only the shared scene remains resident");
     if (streaming) {
         const std::array corridor{streaming->description.volume};
@@ -852,8 +1017,9 @@ void integrateAdvance(const Host& host,
         observed.owner.reset();
 }
 
+template <class Driver>
 MovementObservation observeJourney(Fixture& fixture,
-                                   MovementExecution& execution,
+                                   Driver& execution,
                                    const MovementState& initial,
                                    std::span<const SourceRevision> models,
                                    std::optional<SourceRevision> regionalRevision,
