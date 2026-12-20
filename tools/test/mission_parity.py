@@ -31,6 +31,12 @@ def main():
     runtime = {**os.environ,
                "PATH": os.pathsep.join((str(compiler.parent), os.environ.get("PATH", "")))}
     native = trace([executable.resolve(strict=True), "robot-parity"], runtime)
+    journey = trace([executable, "robot-journey-parity"], runtime)
+    if native != journey:
+        sys.stderr.writelines(difflib.unified_diff(
+            [row + "\n" for row in native], [row + "\n" for row in journey],
+            "C++ mission", "C++ journey"))
+        return 1
     classpath = os.pathsep.join(str(path.resolve(strict=True)) for path in (args.classes, args.jar))
     java = trace([args.java.resolve(strict=True), "--enable-native-access=ALL-UNNAMED", "-Xcheck:jni",
                   "-cp", classpath, "rgn.JniMissionRobotContract", args.jni.resolve(strict=True),

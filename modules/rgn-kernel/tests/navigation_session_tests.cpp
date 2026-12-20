@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 #include <vector>
 #include <limits>
 #include <type_traits>
@@ -2800,6 +2801,316 @@ struct RobotFixture {
     }
 };
 
+void journeySample(const RobotFixture& env,
+                   bool flight,
+                   const JourneyTiming& timing,
+                   std::clock_t cpu,
+                   const RobotNavigationStatus& settled) {
+    const auto& memory = env.fixture.memory;
+    require(timing.firstCommand >= timing.start && timing.firstMotion > timing.firstCommand
+                && timing.released >= timing.firstMotion && settled.planning && settled.execution
+                && settled.execution->phase == ExecutionPhase::completed
+                && env.target.snapshot().state == env.fixture.terminal
+                && !env.target.snapshot().owner,
+            "journey needs a first command, observed motion, arrival and release");
+    std::printf("journey %s %.6f %.6f %.6f %.6f %zu %zu %zu %llu %llu\n",
+                flight ? "volume" : "ground",
+                timing.milliseconds(timing.firstCommand),
+                timing.milliseconds(timing.firstMotion),
+                timing.milliseconds(timing.released),
+                1000. * (std::clock() - cpu) / CLOCKS_PER_SEC,
+                memory.allocations,
+                memory.peak,
+                memory.live,
+                static_cast<unsigned long long>(settled.planning->planningWork),
+                static_cast<unsigned long long>(settled.execution->work));
+}
+
+void manualJourney(bool flight) {
+    RobotFixture env(flight, flight);
+    JourneyTiming timing{};
+    const auto cpu = std::clock();
+    timing.start = JourneyTiming::Clock::now();
+    const auto mission = robotMission(env.operation);
+    auto robot = env.builder(mission).open(robotLimits, env.operation).robot.value();
+    env.start(robot);
+    env.admit(robot);
+    env.finishMotion(robot, env.target, {1}, &timing);
+    const auto status = robot.navigation().value();
+    require(robot.arrival().has_value()
+                && robot.nextAction(env.operation).status == DecisionStatus::ready
+                && robot.advance({}, env.operation).state == robotDone,
+            "manual journey records the proof before retiring its action");
+    journeySample(env, flight, timing, cpu, status);
+}
+
+constexpr RobotJourneyLimits journeyLimits{robotLimits, 16384, 32768, 8192};
+
+RobotBuilder journeyBuilder(RobotFixture& env, std::uint64_t owner = 800, MovementBody body = {1}) {
+    RobotBuilder builder(owner, body);
+    builder.usingProfile(env.profile).in(env.navigation).host(env.host);
+    return builder;
+}
+
+RobotJourney startJourney(RobotFixture& env) {
+    auto opened = journeyBuilder(env).navigateTo(robotGoalKey, journeyLimits, env.operation);
+    require(opened.status == DecisionStatus::ready && opened.journey, "open a standard journey");
+    return std::move(*opened.journey);
+}
+
+RobotJourneyStep driveJourney(RobotJourney& journey, ForceHost& target, WorkContext& context) {
+    const auto step = journey.tick({}, target.snapshot(), robotStep, context);
+    require(step.status == DecisionStatus::ready, "standard tick succeeds");
+    if (step.command) {
+        const auto applied = target.submit(*step.command, context);
+        require(journey.receiveMovement(applied, context.work).status == DecisionStatus::ready,
+                "apply exactly the new command");
+    } else if (step.phase == RobotJourneyPhase::reconciling) {
+        if (target.stopping())
+            target.safetyTick(robotStep, context);
+        const auto* pending = journey.pendingMovement();
+        const auto receipt = target.reconcile(pending->execution(), pending->sequence(), context);
+        require(journey.receiveMovement(receipt, context.work).status == DecisionStatus::ready,
+                "reconcile the original command");
+    }
+    return step;
+}
+
+MovementCommand nextJourneyCommand(RobotJourney& journey, ForceHost& target, WorkContext& context) {
+    for (unsigned i = 0; i < 10000; ++i) {
+        const auto step = journey.tick({}, target.snapshot(), robotStep, context);
+        require(step.status == DecisionStatus::ready && !journey.finished(), "await a command");
+        if (step.command)
+            return *step.command;
+    }
+    throw std::runtime_error("missing command");
+}
+
+struct JourneyTarget final : MovementCommandTarget {
+    ForceHost& target;
+    JourneyTiming timing{};
+    unsigned submissions{}, reconciliations{};
+    bool loseFirstReceipt{};
+    explicit JourneyTarget(ForceHost& target) : target(target) {}
+    MovementObservation observe(MovementBody body, WorkContext& work) override {
+        return target.observe(body, work);
+    }
+    ExecutionReceipt submit(const MovementCommand& command, WorkContext& work) override {
+        if (++submissions == 1)
+            timing.firstCommand = JourneyTiming::Clock::now();
+        const auto receipt = target.submit(command, work);
+        if (loseFirstReceipt && submissions == 1)
+            throw std::runtime_error("lost acknowledgement after effect");
+        return receipt;
+    }
+    ExecutionReceipt
+    reconcile(SourceRevision execution, std::uint64_t sequence, WorkContext& work) override {
+        ++reconciliations;
+        return target.reconcile(execution, sequence, work);
+    }
+};
+
+void standardJourney(bool flight, bool measure = false) {
+    RobotFixture env(flight, flight);
+    JourneyTarget target(env.target);
+    auto& timing = target.timing;
+    WorkBudget physical(credits);
+    WorkContext actuator{physical, env.fixture.memory};
+    const auto cpu = std::clock();
+    timing.start = JourneyTiming::Clock::now();
+    auto journey = startJourney(env);
+    std::optional<MissionActionTicket> ticket;
+    bool denied = false;
+    for (unsigned i = 0; i < 10000 && !journey.finished(); ++i) {
+        if (!measure && journey.arrival() && !denied) {
+            WorkBudget exhausted(1);
+            WorkContext refused{exhausted, env.fixture.memory};
+            const auto retry = journey.tick({}, env.target.snapshot(), robotStep, refused);
+            require(retry.status == DecisionStatus::workLimit && !retry.command && journey.arrival()
+                        && !journey.finished(),
+                    "lost terminal publication preserves confirmed arrival");
+            denied = true;
+        }
+        const auto step =
+            journey.tick({}, env.target.snapshot(), robotStep, env.operation, target, actuator);
+        require(step.status == DecisionStatus::ready && !step.command,
+                "the actuator is the only recipient");
+        if (!ticket && journey.navigation())
+            ticket = journey.navigation()->ticket;
+        if (timing.firstMotion == JourneyTiming::Clock::time_point{}
+            && env.target.snapshot().state.position != env.fixture.initial.position)
+            timing.firstMotion = JourneyTiming::Clock::now();
+        if (journey.arrival() && timing.released == JourneyTiming::Clock::time_point{})
+            timing.released = JourneyTiming::Clock::now();
+    }
+    require(journey.phase() == RobotJourneyPhase::arrived && journey.arrival()
+                && journey.arrival()->state == env.target.snapshot().state
+                && !journey.pendingMovement() && ticket && journey.navigation()->ticket == *ticket
+                && !journey.navigation()->awaitingMissionReceipt && (measure || denied),
+            "terminal proof and ticket survive logical retirement");
+    if (measure)
+        journeySample(env, flight, timing, cpu, *journey.navigation());
+    journey.cancel();
+    require(!journey.tick({}, env.target.snapshot(), robotStep, env.operation).command
+                && journey.phase() == RobotJourneyPhase::arrived && env.host->requests == 1,
+            "a settled journey cannot restart");
+}
+
+void journeyReceipts() {
+    RobotFixture env(false);
+    auto journey = startJourney(env);
+    const auto command = nextJourneyCommand(journey, env.target, env.operation);
+    const auto receipt = env.target.submit(command, env.operation);
+    auto stale = receipt;
+    ++stale.sequence;
+    require(journey.receiveMovement(stale, env.work).status == DecisionStatus::invalidInput,
+            "foreign sequence rejected");
+    const ExecutionReceipt unknown{
+        command.execution(), command.sequence(), ExecutionReceiptStatus::unknown, {}, {}};
+    require(journey.receiveMovement(unknown, env.work).status == DecisionStatus::ready,
+            "uncertain effect still owned");
+    for (unsigned i = 0; i < 3; ++i) {
+        const auto step = journey.tick({}, env.target.snapshot(), robotStep, env.operation);
+        require(!step.command && step.phase == RobotJourneyPhase::reconciling
+                    && journey.pendingMovement()->sequence() == command.sequence(),
+                "no second submission while uncertain");
+    }
+    const auto resolved =
+        env.target.reconcile(command.execution(), command.sequence(), env.operation);
+    require(journey.receiveMovement(resolved, env.work).status == DecisionStatus::ready
+                && journey.receiveMovement(resolved, env.work).status
+                       == DecisionStatus::invalidInput,
+            "accept the original receipt once");
+    for (unsigned i = 0; i < 1000 && !journey.finished(); ++i)
+        driveJourney(journey, env.target, env.operation);
+    require(journey.arrival() && !env.target.snapshot().owner, "reconciled journey arrives");
+
+    RobotFixture automatic(false);
+    JourneyTarget actuator(automatic.target);
+    actuator.loseFirstReceipt = true;
+    auto trip = startJourney(automatic);
+    WorkBudget physical(credits);
+    WorkContext input{physical, automatic.fixture.memory};
+    for (unsigned i = 0; i < 1000 && !trip.finished(); ++i) {
+        const auto before = actuator.submissions;
+        const auto step = trip.tick(
+            {}, automatic.target.snapshot(), robotStep, automatic.operation, actuator, input);
+        if (step.status == DecisionStatus::callbackFailure) {
+            require(step.phase == RobotJourneyPhase::reconciling && !step.command
+                        && trip.pendingMovement() && actuator.submissions == 1,
+                    "lost callback retains its execution identity");
+        } else {
+            require(step.status == DecisionStatus::ready && !step.command
+                        && actuator.submissions <= before + 1,
+                    "a tick cannot duplicate a submitted effect");
+        }
+    }
+    require(trip.arrival() && actuator.reconciliations == 1 && !automatic.target.snapshot().owner,
+            "recover the single lost receipt without a second begin");
+}
+
+void journeyCancellation() {
+    for (unsigned commands : {0U, 1U, 2U}) {
+        RobotFixture env;
+        auto journey = startJourney(env);
+        for (unsigned i = 0; i < commands; ++i) {
+            const auto command = nextJourneyCommand(journey, env.target, env.operation);
+            require(
+                journey.receiveMovement(env.target.submit(command, env.operation), env.work).status
+                    == DecisionStatus::ready,
+                "begin or move");
+        }
+        journey.cancel();
+        WorkBudget none(0);
+        WorkContext empty{none, env.fixture.memory};
+        const auto blocked = journey.tick({}, env.target.snapshot(), robotStep, empty);
+        require(!blocked.command && blocked.status == DecisionStatus::workLimit
+                    && !journey.finished(),
+                "cancel stays latched through starvation");
+        for (unsigned i = 0; i < 1000 && !journey.finished(); ++i) {
+            const auto next = driveJourney(journey, env.target, env.operation);
+            require(!next.command || next.command->kind() == MovementCommandKind::interrupt,
+                    "never resume after intervention");
+        }
+        require(journey.phase() == RobotJourneyPhase::cancelled && !env.target.snapshot().owner
+                    && !journey.arrival()
+                    && (commands ? journey.stopped().has_value() : env.host->requests == 0),
+                "only confirm cancellation after release");
+    }
+    // An exception is not evidence that the effect failed. Closing the
+    // journey must reconcile first, then interrupt the same physical owner.
+    RobotFixture env(false);
+    auto journey = startJourney(env);
+    JourneyTarget target(env.target);
+    target.loseFirstReceipt = true;
+    WorkBudget physical(credits);
+    WorkContext actuator{physical, env.fixture.memory};
+    for (unsigned i = 0; i < 1000 && !journey.finished(); ++i) {
+        if (env.target.stopping())
+            env.target.safetyTick(robotStep, actuator);
+        const auto result =
+            journey.tick({}, env.target.snapshot(), robotStep, env.operation, target, actuator);
+        if (result.status == DecisionStatus::callbackFailure) {
+            journey.cancel();
+            require(!journey.finished() && journey.pendingMovement() && env.target.snapshot().owner,
+                    "an uncertain command cannot be abandoned by close");
+        } else
+            require(result.status == DecisionStatus::ready, "close waits for the physical stop");
+    }
+    require(journey.phase() == RobotJourneyPhase::cancelled && journey.stopped()
+                && target.submissions == 2 && target.reconciliations >= 1
+                && !env.target.snapshot().owner,
+            "lost begin followed by stop, with no intermediate motion");
+}
+
+void journeyLimitsAndRefusal() {
+    RobotFixture env(false);
+    {
+        auto denied = startJourney(env);
+        env.fixture.memory.refuse = true;
+        const auto rejected = denied.tick({}, env.target.snapshot(), robotStep, env.operation);
+        env.fixture.memory.refuse = false;
+        require(rejected.status == DecisionStatus::allocationFailure && !rejected.command,
+                "attempt allocation failure is reported without an effect");
+        denied.cancel();
+        const auto closed = denied.tick({}, env.target.snapshot(), robotStep, env.operation);
+        require(closed.status == DecisionStatus::allocationFailure && denied.finished()
+                    && denied.navigation() && denied.navigation()->ticket.scope.owner == 800
+                    && denied.phase() == RobotJourneyPhase::failed && env.host->requests == 0,
+                "late cancellation cannot erase an issued ticket or its refusal");
+    }
+    for (auto field : {&RobotJourneyLimits::planBytes,
+                       &RobotJourneyLimits::machineBytes,
+                       &RobotJourneyLimits::actionBytes}) {
+        auto limits = journeyLimits;
+        limits.*field = 1;
+        const auto opened = journeyBuilder(env).navigateTo(robotGoalKey, limits, env.operation);
+        require(!opened.journey && opened.status == DecisionStatus::memoryLimit,
+                "honor every definition and run quota");
+    }
+    const auto mission = robotMission(env.operation);
+    require(!env.builder(mission).navigateTo(robotGoalKey, journeyLimits, env.operation).journey,
+            "do not replace a user mission");
+    auto journey = journeyBuilder(env)
+                       .usingProfile(agentProfile(env.fixture, false))
+                       .navigateTo(robotGoalKey, journeyLimits, env.operation)
+                       .journey.value();
+    env.host->waiting = true;
+    require(!journey.tick({}, env.target.snapshot(), robotStep, env.operation).command
+                && journey.tick({}, env.target.snapshot(), robotStep, env.operation).status
+                       == DecisionStatus::waitingForObservation,
+            "missing observation is recoverable");
+    const auto ticket = journey.navigation()->ticket;
+    env.host->waiting = false;
+    for (unsigned i = 0; i < 8 && !journey.finished(); ++i)
+        require(!journey.tick({}, env.target.snapshot(), robotStep, env.operation).command,
+                "unsupported profile cannot command");
+    require(journey.phase() == RobotJourneyPhase::failed
+                && journey.problem().issue == NavigationIssue::unsupported
+                && journey.navigation()->ticket == ticket && !env.target.snapshot().owner,
+            "cause is still inspectable after failure");
+}
+
 void robotProfile() {
     RobotFixture env;
     const auto mission = robotMission(env.operation);
@@ -3025,10 +3336,8 @@ void robotResources() {
             "a funded call finishes the already-confirmed movement");
 }
 
-void robotIsolation() {
+void robotIsolation(bool standard = false) {
     RobotFixture env;
-    const auto mission = robotMission(env.operation);
-    auto first = env.builder(mission, 800).open(robotLimits, env.operation).robot.value();
     auto otherWorld = env.fixture.world(1, false);
     auto otherSnapshot = env.fixture.world(1, false);
     otherWorld->body = otherSnapshot->body = {2};
@@ -3038,6 +3347,36 @@ void robotIsolation() {
     otherHost->current = otherWorld;
     otherHost->snapshot = otherSnapshot;
     otherHost->revisions = {{23, 1}, {43, 1}, {44, 1}};
+    if (standard) {
+        auto a = startJourney(env);
+        auto b = journeyBuilder(env, 801, {2})
+                     .host(otherHost)
+                     .navigateTo(robotGoalKey, journeyLimits, env.operation)
+                     .journey.value();
+        const auto ca = nextJourneyCommand(a, env.target, env.operation);
+        const auto cb = nextJourneyCommand(b, target, env.operation);
+        auto receipt = env.target.submit(ca, env.operation);
+        require(b.receiveMovement(receipt, env.work).status == DecisionStatus::invalidInput
+                    && b.pendingMovement()->execution() == cb.execution()
+                    && a.receiveMovement(receipt, env.work).status == DecisionStatus::ready
+                    && b.receiveMovement(target.submit(cb, env.operation), env.work).status
+                           == DecisionStatus::ready,
+                "two journeys isolate commands on shared geometry");
+        a.cancel();
+        for (unsigned i = 0; i < 1000 && (!a.finished() || !b.finished()); ++i) {
+            if (!a.finished())
+                driveJourney(a, env.target, env.operation);
+            if (!b.finished())
+                driveJourney(b, target, env.operation);
+        }
+        require(a.stopped() && b.arrival() && b.arrival()->body.value == 2
+                    && a.phase() == RobotJourneyPhase::cancelled
+                    && b.phase() == RobotJourneyPhase::arrived,
+                "one cancellation leaves the second body's destination intact");
+        return;
+    }
+    const auto mission = robotMission(env.operation);
+    auto first = env.builder(mission, 800).open(robotLimits, env.operation).robot.value();
     auto second = env.builder(mission, 801, {2})
                       .host(otherHost)
                       .open(robotLimits, env.operation)
@@ -3124,7 +3463,16 @@ const char* traceCommand(MovementCommandKind kind) {
     throw std::runtime_error("Unknown parity command");
 }
 
-void robotParity() {
+void traceReceipt(const MovementCommand& command, const MovementObservation& observation) {
+    std::printf("rgn-mission %s %llu %lld %lld %d\n",
+                traceCommand(command.kind()),
+                static_cast<unsigned long long>(command.sequence()),
+                std::llround(observation.state.position.x * 1'000'000),
+                std::llround(observation.time * 1'000'000),
+                observation.owner ? 0 : 1);
+}
+
+void robotParity(bool standard = false) {
     MobileFixture fixture(searchAlgorithms::lpaStar);
     fixture.source->duration = 1;
     for (std::size_t index = 0; index < fixture.source->states.size(); ++index)
@@ -3156,6 +3504,36 @@ void robotParity() {
     ForceHost target(
         *fixture.current, contacts, {1}, fixture.source->states.front(), forceSettings(true));
     auto host = std::make_shared<ParityRobotHost>(fixture, target);
+    constexpr unsigned maximumPolls = 64;
+    if (standard) {
+        auto trip = RobotBuilder(800, {1})
+                        .usingProfile({fixture.config, fixture.config})
+                        .in(*navigation.context)
+                        .host(host)
+                        .navigateTo(robotGoalKey, journeyLimits, operation)
+                        .journey.value();
+        for (unsigned i = 0; i < maximumPolls && !trip.finished(); ++i) {
+            const auto next =
+                trip.tick(MissionTime{i}, target.observe({1}, operation), robotStep, operation);
+            if (next.status == DecisionStatus::waitingForObservation) {
+                host->waiting = false;
+                continue;
+            }
+            require(next.status == DecisionStatus::ready, "standard parity tick");
+            if (next.command) {
+                auto receipt = target.submit(*next.command, operation);
+                require(trip.receiveMovement(receipt, work).status == DecisionStatus::ready
+                            && receipt.observation,
+                        "standard parity receipt");
+                traceReceipt(*next.command, *receipt.observation);
+            }
+        }
+        require(trip.phase() == RobotJourneyPhase::arrived && trip.arrival()
+                    && !trip.arrival()->owner,
+                "parity requires retained terminal proof");
+        std::puts("rgn-mission DONE");
+        return;
+    }
     const auto guard = ConditionBuilder({2, 2, 4096}, work, fixture.memory).test({3}).build();
     const auto mission = robotMission(operation, false, robotBodyResource, guard.condition);
     auto robot = RobotBuilder(800, {1})
@@ -3176,7 +3554,6 @@ void robotParity() {
                 && robot.nextAction(operation).status == DecisionStatus::waitingForObservation,
             "parity waits for route input");
     host->waiting = false;
-    constexpr unsigned maximumPolls = 64;
     for (unsigned count = 0; count < maximumPolls; ++count) {
         const auto poll = robot.nextAction(operation);
         if (poll.status != DecisionStatus::ready
@@ -3211,12 +3588,7 @@ void robotParity() {
                     && receipt.observation,
                 "parity receipt");
         const auto& observation = *receipt.observation;
-        std::printf("rgn-mission %s %llu %lld %lld %d\n",
-                    traceCommand(command.kind()),
-                    static_cast<unsigned long long>(command.sequence()),
-                    std::llround(observation.state.position.x * 1'000'000),
-                    std::llround(observation.time * 1'000'000),
-                    observation.owner ? 0 : 1);
+        traceReceipt(command, observation);
         if (robot.navigation()->awaitingMissionReceipt) {
             require(!observation.owner && !robot.pendingMovement() && robot.arrival()
                         && robot.nextAction(operation).status == DecisionStatus::ready
@@ -3234,7 +3606,8 @@ int main(int argc, char** argv) {
         require(argc >= 2, "one session category");
         const std::string_view category = argv[1];
         if (category == "profile" || category == "profile-dstar" || category == "profile-original"
-            || category == "robot-latency") {
+            || category == "robot-latency" || category == "robot-manual"
+            || category == "robot-standard") {
             require(argc == 3, "explicit profile repetitions");
             unsigned count{};
             const std::string_view value = argv[2];
@@ -3242,6 +3615,16 @@ int main(int argc, char** argv) {
             require(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size()
                         && count > 0,
                     "positive profile count");
+            if (category == "robot-manual" || category == "robot-standard") {
+                for (unsigned i = 0; i < count; ++i) {
+                    for (bool flight : {false, true})
+                        if (category == "robot-manual")
+                            manualJourney(flight);
+                        else
+                            standardJourney(flight, true);
+                }
+                return 0;
+            }
             if (category == "robot-latency") {
                 for (unsigned i = 0; i < count; ++i)
                     robotArrival(true);
@@ -3255,7 +3638,20 @@ int main(int argc, char** argv) {
             return 0;
         }
         require(argc == 2, "one session category");
-        if (category == "robot-profile")
+        if (category == "robot-journey-arrival") {
+            standardJourney(false);
+            standardJourney(true);
+        } else if (category == "robot-journey-receipts")
+            journeyReceipts();
+        else if (category == "robot-journey-cancel")
+            journeyCancellation();
+        else if (category == "robot-journey-refusal")
+            journeyLimitsAndRefusal();
+        else if (category == "robot-journey-isolation")
+            robotIsolation(true);
+        else if (category == "robot-journey-parity")
+            robotParity(true);
+        else if (category == "robot-profile")
             robotProfile();
         else if (category == "robot-arrival")
             robotArrival();

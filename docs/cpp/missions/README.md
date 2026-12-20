@@ -49,6 +49,10 @@ The mission issues start or stop orders with tickets. Report acceptance or rejec
 
 **Example.** A delivery robot approaches a table and holds while it operates a gripper. The later departure uses the same movement resource as the approach. A camera action can run in parallel when it uses independent resources.
 
+## Send one body to a destination
+
+Use the [standard journey](journey.md) when the only mission is to reach one destination. The builder provides the action, its exclusive resource and the terminal transitions. Use the explicit mission API below when you need other actions, guards, timers or branches.
+
 ## Connect a Robot to navigation
 
 ```cpp

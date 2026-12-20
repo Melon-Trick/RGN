@@ -105,6 +105,11 @@ bool Robot::hasOutstandingAction() const noexcept {
     return data_->mission->hasOutstandingAction();
 }
 
+const MissionActionReceipt* Robot::terminalReceipt() const noexcept {
+    return !data_->busy && data_->receipt && data_->receipt->terminal ? &data_->receipt->receipt
+                                                                      : nullptr;
+}
+
 std::optional<RobotNavigationStatus> Robot::navigation() const noexcept {
     if (data_->busy || !data_->attempt)
         return {};

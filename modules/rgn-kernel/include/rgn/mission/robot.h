@@ -118,6 +118,8 @@ public:
 
 private:
     friend class RobotBuilder;
+    friend class RobotJourney;
+    [[nodiscard]] const MissionActionReceipt* terminalReceipt() const noexcept;
     explicit Robot(std::shared_ptr<mission_detail::RobotStorage>) noexcept;
     std::shared_ptr<mission_detail::RobotStorage> data_;
 };
@@ -125,6 +127,90 @@ private:
 struct RobotOpen {
     DecisionStatus status;
     std::optional<Robot> robot;
+};
+
+// A single destination uses one invocation and one body claim. The caller
+// controls bytes separately for its immutable plan, machine and live action.
+struct RobotJourneyLimits {
+    RobotLimits robot;
+    std::size_t planBytes, machineBytes, actionBytes;
+};
+
+enum class RobotJourneyPhase {
+    planning,
+    moving,
+    reconciling,
+    stopping,
+    settling,
+    arrived,
+    cancelled,
+    failed
+};
+
+struct RobotJourneyStep {
+    DecisionStatus status;
+    RobotJourneyPhase phase;
+    // Present once only. Before applying it, the target must atomically
+    // recheck authorization. A lost receipt requires reconciliation.
+    std::optional<MovementCommand> command;
+    ExecutionEvent event{ExecutionEvent::none};
+};
+
+// One standard mission, driven by the host thread. Retain the journey through
+// cancellation until finished(). Destruction cannot physically stop a body.
+class RobotJourney {
+public:
+    RobotJourney(RobotJourney&&) noexcept = default;
+    RobotJourney& operator=(RobotJourney&&) = delete;
+    [[nodiscard]] RobotJourneyStep tick(MissionTime now,
+                                        const MovementObservation&,
+                                        double step,
+                                        WorkContext&,
+                                        const AvoidancePhaseInput* = nullptr) noexcept;
+    // Synchronous target adapter. Makes at most one submit OR reconcile call.
+    // Reports its event without handing the caller a second command to apply.
+    [[nodiscard]] RobotJourneyStep tick(MissionTime now,
+                                        const MovementObservation&,
+                                        double step,
+                                        WorkContext&,
+                                        MovementCommandTarget&,
+                                        WorkContext& physical,
+                                        const AvoidancePhaseInput* = nullptr) noexcept;
+    [[nodiscard]] RobotMovementUpdate receiveMovement(const ExecutionReceipt&,
+                                                      WorkBudget&) noexcept;
+    // Latches even when the next tick has no work. There is no implicit resume.
+    void cancel() noexcept;
+    [[nodiscard]] bool finished() const noexcept;
+    [[nodiscard]] RobotJourneyPhase phase() const noexcept;
+    [[nodiscard]] const MovementCommand* pendingMovement() const noexcept;
+    [[nodiscard]] std::optional<RobotNavigationStatus> navigation() const noexcept;
+    [[nodiscard]] std::optional<MovementObservation> arrival() const noexcept;
+    [[nodiscard]] std::optional<NavigationStop> stopped() const noexcept;
+    [[nodiscard]] NavigationProblem problem() const noexcept {
+        return problem_;
+    }
+    [[nodiscard]] DecisionStatus failure() const noexcept {
+        return failure_;
+    }
+
+private:
+    friend class RobotBuilder;
+    RobotJourney(Robot&&, MissionTime) noexcept;
+    RobotJourneyStep settle(MissionTime, WorkContext&) noexcept;
+    Robot robot_;
+    MissionTime time_;
+    RobotJourneyPhase phase_{RobotJourneyPhase::planning};
+    DecisionStatus failure_{DecisionStatus::ready};
+    NavigationProblem problem_{};
+    std::optional<RobotNavigationStatus> last_;
+    std::optional<MovementObservation> arrival_;
+    std::optional<NavigationStop> stopped_;
+    bool cancelling_{}, stopSent_{}, busy_{};
+};
+
+struct RobotJourneyOpen {
+    DecisionStatus status;
+    std::optional<RobotJourney> journey;
 };
 
 class RobotBuilder {
@@ -138,6 +224,12 @@ public:
     // The input span lives through open(), which captures it under quota.
     RobotBuilder& navigationActions(std::span<const MissionActionId>, MissionResourceId) noexcept;
     [[nodiscard]] RobotOpen open(RobotLimits, WorkContext&, MissionTime start = {}) const noexcept;
+    // Alternative to mission() and navigationActions(). The destination is
+    // the typed order input resolved by RobotHost::resolveNavigation.
+    [[nodiscard]] RobotJourneyOpen navigateTo(MissionValue destination,
+                                              RobotJourneyLimits,
+                                              WorkContext&,
+                                              MissionTime start = {}) const noexcept;
 
 private:
     std::uint64_t owner_;

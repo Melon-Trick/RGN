@@ -28,8 +28,8 @@ L'intégrateur recopie aujourd'hui la mission de déplacement, la boucle d'avanc
 
 Les [actions ROS 2](https://design.ros2.org/articles/actions.html) distinguent annulation en cours et résultat terminal. [SCXML du W3C](https://www.w3.org/TR/scxml/#final) associe des données à la fin d'un état. [AWS Builders' Library](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/) explique la conservation d'un identifiant de requête à travers une réponse perdue. Reprendre ces propriétés avec les tickets et reçus de RGN, sans dépendance d'exécution.
 
-- [ ] En C++, comparer le trajet standard et l'appel bas niveau sur les mêmes observations. Préserver ticket, cause et preuve après le retrait de la tentative.
-- [ ] Vérifier annulation avant effet et en mouvement, reçu perdu ou dupliqué, épuisement des quotas, fermeture et isolation de deux corps.
+- [x] En C++, comparer le trajet standard et l'appel bas niveau sur les mêmes observations. Préserver ticket, cause et preuve après le retrait de la tentative. [18 lignes identiques, mesures et FlameGraphs](docs/evidence/autonomy-journey.md).
+- [x] Vérifier en C++ annulation avant effet et en mouvement, reçu perdu ou dupliqué, épuisement des quotas, fermeture et isolation de deux corps. [11 contrôles par plateforme et guide C++](docs/cpp/missions/journey.md).
 - [ ] Exposer le contrat natif en Java, comparer les traces et publier deux exemples courts avec budgets, coût et profils CPU avant/après.
 
 ## Lots à livrer dans l'ordre

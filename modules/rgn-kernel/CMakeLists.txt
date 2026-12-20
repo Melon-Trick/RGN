@@ -111,6 +111,7 @@ list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 list(APPEND kernelSources src/mission/condition.cpp src/mission/decision.cpp
     src/mission/robot.cpp src/mission/robot_builder.cpp src/mission/robot_navigation.cpp
+    src/mission/robot_journey.cpp
     src/mission/action_plan.cpp src/mission/action_run.cpp src/mission/mission_actions.cpp
     src/mission/detail/action_binding.cpp src/mission/algorithms/action_ready.cpp
     src/mission/state_machine.cpp src/mission/mission_instance.cpp src/mission/submachine_run.cpp
@@ -524,7 +525,7 @@ if(BUILD_TESTING)
     add_executable(rgn.navigation-session-contracts tests/navigation_session_tests.cpp)
     target_link_libraries(rgn.navigation-session-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-session-contracts PRIVATE "${rgnStudioFixtures}")
-    foreach(category profile arrival stop resources isolation)
+    foreach(category profile arrival stop resources isolation journey-arrival journey-receipts journey-cancel journey-refusal journey-isolation journey-parity)
         add_test(NAME "rgn.robot-${category}" COMMAND rgn.navigation-session-contracts "robot-${category}")
         set_tests_properties("rgn.robot-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
