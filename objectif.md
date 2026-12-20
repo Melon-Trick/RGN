@@ -16,27 +16,34 @@ Le retour Voyager du 20 décembre 2026 concerne la révision `7c99ded39`. Sur so
 
 Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missions/README.md), de [navigation](docs/cpp/navigation/README.md), de [contrôle](docs/cpp/control/README.md) et de [coordination](docs/cpp/coordination/README.md). Pour une nouvelle décision d'algorithme ou d'architecture, consigner le problème, les alternatives, les compromis et au moins trois références solides dans le lot actif.
 
-## Travail actif — P0.1, trajet standard
+## Avancement — 2 lots validés sur 8
 
-L'audit initial A0 est terminé par famille. La [revue des responsabilités](docs/evidence/autonomy-ownership.md) conserve les décisions, les limites de l'échantillon et les suites prévues pour les callbacks et les régions. La [référence Robot](docs/evidence/autonomy-baseline.md) renvoie aux résultats et aux FlameGraphs Volume, profils et valeurs optionnelles. Les traces actuelles C++ et Java concordent sur 18 commandes et reçus sous Windows et Linux.
+- [x] A0 — [Audit initial des duplications et revue des responsabilités](docs/evidence/autonomy-ownership.md). Le [périmètre et les exclusions](docs/evidence/autonomy-baseline.md) couvrent les 1 353 fichiers examinés à la révision de référence.
+- [x] P0.1 — Trajet standard, trois validations sur trois.
+  - [x] [Contrat C++ et preuve terminale](docs/cpp/missions/journey.md).
+  - [x] [Annulation, reçus, quotas, isolation et mesures natives](docs/evidence/autonomy-journey.md).
+  - [x] [Contrat Java](docs/java/missions/journey.md), [parité, coût et FlameGraphs avant/après](docs/evidence/autonomy-java-journey.md). Les quatre traces concordent sur 18 commandes et reçus sous Windows et Linux.
+- [ ] P0.2 — Stabilité des commandes et raccords physiques.
+- [ ] P0.3 — Destination persistante entre fenêtres.
+- [ ] P0.4 — Rejeu et première divergence.
+- [ ] P1.1 — Découverte de transitions et profils.
+- [ ] P1.2 — Budgets et traitement par lots.
+- [ ] P2 — Calibration et inspection.
 
-L'intégrateur recopie aujourd'hui la mission de déplacement, la boucle d'avancement, la conservation de la preuve et la gestion du reçu incertain. Le pilote de référence fait même plusieurs appels successifs jusqu'à l'admission. Dans une intégration interactive, le contrôle doit revenir à l'hôte après un pas borné.
+## Travail actif — P0.2, stabilité des commandes
 
-1. Proposer le trajet standard sur le constructeur Robot existant. La destination est transmise à l'hôte qui résout les extrémités, le monde et ses révisions. Construire une mission de déplacement avec les primitives actuelles. Écarter une seconde boucle d'exécution ou une implémentation Java parallèle. Le coût de construction de la mission doit être mesuré et borné.
-2. Prendre un pas borné, avec au plus une nouvelle commande. L'appelant garde le contrôle de l'horloge, de l'application et de la priorité manuelle. Rendre visibles la cause d'attente et les refus. Conserver séparément le ticket de mission et le couple exécution/séquence. Un appel répété sur un reçu manquant demande une réconciliation sur cette identité. La déduplication de l'effet final exige la coopération de l'actionneur.
-3. Séparer demande d'annulation et arrêt constaté. Conserver le ticket et la preuve terminale avant la libération de la tentative par la mission. Ne jamais annoncer une arrivée sur une simple fin de plan. Une fermeture avec autorité en suspens doit permettre à l'hôte de régler le reçu. Les contrôles bas niveau existants restent un témoin indépendant.
+La projection planaire choisit parmi quatre ou huit directions selon la vue à cet instant. Sa tolérance départage les candidats proches dans un ordre fixe. Elle ignore les axes effectivement appliqués au pas précédent. Une oscillation près d'une frontière peut donc produire des alternances. Le relevé Voyager ne permet pas de lui attribuer les inversions observées.
 
-Les [actions ROS 2](https://design.ros2.org/articles/actions.html) distinguent annulation en cours et résultat terminal. [SCXML du W3C](https://www.w3.org/TR/scxml/#final) associe des données à la fin d'un état. [AWS Builders' Library](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/) explique la conservation d'un identifiant de requête à travers une réponse perdue. Reprendre ces propriétés avec les tickets et reçus de RGN, sans dépendance d'exécution.
+- [ ] Établir le témoin natif. Séparer bruit près d'une frontière, vrai virage, reprise manuelle, observation périmée et raccord protégé. Compter les changements de signe séparément des simples changements d'axes. Mesurer aussi la dérive, le délai de réponse et les arrivées.
+- [ ] Comparer la projection existante à une politique facultative liée au corps. Tester le maintien borné à partir de la commande **confirmée**, le relâchement immédiat sur danger et le respect des limites physiques. Comparer les contrôles continus et discrets sous plusieurs cadences. Vérifier les reçus retardés ou refusés.
+- [ ] Après validation native, exposer la politique en Java, comparer les traces et publier les coûts, les FlameGraphs et les limites observées.
 
-- [x] En C++, comparer le trajet standard et l'appel bas niveau sur les mêmes observations. Préserver ticket, cause et preuve après le retrait de la tentative. [18 lignes identiques, mesures et FlameGraphs](docs/evidence/autonomy-journey.md).
-- [x] Vérifier en C++ annulation avant effet et en mouvement, reçu perdu ou dupliqué, épuisement des quotas, fermeture et isolation de deux corps. [11 contrôles par plateforme et guide C++](docs/cpp/missions/journey.md).
-- [ ] Exposer le contrat natif en Java, comparer les traces et publier deux exemples courts avec budgets, coût et profils CPU avant/après.
+Conserver le choix instantané comme référence. Une temporisation fixe risque de retarder une inversion volontaire. [MathWorks](https://uk.mathworks.com/help/simulink/slref/relay.html) décrit des seuils distincts pour entrer et sortir d'un état. [WPILib](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/filters/slew-rate-limiter.html) distingue limitation de variation et filtrage passe-bas et précise que chaque flux garde son état. [Nav2](https://github.com/ros-navigation/navigation2/blob/main/nav2_velocity_smoother/src/velocity_smoother.cpp) illustre la prise en compte du retour mesuré, des limites d'accélération et de l'expiration des commandes. Ces pistes doivent être départagées par le témoin avant de choisir les paramètres publics.
 
 ## Lots à livrer dans l'ordre
 
 | Lot | Besoin et décision à mettre en œuvre | Preuve de sortie |
 |---|---|---|
-| P0.1 | Éviter la boucle d'orchestration recopiée chez chaque hôte. Offrir un trajet standard sur la mission existante avec destination, pas borné par observation, annulation, état et diagnostic. Conserver la preuve terminale avant que la mission retire sa tentative. Traiter fermeture exceptionnelle et action en attente. | Exemples courts C++ puis Java. Tester arrivée, refus expliqué, interruption avant application et en mouvement, reçu perdu ou dupliqué, quotas et isolation. Aucune attente bloquante ni reprise après intervention manuelle sans nouvelle autorisation. |
 | P0.2 | Réduire les inversions sans ralentir les raccords. Composer la projection instantanée avec une politique temporelle facultative par corps, fondée sur l'état mesuré, la réponse, le coût d'inversion et la phase suivante. Préserver élan, contacts, transitions protégées, orientation et limites angulaires. Libérer le maintien sur danger, changement d'autorité ou discontinuité. | Comparer axes discrets et commandes continues sur les mêmes raccords, orientations et cadences. Mesurer pressions isolées, inversions, arrêts, précision et arrivées. Tester commandes refusées, retardées et reprise manuelle. |
 | P0.3 | Conserver la destination à travers les fenêtres. Réutiliser raccord, réparation locale, réancrage ou arrêt confirmé selon la validité des preuves. Anticiper avec vitesse, freinage et délai mesuré. Protéger fenêtre active et successeur, évincer uniquement les données libérables, rejeter les résultats périmés et borner les reprises sans progrès. | Obstacle futur, faible puis forte déviation, changement de milieu, région absente et remeshing sans correspondance. Vérifier que la fin locale ne clôt pas le trajet, que l'autorité reste unique et que la mémoire plafonne. |
 | P0.4 | Rendre une divergence reproductible. Étendre le comparateur Robot avec scénario versionné, configuration résolue, géométrie, événements, commandes, reçus, cadence, observations et données manquantes. | Trouver la première divergence hors application, comparer C++ et Java et simuler séparément en boucle fermée. Une nouvelle commande exige une nouvelle observation ou une simulation identifiée. Qualifier les effets réels sur l'hôte. |
