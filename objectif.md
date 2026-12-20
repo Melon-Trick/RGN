@@ -38,7 +38,7 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
 - [ ] P1.2 — Budgets et traitement par lots.
 - [ ] P2 — Calibration et inspection.
 
-## Travail actif — P0.4, rejeu et première divergence
+## Qualification hôte en attente — P0.4, rejeu et première divergence
 
 Le comparateur Robot couvre les trajets standard, régionaux et le contrôle planaire. `RobotTraceWriter` et `RobotReplay` traitent les entrées physiques du trajet dans le noyau C++. Le curseur `CoordinationReplay` reste propriétaire des autorisations d'un calendrier coordonné. Le retour Voyager ne contient que des agrégats. Distinguer les scénarios synthétiques des captures réelles.
 
@@ -55,6 +55,18 @@ Le comparateur Robot couvre les trajets standard, régionaux et le contrôle pla
 - [ ] Évaluer les nouvelles commandes séparément dans une boucle fermée avec actionneur identifié. Documenter les limites et la qualification sur hôte réel.
   - [x] [Simulation C++ en boucle fermée](docs/evidence/autonomy-replay.md#closed-loop-simulation) avec trois durées de vol à 16 Hz. Aucun reçu historique utilisé.
   - [ ] Vérifier les effets sur hôte réel à partir d'une capture exploitable. Le témoin synthétique ne valide pas l'intégration Voyager.
+
+## Travail actif — P1.1, découverte et profils
+
+La dernière qualification P0.4 attend une trace hôte exploitable. Les contrôles de génération sur géométrie locale peuvent avancer indépendamment.
+
+- [x] [Isoler le filtre de génération](docs/evidence/autonomy-reach.md) sur six cas C++ et mesurer le témoin. Une limite explicite de 2 écarte le déplacement de 2,09 que la préparation physique accepte avec une portée de 2,3.
+- [ ] Déduire sur demande la portée de la déclaration effective. Garder les restrictions explicites et les plafonds de requête. Tester les remplacements de profil, les mouvements opaques et les métriques projetées.
+- [ ] Vérifier les variantes terminales, les révisions, la couverture partielle, la capacité et les candidats Ground et Volume. Mesurer aussi le cas dense et les refus.
+- [ ] Développer les six profils en paramètres vérifiables. Comparer les transitions de deux profils sur la même carte, sans modifier son graphe.
+- [ ] Exposer la composition native en Java, comparer les résultats, publier les mesures et les exemples.
+
+**Décision de portée.** Conserver la génération à la demande dans les sources existantes. L'index spatial réduit les propositions avant la validation du corps. Une distance dans le plan orthogonal à la gravité ne borne pas la dénivellation. Sans borne spatiale démontrée, garder les états du domaine fini et signaler explicitement l'épuisement du budget. Les modèles externes sans description gardent une distance déclarée. Cette séparation s'appuie sur les [requêtes spatiales de Box2D](https://box2d.org/documentation/md_collision.html), la [distinction entre validité d'état et de mouvement d'OMPL](https://ompl.kavrakilab.org/stateValidation.html) et la [génération des raccords dans Unity](https://docs.unity3d.com/cn/2018.4/Manual/nav-BuildingOffMeshLinksAutomatically.html), qui distingue le déplacement horizontal, la hauteur et le dégagement.
 
 ## Lots à livrer dans l'ordre
 

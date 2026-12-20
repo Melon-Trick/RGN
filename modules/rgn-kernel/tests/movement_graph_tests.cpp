@@ -6,6 +6,7 @@
 #include <rgn/planning/ground_movement.h>
 #include <rgn/planning/volume_movement.h>
 #include <rgn/movement/movement_builder.h>
+#include <rgn/movement/movement_catalogue.h>
 #include "../src/navigation/path_preparation.h"
 #include "support/box_world.h"
 #include "support/tracking_resource.h"
@@ -780,17 +781,135 @@ NavigationConfiguration rankConfiguration() {
     require(bool(resolved.configuration), "ranking profile");
     return *resolved.configuration;
 }
+class AnchorsOnly final : public GroundStateSampler {
+    SourceRevision revision() const noexcept override {
+        return {84, 1};
+    }
+    SearchSourceStatus
+    sample(const GroundMesh&, std::uint32_t, Vec3, GroundStateSink&, WorkContext&) override {
+        return SearchSourceStatus::ready;
+    }
+};
+struct ReachProbe final : MovementTransitionSink {
+    std::optional<MovementTransition> proposal;
+    bool offer(const MovementTransition& edge) override {
+        require(!proposal && edge.from.value == 0 && edge.target.value == 1,
+                "single declared edge");
+        proposal = edge;
+        return true;
+    }
+};
+
+enum class ReachCase {
+    clear,
+    shortFilter,
+    velocity,
+    support,
+    blocked,
+    projected
+};
+
+void checkGroundReach(GroundFixture& fixture,
+                      ReachCase scenario,
+                      WorkBudget& work,
+                      Memory& memory) {
+    AnchorsOnly sampler;
+    rgn_tests::BoxWorld world;
+    auto first = fixture.initial;
+    auto last = first;
+    last.position.x += 2.09;
+    const bool projected = scenario == ReachCase::projected;
+    if (projected)
+        last.position.y += 1.5;
+    if (scenario == ReachCase::velocity)
+        first.velocity.x = 30;
+    if (scenario == ReachCase::support)
+        last.support = MovementSupport{2};
+    if (scenario == ReachCase::blocked)
+        world.obstacles.push_back(*Aabb::fromCorners({1.9, .1, .9}, {2.1, .3, 1.1}));
+    const std::array anchors{first, last};
+    const std::array times{1.0};
+    const MovementDescription spec{{20, 100, 2.3, 1},
+                                   projected ? MovementMetric::gravityPlane
+                                             : MovementMetric::spatial,
+                                   {1, 0, 0},
+                                   MovementContact::endpointSupport,
+                                   EndpointSupport::required,
+                                   {},
+                                   {},
+                                   false};
+    const double radius = scenario == ReachCase::shortFilter ? 2.0
+                          : projected                        ? 3.0
+                                                             : spec.limits.maximumRange;
+    const std::array entries{MovementCatalogueInput{"step", {20, 1}, spec, {radius, times}}};
+    auto built = MovementCatalogueBuilder().entries(entries).build(
+        {40, 1}, {1, 4, 1, 1 << 20}, work, memory);
+    require(bool(built.catalogue), "ground reach catalogue");
+    const std::array choices{built.catalogue->find("step")->choice()};
+    auto generated = buildGroundMovementSource(
+        *fixture.mesh, sampler, choices, {1}, {8, 1}, {2, 1 << 20}, {22, 1}, work, memory, anchors);
+    require(bool(generated.source), "two-anchor reach fixture");
+    WorkContext context{work, memory};
+    ReachProbe sink;
+    require(generated.source->expand({0}, sink, context) == SearchSourceStatus::ready,
+            "complete reach query");
+    if (scenario == ReachCase::shortFilter) {
+        require(!sink.proposal, "explicit shorter generation cap prunes before prediction");
+        const auto control = prepareMovement(
+            *choices.front().model, {first, last, {1}, 1}, world, checks, work, memory);
+        require(control.status == MovementStatus::ready,
+                "model accepts the filtered 2.09 movement");
+        return;
+    }
+    require(bool(sink.proposal), "2.09 must be proposed");
+    const auto& edge = *sink.proposal;
+    if (projected) {
+        require((last.position - first.position).length() > spec.limits.maximumRange,
+                "inclined 3D distance");
+        require(edge.model->predict(edge.request, {0, -10, 0}, context).status
+                    == MovementStatus::ready,
+                "projected reach permits the elevated proposal before host support validation");
+        return;
+    }
+    auto result = prepareMovement(*edge.model, edge.request, world, checks, work, memory);
+    if (scenario == ReachCase::clear)
+        require(result.status == MovementStatus::ready && result.candidate, "supported passage");
+    else {
+        const auto expected = scenario == ReachCase::support    ? MovementRefusal::support
+                              : scenario == ReachCase::velocity ? MovementRefusal::velocity
+                                                                : MovementRefusal::collision;
+        require(result.status == MovementStatus::refused && result.refusal == expected
+                    && !result.candidate,
+                "independent physical refusal");
+    }
+}
+void groundReach(unsigned count, bool measure = false) {
+    GroundFixture fixture;
+    for (unsigned i = 0; i < count; ++i) {
+        WorkBudget work(credits);
+        Memory memory;
+        const auto start = std::chrono::steady_clock::now();
+        for (const auto scenario : {ReachCase::clear,
+                                    ReachCase::shortFilter,
+                                    ReachCase::velocity,
+                                    ReachCase::support,
+                                    ReachCase::blocked,
+                                    ReachCase::projected})
+            checkGroundReach(fixture, scenario, work, memory);
+        const auto elapsed = std::chrono::steady_clock::now() - start;
+        require(!memory.live, "reach sweep releases its source and catalogue");
+        if (measure)
+            std::printf("reach %lld %llu %zu %zu\n",
+                        static_cast<long long>(
+                            std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count()),
+                        static_cast<unsigned long long>(work.used()),
+                        memory.allocations,
+                        memory.peak);
+    }
+}
 void rankGroundAnchors() {
     GroundFixture fixture;
-    class AnchorsOnly final : public GroundStateSampler {
-        SourceRevision revision() const noexcept override {
-            return {84, 1};
-        }
-        SearchSourceStatus
-        sample(const GroundMesh&, std::uint32_t, Vec3, GroundStateSink&, WorkContext&) override {
-            return SearchSourceStatus::ready;
-        }
-    } sampler;
+    AnchorsOnly sampler;
     const std::array times{2.0};
     const std::array<MovementChoice, 1> choices{{{model(false), 3, times}}};
     const auto host = world(1, false);
@@ -995,18 +1114,22 @@ void profileVolumeRanking(std::string_view layout, unsigned count, unsigned repe
         std::printf("retained=%zu\n", sourceMemory.live);
     }
 }
-unsigned rankingPilotNumber(std::string_view value) {
+unsigned profileNumber(std::string_view value) {
     unsigned number{};
     const auto converted = std::from_chars(value.data(), value.data() + value.size(), number);
     require(converted.ec == std::errc{} && converted.ptr == value.data() + value.size(),
-            "ranking pilot expects a complete unsigned number");
+            "profile expects a complete unsigned number");
     return number;
 }
 }
 int main(int argc, char** argv) {
     try {
+        if (argc == 3 && std::string_view(argv[1]) == "profile-ground-reach") {
+            groundReach(profileNumber(argv[2]), true);
+            return 0;
+        }
         if (argc == 5 && std::string_view(argv[1]) == "profile-volume-ranking") {
-            profileVolumeRanking(argv[2], rankingPilotNumber(argv[3]), rankingPilotNumber(argv[4]));
+            profileVolumeRanking(argv[2], profileNumber(argv[3]), profileNumber(argv[4]));
             return 0;
         }
         if (argc != 2)
@@ -1026,9 +1149,10 @@ int main(int argc, char** argv) {
             flowField();
         else if (category == "destination-ranking")
             physicalRanking();
-        else if (category == "rank-ground")
+        else if (category == "rank-ground") {
             rankGroundAnchors();
-        else if (category == "rank-volume")
+            groundReach(1);
+        } else if (category == "rank-volume")
             rankVolumeCoverage();
         else
             return 2;

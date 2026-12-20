@@ -1,0 +1,30 @@
+# Model reach and generated proposals
+
+## Explicit distance baseline
+
+The Ground provider first checks the 3D distance between supplied states against the generation radius. Only the surviving proposals reach the movement model. The model enforces its own spatial or gravity-plane metric and the physical world verifies support and clearance. The following focused cases use a native Ground mesh, an anchors-only sampler, a declared cubic movement with one duration and a box body.
+
+| Case | Expected observation |
+|---|---|
+| 2.09 displacement, model and generation radius 2.3 | One proposal prepares successfully |
+| Same model, generation radius 2.0 | Zero proposals. Direct physical preparation of the same request succeeds. |
+| Excessive initial speed | Proposed, refused for velocity |
+| Invalid destination support | Proposed, refused for support |
+| Obstacle between the endpoints | Proposed, refused for collision |
+| 2.09 horizontal displacement and 1.5 elevation | A 3D radius of 3 preserves a proposal whose 3D length exceeds 2.3. Gravity-plane prediction accepts it. This case makes no landing claim. |
+
+All six checks passed under the movement graph `rank-ground` category on Windows x64 Release and Linux x64 Debug under WSL. The second case is an intentional control. Applications that explicitly restrict generation should keep that behavior. A model-derived setting must preserve viable states under the declared metric. This experiment covers a finite set of supplied states, with no completeness claim about continuous space, missing anchors or Voyager.
+
+The `profile-ground-reach 2200` pilot recreates the catalogue and generated source once per case on the same mesh. Nine Windows Release processes discarded 200 warmups each. The 18,000 measured sweeps took 19.2 µs median and 34.5 µs p95. Each sweep consumed 201 work credits, used 72 tracked upstream allocations with a peak of 1,064 bytes, and left zero tracked bytes live. Mesh construction, fixture owners, untracked allocations and output are excluded. This isolates proposal generation and preparation before any admission, command or displacement.
+
+The [Linux Debug baseline](autonomy-reach-explicit.svg) used 18,000 sweeps, perf user CPU at 399 Hz with frame pointers and a 32 MiB cap. Before folding, anonymous C++ namespace prefixes were rendered as `local::` so the stack parser retained the test function. Keep stacks rooted at `checkGroundReach`. The capture contained 1,207 samples and 909 distinct retained stacks. Shares use period weights and inclusive columns overlap.
+
+| Frame | Inclusive | Exclusive |
+|---|---:|---:|
+| Catalogue build | 29.3% | 1.2% |
+| Movement preparation | 27.8% | 0.6% |
+| Ground source build | 24.5% | 0.0% |
+| Cubic bounds | 13.1% | 1.1% |
+| Body world validation | 8.4% | 0.0% |
+
+Rebuilding catalogues in this pilot intentionally exercises setup. Production callers should share the immutable catalogue. These shares do not predict the cost distribution of a large streamed world.
