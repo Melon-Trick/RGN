@@ -43,3 +43,16 @@ Windows x64 Release used 13 alternating process pairs of `profile-ground-reach 2
 The median difference of paired medians was zero. Both modes retain the reach policy and peak eight bytes above the original binary on this fixture. This is a correctness change. The two-anchor fixture cannot measure the worst case of a dense gravity-plane query.
 
 The [automatic trace](autonomy-reach-automatic.svg) repeated the [baseline procedure](autonomy-reach-explicit.svg), collecting 1,110 samples and 813 retained folded stacks. Catalogue build accounted for 29.5% inclusive and 1.3% exclusive, preparation 27.9% and 0.7%, Ground source build 22.6% and 0.1%, and body validation 9.0% and 0.1%. No spatial index acceleration is claimed for a projected range.
+
+## Dense Ground and sparse Volume
+
+The destination tests ran on Windows x64 Release and Linux x64 Debug under WSL. Both produced the same counts with a 256-state Ground fixture. Each of 128 locations carries two velocity and host-state variants. Each movement has two durations. The test compares every emitted target, terminal state and duration in order with an independent loop over the anchors.
+
+| Declared metric | Proposals from the first state | Expansion credits | Source resident bytes |
+|---|---:|---:|---:|
+| Spatial | 186 | 427 | 21,520 |
+| Gravity plane | 510 | 829 | 21,520 |
+
+Both queries returned to their initial tracked residency. Removing one state slot refused construction. Removing one work credit refused complete enumeration. Changing the sampler revision invalidated the source before any new proposal. These are counts of candidates. A projected metric alone does not bound elevation, so its conservative 3D filter can spend substantially more work. This case does not claim that all 510 transitions pass prediction.
+
+The Volume fixture uses a real sparse subdivision with unequal leaf sizes. The initial anchor produced both terminal velocity and host-state variants with both durations. A three-proposal limit returned `stateLimit`. Missing initial coverage returned `missingData`. The two cases remain distinguishable from a fully expanded disconnected graph. All variants in these checks were supplied by the host.

@@ -62,7 +62,7 @@ La dernière qualification P0.4 attend une trace hôte exploitable. Les contrôl
 
 - [x] [Isoler le filtre de génération](docs/evidence/autonomy-reach.md) sur six cas C++ et mesurer le témoin. Une limite explicite de 2 écarte le déplacement de 2,09 que la préparation physique accepte avec une portée de 2,3.
 - [x] [Déduire la portée de la déclaration effective](docs/cpp/world/README.md#derive-reach-from-the-selected-movement) en C++. [25 tests par plateforme et mesures](docs/evidence/autonomy-reach.md#model-derived-reach). Garder les restrictions explicites et les plafonds de requête. Tester les remplacements de profil, les mouvements opaques et les métriques projetées.
-- [ ] Vérifier les variantes terminales, les révisions, la couverture partielle, la capacité et les candidats Ground et Volume. Mesurer aussi le cas dense et les refus.
+- [x] [Variantes, révisions, couverture et capacité sur Ground et Volume](docs/evidence/autonomy-reach.md#dense-ground-and-sparse-volume). Sur 256 états, 186 propositions spatiales et 510 en mode projeté avec la même mémoire résidente. Les variantes sont fournies par l’hôte.
 - [ ] Développer les six profils en paramètres vérifiables. Comparer les transitions de deux profils sur la même carte, sans modifier son graphe.
 - [ ] Exposer la composition native en Java, comparer les résultats, publier les mesures et les exemples.
 

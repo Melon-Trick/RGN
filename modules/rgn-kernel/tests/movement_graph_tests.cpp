@@ -782,8 +782,10 @@ NavigationConfiguration rankConfiguration() {
     return *resolved.configuration;
 }
 class AnchorsOnly final : public GroundStateSampler {
+public:
+    SourceRevision version{84, 1};
     SourceRevision revision() const noexcept override {
-        return {84, 1};
+        return version;
     }
     SearchSourceStatus
     sample(const GroundMesh&, std::uint32_t, Vec3, GroundStateSink&, WorkContext&) override {
@@ -907,6 +909,142 @@ void groundReach(unsigned count, bool automatic, bool measure = false) {
                         memory.allocations,
                         memory.peak);
     }
+}
+std::shared_ptr<const CatalogueMovement>
+modelReach(MovementMetric metric, WorkBudget& work, Memory& memory) {
+    const std::array durations{1.0, 2.0};
+    const MovementDescription spec{{20, 100, 2.3, 2},
+                                   metric,
+                                   {1, 0, 0},
+                                   MovementContact::endpointSupport,
+                                   EndpointSupport::any,
+                                   {},
+                                   {},
+                                   false};
+    const std::array entries{
+        MovementCatalogueInput{"step", {20, 1}, spec, MovementGeneration::automatic(durations)}};
+    auto built = MovementCatalogueBuilder().entries(entries).build(
+        {41, 1}, {1, 4, 2, 1 << 20}, work, memory);
+    require(bool(built.catalogue), "finite reach catalogue");
+    return built.catalogue->find("step");
+}
+
+void denseGroundReach() {
+    GroundFixture fixture;
+    WorkBudget work(credits);
+    auto& memory = fixture.memory;
+    std::vector<MovementState> anchors;
+    for (int i = 0; i < 128; ++i) {
+        auto state = fixture.initial;
+        state.position.x += static_cast<double>(i) / 20;
+        anchors.push_back(state);
+        state.velocity.x = 1;
+        state.hostState = 1;
+        anchors.push_back(state);
+    }
+    for (auto metric : {MovementMetric::spatial, MovementMetric::gravityPlane}) {
+        AnchorsOnly sampler;
+        const auto entry = modelReach(metric, work, memory);
+        const std::array choices{entry->choice()};
+        const auto build = [&](std::size_t capacity) {
+            return buildGroundMovementSource(*fixture.mesh,
+                                             sampler,
+                                             choices,
+                                             {1},
+                                             {8, 1},
+                                             {capacity, 1 << 20},
+                                             {22, 1},
+                                             work,
+                                             memory,
+                                             anchors);
+        };
+        auto shortSource = build(anchors.size() - 1);
+        require(shortSource.status == SearchSourceStatus::stateLimit && !shortSource.source,
+                "capacity cannot silently drop a terminal variant");
+        auto generated = build(anchors.size());
+        require(generated.source && generated.source->states().size() == anchors.size(),
+                "dense anchors");
+        const auto resident = memory.live;
+        WorkBudget budget(credits);
+        WorkContext context{budget, memory};
+        Proposals proposals;
+        require(generated.source->expand({0}, proposals, context) == SearchSourceStatus::ready,
+                "dense query");
+        std::size_t ordinal{};
+        for (std::size_t target = 1; target < anchors.size(); ++target) {
+            if (metric == MovementMetric::spatial
+                && (anchors[target].position - anchors.front().position).length() > 2.3)
+                continue;
+            for (double duration : entry->choice().durations) {
+                const auto& edge = proposals.values.at(ordinal++);
+                require(edge.target.value == target && edge.request.terminal == anchors[target]
+                            && edge.request.duration == duration,
+                        "every eligible variant in canonical order");
+            }
+        }
+        require(ordinal == proposals.values.size() && memory.live == resident,
+                "exact output without retained edges");
+        WorkBudget cut(budget.used() - 1);
+        WorkContext limited{cut, memory};
+        Proposals partial;
+        require(generated.source->expand({0}, partial, limited) == SearchSourceStatus::workLimit,
+                "partial discovery never declares completion");
+        ++sampler.version.revision;
+        Proposals stale;
+        require(generated.source->expand({0}, stale, context) == SearchSourceStatus::stale
+                    && stale.values.empty(),
+                "new sampling policy invalidates old proposals");
+        std::printf("dense reach states=%zu proposals=%zu work=%llu resident=%zu\n",
+                    anchors.size(),
+                    ordinal,
+                    static_cast<unsigned long long>(budget.used()),
+                    generated.statistics.residentBytes);
+    }
+}
+
+void volumeReach() {
+    VolumeFixture fixture;
+    WorkBudget work(credits);
+    WorkContext context{work, fixture.memory};
+    const auto entry = modelReach(MovementMetric::spatial, work, fixture.memory);
+    const std::array choices{entry->choice()};
+    const std::array<VolumeMovementVariant, 2> variants{{{{}, 0}, {{.25, 0, 0}, 1}}};
+    const auto build = [&](std::uint64_t cap) {
+        return buildVolumeMovementSource(*fixture.opaque,
+                                         fixture.initial,
+                                         fixture.terminal,
+                                         variants,
+                                         choices,
+                                         {1},
+                                         {1 << 20, 1 << 20, cap},
+                                         {33, 1},
+                                         work,
+                                         fixture.memory);
+    };
+    auto full = build(64);
+    require(bool(full.source), "automatic Volume source");
+    Proposals proposals;
+    require(full.source->expand({0}, proposals, context) == SearchSourceStatus::ready
+                && proposals.values.size() == 4,
+            "two Volume velocities and two durations");
+    for (std::size_t i = 0; i < proposals.values.size(); ++i) {
+        const auto& request = proposals.values[i].request;
+        require(request.terminal.velocity == variants[i / 2].velocity
+                    && request.terminal.hostState == variants[i / 2].hostState
+                    && request.duration == entry->choice().durations[i % 2],
+                "retain Volume terminal semantics");
+    }
+    auto capped = build(3);
+    Proposals limited;
+    require(capped.source
+                && capped.source->expand({0}, limited, context) == SearchSourceStatus::stateLimit,
+            "proposal capacity is not disconnection");
+    fixture.opaque->missingPoint = fixture.initial.position;
+    auto unknown = build(64);
+    Proposals missing;
+    require(unknown.source
+                && unknown.source->expand({0}, missing, context) == SearchSourceStatus::missingData,
+            "unknown Volume cell is not disconnection");
 }
 void rankGroundAnchors() {
     GroundFixture fixture;
@@ -1157,9 +1295,11 @@ int main(int argc, char** argv) {
             rankGroundAnchors();
             groundReach(1, false);
             groundReach(1, true);
-        } else if (category == "rank-volume")
+            denseGroundReach();
+        } else if (category == "rank-volume") {
             rankVolumeCoverage();
-        else
+            volumeReach();
+        } else
             return 2;
         std::printf("PASS movement graph %s\n", argv[1]);
         return 0;
