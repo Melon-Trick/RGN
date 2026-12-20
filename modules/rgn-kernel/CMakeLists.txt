@@ -112,7 +112,8 @@ list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 list(APPEND kernelSources src/mission/condition.cpp src/mission/decision.cpp
     src/mission/robot.cpp src/mission/robot_builder.cpp src/mission/robot_navigation.cpp
-    src/mission/robot_journey.cpp src/mission/robot_regional.cpp src/mission/robot_regional_recovery.cpp
+    src/mission/robot_journey.cpp src/mission/robot_trace.cpp
+    src/mission/robot_regional.cpp src/mission/robot_regional_recovery.cpp
     src/mission/action_plan.cpp src/mission/action_run.cpp src/mission/mission_actions.cpp
     src/mission/detail/action_binding.cpp src/mission/algorithms/action_ready.cpp
     src/mission/state_machine.cpp src/mission/mission_instance.cpp src/mission/submachine_run.cpp
@@ -528,10 +529,12 @@ if(BUILD_TESTING)
         set_tests_properties("rgn.sequence-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.navigation-contracts tests/navigation_tests.cpp)
-    add_executable(rgn.navigation-session-contracts tests/navigation_session_tests.cpp)
+    set(sessionContracts tests/navigation_session_tests.cpp tests/robot_trace_tests.cpp)
+    add_executable(rgn.navigation-session-contracts ${sessionContracts})
     target_link_libraries(rgn.navigation-session-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-session-contracts PRIVATE "${rgnStudioFixtures}")
-    foreach(category profile arrival stop resources isolation journey-arrival journey-receipts journey-cancel journey-refusal journey-isolation journey-parity)
+    foreach(category profile arrival stop resources isolation journey-arrival journey-receipts journey-cancel journey-refusal journey-isolation journey-parity
+            trace-roundtrip trace-divergence trace-receipts trace-order trace-limits)
         add_test(NAME "rgn.robot-${category}" COMMAND rgn.navigation-session-contracts "robot-${category}")
         set_tests_properties("rgn.robot-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -913,7 +916,7 @@ if(BUILD_TESTING)
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.navigation-sanitized EXCLUDE_FROM_ALL tests/navigation_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
-        add_executable(rgn.navigation-session-sanitized EXCLUDE_FROM_ALL tests/navigation_session_tests.cpp
+        add_executable(rgn.navigation-session-sanitized EXCLUDE_FROM_ALL ${sessionContracts}
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)
         add_executable(rgn.catalogue-sanitized EXCLUDE_FROM_ALL tests/catalogue_tests.cpp
             $<TARGET_OBJECTS:rgn.sanitized-kernel>)

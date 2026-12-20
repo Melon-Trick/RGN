@@ -3,6 +3,7 @@
 #include <rgn/mission/robot.h>
 #include <rgn/movement/movement_builder.h>
 #include "support/box_world.h"
+#include "support/robot_trace.h"
 #include "support/volume_scene.h"
 #include "support/tracking_resource.h"
 #include "simulation/force_host.h"
@@ -3430,7 +3431,9 @@ struct ParityRobotHost final : RobotHost {
             return {DecisionStatus::workLimit, {}};
         if (waiting)
             return {DecisionStatus::waitingForObservation, {}};
-        const auto observation = target.observe(body, context);
+        if (recorded && !context.work.consume(1))
+            return {DecisionStatus::workLimit, {}};
+        const auto observation = recorded ? *recorded : target.observe(body, context);
         return {DecisionStatus::ready,
                 RobotNavigationRequest{fixture.current,
                                        fixture.snapshot,
@@ -3445,6 +3448,7 @@ struct ParityRobotHost final : RobotHost {
     MobileFixture& fixture;
     ForceHost& target;
     bool waiting{true};
+    std::optional<MovementObservation> recorded;
 };
 
 const char* traceCommand(MovementCommandKind kind) {
@@ -3472,15 +3476,33 @@ void traceReceipt(const MovementCommand& command, const MovementObservation& obs
                 observation.owner ? 0 : 1);
 }
 
-void robotParity(bool standard = false) {
+void robotParity(bool standard = false,
+                 bool measure = false,
+                 rgn_tests::RobotTraceTrial* trace = nullptr) {
+    using Trial = rgn_tests::RobotTraceTrial;
+    using Clock = std::chrono::steady_clock;
+    const auto start = Clock::now();
+    const auto cpu = std::clock();
+    const auto elapsed = [&] {
+        return std::chrono::duration_cast<MissionTime>(Clock::now() - start).count();
+    };
+    std::int64_t firstCommand{}, firstMotion{};
     MobileFixture fixture(searchAlgorithms::lpaStar);
-    fixture.source->duration = 1;
+    if (trace && trace->replay)
+        trace->decode();
+    fixture.source->duration = trace ? trace->duration : 1;
+    const auto origin = trace ? trace->origin : 0;
     for (std::size_t index = 0; index < fixture.source->states.size(); ++index)
-        fixture.source->states[index] = {{static_cast<double>(index), 0, 0}, {1, 0, 0}, {}, 0};
+        fixture.source->states[index] = {
+            {origin + fixture.source->duration * static_cast<double>(index), 0, 0},
+            {1, 0, 0},
+            {},
+            0};
     fixture.source->model =
         MovementBuilder()
-            .kinematics({20, 100, 100, 10}, MovementMetric::spatial)
-            .objective({2, 1, 3})
+            .kinematics(Trial::limits, MovementMetric::spatial)
+            .objective(trace && trace->changeCommand ? MovementObjective{2, 2, 3}
+                                                     : Trial::objective)
             .contacts(MovementContact::endpointSupport, EndpointSupport::forbidden)
             .velocityTransfer(std::nullopt)
             .controlAcceleration(std::nullopt)
@@ -3490,7 +3512,7 @@ void robotParity(bool standard = false) {
     for (auto* world : {fixture.current.get(), fixture.snapshot.get()}) {
         world->version = {7, 2};
         world->field = {};
-        world->plane = -100;
+        world->plane = trace ? trace->floor : -100;
     }
     WorkBudget work(credits);
     WorkContext operation{work, fixture.memory};
@@ -3504,6 +3526,8 @@ void robotParity(bool standard = false) {
     ForceHost target(
         *fixture.current, contacts, {1}, fixture.source->states.front(), forceSettings(true));
     auto host = std::make_shared<ParityRobotHost>(fixture, target);
+    if (trace)
+        trace->prepare(fixture.config, forceSettings(true));
     constexpr unsigned maximumPolls = 64;
     if (standard) {
         auto trip = RobotBuilder(800, {1})
@@ -3512,26 +3536,106 @@ void robotParity(bool standard = false) {
                         .host(host)
                         .navigateTo(robotGoalKey, journeyLimits, operation)
                         .journey.value();
-        for (unsigned i = 0; i < maximumPolls && !trip.finished(); ++i) {
-            const auto next =
-                trip.tick(MissionTime{i}, target.observe({1}, operation), robotStep, operation);
+        // The separate simulation takes only the initial scene. Once commands
+        // change, every observation and receipt must come from the new plant.
+        const bool simulate = trace && trace->simulationStep.has_value();
+        if (trace && trace->replay && !simulate) {
+            trace->verify(trip, operation, host->waiting, host->recorded);
+            require(target.appliedCommands == 0 && target.physicsSteps == 0,
+                    "observation replay cannot move the body");
+            return;
+        }
+        auto* writer = trace && trace->writer ? &*trace->writer : nullptr;
+        bool available = false;
+        for (unsigned i = 0; i < (simulate ? 2 * maximumPolls : maximumPolls) && !trip.finished();
+             ++i) {
+            RobotTraceTick input{MissionTime{i},
+                                 target.observe({1}, operation),
+                                 simulate ? *trace->simulationStep : robotStep,
+                                 work.limit() - work.used()};
+            if (available)
+                input.events = {&Trial::available, 1};
+            available = false;
+            const auto next = trip.tick(input.now, input.observation, input.step, operation);
+            if (writer)
+                writer->tick(input, next, trip.problem());
             if (next.status == DecisionStatus::waitingForObservation) {
+                available = true;
                 host->waiting = false;
                 continue;
             }
             require(next.status == DecisionStatus::ready, "standard parity tick");
             if (next.command) {
+                if (!firstCommand)
+                    firstCommand = elapsed();
                 auto receipt = target.submit(*next.command, operation);
-                require(trip.receiveMovement(receipt, work).status == DecisionStatus::ready
-                            && receipt.observation,
+                if (writer && trace->loseReceipt && next.command->sequence() == 1) {
+                    const ExecutionReceipt unknown{receipt.execution,
+                                                   receipt.sequence,
+                                                   ExecutionReceiptStatus::unknown,
+                                                   {},
+                                                   {}};
+                    const auto grant = work.limit() - work.used();
+                    const auto pending = trip.receiveMovement(unknown, work);
+                    writer->receipt({unknown, grant}, pending);
+                    require(trip.pendingMovement(), "unknown receipt retains the command");
+                    receipt = target.reconcile(receipt.execution, receipt.sequence, operation);
+                }
+                const auto grant = work.limit() - work.used();
+                const auto update = trip.receiveMovement(receipt, work);
+                if (writer)
+                    writer->receipt({receipt, grant}, update);
+                require(update.status == DecisionStatus::ready && receipt.observation,
                         "standard parity receipt");
-                traceReceipt(*next.command, *receipt.observation);
+                if (!firstMotion && receipt.observation->state.position.x != origin)
+                    firstMotion = elapsed();
+                if (!measure && !trace)
+                    traceReceipt(*next.command, *receipt.observation);
             }
         }
         require(trip.phase() == RobotJourneyPhase::arrived && trip.arrival()
                     && !trip.arrival()->owner,
                 "parity requires retained terminal proof");
-        std::puts("rgn-mission DONE");
+        if (simulate) {
+            const auto observed = *trip.arrival();
+            const auto& goal = fixture.source->states.back();
+            const auto& tolerances = fixture.config.values().execution;
+            const auto position = (observed.state.position - goal.position).length();
+            const auto velocity = (observed.state.velocity - goal.velocity).length();
+            const auto timing = std::abs(observed.time - 2 * trace->duration);
+            std::printf(
+                "arrival errors position %.17g velocity %.17g time %.17g, host %llu support %d, effects %llu steps %llu\n",
+                position,
+                velocity,
+                timing,
+                (unsigned long long)observed.state.hostState,
+                int(observed.state.support.has_value()),
+                (unsigned long long)target.appliedCommands,
+                (unsigned long long)target.physicsSteps);
+            require(
+                position <= tolerances.positionTolerance && velocity <= tolerances.velocityTolerance
+                    && timing <= tolerances.timeTolerance && observed.state.support == goal.support
+                    && observed.state.hostState == goal.hostState,
+                "fresh closed-loop simulation arrival");
+            trace->effects = target.appliedCommands;
+            trace->physicsSteps = target.physicsSteps;
+        }
+        if (writer) {
+            trace->status = writer->finish(trip);
+            trace->written = writer->bytes().size();
+        }
+        if (measure) {
+            std::printf("sample %lld %lld %lld %.9f %zu %zu %llu %zu\n",
+                        (long long)firstCommand,
+                        (long long)firstMotion,
+                        (long long)elapsed(),
+                        double(std::clock() - cpu) / CLOCKS_PER_SEC,
+                        fixture.memory.allocations,
+                        fixture.memory.peak,
+                        (unsigned long long)work.used(),
+                        trace ? trace->written : std::size_t{0});
+        } else if (!trace)
+            std::puts("rgn-mission DONE");
         return;
     }
     const auto guard = ConditionBuilder({2, 2, 4096}, work, fixture.memory).test({3}).build();
@@ -3605,9 +3709,17 @@ int main(int argc, char** argv) {
     try {
         require(argc >= 2, "one session category");
         const std::string_view category = argv[1];
+        if (category.starts_with("robot-trace-") && category != "robot-trace-off"
+            && category != "robot-trace-on") {
+            rgn_tests::robotTraceContracts(argc, argv, [](rgn_tests::RobotTraceTrial& trial) {
+                robotParity(true, false, &trial);
+            });
+            return 0;
+        }
         if (category == "profile" || category == "profile-dstar" || category == "profile-original"
             || category == "robot-latency" || category == "robot-manual"
-            || category == "robot-standard") {
+            || category == "robot-standard" || category == "robot-trace-off"
+            || category == "robot-trace-on") {
             require(argc == 3, "explicit profile repetitions");
             unsigned count{};
             const std::string_view value = argv[2];
@@ -3615,6 +3727,17 @@ int main(int argc, char** argv) {
             require(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size()
                         && count > 0,
                     "positive profile count");
+            if (category == "robot-trace-off" || category == "robot-trace-on") {
+                std::array<std::byte, 32768> storage;
+                for (unsigned i = 0; i < count; ++i) {
+                    rgn_tests::RobotTraceTrial trial{storage};
+                    const bool capture = category == "robot-trace-on";
+                    robotParity(true, true, capture ? &trial : nullptr);
+                    require(!capture || trial.status == RobotTraceStatus::complete,
+                            "measured trace complete");
+                }
+                return 0;
+            }
             if (category == "robot-manual" || category == "robot-standard") {
                 for (unsigned i = 0; i < count; ++i) {
                     for (bool flight : {false, true})
