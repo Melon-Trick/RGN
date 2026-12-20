@@ -185,7 +185,7 @@ RobotMovementUpdate Robot::receiveMovement(const ExecutionReceipt& receipt,
     LeaveSetup leave{robot.busy};
     try {
         auto update = robot.attempt->regional
-                          ? std::optional{robot.attempt->regional->acknowledge(receipt)}
+                          ? std::optional{robot.attempt->regional->acknowledge(robot, receipt)}
                           : robot.attempt->session->acknowledge(receipt);
         if (update && update->report.authority == ExecutionAuthority::owned)
             robot.attempt->ownedMovement = true;

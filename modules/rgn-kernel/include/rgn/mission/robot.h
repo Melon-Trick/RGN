@@ -8,6 +8,8 @@ struct RobotRegionalRoute;
 struct RobotRegionalDemand;
 struct RobotRegionalHandoff;
 struct RobotRegionalPermit;
+struct RobotRegionalRestartKey;
+struct RobotRegionalRestart;
 namespace mission_detail {
 struct RobotStorage;
 }
@@ -60,6 +62,14 @@ public:
     virtual bool permitRegional(const RobotRegionalHandoff&, RobotRegionalPermit&, WorkContext&) {
         return false;
     }
+    // Supply the anchor and a fresh execution identity only when automatic
+    // departure remains authorized. Refusal leaves the body stopped.
+    virtual bool restartRegional(const RobotRegionalRestartKey&,
+                                 const MovementObservation&,
+                                 RobotRegionalRestart&,
+                                 WorkContext&) {
+        return false;
+    }
     // With no following input, the session uses ordinary admission.
     virtual RobotFollowingInput
     resolveFollowing(const MissionActionOrder&, const MovementSequence&, WorkContext&) {
@@ -86,6 +96,8 @@ struct RobotRegionalProgress {
     NavigationProblem problem;
     std::size_t confirmedTransfers, residentBytes;
     std::uint64_t planningWork, executionWork;
+    std::size_t restarts{};
+    bool restarting{};
 };
 
 struct RobotNavigationStatus {

@@ -139,6 +139,11 @@ MovementExecution::Leave::~Leave() {
     }
     owner.busy_ = false;
 }
+bool RecoveryDeviationLimits::contains(const MovementState& observed,
+                                       const MovementState& expected) const noexcept {
+    return (observed.position - expected.position).length() <= maximumPositionError
+           && (observed.velocity - expected.velocity).length() <= maximumVelocityError;
+}
 bool NavigationRecoverySettings::valid() const noexcept {
     return validRecoveryContinuation(afterDeviation) && validRecoveryContinuation(afterStaleInput)
            && (!rejoin
@@ -653,10 +658,7 @@ bool MovementExecution::canRecover(const MovementObservation& observation,
         if (!envelope)
             return false;
         const auto& expected = candidate_->request().terminal;
-        if ((observation.state.position - expected.position).length()
-                > envelope->maximumPositionError
-            || (observation.state.velocity - expected.velocity).length()
-                   > envelope->maximumVelocityError)
+        if (!envelope->contains(observation.state, expected))
             return false;
     }
     return matchesBoundary(observation, elapsed);
@@ -681,10 +683,7 @@ bool MovementExecution::canRetarget(const MovementObservation& observation,
     return std::isfinite(nextBegin) && std::isfinite(end) && nextBegin + remaining == end
            && observation.time == startTime_ + nextBegin
            && observation.time + remaining == startTime_ + end
-           && (observation.state.position - expected.position).length()
-                  <= envelope.maximumPositionError
-           && (observation.state.velocity - expected.velocity).length()
-                  <= envelope.maximumVelocityError;
+           && envelope.contains(observation.state, expected);
 }
 ExecutionProposal MovementExecution::proposeRetarget(const MovementObservation& observation) {
     if (observation.version == observed_->version

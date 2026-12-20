@@ -112,7 +112,7 @@ list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 list(APPEND kernelSources src/mission/condition.cpp src/mission/decision.cpp
     src/mission/robot.cpp src/mission/robot_builder.cpp src/mission/robot_navigation.cpp
-    src/mission/robot_journey.cpp src/mission/robot_regional.cpp
+    src/mission/robot_journey.cpp src/mission/robot_regional.cpp src/mission/robot_regional_recovery.cpp
     src/mission/action_plan.cpp src/mission/action_run.cpp src/mission/mission_actions.cpp
     src/mission/detail/action_binding.cpp src/mission/algorithms/action_ready.cpp
     src/mission/state_machine.cpp src/mission/mission_instance.cpp src/mission/submachine_run.cpp
@@ -721,6 +721,7 @@ if(BUILD_TESTING)
     foreach(category ground volume coverage resources moving-ground moving-volume moving-revoked
             probe-local probe-ready probe-late probe-stale
             robot-ground robot-volume robot-refusals robot-receipts robot-resources
+            robot-rejoin robot-restart robot-restart-refusals
             renew-ground renew-volume renew-refusals renew-revoked
             restart-ground restart-volume restart-refusals restart-stationary
             availability-ground availability-volume availability-refusals

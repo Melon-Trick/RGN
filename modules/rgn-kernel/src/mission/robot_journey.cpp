@@ -176,7 +176,7 @@ RobotJourneyStep RobotJourney::tick(MissionTime now,
     // One bounded planning poll OR one proposal. O(1) bookkeeping and retained
     // evidence, no polling loop. The physical owner alone advances the path.
     auto state = robot_.navigation();
-    if (state && state->regional && state->regional->problem.issue != NavigationIssue::none)
+    if (state && state->regional)
         problem_ = state->regional->problem;
     const bool retiring = robot_.terminalReceipt() != nullptr;
     if (retiring) {
@@ -197,7 +197,9 @@ RobotJourneyStep RobotJourney::tick(MissionTime now,
     }
     if (state && state->execution && !state->awaitingMissionReceipt
         && (!cancelling_ || state->stopping)) {
-        phase_ = state->stopping ? RobotJourneyPhase::stopping : RobotJourneyPhase::moving;
+        phase_ = state->stopping                                  ? RobotJourneyPhase::stopping
+                 : state->regional && state->regional->restarting ? RobotJourneyPhase::planning
+                                                                  : RobotJourneyPhase::moving;
         auto proposed = robot_.proposeMovement(observation, step, context.work, avoidance);
         if (!proposed.proposal)
             return {proposed.status, phase(), {}};

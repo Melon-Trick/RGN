@@ -51,6 +51,8 @@ struct RecoveryDeviationLimits {
     // World distance and world distance/second, independently of measurement
     // tolerances. Both inclusive, finite and nonnegative; zero means exact.
     double maximumPositionError, maximumVelocityError;
+    [[nodiscard]] bool contains(const MovementState& observed,
+                                const MovementState& expected) const noexcept;
 };
 struct NavigationRecoverySettings {
     // Absence disables ordinary guide bridges for this explicit policy.

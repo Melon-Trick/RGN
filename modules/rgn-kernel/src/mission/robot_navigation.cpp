@@ -203,6 +203,8 @@ void beginNavigation(RobotStorage& robot,
 void stopNavigation(RobotStorage& robot) noexcept {
     auto& attempt = *robot.attempt;
     attempt.stopping = true;
+    if (attempt.regional)
+        attempt.regional->restarting = false;
     if (!attempt.authority()) {
         if (attempt.session)
             attempt.session->cancel();
@@ -218,6 +220,11 @@ void settleNavigation(RobotStorage& robot) noexcept {
         return;
     const auto& attempt = *robot.attempt;
     const auto* execution = attempt.authority();
+    if (!execution && attempt.regional
+        && attempt.regional->problem.issue != NavigationIssue::none) {
+        record(robot, MissionActionReceiptKind::failed);
+        return;
+    }
     if (!execution || execution->pending())
         return;
     const auto report = execution->report();
@@ -226,6 +233,8 @@ void settleNavigation(RobotStorage& robot) noexcept {
     if (attempt.arrival()) {
         record(robot, MissionActionReceiptKind::succeeded);
     } else if (execution->stopped()) {
+        if (!attempt.stopping && attempt.regional && attempt.regional->restarting)
+            return;
         record(robot,
                attempt.stopping ? MissionActionReceiptKind::cancelled
                                 : MissionActionReceiptKind::failed);

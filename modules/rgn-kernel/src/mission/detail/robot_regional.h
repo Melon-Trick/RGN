@@ -6,6 +6,13 @@
 
 namespace rgn::mission_detail {
 struct RobotStorage;
+NavigationProblem regionalHostProblem(DecisionStatus) noexcept;
+
+struct RobotRegionalSelection {
+    RobotRegionalSelection(RobotStorage&, RegionalRouteTopology&, MovementWorld&, SourceRevision);
+    RegionalRouteRepair repair;
+    RegionalRouteSearch search;
+};
 
 // The attempt owns both grants. The route and its borrowed path outlive the
 // refinement. Destroy the authority first so lease retirement can use the host.
@@ -14,17 +21,17 @@ struct RobotRegionalAttempt {
     DecisionStatus prepare(RobotStorage&, const MovementObservation&);
     RobotMovementProposal
     propose(RobotStorage&, const MovementObservation&, double, const AvoidancePhaseInput*);
-    ExecutionUpdate acknowledge(const ExecutionReceipt&);
+    ExecutionUpdate acknowledge(RobotStorage&, const ExecutionReceipt&);
     RobotRegionalProgress progress(const RobotStorage&) const noexcept;
     bool confirmedArrival{};
+    bool restarting{};
 
     RobotRegionalRoute route;
     std::shared_ptr<MovementWorld> world;
     NavigationSessionRevisions revisions;
     MovementObservation initial;
     MovementState goal;
-    RegionalRouteRepair repair;
-    RegionalRouteSearch search;
+    std::optional<RobotRegionalSelection> selection;
     NavigationBuilder builder;
     std::optional<RegionalRouteRefinement> refinement;
     NavigationProblem problem{};
@@ -38,8 +45,19 @@ private:
     };
     Window current{}, successor{};
     std::size_t index{}, retries{};
+    std::size_t transfers{}, restarts{};
+    std::optional<RegionalStoppedDeparture> departure;
     bool staged{};
 
+    void start(RobotStorage&);
+    DecisionStatus restart(RobotStorage&, const MovementObservation&);
+    void stopped(RobotStorage&, const ExecutionReport&) noexcept;
+    DecisionStatus permit(RobotStorage&,
+                          SourceRevision,
+                          const MovementState&,
+                          std::optional<RobotRegionalRenewal>,
+                          SourceRevision&);
+    std::optional<ExecutionProposal> renew(RobotStorage&, const MovementObservation&);
     DecisionStatus select(RobotStorage&);
     DecisionStatus missing(RobotStorage&, SourceRevision, const MovementObservation&);
     DecisionStatus admit(RobotStorage&, SourceRevision);
