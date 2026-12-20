@@ -2,6 +2,8 @@
 
 Use `RobotBuilder::navigateTo` for one destination. The host resolves the typed destination key to the goal, starting observation, current world and revisions. A local context requires a planning snapshot and a profile supporting navigation sessions. For multiple physical windows see [regional journeys](regional.md). The fixture below assumes you already have the [navigation context and profile](../navigation/README.md), a Robot host and a movement target.
 
+For reproducible diagnostics, the [trace writer](replay.md) observes the command-returning tick and receipt operations.
+
 ## Open once
 
 ```cpp

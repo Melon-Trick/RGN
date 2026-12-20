@@ -2,6 +2,8 @@
 
 A mission selects what to do. Navigation opens and follows a physical plan. The host resolves predicates, applies effects and returns receipts. Use the mission system alone for general tasks or connect it to navigation with `Robot`.
 
+For a single destination, start with [RobotJourney](journey.md). To diagnose a run offline, see [recording and replay](replay.md).
+
 ## Build a condition and select a branch
 
 `ConditionBuilder` accepts predicates and bounded logic trees. A result can be true, false or unknown. A callback can separately refuse when it cannot complete an operation.

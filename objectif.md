@@ -33,22 +33,28 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
   - [x] [Priorité des régions](docs/cpp/coordination/README.md#when-to-request-the-next-region) et [trajet Robot C++](docs/cpp/missions/regional.md). Un ticket jusqu'à la destination, 75 commandes comparées.
   - [x] [Raccord, reprise, transfert de milieu et libération](docs/evidence/autonomy-regional.md#native-regional-recovery). 70 contrôles natifs ciblés par plateforme après correction du dernier rapport.
   - [x] [Binding Java](docs/java/missions/regional.md), [mesures et FlameGraphs](docs/evidence/autonomy-regional.md#java-regional-journeys). Sur Windows et Linux, 17 contrôles Java/JNI, 189 effets comparés entre pilotes Java et 54 commandes et observations régionales concordantes entre C++ et Java.
-- [ ] P0.4 — Rejeu et première divergence.
+- [ ] P0.4 — Rejeu et première divergence, trois validations sur cinq.
 - [ ] P1.1 — Découverte de transitions et profils.
 - [ ] P1.2 — Budgets et traitement par lots.
 - [ ] P2 — Calibration et inspection.
 
 ## Travail actif — P0.4, rejeu et première divergence
 
-Le comparateur Robot exécute actuellement le C++ et Java dans le même banc et compare les lignes émises. Les trajets standard, régionaux et le contrôle planaire ont chacun un jeu de traces vérifié. Le curseur `CoordinationReplay` vérifie les autorisations d'un calendrier coordonné. Il ne contient pas les entrées d'un trajet Robot. Le retour Voyager ne contient que des agrégats. Distinguer les scénarios synthétiques des captures réelles.
+Le comparateur Robot couvre les trajets standard, régionaux et le contrôle planaire. `RobotTraceWriter` et `RobotReplay` traitent les entrées physiques du trajet dans le noyau C++. Le curseur `CoordinationReplay` reste propriétaire des autorisations d'un calendrier coordonné. Le retour Voyager ne contient que des agrégats. Distinguer les scénarios synthétiques des captures réelles.
 
 **Décision de comparaison et de reprise.** Conserver l'ordre des entrées. Un diff qui réaligne des commandes semblables peut associer le mauvais reçu. Identifier les événements par séquence et temps de simulation, vérifier la complétude avant d'accepter une égalité et conserver les lacunes. La branche de rejeu s'arrête au premier désaccord. Continuer exige un modèle identifié qui fait avancer l'état. Cette séparation coûte une description des entrées hôte et de leur chronologie. Elle permet un diagnostic hors application sans publier d'effet réel. Les références retenues sont les séquences et horodatages de [MCAP](https://mcap.dev/spec), les horloges de lecture de [rosbag2](https://github.com/ros2/rosbag2) et les points de communication de la [co-simulation FMI](https://fmi-standard.org/docs/3.0.2/). Aucune dépendance ajoutée.
 
+**Décision Java/JNI pour la suite.** Garder un seul format, écrit et vérifié par le C++. Pour la capture facultative, allouer une fois un tampon natif borné dans le propriétaire du trajet et exporter les octets utilisés sur demande. Pour le rejeu, vérifier la taille puis copier le tableau dans une session de diagnostic sans cible physique. Plafonner aussi les événements, les crédits et les copies. Le coût d'une copie à la frontière évite un pointeur Java conservé entre deux ticks ou un second encodeur. Mesurer ce coût avec le pilote explicite. Voir les [transferts de régions de tableaux JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#getprimitivetypearrayregion-routines), la [durée des références JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references) et les [compromis des tampons directs](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/ByteBuffer.html).
+
 - [x] [Qualifier le comparateur existant avec des divergences injectées](docs/evidence/autonomy-replay.md). Premier écart de valeur, d'ordre ou de longueur, y compris les traces incomplètes. Cinq tests et trois comparaisons par plateforme.
-- [ ] Décrire puis vérifier en C++ une capture versionnée et bornée avec unités, configuration résolue, géométrie, révisions, cadence, événements externes, observations, commandes, reçus et lacunes explicites.
-- [ ] Rejouer les observations hors application jusqu'à la première divergence. Distinguer donnée absente, refus et commande différente. Ne pas attribuer une ancienne observation à une nouvelle commande.
+- [x] [Capture C++ versionnée et bornée](docs/cpp/missions/replay.md) avec unités, configuration résolue, géométrie, révisions, cadence, événements externes, observations, commandes, reçus et lacunes explicites. [Mesures et FlameGraphs](docs/evidence/autonomy-replay.md#native-capture-cost).
+- [x] [Rejeu hors application](docs/evidence/autonomy-replay.md#offline-flight-witness). Captures Windows et Linux identiques sur 14 344 octets et relues dans les deux sens. Zéro reçu consommé après un refus au premier enregistrement ou une commande différente au septième.
 - [ ] Comparer le binding Java au même témoin C++ et vérifier les limites, la version et les tolérances. Mesurer le coût avec et sans capture.
+  - [x] [Témoin Java/JNI sans capture](docs/evidence/autonomy-java-replay.md). Le pilote explicite réutilise la boucle du contrat standard. Compilation Gradle et quatre modes vérifiés sur les deux plateformes.
+  - [ ] Transporter la capture et la vérification natives. Prévoir une session isolée sans actionneur réel pour interrompre le rejeu sans effet à la première divergence. Vérifier les identités de corps, les états hôte et les révisions, absents du premier comparateur textuel.
 - [ ] Évaluer les nouvelles commandes séparément dans une boucle fermée avec actionneur identifié. Documenter les limites et la qualification sur hôte réel.
+  - [x] [Simulation C++ en boucle fermée](docs/evidence/autonomy-replay.md#closed-loop-simulation) avec trois durées de vol à 16 Hz. Aucun reçu historique utilisé.
+  - [ ] Vérifier les effets sur hôte réel à partir d'une capture exploitable. Le témoin synthétique ne valide pas l'intégration Voyager.
 
 ## Lots à livrer dans l'ordre
 

@@ -640,6 +640,7 @@ The mission layer selects what to do; movement execution confirms what actually 
 | Actions, orders and resources | `MissionActionBuilder`, `action.h` | `MissionAction`, `MissionActionPlan`, `MissionActionRun` |
 | Integration with navigation | `RobotBuilder`, `Robot`, `RobotHost` | `Robot.builder`, `Robot`, `RobotHost` |
 | Single destination | [RobotBuilder::navigateTo and RobotJourney](cpp/missions/journey.md) | [Robot.builder(...).navigateTo and RobotJourney](java/missions/journey.md) |
+| Offline journey verification | [RobotTraceWriter and RobotReplay](cpp/missions/replay.md) | Native capture and replay only |
 | One destination across streamed regions | [RobotBuilder::regional](cpp/missions/regional.md) | [Robot.Builder.regional and RobotRegional](java/missions/regional.md) |
 
 Conditions support `all`, `any`, `negate`, `exclusiveOr`, `exactlyOne`, and host predicate `test`. Results can be true, false or unknown; a callback may also refuse under its work/validity contract. Decisions support ordered `ifThen`, `elseIf`, `otherwise`, `onUnknown`. Unknown is not false.
@@ -986,7 +987,7 @@ Base: `modules/rgn-kernel/include/rgn/`. Include paths are `#include <rgn/<domai
 <!-- BEGIN GENERATED CPP INVENTORY -->
 | Header directory | Installed headers |
 |---|---|
-| `mission/` | `action.h`, `condition.h`, `decision.h`, `robot.h`, `robot_regional.h`, `state_machine.h`, `submachine.h` |
+| `mission/` | `action.h`, `condition.h`, `decision.h`, `robot.h`, `robot_regional.h`, `robot_trace.h`, `state_machine.h`, `submachine.h` |
 | `motion/` | `avoidance.h`, `coordination.h`, `flock.h`, `formation.h`, `neighbor_validation.h`, `neighborhood.h`, `passing_side.h`, `planar_drive.h`, `queue.h`, `smoothing.h`, `steering.h`, `steering_field.h`, `steering_guard.h`, `steering_program.h`, `steering_recipe.h`, `steering_section.h`, `surface_steering.h`, `traffic_steering.h`, `yield.h` |
 | `movement/` | `anchor_boundary.h`, `endpoint_trajectory.h`, `engagement.h`, `movement.h`, `movement_builder.h`, `movement_catalogue.h`, `movement_sequence.h`, `sampled_movement.h` |
 | `navigation/` | `configuration.h`, `coordination.h`, `coordination_permit.h`, `coordination_replay.h`, `domain.h`, `execution.h`, `execution_release.h`, `movement_selection.h`, `navigation.h`, `path_following.h`, `profile.h`, `regional_route.h`, `source_composition.h`, `steering_configuration.h`, `steering_execution.h`, `waypoint_cursor.h` |
