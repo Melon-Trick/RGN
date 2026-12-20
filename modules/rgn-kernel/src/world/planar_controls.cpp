@@ -1,32 +1,14 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "planar_basis.h"
 #include <rgn/world/planar_controls.h>
 #include <algorithm>
-#include <array>
 #include <numbers>
 
 namespace rgn {
 namespace {
 constexpr auto diagonalScale = 1 / std::numbers::sqrt2;
-constexpr std::array directions{PlanarControlAxes{1, 0},
-                                PlanarControlAxes{0, 1},
-                                PlanarControlAxes{-1, 0},
-                                PlanarControlAxes{0, -1},
-                                PlanarControlAxes{1, 1},
-                                PlanarControlAxes{-1, 1},
-                                PlanarControlAxes{-1, -1},
-                                PlanarControlAxes{1, -1}};
-
 double scale(PlanarControlAxes axes) noexcept {
     return axes.longitudinal && axes.lateral ? diagonalScale : 1;
-}
-std::optional<Vec3> planarUnit(Vec3 direction, Vec3 up, double minimumFraction) noexcept {
-    const auto unit = direction.unit();
-    if (!unit)
-        return {};
-    const auto planar = cross(up, cross(*unit, up));
-    if (planar.length() < minimumFraction)
-        return {};
-    return planar.unit();
 }
 } // namespace
 
@@ -43,12 +25,12 @@ PlanarControlSelection selectPlanarControls(Vec3 desired,
     if (!settings.valid())
         return {PlanarControlStatus::invalidSettings};
     const auto up = *settings.up.unit();
-    const auto forward = planarUnit(viewForward, up, settings.minimumPlanarFraction);
+    const auto forward = planar_detail::planarUnit(viewForward, up, settings.minimumPlanarFraction);
     if (!forward)
         return {PlanarControlStatus::invalidView};
     if (!desired.finite())
         return {PlanarControlStatus::invalidInput};
-    const auto target = planarUnit(desired, up, settings.minimumPlanarFraction);
+    const auto target = planar_detail::planarUnit(desired, up, settings.minimumPlanarFraction);
     if (!target)
         return {PlanarControlStatus::neutral};
     const PlanarControlFrame frame{*forward, cross(*forward, up)};
@@ -56,14 +38,14 @@ PlanarControlSelection selectPlanarControls(Vec3 desired,
 
     // At most eight unit actions: O(1) time, scratch and retained state,
     // with no heap allocation. Excludes host observation and application.
-    const auto count = settings.diagonal ? directions.size() : 4;
+    const auto directions = planar_detail::directionsFor(settings);
     const auto score = [&](PlanarControlAxes axes) {
         return (longitudinal * axes.longitudinal + lateral * axes.lateral) * scale(axes);
     };
     double best = -1;
-    for (std::size_t i = 0; i < count; ++i)
+    for (std::size_t i = 0; i < directions.size(); ++i)
         best = std::max(best, score(directions[i]));
-    for (std::size_t i = 0; i < count; ++i)
+    for (std::size_t i = 0; i < directions.size(); ++i)
         if (best - score(directions[i]) <= settings.tieTolerance)
             return {PlanarControlStatus::ready, directions[i], frame};
     return {PlanarControlStatus::invalidInput};

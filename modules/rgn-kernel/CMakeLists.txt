@@ -17,6 +17,7 @@ set_target_properties(rgn_ground_backend PROPERTIES POSITION_INDEPENDENT_CODE ON
 # One native owner for the shared world geometry. Domain builders and consumers
 # link this target; they do not compile their own copies of kernel sources.
 set(kernelSources src/world/geometry.cpp src/world/rigid_rotation.cpp src/world/planar_controls.cpp
+    src/motion/controls/planar_drive.cpp
     src/planning/search/detail/best_first.cpp src/planning/search/registry.cpp
     src/planning/search/algorithms/a_star.cpp src/planning/search/algorithms/dijkstra.cpp
     src/planning/search/algorithms/theta_star.cpp src/planning/search/algorithms/lazy_theta_star.cpp
@@ -158,7 +159,7 @@ if(BUILD_TESTING)
     set(rgnStudioFixtures "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/studio/src")
     add_executable(rgn.planar-controls-contracts tests/planar_controls_tests.cpp)
     target_link_libraries(rgn.planar-controls-contracts PRIVATE RGN::Kernel)
-    foreach(category boundary turn handoff freshness protected)
+    foreach(category boundary turn handoff freshness protected tracking feedback limits safety anticipation)
         add_test(NAME "rgn.planar-controls-${category}" COMMAND rgn.planar-controls-contracts "${category}")
     endforeach()
     add_executable(rgn.mission-action-contracts tests/mission_action_tests.cpp)

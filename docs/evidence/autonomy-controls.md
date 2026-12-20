@@ -22,3 +22,26 @@ The same change count hides two different problems. A rule that penalizes sign r
 The baseline handoff, danger and stale-input checks exercise a host veto. The instantaneous projection has no clock, ownership or receipt input. It cannot verify freshness or manage control transfer on its own.
 
 The [before FlameGraph](autonomy-controls-instant.svg) uses Linux x64 GCC with optimization level 2, debug symbols and frame pointers, user CPU at 799 Hz, and the pinned FlameGraph scripts. The `profile` run repeats all 18 routes 2,400 times. The projector accounts for 71.1% inclusive and 9.3% exclusive period weight. Vector length accounts for 44.9% inclusive and exclusive, including the fixture's error measurement. These are sample proportions for the full loop.
+
+## Optional planar drive
+
+[Planar drive](../cpp/control/planar-drive.md) explicitly consumes the applied input associated with the current observation. The alternative of a fixed hold interval could delay mandatory turns. [MathWorks on hysteresis](https://uk.mathworks.com/help/simulink/slref/relay.html) motivates distinct switch and hold decisions. [WPILib on rate limits](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/filters/slew-rate-limiter.html) explains why input streams require separate histories. [Nav2 velocity smoothing](https://github.com/ros-navigation/navigation2/blob/main/nav2_velocity_smoother/src/velocity_smoother.cpp) illustrates measured feedback and command expiry. This implementation keeps the confirmation with the actuator and passes it by value. It never advances an internal clock or assumes delivery.
+
+The fixture uses position and velocity weights 0.2 and 1, zero effort and exit weights, a reversal charge of 0.1 and a maximum preference duration of 0.25 seconds. The discrete switch charge is 0.09. Analog uses 0.00002 and a 0.02 component dead zone. That dead zone alone suppresses small straight-line corrections, so the analog result reflects the combined settings. The simulated plant derives velocity from the axes independently of the predicted values.
+
+| Rate | Control | Changes | Reversals | Isolated | Peak error | Final error |
+|---|---|---:|---:|---:|---:|---:|
+| 20 Hz | Discrete | 11 | 0 | 0 | 0.019134 | < 0.000001 |
+| 40 Hz | Discrete | 21 | 0 | 0 | 0.009567 | < 0.000001 |
+| 80 Hz | Discrete | 41 | 0 | 0 | 0.004784 | < 0.000001 |
+| 20 Hz | Analog | 2 | 0 | 0 | 0.000625 | 0.000341 |
+| 40 Hz | Analog | 2 | 0 | 0 | 0.000313 | 0.000194 |
+| 80 Hz | Analog | 2 | 0 | 0 | 0.000156 | 0.000116 |
+
+All 18 runs arrived without stopping and took the protected exit on the first required tick. The analog endpoint moved slightly farther from the reference at every cadence while peak error decreased. The five reference categories and five policy categories passed on Windows Release and Linux Debug x64. They cover actual turns and reversals, manual and safety vetoes, stale and absent feedback, new authorities, discontinuity, constrained exit speed, turn and acceleration limits, and 359 rotated headings in both modes. Feedback tests supply missing or mismatched evidence directly. End-to-end lost receipt processing is covered separately by [RobotJourney](autonomy-java-journey.md).
+
+## Cost
+
+Thirteen alternating Windows Release process pairs ran `measure` and `drive-measure`. Each process discarded the first batch and timed 500 batches of 2,520 decisions including plant updates and checks. Per-decision batch means had a median / p95 of 93.9 / 106.0 ns for instantaneous control and 379.8 / 402.8 ns for the drive. The median paired increase was 285.3 ns. Across seven further launches per mode the median / maximum whole-process CPU times were 125.0 / 140.6 ms and 484.4 / 484.4 ms. This includes startup, output and warmup. There is no heap allocation, retained controller or work-credit charge in either selector. The optional policy uses one caller-owned feedback value per body and fixed-size stack values.
+
+The [after FlameGraph](autonomy-controls-drive.svg) uses the same sampling configuration and `drive-profile` workload. Selection accounts for 76.1% inclusive and 49.0% exclusive period weight. Vector length accounts for 22.1% inclusive and exclusive. The implementation reuses identical view and facing projections and compares squared bounds where representable. The additional scoring work is opt-in. The original projection remains available.

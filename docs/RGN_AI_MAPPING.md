@@ -986,7 +986,7 @@ Base: `modules/rgn-kernel/include/rgn/`. Include paths are `#include <rgn/<domai
 | Header directory | Installed headers |
 |---|---|
 | `mission/` | `action.h`, `condition.h`, `decision.h`, `robot.h`, `state_machine.h`, `submachine.h` |
-| `motion/` | `avoidance.h`, `coordination.h`, `flock.h`, `formation.h`, `neighbor_validation.h`, `neighborhood.h`, `passing_side.h`, `queue.h`, `smoothing.h`, `steering.h`, `steering_field.h`, `steering_guard.h`, `steering_program.h`, `steering_recipe.h`, `steering_section.h`, `surface_steering.h`, `traffic_steering.h`, `yield.h` |
+| `motion/` | `avoidance.h`, `coordination.h`, `flock.h`, `formation.h`, `neighbor_validation.h`, `neighborhood.h`, `passing_side.h`, `planar_drive.h`, `queue.h`, `smoothing.h`, `steering.h`, `steering_field.h`, `steering_guard.h`, `steering_program.h`, `steering_recipe.h`, `steering_section.h`, `surface_steering.h`, `traffic_steering.h`, `yield.h` |
 | `movement/` | `anchor_boundary.h`, `endpoint_trajectory.h`, `engagement.h`, `movement.h`, `movement_builder.h`, `movement_catalogue.h`, `movement_sequence.h`, `sampled_movement.h` |
 | `navigation/` | `configuration.h`, `coordination.h`, `coordination_permit.h`, `coordination_replay.h`, `domain.h`, `execution.h`, `execution_release.h`, `movement_selection.h`, `navigation.h`, `path_following.h`, `profile.h`, `regional_route.h`, `source_composition.h`, `steering_configuration.h`, `steering_execution.h`, `waypoint_cursor.h` |
 | `navigation/detail/` | `smoothing_permissions.h` |
