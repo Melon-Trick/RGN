@@ -1,6 +1,6 @@
 # A standard Robot journey
 
-Use `RobotBuilder::navigateTo` for one destination. The host resolves the typed destination key to the goal, starting observation, current world, planning snapshot and revisions. The profile must support navigation sessions. The fixture below assumes you already have the [navigation context and profile](../navigation/README.md), a Robot host and a movement target.
+Use `RobotBuilder::navigateTo` for one destination. The host resolves the typed destination key to the goal, starting observation, current world and revisions. A local context requires a planning snapshot and a profile supporting navigation sessions. For multiple physical windows see [regional journeys](regional.md). The fixture below assumes you already have the [navigation context and profile](../navigation/README.md), a Robot host and a movement target.
 
 ## Open once
 

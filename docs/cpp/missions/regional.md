@@ -1,0 +1,88 @@
+# One Robot journey across regional windows
+
+Choose this mode when a compact graph describes long-distance travel and a provider can load precise geometry near the body. The caller supplies one final destination. Robot searches the graph and refines each selected edge using the static strategy in the resolved profile. The same action ticket and movement execution survive each accepted transfer.
+
+## Open the journey
+
+Include `<rgn/mission/robot.h>` and `<rgn/mission/robot_regional.h>`. The host implements the callbacks described below. Keep the owner, registry, shared world and upstream memory alive through settlement.
+
+```cpp
+auto searches = std::make_shared<rgn::SearchRegistry>();
+auto opened = rgn::RobotBuilder(ownerId, body)
+    .usingProfile(profile)
+    .regional(searches)
+    .host(host)
+    .navigateTo(std::int64_t(destinationId), limits, setup, startTime);
+if (!opened.journey) {
+    reportOpenFailure(opened.status);
+    return;
+}
+auto journey = std::move(*opened.journey);
+```
+
+Choose exactly one of `.regional(searches)` and `.in(context)`. Use the usual [tick, cancellation and receipt protocol](journey.md). A successful open establishes the mission. Route selection, geometry acquisition and physical admission take place on later ticks.
+
+## Resolve the global endpoints
+
+In `RobotHost::resolveNavigation`, sample the unowned body and map the destination key to a goal-specific topology and its full terminal state. The following fragment assumes the host has resolved these values for the same body, movement selection and revision.
+
+```cpp
+auto route = std::make_shared<rgn::RobotRegionalRoute>(
+    rgn::RobotRegionalRoute{
+        .topology = topology,
+        .provider = provider,
+        .initial = startAnchor,
+        .destination = goalAnchor,
+        .limits = {lookupBytes, combinedWindowBytes},
+        .maximumMissingRetries = retryLimit,
+        .guaranteedDeceleration = guaranteedBraking,
+        .responseTime = responseSeconds,
+        .preparationTime = measuredPreparationSeconds,
+    });
+return rgn::RobotNavigationInput{
+    rgn::DecisionStatus::ready,
+    rgn::RobotNavigationRequest{
+        .world = world,
+        .snapshot = {},
+        .observation = sample,
+        .initial = {sample.state, {}},
+        .goal = {goalState, {}},
+        .revisions = {firstWindow, topology->revision(), query},
+        .executionIdentity = executionId,
+        .stopped = {},
+        .regional = std::move(route),
+    }};
+```
+
+- `firstWindow` starts a fresh sequence of consecutive window revisions. Reserve enough revision numbers for the path. Give the private route query an identity distinct from the topology. Never recycle live identities.
+- `startAnchor` and `goalAnchor` are complete graph state IDs. The first and last physical plans must match the complete requested movement states, including support, velocity and host state. The execution verifies the actual arrival observation under the configured physical tolerances.
+- The provider resolves domains through its regions and the selected profile. Leave endpoint domain overrides empty. Physical refinement uses the live world. A separate snapshot, a stopped departure or a profile requiring followed transfer is unsupported in this mode.
+- `combinedWindowBytes` applies to the current and incoming window together. The profile also caps graph search and path storage. The Robot byte cap covers its retained control objects and the allocations routed through its memory resource. Account for host-owned cache, registry and world memory separately.
+
+## Supply missing detail and permits
+
+Implement `requestRegion` to collect demand on the owner thread. Check the ticket, body, world and topology. Map the exact region revision to a cache key and apply `demand.priority.observe(orderedKeys)` with that key first. Submit all bodies' observations together to the [existing streaming service](../coordination/README.md#when-to-request-the-next-region). A provider can return missing data until publication. Refusing stale work and validating the key at publication remain essential.
+
+Robot attempts the next refinement as soon as the slot is available. A blocked departure is urgent. During movement the forecast uses observed speed and straight-line distance to the current frontier as a conservative lower bound on remaining path length. Supply measured preparation and response delays in seconds, and a positive guaranteed braking rate. The estimate schedules work. Enforce physical safety separately. Missing-detail notifications are bounded per pending window, including repeated identical observations. A zero retry limit fails on the first miss.
+
+Implement `permitRegional` to reserve a real physical fallback. The host must recognize the complete handoff, including the frontier state, execution, ticket and both revisions. This example uses a host service that returns an optional permit identity.
+
+```cpp
+bool permitRegional(const rgn::RobotRegionalHandoff& handoff,
+                    rgn::RobotRegionalPermit& reply,
+                    rgn::WorkContext& work) override {
+    auto permit = reserveValidatedHandoff(handoff, work);
+    if (!permit)
+        return false;
+    reply = {handoff, *permit};
+    return true;
+}
+```
+
+The callback runs before staging. Keep the permit revocable and expire unused reservations. Recheck the regional revision and continuation token at the physical effect. Echo them in applied receipts. A revoked transfer can require an interruption under the original owner. An unknown receipt freezes the pending command until reconciliation.
+
+## Observe results
+
+Read `journey.navigation()->regional` when both optionals are present. It reports confirmed transfers, current window bytes, planning and execution credits and any regional problem. A transfer counts only after its applied receipt. No new search runs for each accepted port. The final arrival proof survives a later topology publication. A revision already stale at the final receipt cannot prove mission success.
+
+This version requires the first successor before motion on a multi-window route. Subsequent refinement advances during motion. If the next transfer cannot be secured in time, Robot requests interruption before a local release. Keep ticking until physical authority is resolved. Automatic replacement after a stop, local deviation repair and mixed-domain recovery still require separate qualification.

@@ -69,4 +69,45 @@ Windows Release, three warmup pairs followed by 21 alternating pairs, in millise
 
 Paired wall time changed by −1.38% at the median and +1.01% at p95. This gives no reliable speedup claim. The Linux Debug [before](autonomy-priority-before.svg) and [after](autonomy-priority-after.svg) profiles use frame pointers and 799 Hz user CPU sampling (1,573 and 1,673 samples). Sparse volume construction dominates both, at 78.4% and 77.5% inclusive, 9.2% and 7.9% exclusive. Stream advance accounts for 11.0% and 10.5% inclusive, 0.2% and 0.1% exclusive. Prediction appears in about 0.12% of the second profile, too few samples for an isolated latency estimate.
 
-The forecast supplies a priority to a caller. The standard Robot journey still needs to connect observations, destination and recovery to this service.
+## Native Robot handoffs
+
+The [regional journey](../cpp/missions/regional.md) retains the typed action and terminal state while one physical execution accepts successive windows. Each accepted transfer advances the cursor exactly once. A missing dependency carries a priority and its original ticket to the host. A stopped body still requires a separate restart protocol.
+
+Windows x64 Release and Linux x64 Debug each passed 44 targeted CTest categories. The selection covers the 11 local Robot categories and the native regional families named robot, probe, streaming, renew, restart, moving and repair. Only the five new regional Robot categories exercise this integration.
+
+| Category | Evidence |
+|---|---|
+| Ground and Volume | One window, three windows, delayed geometry before departure and a four-window route with a missing region during motion. The manual and Robot runs compare all 24 Ground and 51 Volume commands including order, execution, model and regional revisions, permit, observed state, interval, endpoints and release flag. |
+| Refusals | Two missing-data notifications before bounded failure, another ticket's permit, wrong terminal host state, topology edit inside the permit callback, throwing permit service. None publishes a movement. |
+| Receipts | Foreign then unknown transfer receipt, cancellation, revoked permission, topology superseded before the final acknowledgement and topology edited after a confirmed arrival. |
+| Resources | Insufficient planning work, zero execution work and zero window allowance fail independently. The upstream tracking resource returns to zero on teardown. |
+
+### Cost of the ready route
+
+Compare the manual three-window fixture at revision `705393264` with the regional Robot tick loop. Both use the same maps, clocks, profile settings, A* and physical host. The manual driver selects and stages its own windows. Robot adds a mission, a private route view and provider callbacks. Neither timed path records the optional command comparison vector. Run three warmup pairs and 21 measured pairs in alternating order on Windows x64 Release. Values are median / nearest-rank p95 in milliseconds. Each process runs Ground then Volume. Process CPU was 46.875 / 62.500 ms manual and 46.875 / 46.875 ms Robot, too coarse to distinguish small changes.
+
+| Domain | Driver | First submission | First observed motion | Total |
+|---|---|---:|---:|---:|
+| Ground | Manual | 30.042 / 30.807 | 30.047 / 30.811 | 38.792 / 39.716 |
+| Ground | Robot | 29.830 / 30.775 | 29.835 / 30.780 | 38.608 / 39.812 |
+| Volume | Manual | 2.108 / 2.332 | 2.110 / 2.334 | 3.098 / 3.365 |
+| Volume | Robot | 2.156 / 2.340 | 2.158 / 2.342 | 3.188 / 3.450 |
+
+Both drivers perform two handoffs and reach the same final state. Navigation work is unchanged. Ground splits 1,692,840 credits into 1,692,602 planning and 238 execution. Volume splits 92,482 into 92,055 and 427. Robot setup, mission polling and receipt processing consume 259 and 313 additional outer credits respectively. Peak joint window bytes match at 48,800 and 2,272. Robot's instrumented upstream peaks at 101,209 and 19,273 bytes with 772 and 1,834 allocations. The manual driver tracks detail and summary separately, with 737 and 1,799 combined allocations. Host-owned objects and external memory remain outside these counters.
+
+Linux Debug user CPU [manual](autonomy-handoff-before.svg) and [Robot](autonomy-handoff-after.svg) profiles used frame pointers and 999 Hz sampling. In these short runs (164 and 179 samples), static plan advance accounts for 93.9% and 92.2% inclusive, with no samples directly at its leaf. Movement expansion accounts for 72.0% and 72.6% inclusive. The samples locate the dominant stage but cannot resolve a small orchestration overhead.
+
+### Existing local Robot path
+
+The same paired procedure on the local standard journey produced the following results. This fixture uses different worlds and an incremental search session. Times end at observed physical release.
+
+| Domain | Version | First submission | First motion | Release |
+|---|---|---:|---:|---:|
+| Ground | Before | 1.044 / 1.086 | 1.060 / 1.104 | 1.078 / 1.131 |
+| Ground | After | 1.062 / 1.109 | 1.081 / 1.135 | 1.102 / 1.162 |
+| Volume | Before | 14.970 / 15.984 | 14.978 / 15.992 | 15.162 / 16.197 |
+| Volume | After | 14.554 / 15.690 | 14.562 / 15.701 | 14.744 / 15.906 |
+
+Process CPU was 15.625 / 31.250 ms for both. Ground allocations remain 258 with a 39,926-byte peak. Volume allocations remain 5,581 with peak bytes rising from 29,605 to 29,637. Live bytes at settlement increased by 16 on both fixtures. Planning / execution work remains 8,969 / 99 and 523,062 / 1,003 credits. Linux Debug [before](autonomy-regional-robot-before.svg) and [after](autonomy-regional-robot-after.svg) profiles at 399 Hz cover 600 repetitions of each domain (19,780 and 21,068 samples). Session advance accounts for 97.0% and 96.9% inclusive, with no direct leaf samples. The incremental repair session accounts for 96.6% and 96.4% inclusive, 1.0% and 1.2% exclusive.
+
+These are synthetic integrations. No Java parity, automatic resumption after an interruption or production latency guarantee follows from these runs.
