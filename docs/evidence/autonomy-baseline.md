@@ -67,4 +67,4 @@ The scan compared ten consecutive trimmed lines, skipping blanks, standalone bra
 | Catmull–Rom and gradient descent | Both keep the original suffix when reshaping is refused. Their candidate generation differs. | Preserve separate strategies. Check whether a common pass operation can retain the same cursor and work on refusal. |
 | Regional Studio proof and movement source | Some status cases coincide. The source also handles unsupported, missing data, range and phase limits explicitly. | Keep their mappings distinct until every status has an equivalent meaning. |
 
-The next review covers remaining transport conversions, semantic overlap across layers, generator ownership, common fixture setup and independent test oracles. Validate any removal through its public entry points.
+The [ownership review](autonomy-ownership.md) records the disposition of these families and additional semantic matches. The measured changes cover [Volume traversal](autonomy-volume.md), [profile conversion](autonomy-profile.md) and [optional numeric values](autonomy-optional.md). Keep this baseline separate from later runtime measurements.
