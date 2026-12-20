@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "world_capabilities.h"
+#include "../support/optional_double.h"
 #include "context.h"
 #include "detail/dispatch.h"
 #include "trajectory.h"
@@ -28,7 +29,7 @@ jobject locomotion(JNIEnv& env, const rgn::SteeringLocomotionInput& input) {
         input.duration,
         optional(env, input.guideEndpoint ? state(env, *input.guideEndpoint) : nullptr),
         jboolean(input.passiveTranslation),
-        steering::numberValue(env, input.terminalSpeedLimit));
+        optionalDouble(env, input.terminalSpeedLimit));
 }
 jobject typedOptional(JNIEnv& env, jobject input, const char* type) {
     const auto value = optionalValue(env, input);

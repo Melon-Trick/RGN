@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "../../support/optional_double.h"
 #include "detail/guards.h"
 #include "../../../motion/steering/fixed_wire.h"
 #include "../../../motion/steering/standalone.h"
@@ -287,7 +288,7 @@ jobject extendedReport(JNIEnv& env,
                      "(Lrgn/motion/steering/Steering$Report;ZLjava/util/OptionalDouble;)V",
                      report(env, value, work, wireBytes, conversion),
                      jboolean(ready && value.passiveTranslation),
-                     numberValue(env, ready ? value.terminalSpeedLimit : std::nullopt));
+                     optionalDouble(env, ready ? value.terminalSpeedLimit : std::nullopt));
 }
 
 jobject compositionLayout(JNIEnv& env, const rgn_java::steering::CompositionWireLayout& layout) {

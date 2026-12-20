@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "../support/optional_double.h"
 #include "../geometry/values.h"
 #include "../support/objects.h"
 #include <algorithm>
@@ -298,18 +299,7 @@ rgn::MovementDescription description(JNIEnv& env, jobject value) {
                                ? rgn::EndpointSupport::forbidden
                                : throw std::invalid_argument("Unknown endpoint support");
     const auto optional = input.object("maximumControlAcceleration", "Ljava/util/OptionalDouble;");
-    required(env, optional);
-    const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
-    const auto present = checked(env, env.GetMethodID(type, "isPresent", "()Z"));
-    const auto hasControl = env.CallBooleanMethod(optional, present);
-    pending(env);
-    std::optional<double> control;
-    if (hasControl) {
-        const auto getter = checked(env, env.GetMethodID(type, "getAsDouble", "()D"));
-        control = env.CallDoubleMethod(optional, getter);
-        pending(env);
-    }
-    env.DeleteLocalRef(type);
+    const auto control = readOptionalDouble(env, optional);
     std::optional<rgn::GravityTransfer> transfer;
     if (const auto object = optionalValue(env, input.object("transfer", "Ljava/util/Optional;"))) {
         Record source(env, object);
@@ -425,20 +415,7 @@ jobject sample(JNIEnv& env, const rgn::MovementSample& value) {
                      static_cast<jboolean>(value.contact.has_value()));
 }
 jobject description(JNIEnv& env, const rgn::MovementDescription& value) {
-    const auto optionalType = checked(env, env.FindClass("java/util/OptionalDouble"));
-    const auto optionalMethod = checked(
-        env,
-        env.GetStaticMethodID(optionalType,
-                              value.maximumControlAcceleration ? "of" : "empty",
-                              value.maximumControlAcceleration ? "(D)Ljava/util/OptionalDouble;"
-                                                               : "()Ljava/util/OptionalDouble;"));
-    const auto control =
-        checked(env,
-                value.maximumControlAcceleration
-                    ? env.CallStaticObjectMethod(
-                          optionalType, optionalMethod, *value.maximumControlAcceleration)
-                    : env.CallStaticObjectMethod(optionalType, optionalMethod));
-    env.DeleteLocalRef(optionalType);
+    const auto control = optionalDouble(env, value.maximumControlAcceleration);
     const auto intervalValue = [&](rgn::MovementInterval interval) {
         return construct(env,
                          "rgn/movement/GravityTransfer$Interval",

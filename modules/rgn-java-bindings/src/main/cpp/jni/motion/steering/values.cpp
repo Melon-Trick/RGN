@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "../../support/optional_double.h"
 #include "fixed_values.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
@@ -59,21 +60,6 @@ rgn::Vec3 vector(JNIEnv& env, Record& record, const char* field) {
 std::optional<rgn::Vec3> optionalVector(JNIEnv& env, Record& record, const char* field) {
     const auto object = record.object(field, "Lrgn/geometry/Vec3;");
     return object ? std::optional{geometry::vector(env, object)} : std::nullopt;
-}
-std::optional<double> number(JNIEnv& env, jobject value) {
-    required(env, value);
-    const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
-    const auto present = checked(env, env.GetMethodID(type, "isPresent", "()Z"));
-    const bool has = env.CallBooleanMethod(value, present);
-    pending(env);
-    std::optional<double> result;
-    if (has) {
-        const auto method = checked(env, env.GetMethodID(type, "getAsDouble", "()D"));
-        result = env.CallDoubleMethod(value, method);
-        pending(env);
-    }
-    env.DeleteLocalRef(type);
-    return result;
 }
 rgn::SteeringFacingObservation facing(JNIEnv& env, jobject input) {
     Record v(env, input);
@@ -239,19 +225,6 @@ jobject epochValue(JNIEnv& env, const rgn::SteeringEpoch& value) {
                      movement::revision(env, value.frame),
                      value.time);
 }
-jobject numberValue(JNIEnv& env, std::optional<double> value) {
-    const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
-    const auto method = checked(env,
-                                env.GetStaticMethodID(type,
-                                                      value ? "of" : "empty",
-                                                      value ? "(D)Ljava/util/OptionalDouble;"
-                                                            : "()Ljava/util/OptionalDouble;"));
-    const auto result = checked(env,
-                                value ? env.CallStaticObjectMethod(type, method, *value)
-                                      : env.CallStaticObjectMethod(type, method));
-    env.DeleteLocalRef(type);
-    return result;
-}
 Reader::Reader(JNIEnv& env,
                rgn::WorkBudget& work,
                std::pmr::memory_resource& memory,
@@ -312,8 +285,9 @@ rgn::SteeringLeadPrediction readLead(JNIEnv& env, jobject value) {
 
 rgn::SteeringPredictionSettings readPredictionSettings(JNIEnv& env, jobject value) {
     Record input(env, value);
-    return {input.number("maximumTime"),
-            number(env, input.object("maximumAcceleration", "Ljava/util/OptionalDouble;"))};
+    return {
+        input.number("maximumTime"),
+        readOptionalDouble(env, input.object("maximumAcceleration", "Ljava/util/OptionalDouble;"))};
 }
 
 rgn::SteeringTargetMotion readTargetMotion(JNIEnv& env, jobject value) {
@@ -468,7 +442,7 @@ void Reader::composition(jobject source,
             readEpoch(env_, d.object("epoch", "Lrgn/motion/steering/Steering$Epoch;"))};
     }
     out.terminalSpeedLimit =
-        number(env_, v.object("terminalSpeedLimit", "Ljava/util/OptionalDouble;"));
+        readOptionalDouble(env_, v.object("terminalSpeedLimit", "Ljava/util/OptionalDouble;"));
     if (const auto object =
             v.object("normalVelocity", "Lrgn/motion/steering/Steering$NormalVelocity;")) {
         Record n(env_, object);
@@ -528,10 +502,10 @@ void Reader::composition(jobject source,
     }
     Record settings(env_,
                     v.object("settings", "Lrgn/motion/steering/Steering$CompositionSettings;"));
-    data.planeResponse =
-        number(env_, settings.object("planeResponseTime", "Ljava/util/OptionalDouble;"));
-    data.rendezvousResponse =
-        number(env_, settings.object("rendezvousResponseTime", "Ljava/util/OptionalDouble;"));
+    data.planeResponse = readOptionalDouble(
+        env_, settings.object("planeResponseTime", "Ljava/util/OptionalDouble;"));
+    data.rendezvousResponse = readOptionalDouble(
+        env_, settings.object("rendezvousResponseTime", "Ljava/util/OptionalDouble;"));
 }
 std::size_t inputBytes(const rgn::SteeringInput& v, const rgn::SteeringSettings& s) noexcept {
     // Fixed catalogue of optional records: O(1) time/storage, no graph/key copy.

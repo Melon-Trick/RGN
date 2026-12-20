@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "permit_protection.h"
+#include "../../support/optional_double.h"
 #include "access.h"
 #include "../../movement/values.h"
 #include "permit_controls.h"
@@ -20,19 +21,6 @@ PermitPeer& protection(jlong handle) {
                   status(env, outcome),
                   static_cast<jobject>(nullptr))));
     throw JavaException{};
-}
-jobject optionalDouble(JNIEnv& env, std::optional<double> value) {
-    const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
-    const auto method = checked(env,
-                                env.GetStaticMethodID(type,
-                                                      value ? "of" : "empty",
-                                                      value ? "(D)Ljava/util/OptionalDouble;"
-                                                            : "()Ljava/util/OptionalDouble;"));
-    const auto output = checked(env,
-                                value ? env.CallStaticObjectMethod(type, method, *value)
-                                      : env.CallStaticObjectMethod(type, method));
-    env.DeleteLocalRef(type);
-    return output;
 }
 jobject report(JNIEnv& env, const PermitPeer& owner, jobject status, std::uint64_t work = 0) {
     constexpr std::array states{"IDLE", "OFFERED", "COMMITTED", "RETIRING"};

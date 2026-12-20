@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "registry.h"
+#include "../../support/optional_double.h"
 #include "choice.h"
 #include "controls.h"
 #include "choice_controls.h"
@@ -70,7 +71,7 @@ jobject preferenceValue(JNIEnv& env, const rgn::SteeringEvaluation& value, bool 
         optional(env,
                  value.angularVelocity ? geometry::vector(env, *value.angularVelocity) : nullptr),
         jboolean(value.passiveTranslation),
-        numberValue(env, value.terminalSpeedLimit),
+        optionalDouble(env, value.terminalSpeedLimit),
         movement::optionalLong(
             env, value.branch ? std::optional<std::uint64_t>{*value.branch} : std::nullopt),
         optional(env,

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "guards.h"
+#include "../../../support/optional_double.h"
 #include "../../../geometry/values.h"
 #include <array>
 #include <limits>
@@ -10,21 +11,6 @@ void require(bool value, Kind kind) {
     if (!value)
         throw Refusal{kind};
 }
-}
-std::optional<double> optionalDouble(JNIEnv& env, jobject value) {
-    required(env, value);
-    const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
-    const auto present = checked(env, env.GetMethodID(type, "isPresent", "()Z"));
-    const auto hasValue = env.CallBooleanMethod(value, present);
-    pending(env);
-    std::optional<double> result;
-    if (hasValue) {
-        const auto method = checked(env, env.GetMethodID(type, "getAsDouble", "()D"));
-        result = env.CallDoubleMethod(value, method);
-        pending(env);
-    }
-    env.DeleteLocalRef(type);
-    return result;
 }
 rgn::SteeringCondition readCondition(JNIEnv& env, jobject source) {
     Record input(env, source);
@@ -39,10 +25,11 @@ rgn::SteeringCondition readCondition(JNIEnv& env, jobject source) {
                         "rgn/motion/steering/Steering$SupportCondition",
                         names[index],
                         "Lrgn/motion/steering/Steering$SupportCondition;"))
-            return {values[index],
-                    optionalDouble(env, input.object("maximumSpeed", "Ljava/util/OptionalDouble;")),
-                    optionalDouble(
-                        env, input.object("maximumTargetDistance", "Ljava/util/OptionalDouble;"))};
+            return {
+                values[index],
+                readOptionalDouble(env, input.object("maximumSpeed", "Ljava/util/OptionalDouble;")),
+                readOptionalDouble(
+                    env, input.object("maximumTargetDistance", "Ljava/util/OptionalDouble;"))};
     throw Refusal{Kind::invalidInput};
 }
 std::optional<rgn::SteeringGuardTarget>

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "session.h"
+#include "../../support/optional_double.h"
 #include "ports.h"
 #include "session_ports.h"
 #include "../execution/values.h"

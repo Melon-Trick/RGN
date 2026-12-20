@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "../../support/optional_double.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
 #include "../../movement/catalogue/values.h"
@@ -97,19 +98,6 @@ SectionReportUsage inspectSections(const rgn::NavigationProfile& profile,
     return used;
 }
 namespace {
-jobject number(JNIEnv& env, std::optional<double> value) {
-    const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
-    const auto method = checked(env,
-                                env.GetStaticMethodID(type,
-                                                      value ? "of" : "empty",
-                                                      value ? "(D)Ljava/util/OptionalDouble;"
-                                                            : "()Ljava/util/OptionalDouble;"));
-    const auto result = checked(env,
-                                value ? env.CallStaticObjectMethod(type, method, *value)
-                                      : env.CallStaticObjectMethod(type, method));
-    env.DeleteLocalRef(type);
-    return result;
-}
 jobject continuation(JNIEnv& env, rgn::RecoveryContinuation value) {
     const char* name = nullptr;
     switch (value) {
@@ -166,12 +154,12 @@ jobject steering(JNIEnv& env, const rgn::SteeringSettings& v) {
         v.maximumAcceleration,
         v.arrivalRadius,
         v.slowingRadius,
-        number(env, v.flee ? std::optional{v.flee->safeDistance} : std::nullopt),
+        optionalDouble(env, v.flee ? std::optional{v.flee->safeDistance} : std::nullopt),
         v.prediction ? construct(env,
                                  "rgn/motion/steering/Steering$PredictionSettings",
                                  "(DLjava/util/OptionalDouble;)V",
                                  v.prediction->maximumPredictionTime,
-                                 number(env, v.prediction->maximumTargetAcceleration))
+                                 optionalDouble(env, v.prediction->maximumTargetAcceleration))
                      : nullptr,
         v.range ? construct(env,
                             "rgn/motion/steering/Steering$RangeSettings",
@@ -181,7 +169,7 @@ jobject steering(JNIEnv& env, const rgn::SteeringSettings& v) {
                             v.range->maximumDistance,
                             v.range->responseTime)
                 : nullptr,
-        number(env, v.tangential ? std::optional{v.tangential->speed} : std::nullopt),
+        optionalDouble(env, v.tangential ? std::optional{v.tangential->speed} : std::nullopt),
         v.facing ? construct(env,
                              "rgn/motion/steering/Steering$FacingSettings",
                              "(DDD)V",
@@ -196,11 +184,12 @@ jobject steering(JNIEnv& env, const rgn::SteeringSettings& v) {
         settings,
         static_cast<jlong>(v.maximumTerms),
         static_cast<jlong>(v.maximumScratchBytes),
-        construct(env,
-                  "rgn/motion/steering/Steering$CompositionSettings",
-                  "(Ljava/util/OptionalDouble;Ljava/util/OptionalDouble;)V",
-                  number(env, v.plane ? std::optional{v.plane->responseTime} : std::nullopt),
-                  number(env, v.rendezvousResponseTime)),
+        construct(
+            env,
+            "rgn/motion/steering/Steering$CompositionSettings",
+            "(Ljava/util/OptionalDouble;Ljava/util/OptionalDouble;)V",
+            optionalDouble(env, v.plane ? std::optional{v.plane->responseTime} : std::nullopt),
+            optionalDouble(env, v.rendezvousResponseTime)),
         optional(env,
                  v.spring ? construct(env,
                                       "rgn/motion/steering/Steering$SpringSettings",
@@ -208,7 +197,7 @@ jobject steering(JNIEnv& env, const rgn::SteeringSettings& v) {
                                       v.spring->stiffness,
                                       v.spring->damping,
                                       v.spring->maximumInterval,
-                                      number(env, v.spring->preferredDistance))
+                                      optionalDouble(env, v.spring->preferredDistance))
                           : nullptr));
 }
 jobject avoidance(JNIEnv& env, const rgn::AvoidancePhaseSettings& v) {

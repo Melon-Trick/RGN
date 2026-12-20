@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "choice.h"
+#include "../../support/optional_double.h"
 #include "registry.h"
 #include "detail/guards.h"
 #include "../../../motion/steering/builtin_registry.h"
@@ -197,8 +198,8 @@ jobject condition(JNIEnv& env, rgn::SteeringCondition value) {
                   "rgn/motion/steering/Steering$SupportCondition",
                   name,
                   "Lrgn/motion/steering/Steering$SupportCondition;"),
-        numberValue(env, value.maximumSpeed),
-        numberValue(env, value.maximumTargetDistance));
+        optionalDouble(env, value.maximumSpeed),
+        optionalDouble(env, value.maximumTargetDistance));
 }
 jobject node(JNIEnv& env, const rgn::SteeringGuardNode& value) {
     const char* name;

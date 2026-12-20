@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "../../support/optional_double.h"
 #include "../avoidance/population.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
@@ -91,7 +92,7 @@ jobject yieldGuidance(JNIEnv& env, const rgn::SteeringComposition& composition) 
         "(Ljava/lang/String;Ljava/util/Optional;Ljava/util/OptionalDouble;)V",
         textValue(env, *composition.linear),
         optional(env, arrive ? geometry::vector(env, composition.target.position) : nullptr),
-        numberValue(env, arrive ? std::nullopt : composition.terminalSpeedLimit));
+        optionalDouble(env, arrive ? std::nullopt : composition.terminalSpeedLimit));
 }
 
 jobject

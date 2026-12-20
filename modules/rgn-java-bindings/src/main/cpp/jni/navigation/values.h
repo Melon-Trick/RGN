@@ -12,7 +12,6 @@ jobject problem(JNIEnv&, const rgn::NavigationProblem&);
 jobject statusValue(JNIEnv&, const rgn::NavigationProblem&);
 jobject statusValue(JNIEnv&, const rgn::NavigationReport&);
 jobject sessionStatus(JNIEnv&, const rgn::NavigationSessionReport&);
-jobject optionalDouble(JNIEnv&, std::optional<double>);
 jobject partialRouteValue(JNIEnv&, const std::optional<rgn::NavigationPartialRoute>&);
 jobject snapshot(JNIEnv&, const rgn::NavigationReport&);
 jobject searchSnapshot(JNIEnv&, const rgn::SearchReport&);

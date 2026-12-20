@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "robot_values.h"
+#include "../support/optional_double.h"
 #include "action_values.h"
 #include "values.h"
 #include "../movement/values.h"
@@ -57,7 +58,7 @@ jobject planning(JNIEnv& env, const rgn::NavigationSessionReport& value) {
                      ? navigation::compositionStatistics(env, *value.sourceComposition)
                      : nullptr),
         movement::optionalLong(env, value.canonicalStateCount),
-        navigation::optionalDouble(env, value.stopConnectorCost));
+        optionalDouble(env, value.stopConnectorCost));
 }
 }
 

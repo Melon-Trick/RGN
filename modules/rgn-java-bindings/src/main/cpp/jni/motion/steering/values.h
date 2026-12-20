@@ -23,7 +23,6 @@ rgn::SteeringStatus callbackStatus(JNIEnv&, jobject, jobject);
 rgn::SteeringEpoch readEpoch(JNIEnv&, jobject);
 rgn::SteeringFrameObservation readFrame(JNIEnv&, jobject);
 jobject epochValue(JNIEnv&, const rgn::SteeringEpoch&);
-jobject numberValue(JNIEnv&, std::optional<double>);
 jobject inputValue(JNIEnv&, const rgn::SteeringInput&);
 rgn::SteeringFacingObservation readFacing(JNIEnv&, jobject);
 jobject facingValue(JNIEnv&, const rgn::SteeringFacingObservation&);
