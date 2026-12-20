@@ -214,8 +214,15 @@ RobotJourneyStep RobotJourney::tick(MissionTime now,
         problem_ = poll.navigation;
     if (terminal(poll.phase) && poll.status == DecisionStatus::ready) {
         last_ = std::move(state);
-        if (last_)
+        if (last_) {
             last_->awaitingMissionReceipt = false;
+            // The successful terminal poll retired the attempt after the
+            // pre-poll snapshot. Preserve cumulative work, clear only live
+            // residence. O(1), without touching a released lease or invoking
+            // provider destructors inside requestInterruption().
+            if (last_->regional)
+                last_->regional->residentBytes = 0;
+        }
         return settle(now, context);
     }
     if (poll.status != DecisionStatus::ready && !retiring && robot_.terminalReceipt())

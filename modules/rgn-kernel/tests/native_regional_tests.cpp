@@ -3518,6 +3518,9 @@ void robotRoute(Domain domain,
             require(journey.phase() == RobotJourneyPhase::failed && !journey.arrival()
                         && !probe.commands,
                     "failed preparation or admission must have no physical effect");
+            const auto final = journey.navigation();
+            require(!final || !final->regional || final->regional->residentBytes == 0,
+                    "settled refusals report no live regional windows");
             if (scenario == RouteCase::missing)
                 require(host->requests == 2 && journey.problem().source == Status::missingData,
                         "unchanged missing dependency has bounded retries and a reason");

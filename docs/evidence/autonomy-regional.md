@@ -147,3 +147,9 @@ Process CPU across all four scenarios rose from 78.125 / 140.625 to 125.000 / 20
 | Volume | Restart | 55 / 1 / 1 | 123,741 / 449 | 2,455 | 19,505 | 2,272 |
 
 Linux Debug [before](autonomy-recovery-before.svg) and [after](autonomy-recovery-after.svg) FlameGraphs use frame pointers and 999 Hz user CPU sampling on the four scenarios (267 and 627 samples). Inclusive shares were 92.5% and 94.3% for plan advance, 92.1% and 94.1% for best-first advance and 77.2% and 73.8% for movement expansion. Each had zero direct leaf samples. The hottest individual leaf after recovery was the finite-number check at 8.9%. These short profiles locate physical search work. They cannot isolate callback latency or justify weakening numerical checks. The benchmark excludes JNI and production host I/O.
+
+### Terminal residence after a refused handoff
+
+The Java permission fixture exposed 1,184 bytes in the last report after denying the first transfer. Native refusal and resource cases reproduced the stale count. An unstarted interruption deliberately defers lease destruction until the next outer operation. The journey copied its last report before the terminal mission receipt released the attempt. It now clears current residence on that successful retirement and preserves transfer and credit counters. No lease lifetime or interruption rule changed.
+
+The targeted selection passed 70 native categories on Windows x64 Release and Linux x64 Debug, including deferred teardown and bounded refusal. Linux Debug [before](autonomy-refusal-before.svg) and [after](autonomy-refusal-after.svg) profiles cover the same five rejected routes at 999 Hz (116 and 74 samples). Plan advance accounted for 93.1% and 89.2% inclusive, both with zero direct samples. This is a reporting fix. These samples cannot measure the cost of the final field update.
