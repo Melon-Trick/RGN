@@ -16,35 +16,39 @@ Le retour Voyager du 20 décembre 2026 concerne la révision `7c99ded39`. Sur so
 
 Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missions/README.md), de [navigation](docs/cpp/navigation/README.md), de [contrôle](docs/cpp/control/README.md) et de [coordination](docs/cpp/coordination/README.md). Pour une nouvelle décision d'algorithme ou d'architecture, consigner le problème, les alternatives, les compromis et au moins trois références solides dans le lot actif.
 
-## Avancement — 2 lots validés sur 8
+## Avancement — 3 lots validés sur 8
 
 - [x] A0 — [Audit initial des duplications et revue des responsabilités](docs/evidence/autonomy-ownership.md). Le [périmètre et les exclusions](docs/evidence/autonomy-baseline.md) couvrent les 1 353 fichiers examinés à la révision de référence.
 - [x] P0.1 — Trajet standard, trois validations sur trois.
   - [x] [Contrat C++ et preuve terminale](docs/cpp/missions/journey.md).
   - [x] [Annulation, reçus, quotas, isolation et mesures natives](docs/evidence/autonomy-journey.md).
   - [x] [Contrat Java](docs/java/missions/journey.md), [parité, coût et FlameGraphs avant/après](docs/evidence/autonomy-java-journey.md). Les quatre traces concordent sur 18 commandes et reçus sous Windows et Linux.
-- [ ] P0.2 — Stabilité des commandes et raccords physiques.
+- [x] P0.2 — Stabilisation planaire facultative, trois validations sur trois.
+  - [x] [Témoin et comparaison des commandes](docs/evidence/autonomy-controls.md), trois cadences et trois repères.
+  - [x] [Politique C++](docs/cpp/control/planar-drive.md), 10 catégories sous Windows et Linux.
+  - [x] [Binding Java](docs/java/control/planar-drive.md), 2 520 décisions identiques par plateforme. Les [mesures JNI](docs/evidence/autonomy-controls.md) identifient le coût des recherches de champs à revoir dans P1.2.
 - [ ] P0.3 — Destination persistante entre fenêtres.
 - [ ] P0.4 — Rejeu et première divergence.
 - [ ] P1.1 — Découverte de transitions et profils.
 - [ ] P1.2 — Budgets et traitement par lots.
 - [ ] P2 — Calibration et inspection.
 
-## Travail actif — P0.2, stabilité des commandes
+## Travail actif — P0.3, destination persistante
 
-La projection planaire choisit parmi quatre ou huit directions selon la vue à cet instant. Sa tolérance départage les candidats proches dans un ordre fixe. Elle ignore les axes effectivement appliqués au pas précédent. Une oscillation près d'une frontière peut donc produire des alternances. Le relevé Voyager ne permet pas de lui attribuer les inversions observées.
+Les fenêtres et le passage de relais existent déjà. `RegionalGeometryStreaming` reçoit le besoin immédiat et le corridor. Le cache protège les détails empruntés. `NavigationPlan::stageRegional` prépare un successeur sur l'exécution existante. Le trajet Robot actuel délègue à une session pour une paire d'extrémités. `settleNavigation` conclut au succès sur l'arrivée de cette session après libération de l'autorité. Une intégration qui remplacerait simplement la destination par la fin d'une fenêtre risquerait donc d'annoncer l'arrivée trop tôt.
 
-- [x] [Témoin natif et FlameGraph](docs/evidence/autonomy-controls.md). À 20 Hz, 21 changements par trajet recouvrent 10 pressions isolées en discret et 20 inversions en continu. Les 18 trajets synthétiques arrivent sans retard au raccord. L'hôte porte encore le veto sur le témoin.
-- [x] [Politique native facultative](docs/cpp/control/planar-drive.md) et [comparaison sur trois cadences](docs/evidence/autonomy-controls.md). Les 10 catégories passent sous Windows et Linux. La préférence bornée exige un effet confirmé. La vérification des contacts et l'application physique appartiennent à l'hôte.
-- [ ] Après validation native, exposer la politique en Java, comparer les traces et publier les coûts, les FlameGraphs et les limites observées.
+- [x] Distinguer les primitives existantes de l'orchestration manquante. [21 contrôles régionaux ciblés](docs/evidence/autonomy-regional.md) sous Windows.
+- [ ] Établir le témoin natif multi-fenêtres. Mesurer échéance utile, commandes, coût de préparation, crédits, allocations et résidence. Distinguer arrivée locale et preuve du but global. Couvrir un successeur prêt, une région tardive et une réponse périmée.
+- [ ] Conserver le but, le ticket et les preuves au-dessus de la fenêtre. Piloter les demandes selon la vitesse observée, le freinage garanti et le délai mesuré. Réutiliser l'exécution et le cache existants. Écarter les résultats étrangers ou périmés et borner les reprises sans progrès.
+- [ ] Valider raccord local, réancrage, arrêt confirmé, réparation d'un segment futur et transfert de milieu, sans autorité concurrente. Vérifier la libération sous pression mémoire.
+- [ ] Exposer le contrat vérifié en Java. Comparer les traces, publier les exemples et les mesures avec FlameGraphs avant/après.
 
-Conserver le choix instantané comme référence. Une temporisation fixe risque de retarder une inversion volontaire. [MathWorks](https://uk.mathworks.com/help/simulink/slref/relay.html) décrit des seuils distincts pour entrer et sortir d'un état. [WPILib](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/filters/slew-rate-limiter.html) distingue limitation de variation et filtrage passe-bas et précise que chaque flux garde son état. [Nav2](https://github.com/ros-navigation/navigation2/blob/main/nav2_velocity_smoother/src/velocity_smoother.cpp) illustre la prise en compte du retour mesuré, des limites d'accélération et de l'expiration des commandes. Ces pistes doivent être départagées par le témoin avant de choisir les paramètres publics.
+Éviter une seconde file de chargement et une autorité dédiée à la mission. [Detour](https://recastnav.com/classdtPathCorridor.html) décrit un corridor dynamique. [D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf) motive la réutilisation du calcul lorsque les changements sont identifiables. [Regulated Pure Pursuit](https://arxiv.org/abs/2305.20026) relie suivi et variation de vitesse en environnement contraint. Le témoin doit déterminer quelles preuves restent valides dans RGN avant de retenir un raccord.
 
 ## Lots à livrer dans l'ordre
 
 | Lot | Besoin et décision à mettre en œuvre | Preuve de sortie |
 |---|---|---|
-| P0.2 | Réduire les inversions sans ralentir les raccords. Composer la projection instantanée avec une politique temporelle facultative par corps, fondée sur l'état mesuré, la réponse, le coût d'inversion et la phase suivante. Préserver élan, contacts, transitions protégées, orientation et limites angulaires. Libérer le maintien sur danger, changement d'autorité ou discontinuité. | Comparer axes discrets et commandes continues sur les mêmes raccords, orientations et cadences. Mesurer pressions isolées, inversions, arrêts, précision et arrivées. Tester commandes refusées, retardées et reprise manuelle. |
 | P0.3 | Conserver la destination à travers les fenêtres. Réutiliser raccord, réparation locale, réancrage ou arrêt confirmé selon la validité des preuves. Anticiper avec vitesse, freinage et délai mesuré. Protéger fenêtre active et successeur, évincer uniquement les données libérables, rejeter les résultats périmés et borner les reprises sans progrès. | Obstacle futur, faible puis forte déviation, changement de milieu, région absente et remeshing sans correspondance. Vérifier que la fin locale ne clôt pas le trajet, que l'autorité reste unique et que la mémoire plafonne. |
 | P0.4 | Rendre une divergence reproductible. Étendre le comparateur Robot avec scénario versionné, configuration résolue, géométrie, événements, commandes, reçus, cadence, observations et données manquantes. | Trouver la première divergence hors application, comparer C++ et Java et simuler séparément en boucle fermée. Une nouvelle commande exige une nouvelle observation ou une simulation identifiée. Qualifier les effets réels sur l'hôte. |
 | P1.1 | Supprimer les seuils clients redondants. Découvrir à la demande les transitions des modèles sélectionnés, conserver les variantes terminales pertinentes, borner sans éliminer de candidat réalisable, valider le corps entier et invalider les preuves dépendantes. Prévoir des profils équilibré, réactif, précis, naturel, rapide et mémoire réduite, développables en paramètres explicites. | Une transition de 2,09 unités demeure candidate si le modèle autorise 2,3. Valider ensuite élan, appui et dégagement. Deux profils sur la même carte produisent des choix distincts sans éditer le graphe. Tester couverture incomplète et capacité refusée. |
