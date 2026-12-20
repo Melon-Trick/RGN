@@ -34,7 +34,7 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
   - [x] [Raccord, reprise, transfert de milieu et libération](docs/evidence/autonomy-regional.md#native-regional-recovery). 70 contrôles natifs ciblés par plateforme après correction du dernier rapport.
   - [x] [Binding Java](docs/java/missions/regional.md), [mesures et FlameGraphs](docs/evidence/autonomy-regional.md#java-regional-journeys). Sur Windows et Linux, 17 contrôles Java/JNI, 189 effets comparés entre pilotes Java et 54 commandes et observations régionales concordantes entre C++ et Java.
 - [ ] P0.4 — Rejeu et première divergence, quatre validations sur cinq.
-- [ ] P1.1 — Découverte de transitions et profils.
+- [ ] P1.1 — Découverte de transitions et profils, trois validations sur cinq.
 - [ ] P1.2 — Budgets et traitement par lots.
 - [ ] P2 — Calibration et inspection.
 
@@ -65,8 +65,21 @@ La dernière qualification P0.4 attend une trace hôte exploitable. Les contrôl
 - [x] [Variantes, révisions, couverture et capacité sur Ground et Volume](docs/evidence/autonomy-reach.md#dense-ground-and-sparse-volume). Sur 256 états, 186 propositions spatiales et 510 en mode projeté avec la même mémoire résidente. Les variantes sont fournies par l’hôte.
 - [ ] Développer les six profils en paramètres vérifiables. Comparer les transitions de deux profils sur la même carte, sans modifier son graphe.
 - [ ] Exposer la composition native en Java, comparer les résultats, publier les mesures et les exemples.
+  - [x] [Portée automatique du catalogue Java](docs/java/world/README.md#derive-reach-from-the-selected-movement). [Mesures JNI et parité Ground](docs/evidence/autonomy-reach.md#java-selection-and-ground-parity). Quinze contrôles ciblés et 488 exports par plateforme.
+  - [ ] Comparer les six profils Java aux profils natifs sur les mêmes situations.
 
 **Décision de portée.** Conserver la génération à la demande dans les sources existantes. L'index spatial réduit les propositions avant la validation du corps. Une distance dans le plan orthogonal à la gravité ne borne pas la dénivellation. Sans borne spatiale démontrée, garder les états du domaine fini et signaler explicitement l'épuisement du budget. Les modèles externes sans description gardent une distance déclarée. Cette séparation s'appuie sur les [requêtes spatiales de Box2D](https://box2d.org/documentation/md_collision.html), la [distinction entre validité d'état et de mouvement d'OMPL](https://ompl.kavrakilab.org/stateValidation.html) et la [génération des raccords dans Unity](https://docs.unity3d.com/cn/2018.4/Manual/nav-BuildingOffMeshLinksAutomatically.html), qui distingue le déplacement horizontal, la hauteur et le dégagement.
+
+**Décision pour les six profils.** Utiliser les sections du profil natif et leur inspecteur. Développer chaque intention en paramètres concrets pendant la construction, sans branche par profil dans la recherche ou l'exécution. Comparer à une déclaration explicite équivalente. Un réglage dont les prérequis sont absents doit signaler ce manque. Aucun seuil dans une unité de jeu, aucun nouveau droit de requête et aucune augmentation de quota implicite. Les choix reposent sur la [séparation de l'objectif et du planificateur dans OMPL](https://ompl.kavrakilab.org/optimalPlanning.html), les [tolérances d'arrivée de Nav2](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/controller_server/controller_server_plugins/simple_goal_checker/), son [anticipation liée à la vitesse](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/controller_plugins/configuring_regulated_pp/) et ses [compromis de calcul et de mémoire](https://docs.nav2.org/rolling/configuration_and_development/tuning_guide/).
+
+| Intention | Paramètres et comparaison à vérifier |
+|---|---|
+| `balanced` | Conserver la configuration commune et ses limites physiques. Vérifier l'équivalence avec la configuration explicite. |
+| `responsive` | Borner les étapes facultatives avant la première commande selon les capacités fournies. Mesurer aussi l'arrivée et les refus. |
+| `precise` | Resserrer les tolérances de position, vitesse et temps dans les limites observables déclarées par l'hôte. Refuser toute relaxation implicite. |
+| `natural` | Utiliser le lissage confortable et l'anticipation disponibles. Comparer les variations des commandes et préserver les jonctions protégées. |
+| `fastest` | Sélectionner le coût de durée du trajet. Vérifier le choix entre deux mouvements physiquement autorisés avec des coûts métier différents. |
+| `lowMemory` | Réduire les plafonds explicites de recherche et de préparation. Vérifier la résidence, le pic et les refus de capacité sans réessai implicite. |
 
 ## Lots à livrer dans l'ordre
 

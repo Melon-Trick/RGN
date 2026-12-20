@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "../../support/sequence.h"
+#include "../../support/objects.h"
 #include <rgn/movement/movement_catalogue.h>
 #include <rgn/navigation/configuration.h>
 #include <vector>
@@ -9,6 +10,8 @@
 namespace rgn_java::jni::movement::catalogue {
 using Kind = rgn::MovementCatalogueStatus;
 const char* statusName(Kind);
+rgn::MovementReach readReach(JNIEnv&, Record&);
+jobject generationValue(JNIEnv&, const char* type, rgn::MovementGeneration);
 jobject issueValue(JNIEnv&, Kind);
 struct Refusal {
     Kind kind;
@@ -67,11 +70,12 @@ struct OverrideInput {
     std::optional<rgn::MovementDefinitionOverride> definition;
     std::optional<rgn::MovementObjectiveOverride> objective;
     std::optional<double> distance;
+    rgn::MovementReach reach{};
     rgn::MovementOverride view() const {
         return {{key.data(), key.size()},
                 definition,
                 objective,
-                distance ? std::optional<rgn::MovementGeneration>({*distance, times})
+                distance ? std::optional<rgn::MovementGeneration>({*distance, times, reach})
                          : std::nullopt};
     }
 };

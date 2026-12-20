@@ -32,6 +32,7 @@ import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.State;
 import rgn.movement.MovementDescription;
+import rgn.movement.catalogue.MovementCatalogue.Generation;
 import rgn.movement.MovementMetric;
 import rgn.movement.Contact;
 import rgn.movement.EndpointSupport;
@@ -450,7 +451,44 @@ public final class JniGroundContract {
             }
         }
     }
+    private static void modelReach() {
+        var anchorsOnly = new Sampler() {
+            @Override
+            public Availability sample(GroundSampling.View view, long polygon, Vec3 point,
+                                       Sink states, QueryContext context) {
+                return Availability.READY;
+            }
+        };
+        var spec = new MovementDescription(20, 100, 2.3, 1, 1, 0, 0, MovementMetric.SPATIAL,
+            Contact.ENDPOINT_SUPPORT, EndpointSupport.REQUIRED, OptionalDouble.empty(),
+            false, Optional.empty());
+        var times = List.of(1.0);
+        try (var mesh = imported(); var source = context(mesh, anchorsOnly, SOURCE)) {
+            for (var generation : List.of(Generation.automatic(times), new Generation(2, times),
+                                          new Generation(2.3, times))) {
+                try (var profile = JniContextContract.profile("rgn.astar", spec, Optional.empty(), generation);
+                     var request = source.agent(BODY, BYTES).request().orElseThrow()) {
+                    var world = new JniContextContract.World();
+                    request.usingProfile(profile).in(world)
+                        .from(new State(new Vec3(1, 0, 1), ZERO, OptionalLong.of(1), 0))
+                        .goal(new State(new Vec3(1 + 2.09, 0, 1), ZERO, OptionalLong.of(1), 0));
+                    try (var plan = ready(request.open(REQUEST, PLAN))) {
+                        var result = plan.advance(1000);
+                        if (generation.maximumDistance() == 2)
+                            require(result.status() == Status.NO_PATH && world.validates == 0,
+                                    "narrow generation cap " + result);
+                        else
+                            require(result.status() == Status.READY && world.validates > 0 &&
+                                        plan.sequence().orElseThrow().phases() == 1,
+                                    "2.09 movement must reach physical validation " + result);
+                    }
+                }
+            }
+        }
+    }
+
     private static void consumers() {
+        modelReach();
         standaloneGround();
         try (var mesh = imported()) {
             var ordinary = new Sampler();

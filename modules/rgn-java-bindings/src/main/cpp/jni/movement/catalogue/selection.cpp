@@ -131,11 +131,8 @@ jobject patchInfo(JNIEnv& env, const rgn::MovementOverride& patch) {
                               static_cast<jint>(data.value.priority));
     }
     if (patch.generation)
-        generation = construct(env,
-                               "rgn/navigation/configuration/MovementRequest$Generation",
-                               "(DLjava/util/List;)V",
-                               patch.generation->maximumDistance,
-                               durations(env, patch.generation->durations));
+        generation = generationValue(
+            env, "rgn/navigation/configuration/MovementRequest$Generation", *patch.generation);
     const auto values = construct(env,
                                   "rgn/navigation/configuration/MovementRequest$Patch",
                                   "(Ljava/lang/String;Ljava/util/Optional;Ljava/util/Optional;)V",

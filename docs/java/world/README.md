@@ -61,3 +61,34 @@ For a dash, choose the permitted initial states, available durations and resulti
 Callbacks should honor work and scratch quotas, report unavailable geometry explicitly and avoid reentering the active owner. Do not retain a borrowed sink or callback context. Use the snapshot for planning and the current world for admission. When a door closes or a body changes, publish the proper revision and follow [repair and restart](../navigation/README.md#repair-or-restart).
 
 The [getting-started example](../getting-started/README.md) shows a minimal host. The [execution guide](../control/README.md#observed-execution) covers how to apply a proposed phase.
+
+## Derive reach from the selected movement
+
+Supply durations and choose how the native catalogue should filter proposals. This example uses a declared `MovementDescription` and an existing profile builder. The host chooses the model revision, catalogue revision, quotas and permitted durations.
+
+```java
+var generation = MovementCatalogue.Generation.automatic(List.of(0.75, 1.0));
+var step = new MovementCatalogue.Entry("step",
+    new MovementCatalogue.Declared(modelRevision, description), generation);
+var built = MovementCatalogue.create(catalogueRevision, List.of(step), catalogueLimits);
+if (built.catalogue().isEmpty()) {
+    reportFailure(built.report());
+    return;
+}
+try (var catalogue = built.catalogue().orElseThrow();
+     var selected = catalogue.select(selectionLimits, "step")) {
+    var entry = catalogue.find("step", inspectionLimits).entry().orElseThrow();
+    showReach(entry.generation().reach(), entry.generation().maximumDistance());
+    builder.movements(selected);
+    // Resolve the profile while the selection and catalogue are open.
+    useResolvedProfile(builder);
+}
+```
+
+The reporting and profile consumption helpers belong to the application. Check the inspected entry or its read status before relying on the distance. Use the resolved value from inspection. The automatic input carries a placeholder until the native resolver has the movement definition.
+
+- `FROM_MODEL` derives a spatial radius from the declared range. A 2.09-unit move remains a candidate when the range is 2.3. Physical preparation still checks velocity, contact and clearance.
+- `EXPLICIT_DISTANCE` preserves a deliberate discovery cap. For example, `new MovementCatalogue.Generation(2.0, durations)` omits that same candidate before validation. Use explicit distances for hosted models.
+- `MovementRequest.Generation.automatic(durations)` requests the same policy for a patch. An authorized request can only narrow the profile's resolved radius and duration multiset.
+
+A gravity-plane range does not constrain height. The native resolver uses the largest finite distance to avoid losing viable neighbors to a 3D radius. Bound the region and grant enough work for a denser candidate set. This policy operates on the states and variants supplied to the provider. It does not generate poses or grant permission to move. Keep the matching Java and native artifacts together.

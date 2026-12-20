@@ -4,6 +4,7 @@ package rgn.navigation.configuration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import rgn.movement.catalogue.MovementCatalogue.Reach;
 import rgn.navigation.configuration.NavigationRequest.Origin;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.support.Revision;
@@ -23,9 +24,16 @@ public record MovementRequest(Optional<List<String>> selection, List<Patch> over
         }
     }
     /** A request may only restrict the profile's distance and duration multiset. */
-    public record Generation(double maximumDistance, List<Double> durations) {
+    public record Generation(double maximumDistance, List<Double> durations, Reach reach) {
         public Generation {
             durations = List.copyOf(durations);
+            Objects.requireNonNull(reach);
+        }
+        public Generation(double maximumDistance, List<Double> durations) {
+            this(maximumDistance, durations, Reach.EXPLICIT_DISTANCE);
+        }
+        public static Generation automatic(List<Double> durations) {
+            return new Generation(0, durations, Reach.FROM_MODEL);
         }
     }
     public record

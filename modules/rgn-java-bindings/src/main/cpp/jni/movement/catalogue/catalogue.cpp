@@ -97,8 +97,9 @@ struct Input {
     rgn::SourceRevision revision;
     std::variant<rgn::MovementDescription, std::shared_ptr<const rgn::MovementModel>> definition;
     double maximumDistance{};
+    rgn::MovementReach reach{};
     rgn::MovementCatalogueInput view() const {
-        return {{key.data(), key.size()}, revision, definition, {maximumDistance, durations}};
+        return {{key.data(), key.size()}, revision, definition, {maximumDistance, durations, reach}};
     }
 };
 void inputs(JNIEnv& env,
@@ -142,6 +143,7 @@ void inputs(JNIEnv& env,
                 env,
                 row.object("generation", "Lrgn/movement/catalogue/MovementCatalogue$Generation;"));
             value.maximumDistance = generation.number("maximumDistance");
+            value.reach = readReach(env, generation);
             const auto numbers = generation.object("durations", "Ljava/util/List;");
             value.durations = catalogue::durations(env, list, numbers, durations, work, memory);
             output.push_back(std::move(value));
@@ -188,12 +190,8 @@ jobject copyEntry(JNIEnv& env,
     projection.reserve(choice.durations.size() * sizeof(double));
     if (work && (!work->consume(value.key().size()) || !work->consume(choice.durations.size())))
         throw Refusal{Kind::workLimit};
-    const auto numbers = catalogue::durations(env, choice.durations);
-    const auto generation = construct(env,
-                                      "rgn/movement/catalogue/MovementCatalogue$Generation",
-                                      "(DLjava/util/List;)V",
-                                      choice.maximumDistance,
-                                      numbers);
+    const auto generation = generationValue(
+        env, "rgn/movement/catalogue/MovementCatalogue$Generation", value.generation());
     return construct(
         env,
         "rgn/movement/catalogue/MovementCatalogue$EntryInfo",

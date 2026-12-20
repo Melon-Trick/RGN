@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import com.sun.management.ThreadMXBean;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.AbstractList;
 import java.util.ArrayList;
@@ -17,6 +19,10 @@ import rgn.internal.jni.movement.catalogue.NativeSelection;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.HostMovementModel;
+import rgn.movement.MovementDescription;
+import rgn.movement.MovementMetric;
+import rgn.movement.catalogue.MovementCatalogue;
+import rgn.movement.catalogue.MovementCatalogue.Reach;
 import rgn.movement.catalogue.MovementCatalogue.CatalogueException;
 import rgn.movement.catalogue.MovementCatalogue.Declared;
 import rgn.movement.catalogue.MovementCatalogue.Entry;
@@ -75,7 +81,42 @@ public final class JniPublicCatalogueContract {
         }
         throw new AssertionError("Expected " + status);
     }
+    private static void reach() {
+        var durations = List.of(1.0, 2.0);
+        var original = description(false);
+        for (var metric : MovementMetric.values()) {
+            var spec = new MovementDescription(20, 100, 2.3, 10, 2, 1, 3, metric, original.contact(),
+                original.endpoints(), original.maximumControlAcceleration(), false, Optional.empty());
+            var entry = new Entry("base", new Declared(MODEL, spec), Generation.automatic(durations));
+            try (var source = MovementCatalogue.create(VERSION, List.of(entry), LIMITS)
+                                  .catalogue().orElseThrow()) {
+                var value = source.find("base", READ).entry().orElseThrow().generation();
+                require(value.reach() == Reach.FROM_MODEL && value.durations().equals(durations) &&
+                            value.maximumDistance() == (metric == MovementMetric.SPATIAL ? 2.3 :
+                                                                                         Double.MAX_VALUE),
+                        "Native model distance under " + metric);
+                var policy = MovementRequest.Generation.automatic(durations);
+                var patch = new Patch(new MovementRequest.Patch("base", Optional.empty(),
+                        Optional.of(policy)), Optional.empty());
+                try (var selection = (BoundSelection)source.select(List.of("base"), List.of(patch), SELECT);
+                     var captured = selection.capture(CAPTURE).selection().orElseThrow()) {
+                    var values = captured.read(4096, 32).values().orElseThrow();
+                    require(values.patches().getFirst().values().generation().orElseThrow().equals(policy),
+                            "Policy survives native capture before resolution");
+                }
+            }
+        }
+        try (var host = BoundModel.hosted(MODEL, false, BYTES, new JniModelOwnersContract.Host(),
+                                          HostMovementModel.Capabilities.NONE)) {
+            var entry = new Entry("base", new Hosted(MODEL, host), Generation.automatic(durations));
+            var rejected = MovementCatalogue.create(VERSION, List.of(entry), LIMITS);
+            require(rejected.catalogue().isEmpty() && rejected.report().status() == Status.UNSUPPORTED,
+                    "No inferred reach for an opaque host model " + rejected.report());
+        }
+    }
+
     private static void composition() {
+        reach();
         var unicode = "\u00e9\ud83d\ude80\u0000";
         try (var source =
                  (BoundCatalogue)BoundCatalogue
@@ -382,9 +423,35 @@ public final class JniPublicCatalogueContract {
             }
         }
     }
+    private static void measure(Generation generation, int iterations) {
+        var entries = List.of(new Entry("base", new Declared(MODEL, description(false)), generation));
+        var bean = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
+        long id = Thread.currentThread().threadId();
+        for (int i = 0; i < iterations; ++i) {
+            long bytes = bean.getThreadAllocatedBytes(id), cpu = bean.getCurrentThreadCpuTime();
+            long start = System.nanoTime();
+            var build = BoundCatalogue.create(VERSION, entries, LIMITS);
+            try (var source = build.catalogue().orElseThrow()) {
+                var value = source.find("base", READ).entry().orElseThrow();
+                require(value.generation().maximumDistance() == 100 &&
+                            value.generation().reach() == generation.reach() &&
+                            value.generation().durations().equals(generation.durations()),
+                        "resolved generation");
+            }
+            long elapsed = System.nanoTime() - start;
+            cpu = bean.getCurrentThreadCpuTime() - cpu;
+            bytes = bean.getThreadAllocatedBytes(id) - bytes;
+            var stats = build.report().statistics().orElseThrow();
+            System.out.println("sample " + elapsed + " " + cpu + " " + bytes + " " + stats.work() +
+                               " " + stats.peakBytes() + " " + stats.residentBytes());
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
         switch (args[1]) {
+        case "automatic" -> measure(Generation.automatic(List.of(1.0, 2.0)), Integer.parseInt(args[2]));
+        case "explicit" -> measure(new Generation(100, List.of(1.0, 2.0)), Integer.parseInt(args[2]));
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();

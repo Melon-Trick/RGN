@@ -9,6 +9,28 @@
 #include <limits>
 
 namespace rgn_java::jni::movement::catalogue {
+namespace {
+constexpr auto reachType = "rgn/movement/catalogue/MovementCatalogue$Reach";
+constexpr auto reachSignature = "Lrgn/movement/catalogue/MovementCatalogue$Reach;";
+}
+rgn::MovementReach readReach(JNIEnv& env, Record& generation) {
+    const auto value = generation.object("reach", reachSignature);
+    if (enumMatches(env, value, reachType, "EXPLICIT_DISTANCE", reachSignature))
+        return rgn::MovementReach::explicitDistance;
+    if (enumMatches(env, value, reachType, "FROM_MODEL", reachSignature))
+        return rgn::MovementReach::fromModel;
+    throw Refusal{Kind::invalidSettings};
+}
+jobject generationValue(JNIEnv& env, const char* type, rgn::MovementGeneration generation) {
+    const char* policy =
+        generation.reach == rgn::MovementReach::fromModel ? "FROM_MODEL" : "EXPLICIT_DISTANCE";
+    return construct(env,
+                     type,
+                     "(DLjava/util/List;Lrgn/movement/catalogue/MovementCatalogue$Reach;)V",
+                     generation.maximumDistance,
+                     durations(env, generation.durations),
+                     enumValue(env, reachType, policy, reachSignature));
+}
 std::pmr::vector<char> readKey(JNIEnv& env,
                                jstring source,
                                std::size_t& available,
@@ -60,6 +82,7 @@ OverrideInput readOverride(JNIEnv& env,
             optionalValue(env, values.object("generation", "Ljava/util/Optional;"))) {
         Record generation(env, value);
         result.distance = generation.number("maximumDistance");
+        result.reach = readReach(env, generation);
         result.times = durations(env,
                                  list,
                                  generation.object("durations", "Ljava/util/List;"),

@@ -108,12 +108,16 @@ public final class JniContextContract {
     }
     static NativeProfile profile(String strategy, MovementDescription movement,
                                  Optional<RepairSelection> repair) {
+        return profile(strategy, movement, repair, new MovementCatalogue.Generation(100, List.of(2.0)));
+    }
+    static NativeProfile profile(String strategy, MovementDescription movement,
+                                 Optional<RepairSelection> repair, MovementCatalogue.Generation generation) {
         try (var catalogue =
                  NativeCatalogue
                      .create(new Revision(90, 1),
                              List.of(new MovementCatalogue.Entry(
                                  "host.motion", new MovementCatalogue.Declared(MODEL, movement),
-                                 new MovementCatalogue.Generation(100, List.of(2.0)))),
+                                 generation)),
                              new NativeCatalogue.Limits(16, 4096, 16, BYTES, BYTES, WORK, BYTES))
                      .catalogue()
                      .orElseThrow();

@@ -31,9 +31,20 @@ public interface MovementCatalogue extends AutoCloseable {
             Objects.requireNonNull(model);
         }
     }
-    /** Full setup generation; restrictions imposed on requests are resolved natively. */
-    record Generation(double maximumDistance, List<Double> durations) {
-        public Generation { durations = List.copyOf(durations); }
+    enum Reach { EXPLICIT_DISTANCE, FROM_MODEL }
+
+    /** Automatic distance is resolved by the native catalogue and reported on inspection. */
+    record Generation(double maximumDistance, List<Double> durations, Reach reach) {
+        public Generation {
+            durations = List.copyOf(durations);
+            Objects.requireNonNull(reach);
+        }
+        public Generation(double maximumDistance, List<Double> durations) {
+            this(maximumDistance, durations, Reach.EXPLICIT_DISTANCE);
+        }
+        public static Generation automatic(List<Double> durations) {
+            return new Generation(0, durations, Reach.FROM_MODEL);
+        }
     }
     record Entry(String key, Definition definition, Generation generation) {
         public Entry {

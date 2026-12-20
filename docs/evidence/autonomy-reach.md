@@ -56,3 +56,31 @@ The destination tests ran on Windows x64 Release and Linux x64 Debug under WSL. 
 Both queries returned to their initial tracked residency. Removing one state slot refused construction. Removing one work credit refused complete enumeration. Changing the sampler revision invalidated the source before any new proposal. These are counts of candidates. A projected metric alone does not bound elevation, so its conservative 3D filter can spend substantially more work. This case does not claim that all 510 transitions pass prediction.
 
 The Volume fixture uses a real sparse subdivision with unequal leaf sizes. The initial anchor produced both terminal velocity and host-state variants with both durations. A three-proposal limit returned `stateLimit`. Missing initial coverage returned `missingData`. The two cases remain distinguishable from a fully expanded disconnected graph. All variants in these checks were supplied by the host.
+
+## Java selection and Ground parity
+
+JNI revision 133 carries the reach policy for catalogue entries and profile or request patches. Java delegates distance resolution to the native catalogue. On each platform the focused JDK 25 run used `-Xcheck:jni` for five public catalogue groups, five native catalogue groups, the Ground consumer group and four recording regression groups. Both libraries retained 488 declared exports.
+
+The Java Ground test reuses one imported mesh, a sampler returning no extra states and the same two supported anchors as the C++ test. Automatic reach and an explicit radius of 2.3 each produce one physically validated phase over 2.09 units. An explicit radius of 2 produces no path and no physical validation call. Separate tests check the resolved spatial and projected distances, policy transport across a captured selection and refusal of an opaque model without an explicit radius. This proves these outcomes across the two adapters. Their mesh construction and host body validators differ.
+
+The Windows x64 Release setup pilot creates, inspects and closes one catalogue entry with two durations. JDK 25 uses the same absolute JNI library path and `-Xbatch -XX:TieredStopAtLevel=1`. Nine alternating process pairs discard 300 of 2,300 iterations each, yielding 18,000 observations per mode. It excludes construction of the Java input records and output, and does not open a journey.
+
+| Generation | Median / p95 | Mean thread CPU | Median Java allocation | Native catalogue peak / resident | Work |
+|---|---:|---:|---:|---:|---:|
+| Explicit | 70.0 / 137.1 µs | 85.1 µs | 1,664 bytes | 784 / 760 bytes | 20 |
+| Automatic | 66.5 / 128.1 µs | 77.3 µs | 1,664 bytes | 784 / 760 bytes | 20 |
+
+The median paired change was +0.55 µs, positive in five of nine pairs. A preliminary pass during background compilation produced +1.3 µs with substantially higher overall times. The final pass ran after linking. Pair-to-pair variation dominates the difference. The native counts cover catalogue payload, excluding conversion memory, control objects and JVM allocations.
+
+The [original explicit JNI path](autonomy-reach-java-explicit.svg) and [model-derived JNI path](autonomy-reach-java-automatic.svg) use JDK 25 under Linux x64 Debug, 60,000 iterations each with `-Xbatch -XX:TieredStopAtLevel=1 -XX:+PreserveFramePointer`, perf user CPU at 399 Hz with a 32 MiB cap and the pinned folding tools. Retain the first RGN JNI entry and descendants. The captures contained 4,014 and 3,440 samples, yielding 2,206 and 2,004 retained folded rows. Percentages use period weights.
+
+| Frame | Before inclusive / exclusive | After inclusive / exclusive |
+|---|---:|---:|
+| Catalogue creation entry | 65.3% / 0.1% | 69.4% / 0.1% |
+| Native catalogue capture | 49.6% / 0.1% | 52.7% / 0.1% |
+| Input conversion | 31.9% / 0.1% | 33.8% / 0.2% |
+| Native catalogue build | 11.9% / 0.7% | 13.6% / 0.6% |
+| Read entry | 26.0% / 0.1% | 22.6% / 0.1% |
+| JNI FindClass wrapper | 15.9% / 0.2% | 14.9% / 0.2% |
+
+Inclusive shares overlap. The original implementation reported 776 / 752 native peak / resident bytes and 1,656 Java thread allocation bytes in this pilot. Retaining the policy added eight bytes in each of those measurements. The same-binary comparison above isolates the mode choice. Setup timings say nothing about the latency of a full journey.
