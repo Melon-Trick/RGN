@@ -41,3 +41,34 @@ Keep the regional anchor graph separate from Ground and Volume detail. Declare s
 5. For missing or stale detail, preserve valid commitments and stop safely when needed. Use a confirmed regional stop to resume toward the original destination. For a deviated frontier, provide an eligible renewed permit or interrupt.
 
 **Example.** For a world with 128 regions, search the compact anchor graph and keep physical detail around the current and upcoming handoffs. Measure route search, resident geometry, construction work per frame and physical preparation separately.
+
+### When to request the next region
+
+Use `RegionalStreamingHorizon` when you have a validated local path, the observed speed and a guaranteed braking rate. Measure the distance **along** the path to the limit of usable motion. Include the next observation interval and the actuator delay in the response time. Measure preparation from the request through usable geometry and physical refinement. Use seconds throughout.
+
+```cpp
+const rgn::RegionalStreamingHorizon horizon{
+    .remainingDistance = 4.0,
+    .speed = 2.0,
+    .guaranteedDeceleration = 2.0,
+    .responseTime = 0.5,
+    .preparationTime = 1.0,
+};
+if (const auto demand = horizon.predict()) {
+    // Keep orderedKeys alive through advance. Supply every body's demand
+    // together when several bodies share the stream.
+    const std::array observations{demand->observe(orderedKeys)};
+    const auto frame = stream.advance(observations, frameLimits, work);
+    inspect(frame, demand->reason, demand->usefulTime);
+}
+```
+
+In this example the body travels one unit during the response and one while braking. The remaining two units allow one second of preparation. Since preparation takes that long, the first key becomes urgent. The stream still coalesces shared requests and enforces the cache and worker limits. Keep an already blocking key explicitly awaited until you acquire its detail.
+
+| Reason | Meaning |
+|---|---|
+| `prefetch` | Leave the corridor speculative. At rest away from the limit, `usefulTime` is empty. |
+| `preparationDue` | Promote the first key when the available time is at most the preparation estimate. |
+| `brakingReserve` | No time remains to wait before the braking reserve. Promote the first key and check the existing stop or transfer protocol immediately. |
+
+Recompute on every observation. The estimate assumes constant speed until braking. If acceleration is possible, supply an upper bound on speed over that interval. Invalid measurements, a nonpositive braking rate or a nonfinite result yield an empty prediction. Obtain fresh data and preserve any existing stop requirement. A predicted deadline never authorizes motion, proves a collision-free stop or extends a permit.

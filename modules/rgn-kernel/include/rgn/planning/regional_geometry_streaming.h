@@ -38,6 +38,36 @@ struct RegionalStreamingObservation {
     std::span<const RegionalGeometryKey> corridor;
 };
 
+enum class RegionalDemandReason {
+    prefetch,
+    preparationDue,
+    brakingReserve
+};
+
+struct RegionalStreamingDemand {
+    RegionalDemandReason reason;
+    // Seconds until the successor needs to be usable. No finite deadline
+    // when stationary away from the limit. Zero means no reserve to spare.
+    std::optional<double> usefulTime;
+
+    // Borrows the corridor until advance(). Supply an already blocking key
+    // directly as awaited instead of making it depend on a forecast.
+    [[nodiscard]] RegionalStreamingObservation
+    observe(std::span<const RegionalGeometryKey> corridor) const noexcept;
+};
+
+struct RegionalStreamingHorizon {
+    // Distance along the validated path to its usable limit. Use a speed
+    // bound if the observed speed could increase before braking begins.
+    double remainingDistance, speed, guaranteedDeceleration;
+    // Include observation cadence and actuation lag in the response time.
+    double responseTime, preparationTime;
+
+    // Scheduling only. Never substitutes for an interruption permit or
+    // collision proof. Reject invalid or unrepresentable measurements.
+    [[nodiscard]] std::optional<RegionalStreamingDemand> predict() const noexcept;
+};
+
 struct RegionalStreamingFrame {
     SearchSourceStatus status{SearchSourceStatus::ready};
     std::optional<RegionalGeometryKey> refusedKey;

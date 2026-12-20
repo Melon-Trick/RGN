@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/regional_geometry_streaming.h>
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 namespace rgn {
@@ -14,6 +15,39 @@ struct LeaveFrame {
     }
 };
 } // namespace
+
+std::optional<RegionalStreamingDemand> RegionalStreamingHorizon::predict() const noexcept {
+    using Reason = RegionalDemandReason;
+    if (!std::isfinite(remainingDistance) || remainingDistance < 0 || !std::isfinite(speed)
+        || speed < 0 || !std::isfinite(guaranteedDeceleration) || guaranteedDeceleration <= 0
+        || !std::isfinite(responseTime) || responseTime < 0 || !std::isfinite(preparationTime)
+        || preparationTime < 0)
+        return std::nullopt;
+    if (remainingDistance == 0)
+        return RegionalStreamingDemand{Reason::brakingReserve, 0.};
+    if (speed == 0)
+        return RegionalStreamingDemand{Reason::prefetch, std::nullopt};
+
+    // O(1) time and storage per observation. Solve d = v*(t + response)
+    // + v²/(2*a) for t. Dividing first avoids squaring a large speed.
+    const auto useful =
+        remainingDistance / speed - responseTime - (speed / guaranteedDeceleration) * .5;
+    if (!std::isfinite(useful))
+        return std::nullopt;
+    if (useful <= 0)
+        return RegionalStreamingDemand{Reason::brakingReserve, 0.};
+    return RegionalStreamingDemand{
+        useful <= preparationTime ? Reason::preparationDue : Reason::prefetch, useful};
+}
+
+RegionalStreamingObservation
+RegionalStreamingDemand::observe(std::span<const RegionalGeometryKey> corridor) const noexcept {
+    // O(1) time and space. Promote only the first key and borrow the tail
+    // so the normal lookahead limit and cross-agent coalescing still apply.
+    if (corridor.empty() || reason == RegionalDemandReason::prefetch)
+        return {std::nullopt, corridor};
+    return {corridor.front(), corridor.subspan(1)};
+}
 
 RegionalGeometryStreaming::RegionalGeometryStreaming(
     RegionalGeometryCache& cache,

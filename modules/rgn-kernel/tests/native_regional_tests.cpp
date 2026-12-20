@@ -19,6 +19,7 @@
 #include <cmath>
 #include <cstdio>
 #include <latch>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -1768,6 +1769,33 @@ void streamingRevisionLeases() {
             "the next revision is acquired when the last old borrow is gone");
 }
 
+void streamingHorizon() {
+    using Reason = RegionalDemandReason;
+    const auto check =
+        [](RegionalStreamingHorizon horizon, Reason reason, std::optional<double> useful) {
+            const auto demand = horizon.predict();
+            require(demand && demand->reason == reason && demand->usefulTime == useful,
+                    "regional priority reflects the usable time before braking");
+        };
+    // At 2 units/s, braking at 2 units/s² needs one unit of path. The
+    // reaction costs one more unit. Two units then remain for preparation.
+    check({4, 2, 2, .5, .5}, Reason::prefetch, 1.);
+    check({4, 2, 2, .5, 1}, Reason::preparationDue, 1.);
+    check({4, 2, 1, .5, .5}, Reason::preparationDue, .5);
+    check({4, 4, 2, .5, .5}, Reason::brakingReserve, 0.);
+    check({2, 2, 2, .5, 0}, Reason::brakingReserve, 0.);
+    check({4, 0, 2, .5, 1}, Reason::prefetch, std::nullopt);
+    check({0, 0, 2, .5, 1}, Reason::brakingReserve, 0.);
+    using Number = std::numeric_limits<double>;
+    for (const auto& invalid : std::array{RegionalStreamingHorizon{-1, 1, 1, 0, 0},
+                                          RegionalStreamingHorizon{1, Number::quiet_NaN(), 1, 0, 0},
+                                          RegionalStreamingHorizon{1, 0, 0, 0, 0},
+                                          RegionalStreamingHorizon{1, 1, 1, -1, 0},
+                                          RegionalStreamingHorizon{1, 1, 1, 0, Number::infinity()},
+                                          RegionalStreamingHorizon{Number::max(), .5, 1, 0, 0}})
+        require(!invalid.predict(), "invalid telemetry must not invent a deadline");
+}
+
 void streamingPriority() {
     TrackingResource controls, upstream;
     const auto quota = std::make_shared<QuotaResource>(4 * windowBytes, upstream);
@@ -1781,8 +1809,10 @@ void streamingPriority() {
     const auto second = atlas->detailKey({firstRegion + 1, 1});
     const auto third = atlas->detailKey({firstRegion + 2, 1});
     const auto beyond = atlas->detailKey({firstRegion + 3, 1});
-    const std::array corridor{third, beyond};
-    const std::array observations{RegionalStreamingObservation{first, corridor},
+    const std::array corridor{first, third, beyond};
+    const auto due = RegionalStreamingHorizon{4, 2, 2, .5, 1}.predict();
+    require(due && !due->observe({}).awaited, "empty corridors cannot invent an urgent key");
+    const std::array observations{due->observe(corridor),
                                   RegionalStreamingObservation{first, {}},
                                   RegionalStreamingObservation{second, {}}};
     WorkBudget firstFrame(credits);
@@ -1866,8 +1896,11 @@ void streamingPressure() {
     const auto first = atlas->detailKey({firstRegion, 1});
     const auto next = atlas->detailKey({firstRegion + 1, 1});
     const std::array corridor{next};
-    const std::array speculative{RegionalStreamingObservation{std::nullopt, corridor}};
-    const std::array urgent{RegionalStreamingObservation{next, {}}};
+    const auto early = RegionalStreamingHorizon{4, 2, 2, .5, .5}.predict();
+    const auto due = RegionalStreamingHorizon{4, 2, 2, .5, 1}.predict();
+    require(early && due, "valid horizons are schedulable");
+    const std::array speculative{early->observe(corridor)};
+    const std::array urgent{due->observe(corridor)};
     WorkBudget work(credits);
     auto lease = cache.acquire(first, fixtureDetailReservation, *atlas, work);
     const auto resident = cache.residence().residentBytes;
@@ -3705,9 +3738,20 @@ int main(int argc, char** argv) {
             residentRefusals();
         else if (category == "resident-ground" || category == "resident-volume")
             residentComparison(category == "resident-ground" ? Domain::ground : Domain::volume);
-        else if (category == "streaming-priority")
+        else if (category == "profile-priority") {
+            const auto start = RegionalProbe::Clock::now();
+            for (std::size_t iteration = 0; iteration < 10'000; ++iteration) {
+                streamingPriority();
+                streamingPressure();
+            }
+            const auto elapsed = RegionalProbe::Clock::now() - start;
+            std::printf("priority_ns=%lld\n",
+                        static_cast<long long>(
+                            std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count()));
+        } else if (category == "streaming-priority") {
+            streamingHorizon();
             streamingPriority();
-        else if (category == "streaming-withdrawal")
+        } else if (category == "streaming-withdrawal")
             streamingWithdrawal();
         else if (category == "streaming-pressure")
             streamingPressure();

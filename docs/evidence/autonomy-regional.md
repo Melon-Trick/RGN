@@ -53,3 +53,20 @@ The following counters were identical across all measured runs. Allocation count
 ## Linux x64 diagnostic
 
 The four new categories passed under WSL Linux Debug. The [baseline FlameGraph](autonomy-regional-before.svg) covers one six-case run with frame pointers and user CPU sampling at 399 Hz (250 samples). The best-first advance path accounts for about 94% inclusive. Movement expansion accounts for 78% inclusive and the Ground source incident path for 71% inclusive, about 1% at the leaf. These nested costs overlap. The trace identifies search during refinement as the main contributor in this fixture. It cannot resolve the cost of a single streaming decision.
+
+## Streaming priority
+
+The [optional native forecast](../cpp/coordination/README.md#when-to-request-the-next-region) feeds the same stream as an explicit observation. The 13 targeted tests passed in Windows x64 Release and Linux x64 Debug. They cover the four probes above plus priority, pressure, withdrawal, worker, edits, both revision cases and both streaming recovery cases. Seven timing inputs cover late preparation, the exact threshold, changes to speed and braking, and rest at or away from the limit. Six invalid or unrepresentable inputs produce no prediction. The priority and pressure tests exercise actual submission order, duplicate keys, queue refusal, work exhaustion and borrowed detail with predicted demand.
+
+For `profile-priority`, each process runs 10,000 pairs of the priority and pressure fixtures. The baseline uses the original explicit priorities. The comparison computes three predictions per pair and expects the same keys, queue order and outcomes. Both runs include construction and cache checks. Each prediction and conversion uses constant space, no allocation and no additional stream credits. The benchmark has no movement commands or arrivals. The six-route baseline above measures the separate physical workload.
+
+Windows Release, three warmup pairs followed by 21 alternating pairs, in milliseconds per process (median / nearest-rank p95).
+
+| Input | Timed loop | Process CPU |
+|---|---:|---:|
+| Explicit priority | 310.928 / 323.638 | 312.500 / 328.125 |
+| Predicted priority | 306.811 / 318.264 | 312.500 / 328.125 |
+
+Paired wall time changed by −1.38% at the median and +1.01% at p95. This gives no reliable speedup claim. The Linux Debug [before](autonomy-priority-before.svg) and [after](autonomy-priority-after.svg) profiles use frame pointers and 799 Hz user CPU sampling (1,573 and 1,673 samples). Sparse volume construction dominates both, at 78.4% and 77.5% inclusive, 9.2% and 7.9% exclusive. Stream advance accounts for 11.0% and 10.5% inclusive, 0.2% and 0.1% exclusive. Prediction appears in about 0.12% of the second profile, too few samples for an isolated latency estimate.
+
+The forecast supplies a priority to a caller. The standard Robot journey still needs to connect observations, destination and recovery to this service.
