@@ -25,6 +25,7 @@ import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.Proposal;
 import rgn.navigation.execution.NavigationStop;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.search.SearchRegistry;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -56,7 +57,14 @@ public interface Robot extends AutoCloseable {
                     OptionalLong canonicalStateCount, OptionalDouble stopConnectorCost) {}
     record Navigation(Ticket ticket, Optional<Planning> planning,
                       Optional<MovementExecution.Report> execution, Optional<Revision> configuration,
-                      boolean stopping, boolean awaitingMissionReceipt) {}
+                      boolean stopping, boolean awaitingMissionReceipt,
+                      Optional<RobotRegional.Progress> regional) {
+        public Navigation(Ticket ticket, Optional<Planning> planning,
+                          Optional<MovementExecution.Report> execution, Optional<Revision> configuration,
+                          boolean stopping, boolean awaitingMissionReceipt) {
+            this(ticket, planning, execution, configuration, stopping, awaitingMissionReceipt, Optional.empty());
+        }
+    }
 
     record Avoidance(AvoidanceSnapshot population, long selfIndex, boolean selfHullCoversPhase,
                      Optional<AvoidancePlane> plane, long maximumInputBytes) {
@@ -80,6 +88,8 @@ public interface Robot extends AutoCloseable {
         Builder mission(StateMachine mission);
         Builder usingProfile(NavigationProfile profile);
         Builder in(NavigationContext context);
+        Builder regional();
+        Builder regional(SearchRegistry searches);
         Builder host(RobotHost host);
         Builder navigationActions(Resource movement, Id... actions);
         Open open(Limits limits, long work, long startNanos);

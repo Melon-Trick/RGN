@@ -3,6 +3,7 @@
 #include "robot_values.h"
 #include "payload.h"
 #include "../navigation/context/context.h"
+#include "../navigation/search/registry.h"
 #include "../navigation/execution/stop.h"
 #include "../navigation/profile/profile.h"
 #include "rgn_internal_jni_mission_NativeRobotPeer.h"
@@ -52,6 +53,7 @@ std::shared_ptr<RobotHost> configureRobot(JNIEnv& env,
                                           rgn::RobotBuilder& builder,
                                           jobject profileValue,
                                           jobject contextValue,
+                                          jobject regional,
                                           jobject host,
                                           Record& limits) {
     std::optional<rgn::NavigationConfiguration> configuration;
@@ -67,6 +69,12 @@ std::shared_ptr<RobotHost> configureRobot(JNIEnv& env,
         builder.in(readPeer<navigation::ContextPeer>(
                        env, contextValue, "rgn/internal/jni/navigation/context/NativeContext")
                        .value);
+    if (regional) {
+        Record selection(env, regional);
+        builder.regional(navigation::captureStaticRegistry(
+            env,
+            selection.object("searches", "Lrgn/internal/jni/navigation/search/NativeRegistries;")));
+    }
     auto bridge = std::make_shared<RobotHost>(
         env, host, std::move(configuration), size(limits.wide("maximumTransportBytes")));
     builder.host(bridge);

@@ -2,6 +2,7 @@
 #include "../plan/publication.h"
 #include "declared_provider.h"
 #include "geometry_provider.h"
+#include "provider.h"
 #include "route_query.h"
 #include "../../support/owner_scope.h"
 #include <bit>
@@ -303,6 +304,32 @@ private:
     Transfer transfer_;
     jmethodID load_{}, prepareLoad_{}, description_{};
 };
+std::shared_ptr<rgn::RegionalMovementProvider>
+captureProvider(JNIEnv& env,
+                jobject input,
+                const rgn::NavigationConfiguration& configuration,
+                rgn::MovementBody body,
+                const rgn::MovementWorld& world,
+                std::size_t callbackBytes,
+                std::size_t transferBytes,
+                std::pmr::memory_resource& memory) {
+    Record value(env, input);
+    const auto detail = pickDetail(
+        env,
+        value.object("declared", "Lrgn/navigation/regional/RegionalRefinement$Provider;"),
+        value.object("geometry", "Lrgn/navigation/regional/RegionalGeometry$Provider;"),
+        value.object("source",
+                     "Lrgn/internal/jni/navigation/regional/NativeRegionCallbacks$Source;"));
+    if (!detail || !detail->admitted(env, configuration))
+        return {};
+    return std::allocate_shared<Provider>(std::pmr::polymorphic_allocator<Provider>(&memory),
+                                          env,
+                                          detail->callback,
+                                          callbackBytes,
+                                          body,
+                                          world,
+                                          Transfer{transferBytes, detail->kind, detail->domain});
+}
 static std::size_t repairPlanControlBytes() noexcept {
     return PlanPeer::controlBytes() + sizeof(RepairAttempt);
 }

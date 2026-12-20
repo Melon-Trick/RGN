@@ -6,6 +6,9 @@ import java.util.Optional;
 import rgn.internal.jni.navigation.context.BoundContext;
 import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.profile.NativeProfile;
+import rgn.internal.jni.navigation.search.BoundSearchRegistry;
+import rgn.internal.jni.navigation.search.NativeRegistries;
+import rgn.navigation.search.SearchRegistry;
 import rgn.mission.MissionAction.Id;
 import rgn.mission.MissionAction.Resource;
 import rgn.mission.MissionValue;
@@ -20,11 +23,15 @@ import rgn.navigation.profile.NavigationProfile;
 
 /** Java declaration assembled once by the native Robot builder. */
 public final class NativeRobotBuilder implements Builder {
+    record Regional(NativeRegistries searches) {}
+
     private final long owner;
     private final long body;
     private StateMachine mission;
     private NavigationProfile profile;
     private NavigationContext context;
+    private boolean regional;
+    private SearchRegistry searches;
     private RobotHost host;
     private long movement;
     private Id[] actions = {};
@@ -48,6 +55,23 @@ public final class NativeRobotBuilder implements Builder {
     public Builder in(NavigationContext value) {
         context = Objects.requireNonNull(value);
         return this;
+    }
+    @Override
+    public Builder regional() {
+        regional = true;
+        searches = null;
+        return this;
+    }
+    @Override
+    public Builder regional(SearchRegistry value) {
+        regional = true;
+        searches = Objects.requireNonNull(value);
+        return this;
+    }
+    private Regional selection() {
+        if (!regional)
+            return null;
+        return new Regional(searches == null ? null : BoundSearchRegistry.nativeValue(searches));
     }
     @Override
     public Builder host(RobotHost value) {
@@ -74,7 +98,7 @@ public final class NativeRobotBuilder implements Builder {
         Objects.requireNonNull(limits);
         var nativeContext = context(work);
         var nativeProfile = profile == null ? null : NativeProfile.nativeValue(profile);
-        return NativeRobot.open(owner, body, mission, nativeProfile, nativeContext, host, movement,
+        return NativeRobot.open(owner, body, mission, nativeProfile, nativeContext, selection(), host, movement,
                                 actions, limits, work, startNanos);
     }
 
@@ -87,7 +111,7 @@ public final class NativeRobotBuilder implements Builder {
         if (mission != null || actions.length != 0)
             throw new IllegalStateException("A standard journey supplies its own mission and actions");
         return NativeJourney.open(owner, body, profile == null ? null : NativeProfile.nativeValue(profile),
-                                  context(work), host, destination, limits, work, startNanos,
+                                  context(work), selection(), host, destination, limits, work, startNanos,
                                   actuation.orElse(null));
     }
 }

@@ -15,7 +15,9 @@ import rgn.internal.jni.support.NativeQueryContext;
 import rgn.mission.MissionAction.Order;
 import rgn.mission.MissionCondition.Reading;
 import rgn.mission.MissionInstance.Input;
-import rgn.mission.MissionInstance.Observation;
+import rgn.mission.MissionInstance;
+import rgn.mission.RobotRegional;
+import rgn.movement.Observation;
 import rgn.mission.MissionStatus;
 import rgn.mission.RobotHost;
 import rgn.mission.RobotHost.Guide;
@@ -25,7 +27,7 @@ import rgn.mission.RobotHost.PreparedPhase;
 import rgn.motion.following.PathFollowing;
 import rgn.support.Revision;
 
-/** Synchronous typed projection of the three native Robot host queries. */
+/** Synchronous typed projection of native Robot host queries. */
 public final class NativeRobotCallbacks extends NativeCallback {
     private NativeRobotCallbacks() {}
 
@@ -53,13 +55,35 @@ public final class NativeRobotCallbacks extends NativeCallback {
         }
     }
 
-    private static Reading read(Observation observation, long predicate, Input input, long token) {
+    private static Reading read(MissionInstance.Observation observation, long predicate, Input input, long token) {
         return NativeMissionObservation.read(observation, predicate, input, token);
     }
 
     private static NavigationInput navigation(RobotHost host, Order action, long body, long token) {
         try (var context = NativeQueryContext.open(token)) {
             return Objects.requireNonNull(host.resolveNavigation(action, body, context));
+        }
+    }
+
+    private static void request(RobotHost host, RobotRegional.Demand demand, long token) {
+        try (var context = NativeQueryContext.open(token)) {
+            host.requestRegion(demand, context);
+        }
+    }
+
+    private static Revision permit(RobotHost host, RobotRegional.Handoff handoff, long token) {
+        try (var context = NativeQueryContext.open(token)) {
+            return host.permitRegional(handoff, context)
+                .filter(reply -> handoff.equals(reply.handoff()))
+                .map(RobotRegional.Permit::identity).orElse(null);
+        }
+    }
+
+    private static RobotRegional.Restart restart(RobotHost host, RobotRegional.RestartKey key,
+                                                  Observation stopped, long token) {
+        try (var context = NativeQueryContext.open(token)) {
+            return host.restartRegional(key, stopped, context)
+                .filter(reply -> key.equals(reply.key())).orElse(null);
         }
     }
 

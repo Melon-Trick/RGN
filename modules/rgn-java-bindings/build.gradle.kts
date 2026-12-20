@@ -235,6 +235,7 @@ val jniContractFamilies = mapOf(
     "JniMissionDecision" to listOf("logic", "order", "branches", "resources", "ownership"),
     "JniMissionMachine" to listOf("schema", "transitions", "hierarchy", "resources", "ownership"),
     "JniMissionAction" to listOf("schemas", "receipts", "composition", "bindings", "mounts"),
+    "JniRegionalRobot" to listOf("windows", "permissions", "recovery", "resources", "registry", "source"),
     "JniMissionRobot" to listOf("journey", "interruption", "following", "resources", "isolation",
                                "standard", "standardStop", "standardReceipts", "standardResources",
                                "standardIsolation"),
@@ -584,7 +585,7 @@ for ((family, categories) in jniContractFamilies) {
             family == "JniPublicPhase" || family == "JniPublicSession" || family == "JniAvoidingExecution" ||
             family == "JniProfileFacade" || family == "JniRegionalPlan" || family == "JniPermitProtection" ||
             family == "JniMissionDecision" || family == "JniMissionMachine" ||
-            family == "JniMissionAction" || family == "JniMissionRobot") {
+            family == "JniMissionAction" || family == "JniMissionRobot" || family == "JniRegionalRobot") {
             bindingTest("${name}Package", "rgn.${family}Contract", packaged = true, category = category)
         }
     }

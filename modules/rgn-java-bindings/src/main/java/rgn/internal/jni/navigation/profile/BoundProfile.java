@@ -102,6 +102,15 @@ public final class BoundProfile
                 child.ifPresent(NativeProfile::close);
         }
     }
+    /** Borrow an immutable profile during a synchronous host reply. JNI rechecks
+     * the thread and peer before retaining only the selected C++ movement. */
+    public static NativeProfile borrowProfile(NavigationProfile value) {
+        if (!(Objects.requireNonNull(value) instanceof BoundProfile bound))
+            throw new IllegalArgumentException("An RGN JNI profile is required");
+        bound.peer.checkOpen();
+        return bound.peer;
+    }
+
     @Override
     public NativeProfile nativeProfile() {
         return call(() -> {

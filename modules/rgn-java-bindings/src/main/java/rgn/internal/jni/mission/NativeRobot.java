@@ -19,6 +19,7 @@ import rgn.mission.MissionInstance.PostStatus;
 import rgn.mission.MissionInstance.Step;
 import rgn.mission.MissionStatus;
 import rgn.mission.Robot;
+import rgn.mission.RobotRegional;
 import rgn.mission.RobotHost;
 import rgn.mission.StateMachine;
 import rgn.mission.StateMachine.StateId;
@@ -32,10 +33,10 @@ public final class NativeRobot extends NativeRobotPeer implements Robot {
     record NavigationValue(Ticket ticket, Optional<Planning> planning,
                            Optional<NativeExecution.Snapshot> execution,
                            Optional<Revision> configuration, boolean stopping,
-                           boolean awaitingMissionReceipt) {
+                           boolean awaitingMissionReceipt, Optional<RobotRegional.Progress> regional) {
         Navigation publicValue() {
             return new Navigation(ticket, planning, execution.map(ExecutionValues::report),
-                                  configuration, stopping, awaitingMissionReceipt);
+                                  configuration, stopping, awaitingMissionReceipt, regional);
         }
     }
     record MovementValue(MissionStatus status, NativeExecution.Result result) {
@@ -111,8 +112,8 @@ public final class NativeRobot extends NativeRobotPeer implements Robot {
     @Override protected void destroy(long handle) { destroyValue(handle); }
 
     static native Open open(long owner, long body, StateMachine mission, NativeProfile profile,
-                            NativeContext context, RobotHost host, long movement, Id[] actions,
-                            Limits limits, long work, long startNanos);
+                            NativeContext context, NativeRobotBuilder.Regional regional,
+                            RobotHost host, long movement, Id[] actions, Limits limits, long work, long startNanos);
     private static native StateId stateValue(long handle);
     private static native PostStatus postValue(long handle, MissionEvent event, long work);
     private static native MissionFact.Reading factValue(long handle, long id, long work);

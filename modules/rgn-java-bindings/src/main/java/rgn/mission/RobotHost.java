@@ -45,7 +45,22 @@ public interface RobotHost extends MissionInstance.Observation {
 
     record Route(MovementWorld world, MovementWorld snapshot, Observation observation,
                  Endpoint initial, Endpoint goal, Revisions revisions, long executionIdentity,
-                 Optional<StoppedStart> stopped) {
+                 Optional<StoppedStart> stopped, Optional<RobotRegional.Route> regional) {
+        public Route(MovementWorld world, MovementWorld snapshot, Observation observation,
+                     Endpoint initial, Endpoint goal, Revisions revisions, long executionIdentity,
+                     Optional<StoppedStart> stopped) {
+            this(world, snapshot, observation, initial, goal, revisions, executionIdentity,
+                 stopped, Optional.empty());
+        }
+
+        public static Route regional(MovementWorld world, Observation observation, State goal,
+                                     Revisions revisions, long executionIdentity,
+                                     RobotRegional.Route route) {
+            return new Route(world, world, observation, new Endpoint(observation.state(), Optional.empty()),
+                             new Endpoint(goal, Optional.empty()), revisions, executionIdentity,
+                             Optional.empty(), Optional.of(route));
+        }
+
         public Route {
             Objects.requireNonNull(world);
             Objects.requireNonNull(snapshot);
@@ -54,6 +69,7 @@ public interface RobotHost extends MissionInstance.Observation {
             Objects.requireNonNull(goal);
             Objects.requireNonNull(revisions);
             Objects.requireNonNull(stopped);
+            Objects.requireNonNull(regional);
         }
     }
 
@@ -107,6 +123,16 @@ public interface RobotHost extends MissionInstance.Observation {
     }
 
     NavigationInput resolveNavigation(Order order, long body, QueryContext context);
+    default void requestRegion(RobotRegional.Demand demand, QueryContext context) {}
+    default Optional<RobotRegional.Permit> permitRegional(RobotRegional.Handoff handoff,
+                                                          QueryContext context) {
+        return Optional.empty();
+    }
+    default Optional<RobotRegional.Restart> restartRegional(RobotRegional.RestartKey key,
+                                                            Observation stopped,
+                                                            QueryContext context) {
+        return Optional.empty();
+    }
     default FollowingInput resolveFollowing(Order order, Guide sequence, QueryContext context) {
         return FollowingInput.ordinaryAdmission();
     }

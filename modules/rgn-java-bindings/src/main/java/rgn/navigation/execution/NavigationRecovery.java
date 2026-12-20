@@ -4,7 +4,7 @@ package rgn.navigation.execution;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Native recovery policy. Continuations require an observed stop; they never open a new request. */
+/** Native recovery policy. Replanning requires an observed stop. A regional Robot can request a bounded restart. */
 public record NavigationRecovery(Optional<DeviationLimits> rejoin, Continuation afterDeviation,
                                  Continuation afterStaleInput, boolean rejoinDuringPhase) {
     public NavigationRecovery {

@@ -69,7 +69,8 @@ final class NativeJourney extends NativeRobotPeer implements RobotJourney {
     }
 
     static native Open open(long owner, long body, NativeProfile profile, NativeContext context,
-                            RobotHost host, MissionValue destination, Limits limits, long work,
+                            NativeRobotBuilder.Regional regional, RobotHost host,
+                            MissionValue destination, Limits limits, long work,
                             long startNanos, Actuation actuation);
     private static native Tick tickValue(long handle, long nowNanos, Observation observation,
                                          double step, long work,

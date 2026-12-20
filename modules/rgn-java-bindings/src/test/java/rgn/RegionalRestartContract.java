@@ -27,6 +27,7 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.execution.NavigationStop;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalMovementReference;
@@ -162,6 +163,18 @@ final class RegionalRestartContract {
                                  Contact.ENDPOINT_SUPPORT, EndpointSupport.ANY);
     }
 
+    static NavigationProfile connectorProfile(DetailKind kind) {
+        return profile(kind, localReference(kind));
+    }
+
+    private static RegionalMovementReference localReference(DetailKind kind) {
+        return new RegionalMovementReference("régional", new Revision(kind == DetailKind.GROUND ? 80 : 81, 1));
+    }
+
+    static NavigationStop.Connector stopConnector(NavigationProfile profile) {
+        return new NavigationStop.Connector(profile, RETURN.key(), connector().duration());
+    }
+
     private static NavigationProfile profile(DetailKind kind, RegionalMovementReference movement) {
         if (movement == null)
             return RegionalRouteContract.refinementProfile(2048);
@@ -200,9 +213,7 @@ final class RegionalRestartContract {
         boolean repair = mode == GuideMode.REPARABLE;
         var loads = new AtomicInteger();
         RegionalMovementReference movement =
-            selected ? new RegionalMovementReference(
-                           "régional", new Revision(kind == DetailKind.GROUND ? 80 : 81, 1))
-                     : null;
+            selected ? localReference(kind) : null;
         RegionalGeometry.Provider provider =
             selected ? RegionalCatalogueContract.provider(kind, movement, loads)
                      : (region, bytes, work) -> {

@@ -797,7 +797,7 @@ public final class JniRegionalPlanContract {
 
     static RegionalRoute localSourceGuide() { return sourceGuide(new SourceGuideHost(1, 0, 0, 2)); }
 
-    private record SourceGuideHost(long goal, int regionStride, long departure, long finalAnchor,
+    record SourceGuideHost(long goal, int regionStride, long departure, long finalAnchor,
                                    RegionalRouteContract.Host transitions,
                                    RegionalMovementReference selectedPort)
         implements RegionalRoute.Host {

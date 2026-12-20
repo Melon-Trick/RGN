@@ -36,6 +36,8 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.execution.NavigationRecovery;
+import rgn.navigation.configuration.NavigationSections.Execution;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest.Mesh;
 import rgn.navigation.ground.GroundRequest.Up;
@@ -299,12 +301,19 @@ public final class RegionalRouteContract {
     }
 
     static NavigationProfile refinementProfile(long states, String key, Domain... domains) {
+        return refinementProfile(states, key, null, domains);
+    }
+
+    static NavigationProfile refinementProfile(long states, String key, NavigationRecovery recovery,
+                                               Domain... domains) {
         try (var builder = NavigationProfile.profile(
                  NavigationContextContract.chainSettings(100000, 65536, 0, 65536))) {
             builder.routing(SearchStrategy.DIJKSTRA)
                 .execution(new PreparationSettings(.001, .001, .001, .25))
                 .limits(new NavigationProfile.Limits(states, 2048, 1 << 21, 4096, 4096, 8,
                     65536, 65536, 4096));
+            if (recovery != null)
+                builder.execution(new Execution(.001, .001, .001, .25, 4096)).recovery(recovery).end();
             if (domains.length != 0)
                 builder.commonRoutingDomains(domains);
             if (key != null)
@@ -318,7 +327,11 @@ public final class RegionalRouteContract {
     }
 
     static SearchRegistry searchRegistry(String key, DelegatingSearchFixture factory) {
-        var result = SearchRegistry.create(new SearchRegistry.Limits(1, 256, 4096, 8192, 65536, 1),
+        return searchRegistry(key, factory, 1);
+    }
+
+    static SearchRegistry searchRegistry(String key, DelegatingSearchFixture factory, int liveQueries) {
+        var result = SearchRegistry.create(new SearchRegistry.Limits(1, 256, 4096, 8192, 65536, liveQueries),
                                            new SearchRegistry.DelegationLimits(1, 1, 128));
         var registry = result.registry().orElseThrow();
         if (registry.add(key, factory).status() == Status.READY)
@@ -928,7 +941,7 @@ public final class RegionalRouteContract {
         }
     }
 
-    private static State withLateralOffset(State state, double offset) {
+    static State withLateralOffset(State state, double offset) {
         var point = state.position();
         return new State(new Vec3(point.x(), point.y(), point.z() + offset), state.velocity(),
                          state.support(), state.hostState());

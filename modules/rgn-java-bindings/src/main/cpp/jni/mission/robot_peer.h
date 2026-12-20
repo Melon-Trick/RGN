@@ -76,7 +76,7 @@ jobject openRobot(JNIEnv&,
                   RobotApi = RobotApi::mission);
 rgn::RobotLimits readLimits(JNIEnv&, Record&);
 std::shared_ptr<RobotHost>
-configureRobot(JNIEnv&, rgn::RobotBuilder&, jobject, jobject, jobject, Record&);
+configureRobot(JNIEnv&, rgn::RobotBuilder&, jobject, jobject, jobject, jobject, Record&);
 
 template <class Operation>
 rgn::DecisionStatus withAvoidance(JNIEnv* env,

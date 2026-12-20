@@ -79,42 +79,7 @@ readStopped(JNIEnv& env, jobject value, rgn::WorkContext& context) {
     const auto captured = readPeer<navigation::execution::StopPeer>(
                               env, native, "rgn/internal/jni/navigation/execution/NativeStop")
                               .stop();
-    rgn::RobotStoppedStart result{captured, {}};
-    if (const auto connector =
-            optionalValue(env, stopped.object("connector", "Ljava/util/Optional;"))) {
-        Record input(env, connector);
-        const auto duration = input.number("duration");
-        if (!std::isfinite(duration) || duration <= 0)
-            throw Status::invalidInput;
-        const auto profileValue =
-            input.object("profile", "Lrgn/navigation/profile/NavigationProfile;");
-        const auto profileType =
-            checked(env, env.FindClass("rgn/internal/jni/navigation/profile/NativeProfile"));
-        const auto profileMethod = checked(
-            env,
-            env.GetStaticMethodID(
-                profileType,
-                "nativeValue",
-                "(Lrgn/navigation/profile/NavigationProfile;)Lrgn/internal/jni/navigation/profile/NativeProfile;"));
-        const auto owner =
-            checked(env, env.CallStaticObjectMethod(profileType, profileMethod, profileValue));
-        const auto& configuration =
-            readPeer<profile::ProfilePeer>(
-                env, owner, "rgn/internal/jni/navigation/profile/NativeProfile")
-                .value.configuration;
-        const auto key =
-            readText(env,
-                     static_cast<jstring>(input.object("movement", "Ljava/lang/String;")),
-                     size(stopped.wide("maximumConnectorKeyBytes")),
-                     &context.work,
-                     context.memory);
-        const auto model =
-            profile::findModel(configuration, {key.data(), key.size()}, context.work);
-        if (!model.model)
-            throw movementRefusal(model.status);
-        result.connector = rgn::NavigationStopConnector{model.model, duration};
-    }
-    return result;
+    return rgn::RobotStoppedStart{captured, readConnector(env, stopped, context)};
 }
 
 template <class Result, class Convert>
@@ -143,6 +108,45 @@ Result readHost(const CallbackDispatch& dispatch, QueryScope& scope, Convert&& c
         return {*refused, {}};
     return result;
 }
+}
+
+std::optional<rgn::NavigationStopConnector>
+readConnector(JNIEnv& env, Record& stopped, rgn::WorkContext& context) {
+    if (const auto connector =
+            optionalValue(env, stopped.object("connector", "Ljava/util/Optional;"))) {
+        Record input(env, connector);
+        const auto duration = input.number("duration");
+        if (!std::isfinite(duration) || duration <= 0)
+            throw Status::invalidInput;
+        const auto profileValue =
+            input.object("profile", "Lrgn/navigation/profile/NavigationProfile;");
+        const auto profileType =
+            checked(env, env.FindClass("rgn/internal/jni/navigation/profile/BoundProfile"));
+        const auto profileMethod = checked(
+            env,
+            env.GetStaticMethodID(
+                profileType,
+                "borrowProfile",
+                "(Lrgn/navigation/profile/NavigationProfile;)Lrgn/internal/jni/navigation/profile/NativeProfile;"));
+        const auto owner =
+            checked(env, env.CallStaticObjectMethod(profileType, profileMethod, profileValue));
+        const auto& configuration =
+            readPeer<profile::ProfilePeer>(
+                env, owner, "rgn/internal/jni/navigation/profile/NativeProfile")
+                .value.configuration;
+        const auto key =
+            readText(env,
+                     static_cast<jstring>(input.object("movement", "Ljava/lang/String;")),
+                     size(stopped.wide("maximumConnectorKeyBytes")),
+                     &context.work,
+                     context.memory);
+        const auto model =
+            profile::findModel(configuration, {key.data(), key.size()}, context.work);
+        if (!model.model)
+            throw movementRefusal(model.status);
+        return rgn::NavigationStopConnector{model.model, duration};
+    }
+    return {};
 }
 
 RobotHost::RobotHost(JNIEnv& env,
@@ -247,7 +251,12 @@ rgn::RobotNavigationInput RobotHost::resolveNavigation(const rgn::MissionActionO
                     goal,
                     revisions(env, route.object("revisions", "Lrgn/mission/RobotHost$Revisions;")),
                     std::bit_cast<std::uint64_t>(route.wide("executionIdentity")),
-                    std::move(stopped)}};
+                    std::move(stopped),
+                    regionalRoute(
+                        env,
+                        optionalValue(env, route.object("regional", "Ljava/util/Optional;")),
+                        body,
+                        live->value())}};
         });
 }
 

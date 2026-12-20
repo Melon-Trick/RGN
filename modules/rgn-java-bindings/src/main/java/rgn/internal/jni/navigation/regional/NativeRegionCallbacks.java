@@ -16,6 +16,7 @@ import rgn.movement.MovementDescription;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.ground.GroundHost.Sample;
 import rgn.navigation.ground.GroundHost.Sampler;
+import rgn.mission.RobotRegional;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalStreaming.Key;
@@ -70,6 +71,18 @@ public final class NativeRegionCallbacks extends NativeCallback {
     }
     record Source(RegionalRefinement.SourceProvider provider, Optional<Domain> domain,
                   boolean profiled) {}
+
+    public record RouteInput(PublicRegionalTopology topology, RegionalRefinement.Provider declared,
+                             RegionalGeometry.Provider geometry, Source source) {}
+
+    public static RouteInput bindRoute(RobotRegional.Route route) {
+        var topology = new PublicRegionalTopology(route);
+        return switch (route.detail()) {
+            case RobotRegional.Declared value -> new RouteInput(topology, value.provider(), null, null);
+            case RobotRegional.Geometry value -> new RouteInput(topology, null, value.provider(), null);
+            case RobotRegional.Source value -> new RouteInput(topology, null, null, bindSource(value.provider()));
+        };
+    }
 
     static Source bindSource(RegionalRefinement.SourceProvider provider) {
         Objects.requireNonNull(provider);

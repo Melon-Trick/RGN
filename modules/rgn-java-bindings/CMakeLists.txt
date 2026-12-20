@@ -109,6 +109,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/mission/action.cpp src/main/cpp/jni/mission/action_values.cpp
     src/main/cpp/jni/mission/robot_peer.cpp src/main/cpp/jni/mission/journey.cpp
     src/main/cpp/jni/mission/robot.cpp src/main/cpp/jni/mission/robot_host.cpp
+    src/main/cpp/jni/mission/robot_regional.cpp
     src/main/cpp/jni/mission/robot_values.cpp
     src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
     src/main/cpp/jni/geometry/rotation.cpp src/main/cpp/jni/motion/controls.cpp

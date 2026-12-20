@@ -19,6 +19,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeRobot_open(JNIEnv*
                                                                          jobject machine,
                                                                          jobject profileValue,
                                                                          jobject contextValue,
+                                                                         jobject regional,
                                                                          jobject host,
                                                                          jlong resource,
                                                                          jobjectArray actions,
@@ -42,7 +43,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeRobot_open(JNIEnv*
             *env, machine, "rgn/internal/jni/mission/NativeStateMachine");
         rgn::RobotBuilder builder(std::bit_cast<std::uint64_t>(owner),
                                   {std::bit_cast<std::uint64_t>(body)});
-        auto bridge = configureRobot(*env, builder, profileValue, contextValue, host, limits);
+        auto bridge =
+            configureRobot(*env, builder, profileValue, contextValue, regional, host, limits);
         auto result = builder.mission(stateMachine)
                           .navigationActions(*declared, {std::bit_cast<std::uint64_t>(resource)})
                           .open(configured, input.context(), rgn::MissionTime{time});

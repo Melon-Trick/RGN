@@ -87,17 +87,30 @@ jobject robotNavigationValue(JNIEnv& env,
                             ? navigation::execution::snapshot(
                                   env, execution, {rgn::ExecutionEvent::none, *value.execution})
                             : nullptr;
+    const auto& regional = value.regional;
+    const auto progress = regional ? construct(env,
+                                               "rgn/mission/RobotRegional$Progress",
+                                               "(Lrgn/support/Status;JJJJJZ)V",
+                                               navigation::statusValue(env, regional->problem),
+                                               static_cast<jlong>(regional->confirmedTransfers),
+                                               static_cast<jlong>(regional->residentBytes),
+                                               static_cast<jlong>(regional->planningWork),
+                                               static_cast<jlong>(regional->executionWork),
+                                               static_cast<jlong>(regional->restarts),
+                                               static_cast<jboolean>(regional->restarting))
+                                   : nullptr;
     return construct(
         env,
         "rgn/internal/jni/mission/NativeRobot$NavigationValue",
-        "(Lrgn/mission/MissionAction$Ticket;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;ZZ)V",
+        "(Lrgn/mission/MissionAction$Ticket;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;ZZLjava/util/Optional;)V",
         actionTicket(env, value.ticket),
         optional(env, value.planning ? planning(env, *value.planning) : nullptr),
         optional(env, report),
         optional(env,
                  value.configuration ? movement::revision(env, *value.configuration) : nullptr),
         static_cast<jboolean>(value.stopping),
-        static_cast<jboolean>(value.awaitingMissionReceipt));
+        static_cast<jboolean>(value.awaitingMissionReceipt),
+        optional(env, progress));
 }
 
 jobject robotMovementValue(JNIEnv& env,

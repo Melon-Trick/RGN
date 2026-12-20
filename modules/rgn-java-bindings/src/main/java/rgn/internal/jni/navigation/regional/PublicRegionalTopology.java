@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import rgn.internal.jni.movement.MovementValues;
+import rgn.mission.RobotRegional;
 import rgn.movement.MovementDescription;
 import rgn.navigation.regional.RegionalRoute.Host;
 import rgn.navigation.regional.RegionalRoute.Request;
@@ -23,8 +24,10 @@ final class PublicRegionalTopology implements SearchSpace {
     private final long goal, maximumEdges;
     private final boolean complete;
     private Revision revision;
+    private final RobotRegional.Route live;
 
     PublicRegionalTopology(Request input, Host host) {
+        live = null;
         this.host = Objects.requireNonNull(host);
         revision = Objects.requireNonNull(input.topology());
         goal = input.goal();
@@ -32,7 +35,17 @@ final class PublicRegionalTopology implements SearchSpace {
         complete = input.complete();
     }
 
-    @Override public Revision revision() { return revision; }
+    PublicRegionalTopology(RobotRegional.Route route) {
+        live = route;
+        host = route.topology();
+        goal = route.destination();
+        maximumEdges = route.limits().maximumEdgesPerExpansion();
+        complete = route.complete();
+    }
+
+    @Override public Revision revision() {
+        return live == null ? revision : Objects.requireNonNull(live.revision().get());
+    }
 
     void publish(Revision next) { revision = next; }
 

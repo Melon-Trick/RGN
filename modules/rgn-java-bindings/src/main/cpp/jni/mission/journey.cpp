@@ -148,6 +148,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeJourney_open(JNIEn
                                                                            jlong body,
                                                                            jobject profile,
                                                                            jobject world,
+                                                                           jobject regional,
                                                                            jobject host,
                                                                            jobject destination,
                                                                            jobject options,
@@ -165,7 +166,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeJourney_open(JNIEn
                                                  size(input.wide("actionBytes"))};
         rgn::RobotBuilder builder(std::bit_cast<std::uint64_t>(owner),
                                   {std::bit_cast<std::uint64_t>(body)});
-        auto bridge = configureRobot(*env, builder, profile, world, host, limits);
+        auto bridge = configureRobot(*env, builder, profile, world, regional, host, limits);
         rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
         rgn::WorkContext context{work, *std::pmr::new_delete_resource()};
         auto result = builder.navigateTo(
