@@ -69,8 +69,8 @@ struct CapturedMovements {
                 const auto input = patch.generation->durations;
                 work.take(input.size(), work.limits.maximumDurations, work.statistics.durations);
                 durations.back().assign(input.begin(), input.end());
-                overrides.back().generation =
-                    MovementGeneration{patch.generation->maximumDistance, durations.back()};
+                overrides.back().generation = *patch.generation;
+                overrides.back().generation->durations = durations.back();
             }
         }
     }

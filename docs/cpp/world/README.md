@@ -61,3 +61,20 @@ For a dash, choose the permitted initial states, available durations and resulti
 Callbacks should honor work and scratch quotas, report unavailable geometry explicitly and avoid reentering the active owner. Do not retain a borrowed sink or callback context. Use the snapshot for planning and the current world for admission. When a door closes or a body changes, publish the proper revision and follow [repair and restart](../navigation/README.md#repair-or-restart).
 
 The [getting-started example](../getting-started/README.md) shows a minimal host. The [execution guide](../control/README.md#observed-execution) covers how to apply a proposed phase.
+
+## Derive reach from the selected movement
+
+```cpp
+const std::array durations{0.75, 1.0};
+const std::array entries{
+    rgn::MovementCatalogueInput{"step", modelRevision, description,
+        rgn::MovementGeneration::automatic(durations)}
+};
+auto built = rgn::MovementCatalogueBuilder()
+    .entries(entries)
+    .build(catalogueRevision, catalogueLimits, work, memory);
+```
+
+With a spatial description, a declared maximum range of 2.3 keeps a 2.09-unit proposal eligible. A profile replacing the declaration gets the replacement's range. To deliberately shorten discovery, supply `rgn::MovementGeneration{2.0, durations}`. A request cannot widen that cap or add durations. Opaque models require an explicit distance. Inspect `entry->generation().reach` for the policy and `entry->choice().maximumDistance` for the resolved 3D filter.
+
+With a gravity-plane description, vertical travel has no bound from the horizontal range alone. Automatic reach keeps all finite distances among the provider's possible neighbors. It may visit many candidates on dense Ground maps. Limit the sampled region and grant work explicitly. Duration, velocity, contact and full-body clearance still require physical validation. This option does not invent states, crossing ports or movement variants. Rebuild consumers of the native headers together when updating this API.

@@ -28,3 +28,18 @@ The [Linux Debug baseline](autonomy-reach-explicit.svg) used 18,000 sweeps, perf
 | Body world validation | 8.4% | 0.0% |
 
 Rebuilding catalogues in this pilot intentionally exercises setup. Production callers should share the immutable catalogue. These shares do not predict the cost distribution of a large streamed world.
+
+## Model-derived reach
+
+The selected declaration now supplies the discovery distance on request. The six cases above passed again with automatic reach for the five unrestricted cases. The negative control retains the original explicit limit. The profile suite also checked spatial re-resolution from 2.3 to 3.1, immutable inherited entries, an explicit cap of 2, refusal to widen it through a request, and opaque replacement with and without a cap. Each platform passed 25 targeted CTest cases covering generated graphs, destination ranking, catalogue, selection, configuration capture and profiles.
+
+Windows x64 Release used 13 alternating process pairs of `profile-ground-reach 2200` and `profile-model-reach 2200`, discarding the first 200 sweeps per process. Each mode retained 26,000 observations.
+
+| Mode | Median / p95 per sweep | Credits | Tracked allocations | Peak / final bytes |
+|---|---:|---:|---:|---:|
+| Explicit | 19.2 / 37.4 µs | 201 | 72 | 1,072 / 0 |
+| From model | 19.0 / 36.2 µs | 201 | 72 | 1,072 / 0 |
+
+The median difference of paired medians was zero. Both modes retain the reach policy and peak eight bytes above the original binary on this fixture. This is a correctness change. The two-anchor fixture cannot measure the worst case of a dense gravity-plane query.
+
+The [automatic trace](autonomy-reach-automatic.svg) repeated the [baseline procedure](autonomy-reach-explicit.svg), collecting 1,110 samples and 813 retained folded stacks. Catalogue build accounted for 29.5% inclusive and 1.3% exclusive, preparation 27.9% and 0.7%, Ground source build 22.6% and 0.1%, and body validation 9.0% and 0.1%. No spatial index acceleration is claimed for a projected range.

@@ -100,7 +100,7 @@ struct Working {
     explicit Working(const ResolvedMovement& source)
         : description(source.entry->description()), model(source.entry->choice().model),
           revision(source.entry->modelRevision()),
-          generation{source.entry->choice().maximumDistance, source.entry->choice().durations},
+          generation(source.entry->generation()),
           origins(source.origins) {}
 };
 class Resolution {
@@ -172,7 +172,7 @@ public:
             require(entry.key().size() <= limits_.maximumKeyBytes - keys, Issue::keyLimit);
             keys += entry.key().size();
             charge(entry.key().size());
-            generation({entry.choice().maximumDistance, entry.choice().durations}, durations);
+            generation(entry.generation(), durations);
             require(entry.choice().model->revision() == entry.modelRevision(), Issue::stale);
         }
         index(profileIndex_, profile_);
@@ -275,6 +275,8 @@ public:
             value.generation = *patch->generation;
             value.origins.generation = origin;
         }
+        const auto reach = movement_detail::resolveReach(value.generation, value.description);
+        require(reach == Issue::ready, reach);
         value.changed = true;
     }
     void restrictive(MovementGeneration requested, MovementGeneration allowed) {
@@ -359,9 +361,10 @@ public:
                   patch(profilePatches_, original->entry->key()),
                   ConfigurationOrigin::profile);
             const auto* change = patch(requestPatches_, original->entry->key());
-            if (change && change->generation)
-                restrictive(*change->generation, value.generation);
+            const auto allowed = value.generation;
             apply(value, change, ConfigurationOrigin::request);
+            if (change && change->generation)
+                restrictive(value.generation, allowed);
             require(original->entry->key().size() <= limits_.maximumKeyBytes - keys,
                     Issue::keyLimit);
             keys += original->entry->key().size();

@@ -4,6 +4,9 @@
 #include <rgn/support/quota_resource.h>
 
 namespace rgn::movement_detail {
+// Normalize the reach against the final declaration before storing a choice.
+MovementCatalogueStatus resolveReach(MovementGeneration&,
+                                     const std::optional<MovementDescription>&) noexcept;
 // Allocation only, after the caller used the common declaration validator.
 // Reusing a configured model preserves its description for later typed overrides.
 struct CatalogueAccess {

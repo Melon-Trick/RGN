@@ -8,9 +8,20 @@
 #include <vector>
 
 namespace rgn {
+enum class MovementReach {
+    explicitDistance,
+    fromModel
+};
 struct MovementGeneration {
+    // Existing explicit distances restrict discovery independently of physics.
+    // In automatic mode this field is filled by catalogue/profile resolution.
     double maximumDistance;
     std::span<const double> durations;
+    MovementReach reach{MovementReach::explicitDistance};
+
+    static MovementGeneration automatic(std::span<const double> durations) noexcept {
+        return {0, durations, MovementReach::fromModel};
+    }
 };
 struct MovementCatalogueInput {
     std::string_view key;
@@ -65,6 +76,9 @@ public:
     MovementChoice choice() const noexcept {
         return {model_, maximumDistance_, durations_};
     }
+    MovementGeneration generation() const noexcept {
+        return {maximumDistance_, durations_, reach_};
+    }
     bool externalModel() const noexcept {
         return !description_;
     }
@@ -82,6 +96,7 @@ private:
     std::shared_ptr<const MovementModel> model_;
     SourceRevision revision_;
     double maximumDistance_;
+    MovementReach reach_;
     std::pmr::vector<double> durations_;
 };
 namespace movement_detail {

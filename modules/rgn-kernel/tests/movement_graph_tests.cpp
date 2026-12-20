@@ -809,10 +809,8 @@ enum class ReachCase {
     projected
 };
 
-void checkGroundReach(GroundFixture& fixture,
-                      ReachCase scenario,
-                      WorkBudget& work,
-                      Memory& memory) {
+void checkGroundReach(
+    GroundFixture& fixture, ReachCase scenario, bool automatic, WorkBudget& work, Memory& memory) {
     AnchorsOnly sampler;
     rgn_tests::BoxWorld world;
     auto first = fixture.initial;
@@ -841,7 +839,10 @@ void checkGroundReach(GroundFixture& fixture,
     const double radius = scenario == ReachCase::shortFilter ? 2.0
                           : projected                        ? 3.0
                                                              : spec.limits.maximumRange;
-    const std::array entries{MovementCatalogueInput{"step", {20, 1}, spec, {radius, times}}};
+    const auto generation = automatic && scenario != ReachCase::shortFilter
+                                ? MovementGeneration::automatic(times)
+                                : MovementGeneration{radius, times};
+    const std::array entries{MovementCatalogueInput{"step", {20, 1}, spec, generation}};
     auto built = MovementCatalogueBuilder().entries(entries).build(
         {40, 1}, {1, 4, 1, 1 << 20}, work, memory);
     require(bool(built.catalogue), "ground reach catalogue");
@@ -883,7 +884,7 @@ void checkGroundReach(GroundFixture& fixture,
                 "independent physical refusal");
     }
 }
-void groundReach(unsigned count, bool measure = false) {
+void groundReach(unsigned count, bool automatic, bool measure = false) {
     GroundFixture fixture;
     for (unsigned i = 0; i < count; ++i) {
         WorkBudget work(credits);
@@ -895,7 +896,7 @@ void groundReach(unsigned count, bool measure = false) {
                                     ReachCase::support,
                                     ReachCase::blocked,
                                     ReachCase::projected})
-            checkGroundReach(fixture, scenario, work, memory);
+            checkGroundReach(fixture, scenario, automatic, work, memory);
         const auto elapsed = std::chrono::steady_clock::now() - start;
         require(!memory.live, "reach sweep releases its source and catalogue");
         if (measure)
@@ -1124,8 +1125,11 @@ unsigned profileNumber(std::string_view value) {
 }
 int main(int argc, char** argv) {
     try {
-        if (argc == 3 && std::string_view(argv[1]) == "profile-ground-reach") {
-            groundReach(profileNumber(argv[2]), true);
+        if (argc == 3
+            && (std::string_view(argv[1]) == "profile-ground-reach"
+                || std::string_view(argv[1]) == "profile-model-reach")) {
+            groundReach(
+                profileNumber(argv[2]), std::string_view(argv[1]) == "profile-model-reach", true);
             return 0;
         }
         if (argc == 5 && std::string_view(argv[1]) == "profile-volume-ranking") {
@@ -1151,7 +1155,8 @@ int main(int argc, char** argv) {
             physicalRanking();
         else if (category == "rank-ground") {
             rankGroundAnchors();
-            groundReach(1);
+            groundReach(1, false);
+            groundReach(1, true);
         } else if (category == "rank-volume")
             rankVolumeCoverage();
         else

@@ -5,9 +5,31 @@
 #include <rgn/support/shared_resource_allocator.h>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace rgn {
 namespace movement_detail {
+MovementCatalogueStatus
+resolveReach(MovementGeneration& generation,
+             const std::optional<MovementDescription>& description) noexcept {
+    using Status = MovementCatalogueStatus;
+    if (generation.reach == MovementReach::explicitDistance)
+        return Status::ready;
+    if (generation.reach != MovementReach::fromModel)
+        return Status::invalidSettings;
+    if (!description)
+        return Status::unsupported;
+    // O(1) time and storage per changed entry, independent of graph size.
+    // Spatial prediction checks the same displacement length as the sources.
+    // A projected range says nothing about displacement along gravity. Keep
+    // all finite 3D distances in that case, leaving projected checks to the
+    // model. Worst case O(N*C) per Ground expansion for N states and C choices,
+    // still under the existing credit ceiling, with no retained edge list.
+    generation.maximumDistance = description->metric == MovementMetric::spatial
+                                     ? description->limits.maximumRange
+                                     : std::numeric_limits<double>::max();
+    return Status::ready;
+}
 struct CatalogueStorage {
     CatalogueStorage(SourceRevision r, std::pmr::memory_resource& memory)
         : revision(r), entries(&memory) {}
@@ -33,7 +55,7 @@ CatalogueMovement::CatalogueMovement(std::string_view key,
                                      MovementGeneration generation,
                                      std::pmr::memory_resource& memory)
     : key_(key, &memory), description_(description), model_(std::move(model)), revision_(revision),
-      maximumDistance_(generation.maximumDistance),
+      maximumDistance_(generation.maximumDistance), reach_(generation.reach),
       durations_(generation.durations.begin(), generation.durations.end(), &memory) {}
 std::shared_ptr<const CatalogueMovement>
 movement_detail::CatalogueAccess::create(std::string_view key,
@@ -170,11 +192,14 @@ MovementCatalogueBuild MovementCatalogueBuilder::build(SourceRevision revision,
                     require(bool(model), Status::invalidSettings);
                     require(model->revision() == input.modelRevision, Status::stale);
                 }
+                auto generation = input.generation;
+                const auto reach = movement_detail::resolveReach(generation, description);
+                require(reach == Status::ready, reach);
                 changes.push_back(movement_detail::CatalogueAccess::create(input.key,
                                                                            description,
                                                                            std::move(model),
                                                                            input.modelRevision,
-                                                                           input.generation,
+                                                                           generation,
                                                                            memory));
             };
             for (const auto& input : entries_)

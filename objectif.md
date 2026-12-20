@@ -61,7 +61,7 @@ Le comparateur Robot couvre les trajets standard, régionaux et le contrôle pla
 La dernière qualification P0.4 attend une trace hôte exploitable. Les contrôles de génération sur géométrie locale peuvent avancer indépendamment.
 
 - [x] [Isoler le filtre de génération](docs/evidence/autonomy-reach.md) sur six cas C++ et mesurer le témoin. Une limite explicite de 2 écarte le déplacement de 2,09 que la préparation physique accepte avec une portée de 2,3.
-- [ ] Déduire sur demande la portée de la déclaration effective. Garder les restrictions explicites et les plafonds de requête. Tester les remplacements de profil, les mouvements opaques et les métriques projetées.
+- [x] [Déduire la portée de la déclaration effective](docs/cpp/world/README.md#derive-reach-from-the-selected-movement) en C++. [25 tests par plateforme et mesures](docs/evidence/autonomy-reach.md#model-derived-reach). Garder les restrictions explicites et les plafonds de requête. Tester les remplacements de profil, les mouvements opaques et les métriques projetées.
 - [ ] Vérifier les variantes terminales, les révisions, la couverture partielle, la capacité et les candidats Ground et Volume. Mesurer aussi le cas dense et les refus.
 - [ ] Développer les six profils en paramètres vérifiables. Comparer les transitions de deux profils sur la même carte, sans modifier son graphe.
 - [ ] Exposer la composition native en Java, comparer les résultats, publier les mesures et les exemples.

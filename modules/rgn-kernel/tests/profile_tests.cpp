@@ -85,7 +85,54 @@ const ResolvedMovement& movement(const NavigationConfiguration& value, std::stri
             return entry;
     throw std::runtime_error("missing resolved movement");
 }
+void modelReach() {
+    Fixture f;
+    WorkBudget work(credits);
+    auto spec = description();
+    spec.limits.maximumRange = 2.3;
+    const auto automatic = MovementGeneration::automatic(times);
+    const std::array entries{MovementCatalogueInput{"host.base", {1, 1}, spec, automatic}};
+    auto common = MovementCatalogueBuilder().entries(entries).build(
+        {30, 2}, limits.movements, work, f.memory);
+    require(bool(common.catalogue), "automatic catalogue");
+    f.catalogue = std::move(common.catalogue);
+    const auto original = f.catalogue->find("host.base");
+    require(original->choice().maximumDistance == 2.3
+                && original->generation().reach == MovementReach::fromModel,
+            "declared spatial reach");
+    spec.limits.maximumRange = 3.1;
+    std::array patch{
+        MovementOverride{"host.base", MovementDefinitionOverride{{1, 2}, spec}, {}, {}}};
+    auto changed = f.builder(only, patch).resolve({60, 1}, limits, work, f.memory);
+    require(changed.configuration
+                && changed.configuration->movementChoices().front().maximumDistance == 3.1
+                && original->choice().maximumDistance == 2.3,
+            "new profile derives its own reach");
+    patch.front().generation = MovementGeneration{2, times};
+    auto restricted = f.builder(only, patch).resolve({60, 2}, limits, work, f.memory);
+    require(restricted.configuration
+                && restricted.configuration->movementChoices().front().maximumDistance == 2,
+            "explicit cap remains narrower");
+    const std::array requests{MovementOverride{"host.base", {}, {}, automatic}};
+    const MovementRequestOverrides request{std::nullopt, requests};
+    require(f.builder(only, patch)
+                    .movementRequest(request, {50, 1})
+                    .resolve({60, 3}, limits, work, f.memory)
+                    .status
+                == ConfigurationStatus::forbiddenOverride,
+            "automatic request cannot widen explicit cap");
+    patch.front().definition =
+        MovementDefinitionOverride{{9, 1}, std::shared_ptr<const MovementModel>(f.opaque)};
+    patch.front().generation.reset();
+    require(f.builder(only, patch).resolve({60, 4}, limits, work, f.memory).movementIssue
+                == Issue::unsupported,
+            "opaque replacement needs a declared cap");
+    patch.front().generation = MovementGeneration{2, times};
+    require(bool(f.builder(only, patch).resolve({60, 5}, limits, work, f.memory).configuration),
+            "opaque replacement with explicit cap");
+}
 void resolution() {
+    modelReach();
     Fixture f;
     WorkBudget work(credits);
     const std::array<double, 1> two{2};
