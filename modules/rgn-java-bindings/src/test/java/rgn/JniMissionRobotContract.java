@@ -537,18 +537,19 @@ public final class JniMissionRobotContract {
         require(journey.finished(), "Journey exceeds tick bound");
     }
 
-    private static void standard() {
-        var host = new Host(500, false);
-        var trace = new ArrayList<Evidence>();
+    private static void explicitJourney(Host host, List<Evidence> trace, long[] times) {
         try (var journey = standardReady(host, null)) {
             for (int tick = 0; tick < MAX_POLLS + MAX_COMMANDS && !journey.finished(); ++tick) {
                 var result = journey.tick(tick, host.body.current, STEP, WORK);
-                require(result.status() == MissionStatus.READY && result.cause().isEmpty(),
-                        "Explicit tick " + result);
+                if (result.status() != MissionStatus.READY || result.cause().isPresent())
+                    throw new AssertionError("Explicit tick " + result);
                 if (result.command().isEmpty())
                     continue;
                 var command = result.command().orElseThrow();
-                require(journey.pendingMovement().orElseThrow().equals(command), "One pending identity");
+                if (times[0] == 0)
+                    times[0] = System.nanoTime();
+                if (trace != null)
+                    require(journey.pendingMovement().orElseThrow().equals(command), "One pending identity");
                 var refs = command.kind() == CommandKind.ADVANCE
                     ? journey.samplePending(command.sequence(), host.body.current.source(), WORK, BYTES)
                           .references().orElseThrow()
@@ -556,13 +557,22 @@ public final class JniMissionRobotContract {
                 var receipt = host.body.apply(command, refs);
                 require(journey.receiveMovement(receipt, WORK).status() == MissionStatus.READY,
                         "Standard receipt");
-                trace.add(evidence(host, command, receipt));
+                if (times[1] == 0 && host.body.current.state().position().x() != 0)
+                    times[1] = System.nanoTime();
+                if (trace != null)
+                    trace.add(evidence(host, command, receipt));
             }
             require(journey.phase() == RobotJourney.Phase.ARRIVED && journey.finished() &&
                         journey.failure() == MissionStatus.READY &&
                         journey.navigation().orElseThrow().execution().orElseThrow().arrival()
                             .orElseThrow().equals(host.body.current), "Retained real arrival");
         }
+    }
+
+    private static void standard() {
+        var host = new Host(500, false);
+        var trace = new ArrayList<Evidence>();
+        explicitJourney(host, trace, new long[2]);
         var automatic = new Host(500, false);
         var actuator = new Actuator(automatic, new long[2]);
         actuator.trace = new ArrayList<>();
@@ -726,7 +736,7 @@ public final class JniMissionRobotContract {
         throw new AssertionError("manual journey exceeded the command limit");
     }
 
-    private static void measure(boolean standard, int warmup, int count) {
+    private static void measure(String mode, int warmup, int count) {
         require(warmup >= 0 && count > 0, "positive benchmark count");
         var bean = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
         long id = Thread.currentThread().threadId();
@@ -735,10 +745,12 @@ public final class JniMissionRobotContract {
             var times = new long[2];
             long bytes = bean.getThreadAllocatedBytes(id), cpu = bean.getCurrentThreadCpuTime();
             long start = System.nanoTime();
-            if (standard)
-                measureStandard(host, times);
-            else
-                measureManual(host, times);
+            switch (mode) {
+                case "measure-standard" -> measureStandard(host, times);
+                case "measure-manual" -> measureManual(host, times);
+                case "measure-explicit" -> explicitJourney(host, null, times);
+                default -> throw new IllegalArgumentException(mode);
+            }
             long elapsed = System.nanoTime() - start;
             cpu = bean.getCurrentThreadCpuTime() - cpu;
             bytes = bean.getThreadAllocatedBytes(id) - bytes;
@@ -755,9 +767,8 @@ public final class JniMissionRobotContract {
         if (args.length == 3)
             BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        if (args.length == 4 &&
-            (args[1].equals("measure-manual") || args[1].equals("measure-standard"))) {
-            measure(args[1].equals("measure-standard"), Integer.parseInt(args[2]), Integer.parseInt(args[3]));
+        if (args.length == 4 && args[1].startsWith("measure-")) {
+            measure(args[1], Integer.parseInt(args[2]), Integer.parseInt(args[3]));
             return;
         }
         var category = args[args.length - 1];
