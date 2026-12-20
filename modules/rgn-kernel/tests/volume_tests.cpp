@@ -142,21 +142,26 @@ void queries() {
     const auto all = leaves(volume);
     WorkBudget work(credits);
     WorkContext context{work, memory};
+    const auto below = std::nextafter(8., 0.), above = std::nextafter(8., 16.);
     for (const auto query : {box({1, 1, 1}, {3, 3, 3}),
                              box({4, 5, 7}, {11, 9, 9}),
                              box({8, 0, 0}, {8, 16, 16}),
+                             box({0, 8, 8}, {16, 8, 8}),
+                             box({8, 8, 8}, {8, 8, 8}),
+                             box({below, above, below}, {below, above, below}),
+                             box({above, below, above}, {above, below, above}),
                              domain()}) {
         Collect selected;
         const auto visited = volume.visit(query, selected, scratchBytes, context);
         require(visited.status == VolumeStatus::ready, "bounded regional traversal");
-        std::set<std::uint32_t> expected, actual;
+        std::vector<std::uint32_t> expected, actual;
         for (const auto& cell : all)
             if (cell.bounds.overlaps(query))
-                expected.insert(cell.id.value);
+                expected.push_back(cell.id.value);
         for (const auto& cell : selected.cells)
-            actual.insert(cell.id.value);
+            actual.push_back(cell.id.value);
         require(actual == expected,
-                "spatial pruning enumerates every intersecting leaf, including touching faces");
+                "pruning preserves leaf order and exact face, edge and corner contacts");
     }
     const auto center = volume.locate({4, 8, 8}, context);
     require(center.status == VolumeStatus::ready && center.cell->region == VolumeRegion::free,
@@ -494,9 +499,16 @@ void resources() {
                 && unfinished.check.region == VolumeRegion::unknown,
             "the final root visit credit is required before certifying the envelope");
 }
-void profile(unsigned repetitions) {
-    require(repetitions > 0, "positive profile repetitions");
+unsigned positiveCount(std::string_view text) {
+    unsigned count{};
+    const auto parsed = std::from_chars(text.data(), text.data() + text.size(), count);
+    require(parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size() && count > 0,
+            "positive profile count");
+    return count;
+}
+void profile(unsigned repetitions, unsigned queries, bool details) {
     std::uint64_t buildWork{}, queryWork{}, checksum{};
+    std::uint64_t allocations{}, visited{}, offered{};
     std::size_t peak{}, resident{}, control{}, temporary{}, largestCells{};
     const auto space = box({0, 0, 0}, {64, 64, 64});
     for (unsigned repeat = 0; repeat < repetitions; ++repeat)
@@ -528,7 +540,8 @@ void profile(unsigned repetitions) {
             largestCells = std::max(largestCells, result.statistics.cells);
             temporary = std::max(temporary, result.statistics.peakTemporaryBytes);
             WorkContext context{work, memory};
-            for (unsigned query = 0; query < 200; ++query) {
+            const auto beforeQueries = memory.allocations;
+            for (unsigned query = 0; query < queries; ++query) {
                 const Vec3 point{
                     1. + (query * 13) % 62, 1. + (query * 29) % 62, 1. + (query * 47) % 62};
                 const auto located = result.volume->locate(point, context);
@@ -539,10 +552,13 @@ void profile(unsigned repetitions) {
                 const auto body =
                     result.volume->classify(box(point - half, point + half), scratchBytes, context);
                 require(body.check.status == VolumeStatus::ready, "profile full envelope query");
+                visited += body.statistics.visitedCells;
+                offered += body.statistics.offeredCells;
                 checksum += located.cell->id.value + static_cast<unsigned>(body.check.region);
                 temporary = std::max(temporary, body.statistics.peakTemporaryBytes);
             }
             queryWork += work.used() - before;
+            allocations += memory.allocations - beforeQueries;
             peak = std::max(peak, memory.peak);
             result.volume.reset();
             require(memory.live == 0, "profile iteration releases all buffers");
@@ -552,7 +568,7 @@ void profile(unsigned repetitions) {
     std::printf(
         "volume profile repetitions=%u scenes=3 queries=%u largest-cells=%zu retained=%zu peak-upstream=%zu control=%zu scratch=%zu build-work=%llu query-work=%llu checksum=%llu\n",
         repetitions,
-        200,
+        queries,
         largestCells,
         resident,
         peak,
@@ -561,6 +577,11 @@ void profile(unsigned repetitions) {
         static_cast<unsigned long long>(buildWork),
         static_cast<unsigned long long>(queryWork),
         static_cast<unsigned long long>(checksum));
+    if (details)
+        std::printf("query allocations=%llu visited=%llu offered=%llu\n",
+                    static_cast<unsigned long long>(allocations),
+                    static_cast<unsigned long long>(visited),
+                    static_cast<unsigned long long>(offered));
 }
 } // namespace
 int main(int argc, char** argv) {
@@ -568,13 +589,8 @@ int main(int argc, char** argv) {
         require(argc >= 2, "volume category");
         const std::string_view category = argv[1];
         if (category == "profile") {
-            require(argc == 3, "profile repetitions");
-            unsigned count{};
-            const std::string_view text = argv[2];
-            const auto parsed = std::from_chars(text.data(), text.data() + text.size(), count);
-            require(parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size(),
-                    "profile count syntax");
-            profile(count);
+            require(argc == 3 || argc == 4, "profile repetitions [queries per scene]");
+            profile(positiveCount(argv[2]), argc == 4 ? positiveCount(argv[3]) : 200, argc == 4);
             return 0;
         }
         require(argc == 2, "volume category takes no extra arguments");

@@ -67,6 +67,22 @@ Aabb subregion(const Aabb& bounds, Vec3 mid, unsigned octant) {
 Aabb subregion(const Aabb& bounds, unsigned octant) {
     return subregion(bounds, bounds.center(), octant);
 }
+// The parent already intersects the query. Only its split planes can exclude
+// children. Strict inequalities keep both halves on face, edge or corner contact.
+// One bit per octant, using the x/y/z bits of the same index as subregion().
+unsigned intersectingOctants(const Aabb& query, Vec3 midpoint) noexcept {
+    constexpr unsigned highX = 0b10101010, highY = 0b11001100, highZ = 0b11110000;
+    const auto low = query.minimum(), high = query.maximum();
+    const auto allowed = [](double minimum, double maximum, double split, unsigned upper) {
+        if (minimum > split)
+            return upper;
+        if (maximum < split)
+            return ~upper;
+        return ~0U;
+    };
+    return allowed(low.x, high.x, midpoint.x, highX) & allowed(low.y, high.y, midpoint.y, highY)
+           & allowed(low.z, high.z, midpoint.z, highZ);
+}
 struct Frame {
     std::uint32_t node;
     Aabb bounds;
@@ -189,13 +205,34 @@ VolumeCellResult Tree::locate(Vec3 point, WorkContext& context) const {
     result.statistics.work = context.work.used() - before;
     return result;
 }
-VolumeCellResult
-Tree::cell(VolumeCellId identity, std::size_t maximumScratch, WorkContext& context) const {
-    VolumeCellResult result{Status::ready, {}, {}};
+// Bounded queries share failure precedence and charge only the delta of the
+// caller's cumulative grant. O(1) accounting with a synchronous callback.
+template <class Result, class Query>
+Result boundedQuery(std::size_t maximumScratch, WorkContext& context, Query query) {
+    Result result{};
+    result.status = Status::ready;
     const auto before = context.work.used();
     QuotaResource scratch(maximumScratch, context.memory);
     try {
         numericalMode();
+        query(result, scratch);
+    } catch (Failure e) {
+        result.status = e.status;
+    } catch (const std::bad_alloc&) {
+        result.status =
+            scratch.exhausted() ? Status::temporaryMemoryLimit : Status::allocationFailure;
+    } catch (...) {
+        result.status = Status::resourceFailure;
+    }
+    if (context.work.exhausted())
+        result.status = Status::workLimit;
+    result.statistics.work = context.work.used() - before;
+    result.statistics.peakTemporaryBytes = scratch.peak();
+    return result;
+}
+VolumeCellResult
+Tree::cell(VolumeCellId identity, std::size_t maximumScratch, WorkContext& context) const {
+    const auto lookup = [&](VolumeCellResult& result, QuotaResource& scratch) {
         require(identity.value < stats.cells, Status::invalidInput);
         charge(context.work);
         auto box = bounds();
@@ -236,44 +273,29 @@ Tree::cell(VolumeCellId identity, std::size_t maximumScratch, WorkContext& conte
             box = subregion(box, static_cast<unsigned>(octant));
         }
         result.cell = VolumeCell{identity, box, kind, depth, !internal};
-    } catch (Failure e) {
-        result.status = e.status;
-    } catch (const std::bad_alloc&) {
-        result.status =
-            scratch.exhausted() ? Status::temporaryMemoryLimit : Status::allocationFailure;
-    } catch (...) {
-        result.status = Status::resourceFailure;
-    }
-    if (context.work.exhausted())
-        result.status = Status::workLimit;
-    result.statistics.work = context.work.used() - before;
-    result.statistics.peakTemporaryBytes = scratch.peak();
-    return result;
+    };
+    return boundedQuery<VolumeCellResult>(maximumScratch, context, lookup);
 }
 VolumeVisitResult Tree::visit(const Aabb& query,
                               VolumeCellSink& sink,
                               std::size_t maximumScratch,
                               WorkContext& context) const {
-    VolumeVisitResult result{Status::ready, {}};
-    const auto before = context.work.used();
-    QuotaResource scratch(maximumScratch, context.memory);
-    const auto offer = [&](VolumeCell cell) {
-        charge(context.work);
-        bool accepted;
-        try {
-            accepted = sink.offer(cell);
-        } catch (const std::bad_alloc&) {
-            throw;
-        } catch (...) {
-            throw Failure{Status::callbackFailure};
-        }
-        require(!context.work.exhausted(), Status::workLimit);
-        numericalMode();
-        require(accepted, Status::stopped);
-        ++result.statistics.offeredCells;
-    };
-    try {
-        numericalMode();
+    const auto traverse = [&](VolumeVisitResult& result, QuotaResource& scratch) {
+        const auto offer = [&](VolumeCell cell) {
+            charge(context.work);
+            bool accepted;
+            try {
+                accepted = sink.offer(cell);
+            } catch (const std::bad_alloc&) {
+                throw;
+            } catch (...) {
+                throw Failure{Status::callbackFailure};
+            }
+            require(!context.work.exhausted(), Status::workLimit);
+            numericalMode();
+            require(accepted, Status::stopped);
+            ++result.statistics.offeredCells;
+        };
         require(contained(query, bounds()), Status::outside);
         charge(context.work);
         ++result.statistics.visitedCells;
@@ -284,14 +306,15 @@ VolumeVisitResult Tree::visit(const Aabb& query,
             unsigned rootNext{};
             std::pmr::vector<Frame> parents(&scratch);
             auto midpoint = frame.bounds.center();
+            auto mask = intersectingOctants(query, midpoint);
             // V inspected cells, depth D: O(V) time + sink costs, O(1) fixed
             // storage for the active frame and the suspended root's cursor.
             // Root bounds and identity are available from the tree, so only
             // suspended non-root frames use O(D) quota-backed scratch.
             // Through depth two, traversal allocates no frames dynamically.
-            // Reuse the exact midpoint for siblings. Compute one on descent
-            // and one on resumption, using one O(1) local Vec3. Visit order,
-            // spatial pruning, rounding checks and public credits stay the same.
+            // Recompute midpoint and mask on descent or resumption using O(1)
+            // extra space. Charge all V inspections in order, building boxes
+            // only for M intersections. O(V) bit tests and O(M) constructions.
             for (;;) {
                 charge(context.work);
                 if (frame.next == children) {
@@ -304,13 +327,14 @@ VolumeVisitResult Tree::visit(const Aabb& query,
                         parents.pop_back();
                     }
                     midpoint = frame.bounds.center();
+                    mask = intersectingOctants(query, midpoint);
                     continue;
                 }
                 const auto octant = frame.next++;
-                const auto box = subregion(frame.bounds, midpoint, octant);
                 ++result.statistics.visitedCells;
-                if (!box.overlaps(query))
+                if (!(mask & (1U << octant)))
                     continue;
+                const auto box = subregion(frame.bounds, midpoint, octant);
                 const auto descriptor = nodes[frame.node];
                 const auto depth = frame.depth + 1;
                 if (branch(descriptor, octant)) {
@@ -320,23 +344,13 @@ VolumeVisitResult Tree::visit(const Aabb& query,
                         parents.push_back(frame);
                     frame = {child(descriptor, octant), box, depth};
                     midpoint = box.center();
+                    mask = intersectingOctants(query, midpoint);
                 } else
                     offer({{id(frame.node, octant)}, box, region(descriptor, octant), depth, true});
             }
         }
-    } catch (Failure e) {
-        result.status = e.status;
-    } catch (const std::bad_alloc&) {
-        result.status =
-            scratch.exhausted() ? Status::temporaryMemoryLimit : Status::allocationFailure;
-    } catch (...) {
-        result.status = Status::resourceFailure;
-    }
-    if (context.work.exhausted())
-        result.status = Status::workLimit;
-    result.statistics.work = context.work.used() - before;
-    result.statistics.peakTemporaryBytes = scratch.peak();
-    return result;
+    };
+    return boundedQuery<VolumeVisitResult>(maximumScratch, context, traverse);
 }
 VolumeRegionResult
 Tree::classify(const Aabb& query, std::size_t scratch, WorkContext& context) const {

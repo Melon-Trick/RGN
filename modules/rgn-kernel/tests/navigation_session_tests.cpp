@@ -8,6 +8,7 @@
 #include "simulation/force_host.h"
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <vector>
@@ -2688,6 +2689,15 @@ StateMachine robotMission(WorkContext& context,
         .machine.value();
 }
 
+struct JourneyTiming {
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point start, firstCommand, firstMotion, released;
+
+    double milliseconds(Clock::time_point event) const {
+        return std::chrono::duration<double, std::milli>(event - start).count();
+    }
+};
+
 struct RobotFixture {
     Fixture fixture;
     Contacts contacts;
@@ -2755,13 +2765,18 @@ struct RobotFixture {
                 "the same authority receives the host receipt");
     }
 
-    void finishMotion(Robot& robot, ForceHost& body, MovementBody identity = {1}) {
+    void finishMotion(Robot& robot,
+                      ForceHost& body,
+                      MovementBody identity = {1},
+                      JourneyTiming* timing = nullptr) {
         for (unsigned count = 0; count < 10000; ++count) {
             const auto status = robot.navigation();
             require(status && status->execution, "the physical owner stays inspectable");
             if (status->awaitingMissionReceipt) {
                 require(!robot.pendingMovement() && !body.snapshot().owner,
                         "the physical owner released before the logical result");
+                if (timing)
+                    timing->released = JourneyTiming::Clock::now();
                 return;
             }
             if (const auto* pending = robot.pendingMovement()) {
@@ -2772,8 +2787,14 @@ struct RobotFixture {
                 require(robot.receiveMovement(receipt, work).status == DecisionStatus::ready,
                         "reconcile the original command without a second submission");
             } else {
-                apply(robot, body, proposal(robot, body, identity));
+                const auto command = proposal(robot, body, identity);
+                if (timing && timing->firstCommand == JourneyTiming::Clock::time_point{})
+                    timing->firstCommand = JourneyTiming::Clock::now();
+                apply(robot, body, command);
             }
+            if (timing && timing->firstMotion == JourneyTiming::Clock::time_point{}
+                && body.snapshot().state.position != fixture.initial.position)
+                timing->firstMotion = JourneyTiming::Clock::now();
         }
         throw std::runtime_error("robot movement did not settle");
     }
@@ -2837,24 +2858,42 @@ void robotProfile() {
             "the selected following policy uses the same physical receipt path");
 }
 
-void robotArrival() {
+void robotArrival(bool measure = false) {
     for (const bool flight : {false, true}) {
         RobotFixture env(flight, flight);
         const auto mission = robotMission(env.operation, true);
         auto robot = env.builder(mission).open(robotLimits, env.operation).robot.value();
+        JourneyTiming timing{};
+        if (measure)
+            timing.start = JourneyTiming::Clock::now();
         env.start(robot);
         env.admit(robot);
-        const auto ticket = robot.navigation()->ticket;
-        require(robot.receiveAction({ticket, MissionActionReceiptKind::succeeded, MissionValue{}},
-                                    env.work)
-                    == DecisionStatus::invalidInput,
-                "only confirmed native motion can finish a navigation action");
-        env.finishMotion(robot, env.target);
+        if (!measure) {
+            const auto ticket = robot.navigation()->ticket;
+            require(robot.receiveAction(
+                        {ticket, MissionActionReceiptKind::succeeded, MissionValue{}}, env.work)
+                        == DecisionStatus::invalidInput,
+                    "only confirmed native motion can finish a navigation action");
+        }
+        env.finishMotion(robot, env.target, {1}, measure ? &timing : nullptr);
         const auto settled = robot.navigation();
         require(settled->execution->phase == ExecutionPhase::completed
                     && env.target.snapshot().state == env.fixture.terminal
                     && robot.state() == robotMoving,
                 "observed arrival comes from the actual ground or volume route");
+        if (measure) {
+            require(timing.firstCommand >= timing.start && timing.firstMotion >= timing.firstCommand
+                        && timing.released >= timing.firstMotion,
+                    "journey timing requires an observed displacement and release");
+            std::printf("latency domain=%s command_ms=%.6f motion_ms=%.6f release_ms=%.6f "
+                        "allocations=%zu peak_bytes=%zu\n",
+                        flight ? "volume" : "ground",
+                        timing.milliseconds(timing.firstCommand),
+                        timing.milliseconds(timing.firstMotion),
+                        timing.milliseconds(timing.released),
+                        env.fixture.memory.allocations,
+                        env.fixture.memory.peak);
+        }
         require(robot.nextAction(env.operation).status == DecisionStatus::ready
                     && !robot.navigation(),
                 "the physical receipt is translated before dispatching siblings");
@@ -3194,8 +3233,8 @@ int main(int argc, char** argv) {
     try {
         require(argc >= 2, "one session category");
         const std::string_view category = argv[1];
-        if (category == "profile" || category == "profile-dstar"
-            || category == "profile-original") {
+        if (category == "profile" || category == "profile-dstar" || category == "profile-original"
+            || category == "robot-latency") {
             require(argc == 3, "explicit profile repetitions");
             unsigned count{};
             const std::string_view value = argv[2];
@@ -3203,6 +3242,11 @@ int main(int argc, char** argv) {
             require(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size()
                         && count > 0,
                     "positive profile count");
+            if (category == "robot-latency") {
+                for (unsigned i = 0; i < count; ++i)
+                    robotArrival(true);
+                return 0;
+            }
             const auto strategy = category == "profile-original" ? searchAlgorithms::dStar
                                   : category == "profile-dstar"  ? searchAlgorithms::dStarLite
                                                                  : searchAlgorithms::lpaStar;
