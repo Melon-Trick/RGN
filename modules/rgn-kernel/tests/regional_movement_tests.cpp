@@ -1,4 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include <rgn/mission/robot.h>
+#include <rgn/mission/robot_regional.h>
 #include <rgn/motion/coordination.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/coordination_permit.h>
@@ -486,6 +488,136 @@ void resources() {
     require(built.status == Status::memoryLimit && !built.window && memory.live == 0
                 && built.statistics.peakBytes == resident,
             "temporary anchor lookup shares the cap and retires both regions on refusal");
+}
+
+// Match the Java declared-node fixture with the existing translated provider.
+// Both integrations consume the same supported, constant-velocity crossings.
+struct RelayGraph final : RegionalRouteTopology {
+    std::uint64_t goal;
+    RegionalMovementPort model{*request().port};
+    explicit RelayGraph(std::uint64_t goal) : goal(goal) {}
+    SourceRevision revision() const noexcept override {
+        return {3, 1};
+    }
+    SearchEvaluation evaluate(SearchState state, WorkContext&) override {
+        return {Status::ready, state.value == goal, 0};
+    }
+    Status expand(SearchState state, SearchTransitionSink& sink, WorkContext&) override {
+        if (state.value < goal)
+            (void)sink.offer({{state.value + 1}, {1}, 1, 0});
+        return Status::ready;
+    }
+    RegionalRouteAnchor anchor(SearchState state, WorkContext&) override {
+        return {Status::ready,
+                RegionalMovementAnchor{{firstRegion.identity + state.value, 1}, {0}}};
+    }
+    RegionalRouteLink
+    link(SearchState from, SearchState to, SearchAction action, WorkContext&) override {
+        require(from.value < goal && to.value == from.value + 1 && action == SearchAction{1},
+                "linear relay graph");
+        return {Status::ready, model};
+    }
+};
+
+struct RelayRobot final : RobotHost {
+    std::shared_ptr<RelayGraph> graph;
+    std::shared_ptr<World> world = std::make_shared<World>();
+    std::shared_ptr<Provider> provider = std::make_shared<Provider>();
+    Host driver;
+    explicit RelayRobot(std::uint64_t count)
+        : graph(std::make_shared<RelayGraph>(count)),
+          driver{{body, world->revision(), 1, 0, endpoint(0), {}}, windowRevision} {}
+    static MovementState endpoint(std::uint64_t index) {
+        return {{10.5 + 2 * static_cast<double>(index), .5, .5},
+                {1, 0, 0},
+                MovementSupport{1 + index},
+                7};
+    }
+    ConditionReading read(PredicateId, const MissionObservationView&, WorkContext&) override {
+        return {DecisionStatus::ready, ConditionTruth::trueValue};
+    }
+    RobotNavigationInput
+    resolveNavigation(const MissionActionOrder&, MovementBody, WorkContext&) override {
+        auto route = std::make_shared<RobotRegionalRoute>(
+            RobotRegionalRoute{graph, provider, {0}, {graph->goal}, {4096, bytes}, 0, 1, .25, .25});
+        return {DecisionStatus::ready,
+                RobotNavigationRequest{world,
+                                       {},
+                                       driver.observed,
+                                       {endpoint(0), {}},
+                                       {endpoint(graph->goal), {}},
+                                       {windowRevision, graph->revision(), {64, 1}},
+                                       53,
+                                       {},
+                                       route}};
+    }
+    bool permitRegional(const RobotRegionalHandoff& handoff,
+                        RobotRegionalPermit& reply,
+                        WorkContext&) override {
+        reply = {handoff, {60, handoff.successor.revision}};
+        driver.permit =
+            HostPermit{reply.identity, handoff.current, handoff.successor, handoff.frontier};
+        return true;
+    }
+};
+
+void robotParity(std::uint64_t count) {
+    auto host = std::make_shared<RelayRobot>(count);
+    TrackingResource resource;
+    WorkBudget grant(1 << 24);
+    WorkContext context{grant, resource};
+    RobotJourneyLimits limits{
+        {{2, 65536, 65536, 0, 0}, 1 << 25, 1, 65536, 1 << 24, 1 << 24, 4096}, 16384, 32768, 8192};
+    const NavigationSettings settings{std::string(searchAlgorithms::dijkstra),
+                                      {2048, 2048, 1 << 21},
+                                      {4096, .001, .001},
+                                      {8, 65536, 65536},
+                                      {.001, .001, .001, .25, 4096},
+                                      4096};
+    auto profile = NavigationConfigurationBuilder()
+                       .common(settings, {6, 1})
+                       .requestPolicy({})
+                       .resolve({7, 1}, 256);
+    require(profile.configuration.has_value(), "resolved relay profile");
+    auto opened = RobotBuilder(51, body)
+                      .usingProfile({*profile.configuration, {}})
+                      .regional(std::make_shared<SearchRegistry>())
+                      .host(host)
+                      .navigateTo(std::int64_t(count), limits, context);
+    auto& journey = opened.journey.value();
+    auto& driver = host->driver;
+    for (unsigned tick = 0; tick < 96 && !journey.finished(); ++tick) {
+        auto next = journey.tick({}, driver.observed, .25, context);
+        if (!next.command)
+            continue;
+        const auto& command = *next.command;
+        const auto receipt = driver.apply(command);
+        require(journey.receiveMovement(receipt, grant).status == DecisionStatus::ready,
+                "one applied regional effect");
+        const auto& sample = driver.observed;
+        const char* kind = command.kind() == MovementCommandKind::begin        ? "BEGIN"
+                           : command.kind() == MovementCommandKind::transition ? "TRANSITION"
+                                                                               : "ADVANCE";
+        std::printf(
+            "rgn-regional %llu %s %llu %llu %llu %llu %llu %.6f %.6f %.6f %llu %d\n",
+            static_cast<unsigned long long>(count),
+            kind,
+            static_cast<unsigned long long>(command.sequence()),
+            static_cast<unsigned long long>(command.execution().identity),
+            static_cast<unsigned long long>(command.regionalRevision()->revision),
+            static_cast<unsigned long long>(
+                command.regionalContinuation() ? command.regionalContinuation()->revision : 0),
+            static_cast<unsigned long long>(sample.version),
+            sample.time,
+            sample.state.position.x,
+            sample.state.velocity.x,
+            static_cast<unsigned long long>(sample.state.support ? sample.state.support->value : 0),
+            int(!sample.owner));
+    }
+    require(journey.arrival() && journey.arrival()->state == RelayRobot::endpoint(count)
+                && journey.navigation()->regional->confirmedTransfers == count - 1
+                && journey.navigation()->regional->residentBytes == 0,
+            "global supported arrival");
 }
 
 struct RollingMetrics {
@@ -1534,7 +1666,10 @@ int main(int argc, char** argv) {
         if (argc != 2)
             return 2;
         const std::string_view category = argv[1];
-        if (category == "passage")
+        if (category == "robot-parity") {
+            for (auto count : {1u, 2u, 3u})
+                robotParity(count);
+        } else if (category == "passage")
             passage();
         else if (category == "coverage")
             coverage();
