@@ -1,7 +1,7 @@
 """Compare bounded C++ and JNI Robot, regional handoff or planar control traces."""
 
 import argparse
-import difflib
+from itertools import zip_longest
 import os
 from pathlib import Path
 import subprocess
@@ -10,25 +10,76 @@ import sys
 from native_platform import cached_path
 
 
-def trace(command, environment=None, *, controls=False, regional=False):
+FIELDS = {
+    "rgn-mission": "kind sequence position_x_e6 time_e6 released".split(),
+    "rgn-planar": "hz analog tick longitudinal_e9 lateral_e9 turn_rate_e9 retained".split(),
+    "rgn-regional": ("windows kind sequence execution window permit observation time "
+                     "position_x velocity_x support released").split(),
+}
+
+
+def first_divergence(reference, candidate):
+    """Compare in order, without aligning a later observation to a different command."""
+    # O(n) through the first different row, O(1) extra space for these fixed-width records.
+    for index, (expected, actual) in enumerate(zip_longest(reference, candidate), 1):
+        if expected == actual:
+            continue
+        if expected is None:
+            return f"row {index}: unexpected record {actual!r}"
+        if actual is None:
+            return f"row {index}: missing record {expected!r}"
+        left, right = expected.split(), actual.split()
+        names = ["family", *FIELDS[left[0]]]
+        for column, (want, got) in enumerate(zip_longest(left, right)):
+            if want != got:
+                field = names[column] if column < len(names) else "extra field"
+                return f"row {index}, {field}: expected {want!r}, got {got!r}"
+        return f"row {index}: different whitespace"
+    return None
+
+
+def validate_reference(rows, family):
+    """Reject the same incomplete fixture on both sides of a comparison."""
+    def keys():
+        if family == "rgn-planar":
+            for _ in range(3):
+                for hz in (20, 40, 80):
+                    for analog in (0, 1):
+                        for tick in range(3 * hz):
+                            yield (hz, analog, tick)
+        elif family == "rgn-regional":
+            for windows in (1, 2, 3):
+                for sequence in range(1, 9 * windows + 1):
+                    yield (windows, sequence, int(sequence == 9 * windows))
+        else:
+            for sequence in range(1, 19):
+                yield (sequence, int(sequence == 18))
+
+    commands = iter(rows)
+    for index, key in enumerate(keys(), 1):
+        parts = next(commands, "").split()
+        if len(parts) != len(FIELDS[family]) + 1 or parts[0] != family:
+            raise ValueError(f"{family} row {index}: missing or malformed reference")
+        if family == "rgn-planar":
+            observed = parts[1:4]
+        elif family == "rgn-regional":
+            observed = [parts[1], parts[3], parts[-1]]
+        else:
+            observed = [parts[2], parts[-1]]
+        if observed != list(map(str, key)):
+            raise ValueError(f"{family} row {index}: expected {key}, got {observed}")
+    if family == "rgn-mission" and next(commands, None) != "rgn-mission DONE":
+        raise ValueError("Missing mission completion")
+    if next(commands, None) is not None:
+        raise ValueError(f"Unexpected records after {family} completion")
+
+
+def trace(family, command, environment=None):
     result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=60)
     if result.returncode or "WARNING in native method" in result.stdout + result.stderr:
         raise RuntimeError(result.stdout + result.stderr)
-    prefix = "rgn-planar " if controls else "rgn-regional " if regional else "rgn-mission "
-    rows = [line for line in result.stdout.splitlines() if line.startswith(prefix)]
-    if controls:
-        if len(rows) != 3 * 2 * 3 * sum((20, 40, 80)):
-            raise RuntimeError(f"Incomplete planar control trace ({len(rows)} rows)")
-    elif regional:
-        for windows in (1, 2, 3):
-            commands = [row for row in rows if row.startswith(f"rgn-regional {windows} ")]
-            if len(commands) != 9 * windows or commands[-1].split()[-1] != "1":
-                raise RuntimeError(f"Incomplete regional trace for {windows} windows")
-        if len(rows) != 54:
-            raise RuntimeError("Unexpected regional trace length")
-    elif not 2 <= len(rows) <= 65 or rows[-1] != "rgn-mission DONE":
-        raise RuntimeError("Missing bounded mission trace\n" + result.stdout + result.stderr)
-    return rows
+    prefix = family + " "
+    return [line for line in result.stdout.splitlines() if line.startswith(prefix)]
 
 
 def main():
@@ -47,25 +98,26 @@ def main():
     runtime = {**os.environ,
                "PATH": os.pathsep.join((str(compiler.parent), os.environ.get("PATH", "")))}
     case = "parity" if args.controls else "robot-parity"
-    native = trace([executable.resolve(strict=True), case], runtime, controls=args.controls,
-                   regional=args.regional)
+    record = "rgn-planar" if args.controls else "rgn-regional" if args.regional else "rgn-mission"
+    native = trace(record, [executable.resolve(strict=True), case], runtime)
+    validate_reference(native, record)
     family = ("JniRegionalRobot" if args.regional else
               "PlanarControls" if args.controls else "JniMissionRobot")
     classpath = os.pathsep.join(str(path.resolve(strict=True)) for path in (args.classes, args.jar))
     binding = [args.java.resolve(strict=True), "--enable-native-access=ALL-UNNAMED", "-Xcheck:jni",
                "-cp", classpath, f"rgn.{family}Contract", args.jni.resolve(strict=True)]
     if args.regional:
-        comparisons = [("Java regional", trace([*binding, "parity"], regional=True))]
+        comparisons = [("Java regional", trace(record, [*binding, "parity"]))]
     elif args.controls:
-        comparisons = [("Java planar", trace([*binding, "tracking"], controls=True))]
+        comparisons = [("Java planar", trace(record, [*binding, "tracking"]))]
     else:
-        comparisons = [("C++ journey", trace([executable, "robot-journey-parity"], runtime)),
-                       ("Java mission", trace([*binding, "journey"])),
-                       ("Java journey", trace([*binding, "standard"]))]
+        comparisons = [("C++ journey", trace(record, [executable, "robot-journey-parity"], runtime)),
+                       ("Java mission", trace(record, [*binding, "journey"])),
+                       ("Java journey", trace(record, [*binding, "standard"]))]
     for label, rows in comparisons:
-        if native != rows:
-            sys.stderr.writelines(difflib.unified_diff(
-                [row + "\n" for row in native], [row + "\n" for row in rows], suite, label))
+        difference = first_divergence(native, rows)
+        if difference is not None:
+            print(f"{suite} vs {label}: {difference}", file=sys.stderr)
             return 1
     if args.regional:
         print(f"{len(native)} matching regional commands and observations in C++ and Java")
