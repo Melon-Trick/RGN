@@ -4,6 +4,8 @@ Use `Robot.builder(...).navigateTo(...)` when the application knows the destinat
 
 When the provider loads the route one region at a time, choose [regional navigation](regional.md). Both modes use the same tick and receipt protocol.
 
+To diagnose differences offline, enable [recording and replay](replay.md) before driving a command-returning journey.
+
 ## Open on the observation thread
 
 Give each live body a distinct owner lifetime and each physical execution a unique revision. Supply a resolved profile, a navigation context and a `RobotHost`. In `resolveNavigation`, read the destination from the order input and return the live world, planning snapshot, initial observation, endpoints and revisions. The key below is an application identifier. Its meaning belongs to the host.

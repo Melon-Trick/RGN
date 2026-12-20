@@ -640,7 +640,7 @@ The mission layer selects what to do; movement execution confirms what actually 
 | Actions, orders and resources | `MissionActionBuilder`, `action.h` | `MissionAction`, `MissionActionPlan`, `MissionActionRun` |
 | Integration with navigation | `RobotBuilder`, `Robot`, `RobotHost` | `Robot.builder`, `Robot`, `RobotHost` |
 | Single destination | [RobotBuilder::navigateTo and RobotJourney](cpp/missions/journey.md) | [Robot.builder(...).navigateTo and RobotJourney](java/missions/journey.md) |
-| Offline journey verification | [RobotTraceWriter and RobotReplay](cpp/missions/replay.md) | Native capture and replay only |
+| Offline journey verification | [RobotTraceWriter and RobotReplay](cpp/missions/replay.md) | [RobotTrace and Robot.Builder.replayTo](java/missions/replay.md) |
 | One destination across streamed regions | [RobotBuilder::regional](cpp/missions/regional.md) | [Robot.Builder.regional and RobotRegional](java/missions/regional.md) |
 
 Conditions support `all`, `any`, `negate`, `exclusiveOr`, `exactlyOne`, and host predicate `test`. Results can be true, false or unknown; a callback may also refuse under its work/validity contract. Decisions support ordered `ifThen`, `elseIf`, `otherwise`, `onUnknown`. Unknown is not false.
@@ -1010,7 +1010,7 @@ Base: `modules/rgn-java-bindings/src/main/java/rgn/`, with generated public type
 | `rgn.geometry` | `Bounds`, `GeometryException`, `PlacementRotation`, `Rotation`, `Triangle`, `Vec3` |
 | `rgn.geometry.ground` | `GroundFrame`, `GroundMesh` |
 | `rgn.geometry.volume` | `VolumeGeometry`, `VolumeProvider` |
-| `rgn.mission` | `MissionAction`, `MissionActionPlan`, `MissionActionRun`, `MissionCondition`, `MissionDecision`, `MissionEvent`, `MissionFact`, `MissionInstance`, `MissionStatistics`, `MissionStatus`, `MissionSubmachine`, `MissionValue`, `Robot`, `RobotHost`, `RobotJourney`, `RobotRegional`, `StateMachine` |
+| `rgn.mission` | `MissionAction`, `MissionActionPlan`, `MissionActionRun`, `MissionCondition`, `MissionDecision`, `MissionEvent`, `MissionFact`, `MissionInstance`, `MissionStatistics`, `MissionStatus`, `MissionSubmachine`, `MissionValue`, `Robot`, `RobotHost`, `RobotJourney`, `RobotRegional`, `RobotTrace`, `StateMachine` |
 | `rgn.motion.avoidance` | `AvoidanceSnapshot`, `AvoidanceTrace`, `Contingency`, `NeighborIndex`, `NeighborSnapshot`, `SeparationProof` |
 | `rgn.motion.controls` | `PlanarControls`, `PlanarDrive` |
 | `rgn.motion.following` | `OrientedFollowing`, `PathFollowing`, `ProfileFollowing` |
