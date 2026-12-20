@@ -4,6 +4,7 @@
 #include "support/ground_scene.h"
 #include "support/volume_scene.h"
 #include <array>
+#include <chrono>
 #include <cstdio>
 #include <functional>
 #include <limits>
@@ -991,7 +992,40 @@ void configureFollowing(NavigationProfileBuilder& builder) {
         .guideRecovery(2)
         .end();
 }
+void capturedLookAhead() {
+    rgn_tests::TrackingResource memory;
+    for (unsigned layer = 0; layer < 3; ++layer) {
+        WorkBudget work(credits);
+        auto common = settings();
+        common.steering = localSettings();
+        auto selection = followingParameters();
+        selection.strategy = steeringAlgorithms::seek;
+        selection.adaptive = AdaptiveFollowingSettings{.25, .6, 8};
+        NavigationFollowingSettings follow{selection, followingWeights, 65536};
+        NavigationOverrides changes;
+        changes.following = follow;
+        NavigationConfigurationBuilder builder;
+        if (!layer)
+            common.following = follow;
+        else if (layer == 1)
+            builder.profile(changes, {2, 1});
+        else
+            builder.request(changes, {4, 1});
+        auto captured = builder.common(common, {1, 1})
+                            .requestPolicy(allowed)
+                            .capture(captureLimits, work, memory);
+        require(bool(captured.input), "capture adaptive following");
+        auto resolved = captured.input->resolve({3, 1}, limits, work, memory);
+        require(resolved.configuration && resolved.configuration->values().following,
+                "resolve captured following");
+        const auto& adaptive = resolved.configuration->values().following->selection.adaptive;
+        require(adaptive && adaptive->minimumLookAheadDistance == .25
+                    && adaptive->lookAheadTime == .6 && adaptive->maximumLateralAcceleration == 8,
+                "capture must preserve adaptive following at every layer");
+    }
+}
 void followingValues() {
+    capturedLookAhead();
     rgn_tests::TrackingResource memory;
     WorkBudget capture(credits), setup(credits), terminal(credits);
     NavigationProfileBuilder builder(
@@ -1173,6 +1207,85 @@ void followingResources() {
 
 }
 namespace rgn_tests {
+void profilePresets(std::size_t rounds, bool compact) {
+    require(!compact, "explicit witness");
+    auto common = settings();
+    common.steering = localSettings();
+    common.smoothing = smoothingSettings();
+    common.smoothing->strategy = smoothingAlgorithms::greedyShortcut;
+    auto selection = followingParameters();
+    selection.strategy = steeringAlgorithms::seek;
+    selection.adaptive = AdaptiveFollowingSettings{.25, .6, 8};
+    common.following = NavigationFollowingSettings{selection, followingWeights, 65536};
+    const auto start = std::chrono::steady_clock::now();
+    std::size_t peak{}, live{}, allocations{}, checksum{};
+    std::uint64_t used{};
+    for (std::size_t i = 0; i < rounds; ++i) {
+        for (unsigned mode = 0; mode < 6; ++mode) {
+            TrackingResource memory;
+            WorkBudget work(credits);
+            {
+                NavigationOverrides changes;
+                switch (mode) {
+                    case 1:
+                        changes.smoothing = common.smoothing;
+                        changes.smoothing->maximumAttempts = 4;
+                        break;
+                    case 2:
+                        changes.execution = common.execution;
+                        changes.execution->positionTolerance = 5e-7;
+                        changes.execution->velocityTolerance = 4e-7;
+                        changes.execution->timeTolerance = 3e-7;
+                        break;
+                    case 3:
+                        changes.smoothing = common.smoothing;
+                        changes.smoothing->strategy = smoothingAlgorithms::adaptiveComfort;
+                        break;
+                    case 4:
+                        changes.routePreference =
+                            MovementRoutePreference{MovementRouteMode::fastest};
+                        break;
+                    case 5:
+                        changes.search = common.search;
+                        changes.search->maximumBytes = 2 << 20;
+                        changes.sequence = MovementSequenceLimits{256, 2 << 20, 1 << 19};
+                        changes.maximumPathBytes = 1 << 19;
+                        break;
+                }
+                auto captured = NavigationConfigurationBuilder()
+                                    .common(common, {1, 1})
+                                    .requestPolicy(allowed)
+                                    .profile(changes, {2, 1})
+                                    .capture(captureLimits, work, memory);
+                require(bool(captured.input), "preset capture");
+                NavigationProfileBuilder builder(
+                    std::move(*captured.input), {2, 1}, {3, 1}, composeLimits, work, memory);
+                auto result = builder.build(limits, work, memory);
+                require(bool(result.profile), "preset build");
+                const auto& values = result.profile->configuration.values();
+                checksum += values.smoothing->maximumAttempts + values.smoothing->strategy.size()
+                            + values.routePreference.has_value() + values.maximumPathBytes
+                            + (values.execution.timeTolerance < 1e-6);
+                peak = std::max(peak, memory.peak);
+                live = std::max(live, memory.live);
+                allocations += memory.allocations;
+                used += work.used();
+            }
+            require(!memory.live, "preset setup retired");
+        }
+    }
+    const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                             std::chrono::steady_clock::now() - start)
+                             .count();
+    std::printf("profiles=%zu ns=%lld peak=%zu live=%zu allocations=%zu work=%llu checksum=%zu\n",
+                rounds * 6,
+                static_cast<long long>(elapsed),
+                peak,
+                live,
+                allocations,
+                static_cast<unsigned long long>(used),
+                checksum);
+}
 void profileFluent(std::string_view category) {
     if (category == "composition")
         composition();

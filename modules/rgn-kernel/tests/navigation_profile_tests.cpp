@@ -13,6 +13,7 @@
 
 namespace rgn_tests {
 void profileFluent(std::string_view);
+void profilePresets(std::size_t, bool);
 void profileRepairLayers(std::string_view);
 void profileFollowing(std::string_view);
 }
@@ -905,6 +906,10 @@ int main(int argc, char** argv) {
     try {
         if (argc == 4 && std::string_view(argv[1]) == "copy-profile") {
             copyProfile(positive(argv[2]), positive(argv[3]));
+            return 0;
+        }
+        if (argc == 3 && std::string_view(argv[1]) == "explicit") {
+            rgn_tests::profilePresets(positive(argv[2]), false);
             return 0;
         }
         require(argc == 2, "one native profile category");
