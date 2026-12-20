@@ -34,7 +34,7 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
 
 La projection planaire choisit parmi quatre ou huit directions selon la vue à cet instant. Sa tolérance départage les candidats proches dans un ordre fixe. Elle ignore les axes effectivement appliqués au pas précédent. Une oscillation près d'une frontière peut donc produire des alternances. Le relevé Voyager ne permet pas de lui attribuer les inversions observées.
 
-- [ ] Établir le témoin natif. Séparer bruit près d'une frontière, vrai virage, reprise manuelle, observation périmée et raccord protégé. Compter les changements de signe séparément des simples changements d'axes. Mesurer aussi la dérive, le délai de réponse et les arrivées.
+- [x] [Témoin natif et FlameGraph](docs/evidence/autonomy-controls.md). À 20 Hz, 21 changements par trajet recouvrent 10 pressions isolées en discret et 20 inversions en continu. Les 18 trajets synthétiques arrivent sans retard au raccord. L'hôte porte encore le veto sur le témoin.
 - [ ] Comparer la projection existante à une politique facultative liée au corps. Tester le maintien borné à partir de la commande **confirmée**, le relâchement immédiat sur danger et le respect des limites physiques. Comparer les contrôles continus et discrets sous plusieurs cadences. Vérifier les reçus retardés ou refusés.
 - [ ] Après validation native, exposer la politique en Java, comparer les traces et publier les coûts, les FlameGraphs et les limites observées.
 
