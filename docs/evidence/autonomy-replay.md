@@ -26,6 +26,8 @@ Version 1 uses the eight bytes `RGNTRACE`, a little-endian 64-bit version and a 
 
 ### Offline flight witness
 
+The CMake navigation session target passed all 16 tests selected by `^rgn[.]robot-` on Windows x64 Release and Linux x64 Debug under WSL. The five trace categories cover round trips, divergences, unknown receipts, ordering and limits. A separate Linux build passed the same five trace categories with AddressSanitizer and UndefinedBehaviorSanitizer on the codec and test drivers. The existing kernel and Studio support archives in this additional check were uninstrumented.
+
 The development provider describes a free-space body with a three-state directed chain, unit longitudinal velocity, two cubic movements, zero gravity and a contact plane below the route. The world, body dimensions, model limits and objective, controller settings, LPA* search limits, graph and destination are represented by the versioned scene and its fixed provider contract. The decoder restores the origin, duration and floor, then validates the complete resolved descriptor before running the provider. The route becomes available on a recorded host event. Each input includes its work grant. This synthetic witness has no external game, network or live observation source.
 
 Run the navigation session contract executable from a temporary directory, choosing a new output file. The two negative experiments intentionally exit with a failure status.
@@ -53,7 +55,7 @@ In an additional Windows file-level check, prefixes of 1, 100, 1,000, 5,000 and 
 
 ### Closed-loop simulation
 
-The independent force model uses the initial scene and its own control clock. The simulation changes the physical step from 0.125 s to 0.0625 s and reads zero recorded ticks or receipts. Each applied command produces a new observed state. For leg durations of 0.5, 1 and 2 s, it applied 18, 34 and 66 effects over 16, 32 and 64 physics steps. Recorded journeys at the original rate used 10, 18 and 34 effects. The Windows maximum observed velocity error was 2.22e-16 world units per second, with zero position and time error. The initial test required bit-identical simulated velocity and failed on this rounding difference. Physical arrival now checks the existing profile tolerances of 1e-6 and exact support, host state and release. Recorded outputs still compare bit for bit. No runtime tolerance changed.
+The independent force model uses the initial scene and its own control clock. The simulation changes the physical step from 0.125 s to 0.0625 s and reads zero recorded ticks or receipts. Each applied command produces a new observed state. For leg durations of 0.5, 1 and 2 s, it applied 18, 34 and 66 effects over 16, 32 and 64 physics steps. Recorded journeys at the original rate used 10, 18 and 34 effects. The maximum observed velocity error on both platforms was 2.22e-16 world units per second, with zero position and time error. The initial test required bit-identical simulated velocity and failed on this rounding difference. Physical arrival now checks the existing profile tolerances of 1e-6 and exact support, host state and release. Recorded outputs still compare bit for bit. No runtime tolerance changed.
 
 ### Native capture cost
 
