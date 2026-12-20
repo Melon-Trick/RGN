@@ -36,6 +36,9 @@ pour les régressions natives. `python -B tools/test/mission_parity.py`
 compare les traces C++ et JNI avec les options `--kernel-build`,
 `--java`, `--jni`, `--classes`, `--jar`. Utiliser les artefacts
 locaux du même lot et le répertoire de classes `bindingContract`.
+Pour les contrôles planaires, construire `rgn.planar-controls-contracts`,
+cibler `rgn.planar-controls-*` et ajouter `--controls` à la commande de parité.
+Elle compare 2 520 décisions sur trois repères, trois cadences et deux modes.
 
 <!-- Scope : actions et ports des missions Java -->
 

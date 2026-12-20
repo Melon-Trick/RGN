@@ -1,10 +1,14 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import com.sun.management.ThreadMXBean;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
+import java.util.Optional;
 import rgn.geometry.Vec3;
 import rgn.motion.controls.PlanarControls;
 import rgn.motion.controls.PlanarControls.Detail;
+import rgn.motion.controls.PlanarDrive.Gate;
 import rgn.support.Status;
 
 /** Complete native selection, including its basis and algorithm/transport diagnostics. */
@@ -89,6 +93,30 @@ public final class PlanarControlsContract {
         result(controls.select(X, X, new PlanarControls.Settings(Y, .01, Double.NaN, true)),
                Status.INVALID, Detail.INVALID_SETTINGS);
     }
+    private static void measure(PlanarControls controls, boolean drive) {
+        var layout = settings(Y, true);
+        var desired = new Vec3(1, 0, .42);
+        var settings = PlanarDriveCases.policy(false);
+        var input = PlanarDriveCases.sample(desired, Gate.ACTIVE, Optional.empty());
+        var bean = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
+        long id = Thread.currentThread().threadId();
+        int checksum = 0;
+        for (int batch = -20; batch < 100; ++batch) {
+            long bytes = bean.getThreadAllocatedBytes(id), cpu = bean.getCurrentThreadCpuTime();
+            long start = System.nanoTime();
+            for (int i = 0; i < 1_000; ++i)
+                checksum += drive
+                    ? (int)controls.drive(settings, input).command().orElseThrow().axes().longitudinal()
+                    : controls.select(desired, X, layout).longitudinal();
+            long elapsed = System.nanoTime() - start;
+            cpu = bean.getCurrentThreadCpuTime() - cpu;
+            bytes = bean.getThreadAllocatedBytes(id) - bytes;
+            if (batch >= 0)
+                System.out.println("sample " + elapsed + " " + cpu + " " + bytes);
+        }
+        require(checksum == 120_000, "projection benchmark checksum");
+    }
+
     public static void main(String[] args) throws Exception {
         require(args.length == 2 || args.length == 3, "library/[package JAR/]category");
         if (args.length == 3)
@@ -98,6 +126,11 @@ public final class PlanarControlsContract {
         switch (category) {
         case "frames" -> frames(controls);
         case "diagnostics" -> diagnostics(controls);
+        case "measure", "drive-measure" -> measure(controls, category.equals("drive-measure"));
+        case "feedback" -> PlanarDriveCases.feedback(controls);
+        case "limits" -> PlanarDriveCases.limits(controls);
+        case "safety" -> PlanarDriveCases.safety(controls);
+        case "tracking" -> PlanarDriveCases.tracking(controls);
         default -> throw new IllegalArgumentException(category);
         }
         System.out.println("PASS complete planar controls " + category);

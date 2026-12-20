@@ -46,4 +46,9 @@ public final class PlanarControls {
     public Selection select(Vec3 desired, Vec3 viewForward, Settings settings) {
         return NativePlanarControls.select(desired, viewForward, settings);
     }
+
+    /** One native response step. The host validates and applies the proposed input. */
+    public PlanarDrive.Result drive(PlanarDrive.Settings settings, PlanarDrive.Input input) {
+        return NativePlanarControls.drive(settings, input);
+    }
 }

@@ -56,7 +56,7 @@ Supply the target, pose and bounds required by the recipe. A drone can maintain 
 - **Fixed look-ahead.** Choose the distance from the body's speed, control frequency and motion model. Bound the number of phases and candidates considered and the maximum phase cost.
 - **Adaptive look-ahead.** Provide a minimum distance, prediction time and maximum lateral acceleration. The fixed distance caps the adaptive choice. Curvature, the end of the guide and physical boundaries can further limit it.
 - **Facing.** `OrientedFollowing` supports `TRANSLATION` and `INDEPENDENT` target modes. Supply pose and target revisions for independent facing.
-- **Player input.** `PlanarControls` projects world-space preferences onto the host's input axes. Apply keyboard-equivalent input or camera commands in the host, then observe their effect. For a difficult jump, select a constrained facing target before it starts.
+- **Player input.** `PlanarControls` projects world-space preferences onto the host's input axes. Choose [planar drive](planar-drive.md) for optional feedback and turn constraints. Apply keyboard-equivalent input or camera commands in the host, then observe their effect.
 - **Avoidance.** Use compatible population and motion revisions and a body envelope that covers the whole phase, including intermediate orientations.
 
 ## Observed execution

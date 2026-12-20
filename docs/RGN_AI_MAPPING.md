@@ -541,7 +541,7 @@ lookAhead = clamp(observedSpeed * lookAheadTime, minimumDistance, maximumDistanc
 
 A local corner estimate reduces preferred speed under a lateral acceleration limit. This is a preference based on adjacent chords, not proof of continuous curvature or clearance. The physical trial still checks the model, contacts, phase cost, live world and avoidance constraints. An explicit trial budget and candidate weights bound the search; do not assume hidden retries.
 
-`PathFacingTarget::translation` uses the motion target for facing; `independent` requires an independent observed target and pose. Java has `OrientedFollowing` and `ProfileFollowing`. `PlanarControls` projects world-space preferences onto declared host input axes for applications that actuate movement through player-style controls. The host applies the controls and observes their effects.
+`PathFacingTarget::translation` uses the motion target for facing. `independent` requires an independent observed target and pose. Java has `OrientedFollowing` and `ProfileFollowing`. For player-style input, use direct projection or choose [selectPlanarDrive in C++](cpp/control/planar-drive.md) and [PlanarControls.drive in Java](java/control/planar-drive.md) to compare constrained controls using observed motion and confirmed effects. The host validates and applies the controls and observes the results.
 
 ### 11.2 Execution authority protocol
 
@@ -1010,7 +1010,7 @@ Base: `modules/rgn-java-bindings/src/main/java/rgn/`, with generated public type
 | `rgn.geometry.volume` | `VolumeGeometry`, `VolumeProvider` |
 | `rgn.mission` | `MissionAction`, `MissionActionPlan`, `MissionActionRun`, `MissionCondition`, `MissionDecision`, `MissionEvent`, `MissionFact`, `MissionInstance`, `MissionStatistics`, `MissionStatus`, `MissionSubmachine`, `MissionValue`, `Robot`, `RobotHost`, `RobotJourney`, `StateMachine` |
 | `rgn.motion.avoidance` | `AvoidanceSnapshot`, `AvoidanceTrace`, `Contingency`, `NeighborIndex`, `NeighborSnapshot`, `SeparationProof` |
-| `rgn.motion.controls` | `PlanarControls` |
+| `rgn.motion.controls` | `PlanarControls`, `PlanarDrive` |
 | `rgn.motion.following` | `OrientedFollowing`, `PathFollowing`, `ProfileFollowing` |
 | `rgn.motion.smoothing` | `PlanSmoothing`, `ProfileSmoothing`, `SmoothingMode`, `SmoothingPass`, `SmoothingRegistry` |
 | `rgn.motion.steering` | `ProfileSteering`, `Steering`, `SteeringAlgorithm`, `SteeringChoice`, `SteeringGuard`, `SteeringPhase`, `SteeringProgram`, `SteeringRecipe`, `SteeringRegistry`, `SteeringTargets` |

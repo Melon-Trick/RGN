@@ -273,7 +273,7 @@ val jniContractFamilies = mapOf(
 val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/ExternalVolumeFixture.java", "rgn/DelegatingSearchFixture.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java",
-    "rgn/MovementSourceContract.java",
+    "rgn/MovementSourceContract.java", "rgn/PlanarDriveCases.java",
     "rgn/SourceProfileContract.java",
     "rgn/MovementCatalogueContract.java",
     "rgn/DestinationTableContract.java",
@@ -759,7 +759,7 @@ testJniCompatibilityJava.configure {
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 val testSampledSearchJava = bindingTest("testSampledSearchJava", "rgn.SampledSearchContract")
-val planarControlsContracts = listOf("frames", "diagnostics").map { category ->
+val planarControlsContracts = listOf("frames", "diagnostics", "feedback", "limits", "safety", "tracking").map { category ->
     val name = "testPlanarControls${category.replaceFirstChar { it.uppercase() }}"
     bindingTest("${name}Package", "rgn.PlanarControlsContract", packaged = true, category = category)
     bindingTest("${name}Java", "rgn.PlanarControlsContract", category = category)

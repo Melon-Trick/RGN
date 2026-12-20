@@ -45,3 +45,21 @@ All 18 runs arrived without stopping and took the protected exit on the first re
 Thirteen alternating Windows Release process pairs ran `measure` and `drive-measure`. Each process discarded the first batch and timed 500 batches of 2,520 decisions including plant updates and checks. Per-decision batch means had a median / p95 of 93.9 / 106.0 ns for instantaneous control and 379.8 / 402.8 ns for the drive. The median paired increase was 285.3 ns. Across seven further launches per mode the median / maximum whole-process CPU times were 125.0 / 140.6 ms and 484.4 / 484.4 ms. This includes startup, output and warmup. There is no heap allocation, retained controller or work-credit charge in either selector. The optional policy uses one caller-owned feedback value per body and fixed-size stack values.
 
 The [after FlameGraph](autonomy-controls-drive.svg) uses the same sampling configuration and `drive-profile` workload. Selection accounts for 76.1% inclusive and 49.0% exclusive period weight. Vector length accounts for 22.1% inclusive and exclusive. The implementation reuses identical view and facing projections and compares squared bounds where representable. The additional scoring work is opt-in. The original projection remains available.
+
+## Java transport
+
+[PlanarControls.drive](../java/control/planar-drive.md) delegates selection to C++ with JNI revision 130. The six binding categories and the JNI export check passed with the Windows Release and Linux Debug libraries on x64. With JDK 25 and `-Xcheck:jni`, the shared parity runner's `--controls` mode matched all 2,520 decisions on each platform. It checks cadence, actuation, tick, both axes, turn rate rounded to nine decimal places and the retention flag. The fixture also compares predictions with observed positions within 1e-12. Its three views are fixed per run. Separate checks cover nonzero yaw, acceleration limits, feedback identity, phase resets, vetoes and unreachable exits. The 18 Robot command and receipt rows still match on each platform.
+
+For the JNI microbenchmark, repeat one discrete decision with the same fixed direction and view, no receipt history, and preconstructed records. The projection takes direction and view only. The drive additionally converts the observation, target, limits and weights, predicts a step and returns the command. This isolates the public call cost from the closed-loop route workload.
+
+Run `measure` and `drive-measure` in the Java planar control contract on the same absolute Windows Release DLL path. Alternate nine fresh JVM pairs with `-Xbatch -XX:TieredStopAtLevel=1`. Each JVM warms up 20 batches and measures 100 batches of 1,000 calls. Timings are batch means per call. All checksums passed.
+
+| Metric | Projection | Optional drive |
+|---|---:|---:|
+| Median / p95 wall time | 4.55 / 5.49 µs | 17.83 / 19.93 µs |
+| Mean thread CPU | 4.58 µs | 18.02 µs |
+| Median thread allocation | 136 bytes | 192 bytes |
+
+Median paired overhead was 13.31 µs per decision. The thread allocation counter excludes JNI and VM native memory. No controller storage is retained across JNI calls. These figures do not represent total application memory or latency.
+
+The [before JNI FlameGraph](autonomy-controls-java-measure.svg) and [after JNI FlameGraph](autonomy-controls-java-drive-measure.svg) cover the corresponding 120,000 calls with Linux Debug, frame pointers, user CPU at 799 Hz, and the same JVM compilation flags. Each graph starts at the JNI entry. `GetFieldID` grew from 20.4% inclusive / 2.3% exclusive to 34.1% / 3.2%. The native drive selector accounts for 15.8% / 1.9%. Field lookup is a candidate for the shared binding cost investigation. These captures do not establish that a cache would be safe or beneficial across loaders.

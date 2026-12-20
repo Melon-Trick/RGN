@@ -1,0 +1,1577 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="326" onload="init(evt)" viewBox="0 0 1200 326" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="326.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >RGN planar controls - drive-measure - Linux Debug</text>
+<text id="details" x="10.00" y="309" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="309" > </text>
+<g id="frames">
+<g >
+<title>InstanceKlass::find_field (103,879,812 period weight, 4.49%)</title><rect x="492.2" y="133" width="52.9" height="15.0" fill="rgb(218,131,20)" rx="2" ry="2" />
+<text  x="495.21" y="143.5" >Insta..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (45,056,304 period weight, 1.95%)</title><rect x="411.8" y="117" width="23.0" height="15.0" fill="rgb(235,158,35)" rx="2" ry="2" />
+<text  x="414.84" y="127.5" >S..</text>
+</g>
+<g >
+<title>SymbolTable::new_symbol (17,521,896 period weight, 0.76%)</title><rect x="626.8" y="133" width="8.9" height="15.0" fill="rgb(217,163,36)" rx="2" ry="2" />
+<text  x="629.79" y="143.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::Record (11,264,076 period weight, 0.49%)</title><rect x="1013.3" y="133" width="5.8" height="15.0" fill="rgb(218,22,36)" rx="2" ry="2" />
+<text  x="1016.32" y="143.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (15,018,768 period weight, 0.65%)</title><rect x="1101.3" y="149" width="7.7" height="15.0" fill="rgb(240,84,2)" rx="2" ry="2" />
+<text  x="1104.34" y="159.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::wide (12,515,640 period weight, 0.54%)</title><rect x="1005.7" y="149" width="6.3" height="15.0" fill="rgb(225,83,52)" rx="2" ry="2" />
+<text  x="1008.66" y="159.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (16,270,332 period weight, 0.70%)</title><rect x="905.5" y="117" width="8.3" height="15.0" fill="rgb(235,193,50)" rx="2" ry="2" />
+<text  x="908.52" y="127.5" ></text>
+</g>
+<g >
+<title>JavaThread::security_get_caller_class (13,767,204 period weight, 0.59%)</title><rect x="619.8" y="133" width="7.0" height="15.0" fill="rgb(234,179,22)" rx="2" ry="2" />
+<text  x="622.77" y="143.5" ></text>
+</g>
+<g >
+<title>jni_GetStaticFieldID (48,810,996 period weight, 2.11%)</title><rect x="644.6" y="149" width="24.9" height="15.0" fill="rgb(248,53,53)" rx="2" ry="2" />
+<text  x="647.65" y="159.5" >j..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (10,012,512 period weight, 0.43%)</title><rect x="686.1" y="149" width="5.1" height="15.0" fill="rgb(213,96,23)" rx="2" ry="2" />
+<text  x="689.11" y="159.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (87,609,480 period weight, 3.78%)</title><rect x="497.3" y="117" width="44.7" height="15.0" fill="rgb(237,19,18)" rx="2" ry="2" />
+<text  x="500.31" y="127.5" >Inst..</text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (7,509,384 period weight, 0.32%)</title><rect x="649.1" y="101" width="3.8" height="15.0" fill="rgb(247,51,33)" rx="2" ry="2" />
+<text  x="652.11" y="111.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (18,773,460 period weight, 0.81%)</title><rect x="28.5" y="165" width="9.6" height="15.0" fill="rgb(226,75,45)" rx="2" ry="2" />
+<text  x="31.50" y="175.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (8,760,948 period weight, 0.38%)</title><rect x="927.8" y="101" width="4.5" height="15.0" fill="rgb(213,173,1)" rx="2" ry="2" />
+<text  x="930.85" y="111.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::Record (20,025,024 period weight, 0.86%)</title><rect x="304.7" y="197" width="10.2" height="15.0" fill="rgb(243,88,45)" rx="2" ry="2" />
+<text  x="307.68" y="207.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (31,289,100 period weight, 1.35%)</title><rect x="100.6" y="181" width="15.9" height="15.0" fill="rgb(251,13,41)" rx="2" ry="2" />
+<text  x="103.57" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (26,282,844 period weight, 1.14%)</title><rect x="78.9" y="181" width="13.4" height="15.0" fill="rgb(231,170,14)" rx="2" ry="2" />
+<text  x="81.89" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::operator+ (10,012,512 period weight, 0.43%)</title><rect x="248.6" y="165" width="5.1" height="15.0" fill="rgb(213,44,32)" rx="2" ry="2" />
+<text  x="251.55" y="175.5" ></text>
+</g>
+<g >
+<title>__strlen_avx2 (7,509,384 period weight, 0.32%)</title><rect x="475.6" y="149" width="3.8" height="15.0" fill="rgb(213,4,26)" rx="2" ry="2" />
+<text  x="478.62" y="159.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (8,760,948 period weight, 0.38%)</title><rect x="1038.2" y="69" width="4.5" height="15.0" fill="rgb(231,91,11)" rx="2" ry="2" />
+<text  x="1041.19" y="79.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (20,025,024 period weight, 0.86%)</title><rect x="954.0" y="101" width="10.2" height="15.0" fill="rgb(240,19,17)" rx="2" ry="2" />
+<text  x="957.00" y="111.5" ></text>
+</g>
+<g >
+<title>SystemDictionary::resolve_or_fail (7,509,384 period weight, 0.32%)</title><rect x="637.0" y="117" width="3.8" height="15.0" fill="rgb(234,196,25)" rx="2" ry="2" />
+<text  x="639.99" y="127.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (15,018,768 period weight, 0.65%)</title><rect x="38.1" y="181" width="7.6" height="15.0" fill="rgb(232,75,35)" rx="2" ry="2" />
+<text  x="41.06" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallBooleanMethod (18,773,460 period weight, 0.81%)</title><rect x="1085.4" y="165" width="9.6" height="15.0" fill="rgb(223,184,21)" rx="2" ry="2" />
+<text  x="1088.39" y="175.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (13,767,204 period weight, 0.59%)</title><rect x="734.6" y="117" width="7.0" height="15.0" fill="rgb(253,47,13)" rx="2" ry="2" />
+<text  x="737.58" y="127.5" ></text>
+</g>
+<g >
+<title>vframeStream::vframeStream (7,509,384 period weight, 0.32%)</title><rect x="704.6" y="117" width="3.8" height="15.0" fill="rgb(253,154,3)" rx="2" ry="2" />
+<text  x="707.61" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::square (13,767,204 period weight, 0.59%)</title><rect x="209.0" y="165" width="7.0" height="15.0" fill="rgb(211,149,38)" rx="2" ry="2" />
+<text  x="212.01" y="175.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (13,767,204 period weight, 0.59%)</title><rect x="647.2" y="117" width="7.0" height="15.0" fill="rgb(226,207,19)" rx="2" ry="2" />
+<text  x="650.20" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::unit (22,528,152 period weight, 0.97%)</title><rect x="158.0" y="149" width="11.5" height="15.0" fill="rgb(234,130,21)" rx="2" ry="2" />
+<text  x="160.98" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::dot (11,264,076 period weight, 0.49%)</title><rect x="210.3" y="149" width="5.7" height="15.0" fill="rgb(207,100,41)" rx="2" ry="2" />
+<text  x="213.28" y="159.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (13,767,204 period weight, 0.59%)</title><rect x="673.4" y="165" width="7.0" height="15.0" fill="rgb(213,89,13)" rx="2" ry="2" />
+<text  x="676.35" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::within (25,031,280 period weight, 1.08%)</title><rect x="216.0" y="165" width="12.8" height="15.0" fill="rgb(235,213,5)" rx="2" ry="2" />
+<text  x="219.02" y="175.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (65,081,328 period weight, 2.81%)</title><rect x="403.5" y="133" width="33.2" height="15.0" fill="rgb(231,3,32)" rx="2" ry="2" />
+<text  x="406.55" y="143.5" >Sy..</text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (18,773,460 period weight, 0.81%)</title><rect x="732.7" y="133" width="9.5" height="15.0" fill="rgb(222,175,45)" rx="2" ry="2" />
+<text  x="735.67" y="143.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (23,779,716 period weight, 1.03%)</title><rect x="730.1" y="149" width="12.1" height="15.0" fill="rgb(219,160,26)" rx="2" ry="2" />
+<text  x="733.12" y="159.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (13,767,204 period weight, 0.59%)</title><rect x="61.7" y="133" width="7.0" height="15.0" fill="rgb(216,75,32)" rx="2" ry="2" />
+<text  x="64.66" y="143.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (33,792,228 period weight, 1.46%)</title><rect x="1025.4" y="85" width="17.3" height="15.0" fill="rgb(228,99,27)" rx="2" ry="2" />
+<text  x="1028.44" y="95.5" ></text>
+</g>
+<g >
+<title>jni_GetStaticMethodID (7,509,384 period weight, 0.32%)</title><rect x="1145.4" y="165" width="3.8" height="15.0" fill="rgb(242,114,25)" rx="2" ry="2" />
+<text  x="1148.35" y="175.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;_jobject*, _jobject*&gt; (55,068,816 period weight, 2.38%)</title><rect x="18.9" y="197" width="28.1" height="15.0" fill="rgb(230,106,0)" rx="2" ry="2" />
+<text  x="21.93" y="207.5" >_..</text>
+</g>
+<g >
+<title>Symbol::try_increment_refcount (10,012,512 period weight, 0.43%)</title><rect x="571.9" y="117" width="5.1" height="15.0" fill="rgb(249,212,16)" rx="2" ry="2" />
+<text  x="574.94" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (11,264,076 period weight, 0.49%)</title><rect x="228.8" y="165" width="5.7" height="15.0" fill="rgb(214,181,40)" rx="2" ry="2" />
+<text  x="231.78" y="175.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (234,042,468 period weight, 10.11%)</title><rect x="329.6" y="181" width="119.2" height="15.0" fill="rgb(237,46,45)" rx="2" ry="2" />
+<text  x="332.56" y="191.5" >rgn_java::jni:..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (32,540,664 period weight, 1.41%)</title><rect x="818.1" y="117" width="16.6" height="15.0" fill="rgb(225,110,42)" rx="2" ry="2" />
+<text  x="821.14" y="127.5" ></text>
+</g>
+<g >
+<title>_jfieldID* rgn_java::jni::checked&lt;_jfieldID*&gt; (11,264,076 period weight, 0.49%)</title><rect x="598.7" y="165" width="5.8" height="15.0" fill="rgb(232,156,41)" rx="2" ry="2" />
+<text  x="601.72" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::selectPlanarDrive (200,250,240 period weight, 8.65%)</title><rect x="195.0" y="181" width="102.0" height="15.0" fill="rgb(218,167,1)" rx="2" ry="2" />
+<text  x="197.97" y="191.5" >rgn::selectP..</text>
+</g>
+<g >
+<title>rgn::operator/ (10,012,512 period weight, 0.43%)</title><rect x="189.2" y="149" width="5.1" height="15.0" fill="rgb(229,139,53)" rx="2" ry="2" />
+<text  x="192.23" y="159.5" ></text>
+</g>
+<g >
+<title>jni_CallBooleanMethodV (8,760,948 period weight, 0.38%)</title><rect x="1150.5" y="165" width="4.4" height="15.0" fill="rgb(209,84,37)" rx="2" ry="2" />
+<text  x="1153.45" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::ExceptionCheck (17,521,896 period weight, 0.76%)</title><rect x="448.8" y="165" width="9.0" height="15.0" fill="rgb(247,77,28)" rx="2" ry="2" />
+<text  x="451.83" y="175.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (7,509,384 period weight, 0.32%)</title><rect x="1131.3" y="133" width="3.8" height="15.0" fill="rgb(217,58,25)" rx="2" ry="2" />
+<text  x="1134.32" y="143.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (26,282,844 period weight, 1.14%)</title><rect x="1059.9" y="133" width="13.4" height="15.0" fill="rgb(218,197,3)" rx="2" ry="2" />
+<text  x="1062.88" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::selectPlanarDrive (366,708,252 period weight, 15.84%)</title><rect x="117.8" y="197" width="186.9" height="15.0" fill="rgb(237,217,6)" rx="2" ry="2" />
+<text  x="120.79" y="207.5" >rgn::selectPlanarDrive</text>
+</g>
+<g >
+<title>SymbolTable::new_symbol (8,760,948 period weight, 0.38%)</title><rect x="84.6" y="149" width="4.5" height="15.0" fill="rgb(226,175,51)" rx="2" ry="2" />
+<text  x="87.63" y="159.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::optional (42,553,176 period weight, 1.84%)</title><rect x="1128.1" y="197" width="21.7" height="15.0" fill="rgb(248,19,0)" rx="2" ry="2" />
+<text  x="1131.13" y="207.5" >r..</text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (62,578,200 period weight, 2.70%)</title><rect x="358.9" y="101" width="31.9" height="15.0" fill="rgb(241,12,45)" rx="2" ry="2" />
+<text  x="361.90" y="111.5" >Fi..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (7,509,384 period weight, 0.32%)</title><rect x="1111.5" y="101" width="3.9" height="15.0" fill="rgb(250,124,4)" rx="2" ry="2" />
+<text  x="1114.55" y="111.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (13,767,204 period weight, 0.59%)</title><rect x="1073.9" y="117" width="7.0" height="15.0" fill="rgb(235,96,23)" rx="2" ry="2" />
+<text  x="1076.91" y="127.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (7,509,384 period weight, 0.32%)</title><rect x="1056.1" y="101" width="3.8" height="15.0" fill="rgb(236,148,4)" rx="2" ry="2" />
+<text  x="1059.05" y="111.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (30,037,536 period weight, 1.30%)</title><rect x="100.6" y="165" width="15.3" height="15.0" fill="rgb(207,136,7)" rx="2" ry="2" />
+<text  x="103.57" y="175.5" ></text>
+</g>
+<g >
+<title>get_method_id (11,264,076 period weight, 0.49%)</title><rect x="1075.2" y="101" width="5.7" height="15.0" fill="rgb(238,204,22)" rx="2" ry="2" />
+<text  x="1078.19" y="111.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (7,509,384 period weight, 0.32%)</title><rect x="1005.7" y="117" width="3.8" height="15.0" fill="rgb(211,86,6)" rx="2" ry="2" />
+<text  x="1008.66" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::planar_detail::planarUnit (20,025,024 period weight, 0.86%)</title><rect x="184.8" y="181" width="10.2" height="15.0" fill="rgb(235,229,11)" rx="2" ry="2" />
+<text  x="187.77" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (7,509,384 period weight, 0.32%)</title><rect x="316.8" y="165" width="3.8" height="15.0" fill="rgb(216,108,6)" rx="2" ry="2" />
+<text  x="319.80" y="175.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_field (21,276,588 period weight, 0.92%)</title><rect x="1027.4" y="69" width="10.8" height="15.0" fill="rgb(244,60,30)" rx="2" ry="2" />
+<text  x="1030.35" y="79.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (13,767,204 period weight, 0.59%)</title><rect x="108.9" y="149" width="7.0" height="15.0" fill="rgb(235,197,41)" rx="2" ry="2" />
+<text  x="111.86" y="159.5" ></text>
+</g>
+<g >
+<title>find_class_from_class_loader (15,018,768 period weight, 0.65%)</title><rect x="1065.6" y="101" width="7.7" height="15.0" fill="rgb(249,41,6)" rx="2" ry="2" />
+<text  x="1068.62" y="111.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (88,861,044 period weight, 3.84%)</title><rect x="550.9" y="133" width="45.3" height="15.0" fill="rgb(222,99,18)" rx="2" ry="2" />
+<text  x="553.89" y="143.5" >Symb..</text>
+</g>
+<g >
+<title>rgn_java::jni::Record::number (211,514,316 period weight, 9.14%)</title><rect x="751.2" y="181" width="107.8" height="15.0" fill="rgb(218,10,16)" rx="2" ry="2" />
+<text  x="754.17" y="191.5" >rgn_java::jni..</text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (20,025,024 period weight, 0.86%)</title><rect x="1028.0" y="53" width="10.2" height="15.0" fill="rgb(240,211,38)" rx="2" ry="2" />
+<text  x="1030.99" y="63.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (16,270,332 period weight, 0.70%)</title><rect x="1100.7" y="165" width="8.3" height="15.0" fill="rgb(208,14,52)" rx="2" ry="2" />
+<text  x="1103.70" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (15,018,768 period weight, 0.65%)</title><rect x="1073.3" y="133" width="7.6" height="15.0" fill="rgb(213,71,2)" rx="2" ry="2" />
+<text  x="1076.28" y="143.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_field (20,025,024 period weight, 0.86%)</title><rect x="943.2" y="101" width="10.2" height="15.0" fill="rgb(241,29,15)" rx="2" ry="2" />
+<text  x="946.16" y="111.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetObjectClass (13,767,204 period weight, 0.59%)</title><rect x="306.6" y="181" width="7.0" height="15.0" fill="rgb(230,30,52)" rx="2" ry="2" />
+<text  x="309.59" y="191.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (17,521,896 period weight, 0.76%)</title><rect x="1109.0" y="149" width="8.9" height="15.0" fill="rgb(225,216,15)" rx="2" ry="2" />
+<text  x="1111.99" y="159.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (42,553,176 period weight, 1.84%)</title><rect x="1022.2" y="117" width="21.7" height="15.0" fill="rgb(254,133,12)" rx="2" ry="2" />
+<text  x="1025.25" y="127.5" >r..</text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;_jobject*, double, _jobject*, _jobject*, unsigned char&gt; (61,326,636 period weight, 2.65%)</title><rect x="47.0" y="197" width="31.2" height="15.0" fill="rgb(212,107,5)" rx="2" ry="2" />
+<text  x="49.99" y="207.5" >_j..</text>
+</g>
+<g >
+<title>rgn::Vec3::unit (15,018,768 period weight, 0.65%)</title><rect x="186.7" y="165" width="7.6" height="15.0" fill="rgb(246,25,47)" rx="2" ry="2" />
+<text  x="189.68" y="175.5" ></text>
+</g>
+<g >
+<title>jni_CallStaticObjectMethodV (12,515,640 period weight, 0.54%)</title><rect x="1128.8" y="165" width="6.3" height="15.0" fill="rgb(243,19,38)" rx="2" ry="2" />
+<text  x="1131.77" y="175.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (7,509,384 period weight, 0.32%)</title><rect x="923.4" y="101" width="3.8" height="15.0" fill="rgb(253,111,13)" rx="2" ry="2" />
+<text  x="926.38" y="111.5" ></text>
+</g>
+<g >
+<title>JavaThread::security_get_caller_class (10,012,512 period weight, 0.43%)</title><rect x="704.6" y="133" width="5.1" height="15.0" fill="rgb(224,105,51)" rx="2" ry="2" />
+<text  x="707.61" y="143.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (46,307,868 period weight, 2.00%)</title><rect x="617.2" y="165" width="23.6" height="15.0" fill="rgb(213,174,22)" rx="2" ry="2" />
+<text  x="620.22" y="175.5" >J..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (10,012,512 period weight, 0.43%)</title><rect x="927.8" y="117" width="5.2" height="15.0" fill="rgb(221,216,9)" rx="2" ry="2" />
+<text  x="930.85" y="127.5" ></text>
+</g>
+<g >
+<title>jni_CallBooleanMethodV (8,760,948 period weight, 0.38%)</title><rect x="1170.2" y="165" width="4.5" height="15.0" fill="rgb(219,45,53)" rx="2" ry="2" />
+<text  x="1173.23" y="175.5" ></text>
+</g>
+<g >
+<title>jni_ExceptionCheck (8,760,948 period weight, 0.38%)</title><rect x="854.5" y="133" width="4.5" height="15.0" fill="rgb(233,18,50)" rx="2" ry="2" />
+<text  x="857.50" y="143.5" ></text>
+</g>
+<g >
+<title>get_method_id (16,270,332 period weight, 0.70%)</title><rect x="721.8" y="133" width="8.3" height="15.0" fill="rgb(253,75,44)" rx="2" ry="2" />
+<text  x="724.83" y="143.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (52,565,688 period weight, 2.27%)</title><rect x="888.3" y="149" width="26.8" height="15.0" fill="rgb(220,119,37)" rx="2" ry="2" />
+<text  x="891.30" y="159.5" >J..</text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (7,509,384 period weight, 0.32%)</title><rect x="946.3" y="69" width="3.9" height="15.0" fill="rgb(211,113,46)" rx="2" ry="2" />
+<text  x="949.35" y="79.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::optionalValue (71,339,148 period weight, 3.08%)</title><rect x="1084.8" y="181" width="36.3" height="15.0" fill="rgb(213,23,50)" rx="2" ry="2" />
+<text  x="1087.76" y="191.5" >rgn..</text>
+</g>
+<g >
+<title>rgn_java::jni::movement::(anonymous namespace)::state (226,533,084 period weight, 9.78%)</title><rect x="969.3" y="165" width="115.5" height="15.0" fill="rgb(238,213,53)" rx="2" ry="2" />
+<text  x="972.31" y="175.5" >rgn_java::jni:..</text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (7,509,384 period weight, 0.32%)</title><rect x="346.1" y="117" width="3.9" height="15.0" fill="rgb(230,121,5)" rx="2" ry="2" />
+<text  x="349.14" y="127.5" ></text>
+</g>
+<g >
+<title>Java_rgn_internal_jni_motion_NativePlanarControls_drive::{lambda (2,312,890,272 period weight, 99.89%)</title><rect x="10.6" y="213" width="1178.8" height="15.0" fill="rgb(207,132,1)" rx="2" ry="2" />
+<text  x="13.64" y="223.5" >Java_rgn_internal_jni_motion_NativePlanarControls_drive::{lambda</text>
+</g>
+<g >
+<title>vframeStream::vframeStream (10,012,512 period weight, 0.43%)</title><rect x="621.0" y="117" width="5.2" height="15.0" fill="rgb(215,197,46)" rx="2" ry="2" />
+<text  x="624.05" y="127.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetObjectField (17,521,896 period weight, 0.76%)</title><rect x="461.0" y="181" width="8.9" height="15.0" fill="rgb(254,176,53)" rx="2" ry="2" />
+<text  x="463.95" y="191.5" ></text>
+</g>
+<g >
+<title>_jfieldID* rgn_java::jni::checked&lt;_jfieldID*&gt; (22,528,152 period weight, 0.97%)</title><rect x="837.3" y="149" width="11.5" height="15.0" fill="rgb(207,96,0)" rx="2" ry="2" />
+<text  x="840.28" y="159.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::pending (21,276,588 period weight, 0.92%)</title><rect x="837.9" y="133" width="10.9" height="15.0" fill="rgb(225,78,24)" rx="2" ry="2" />
+<text  x="840.91" y="143.5" ></text>
+</g>
+<g >
+<title>find_class_from_class_loader (8,760,948 period weight, 0.38%)</title><rect x="636.4" y="133" width="4.4" height="15.0" fill="rgb(236,59,15)" rx="2" ry="2" />
+<text  x="639.36" y="143.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (7,509,384 period weight, 0.32%)</title><rect x="1005.7" y="101" width="3.8" height="15.0" fill="rgb(211,98,20)" rx="2" ry="2" />
+<text  x="1008.66" y="111.5" ></text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (8,760,948 period weight, 0.38%)</title><rect x="1031.8" y="37" width="4.5" height="15.0" fill="rgb(235,202,25)" rx="2" ry="2" />
+<text  x="1034.82" y="47.5" ></text>
+</g>
+<g >
+<title>rgn::PlanarControlFrame::direction (36,295,356 period weight, 1.57%)</title><rect x="136.9" y="181" width="18.5" height="15.0" fill="rgb(218,12,0)" rx="2" ry="2" />
+<text  x="139.93" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallBooleanMethod (15,018,768 period weight, 0.65%)</title><rect x="1047.8" y="133" width="7.6" height="15.0" fill="rgb(244,152,16)" rx="2" ry="2" />
+<text  x="1050.76" y="143.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (18,773,460 period weight, 0.81%)</title><rect x="864.7" y="165" width="9.6" height="15.0" fill="rgb(228,56,5)" rx="2" ry="2" />
+<text  x="867.70" y="175.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_field (80,100,096 period weight, 3.46%)</title><rect x="777.3" y="117" width="40.8" height="15.0" fill="rgb(218,0,27)" rx="2" ry="2" />
+<text  x="780.32" y="127.5" >Ins..</text>
+</g>
+<g >
+<title>jni_GetFieldID (138,923,604 period weight, 6.00%)</title><rect x="765.8" y="133" width="70.8" height="15.0" fill="rgb(227,183,29)" rx="2" ry="2" />
+<text  x="768.84" y="143.5" >jni_Get..</text>
+</g>
+<g >
+<title>rgn_java::jni::Record::number (16,270,332 period weight, 0.70%)</title><rect x="876.2" y="181" width="8.3" height="15.0" fill="rgb(233,125,36)" rx="2" ry="2" />
+<text  x="879.18" y="191.5" ></text>
+</g>
+<g >
+<title>jni_CallObjectMethodV (8,760,948 period weight, 0.38%)</title><rect x="1095.0" y="149" width="4.4" height="15.0" fill="rgb(205,164,53)" rx="2" ry="2" />
+<text  x="1097.96" y="159.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::~Record (8,760,948 period weight, 0.38%)</title><rect x="608.3" y="197" width="4.5" height="15.0" fill="rgb(225,105,20)" rx="2" ry="2" />
+<text  x="611.29" y="207.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_field (15,018,768 period weight, 0.65%)</title><rect x="646.6" y="133" width="7.6" height="15.0" fill="rgb(238,214,6)" rx="2" ry="2" />
+<text  x="649.56" y="143.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::pending (17,521,896 period weight, 0.76%)</title><rect x="448.8" y="181" width="9.0" height="15.0" fill="rgb(210,40,22)" rx="2" ry="2" />
+<text  x="451.83" y="191.5" ></text>
+</g>
+<g >
+<title>jni_CallBooleanMethodV (18,773,460 period weight, 0.81%)</title><rect x="1085.4" y="149" width="9.6" height="15.0" fill="rgb(234,174,17)" rx="2" ry="2" />
+<text  x="1088.39" y="159.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::invokeValue&lt;_jobject*, Java_rgn_internal_jni_motion_NativePlanarControls_drive::{lambda (2,314,141,836 period weight, 99.95%)</title><rect x="10.6" y="245" width="1179.4" height="15.0" fill="rgb(213,201,38)" rx="2" ry="2" />
+<text  x="13.64" y="255.5" >_jobject* rgn_java::jni::invokeValue&lt;_jobject*, Java_rgn_internal_jni_motion_NativePlanarControls_drive::{lambda</text>
+</g>
+<g >
+<title>jni_GetMethodID (21,276,588 period weight, 0.92%)</title><rect x="719.3" y="149" width="10.8" height="15.0" fill="rgb(238,176,47)" rx="2" ry="2" />
+<text  x="722.28" y="159.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::detail::exceptionBoundary&lt;_jobject*, Java_rgn_internal_jni_motion_NativePlanarControls_drive::{lambda (2,314,141,836 period weight, 99.95%)</title><rect x="10.6" y="229" width="1179.4" height="15.0" fill="rgb(234,130,37)" rx="2" ry="2" />
+<text  x="13.64" y="239.5" >_jobject* rgn_java::jni::detail::exceptionBoundary&lt;_jobject*, Java_rgn_internal_jni_motion_NativePlanarControls_drive::{lambda</text>
+</g>
+<g >
+<title>jni_CallLongMethodV (8,760,948 period weight, 0.38%)</title><rect x="1055.4" y="117" width="4.5" height="15.0" fill="rgb(225,16,7)" rx="2" ry="2" />
+<text  x="1058.42" y="127.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticFieldID (21,276,588 period weight, 0.92%)</title><rect x="680.4" y="181" width="10.8" height="15.0" fill="rgb(230,27,51)" rx="2" ry="2" />
+<text  x="683.37" y="191.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::Record (13,767,204 period weight, 0.59%)</title><rect x="744.2" y="181" width="7.0" height="15.0" fill="rgb(210,97,31)" rx="2" ry="2" />
+<text  x="747.15" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallObjectMethod (8,760,948 period weight, 0.38%)</title><rect x="1095.0" y="165" width="4.4" height="15.0" fill="rgb(212,182,16)" rx="2" ry="2" />
+<text  x="1097.96" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (22,528,152 period weight, 0.97%)</title><rect x="48.3" y="181" width="11.5" height="15.0" fill="rgb(245,57,40)" rx="2" ry="2" />
+<text  x="51.27" y="191.5" ></text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (7,509,384 period weight, 0.32%)</title><rect x="982.7" y="53" width="3.8" height="15.0" fill="rgb(253,163,36)" rx="2" ry="2" />
+<text  x="985.70" y="63.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (7,509,384 period weight, 0.32%)</title><rect x="1051.0" y="85" width="3.8" height="15.0" fill="rgb(253,203,39)" rx="2" ry="2" />
+<text  x="1053.95" y="95.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (12,515,640 period weight, 0.54%)</title><rect x="1181.7" y="181" width="6.4" height="15.0" fill="rgb(209,227,13)" rx="2" ry="2" />
+<text  x="1184.71" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::operator- (26,282,844 period weight, 1.14%)</title><rect x="253.7" y="165" width="13.3" height="15.0" fill="rgb(241,100,46)" rx="2" ry="2" />
+<text  x="256.65" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::ExceptionCheck (15,018,768 period weight, 0.65%)</title><rect x="851.3" y="149" width="7.7" height="15.0" fill="rgb(240,35,36)" rx="2" ry="2" />
+<text  x="854.31" y="159.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (20,025,024 period weight, 0.86%)</title><rect x="922.7" y="133" width="10.3" height="15.0" fill="rgb(244,202,54)" rx="2" ry="2" />
+<text  x="925.75" y="143.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::~Record (7,509,384 period weight, 0.32%)</title><rect x="859.0" y="181" width="3.8" height="15.0" fill="rgb(240,216,42)" rx="2" ry="2" />
+<text  x="861.96" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (214,017,444 period weight, 9.24%)</title><rect x="330.8" y="165" width="109.1" height="15.0" fill="rgb(252,7,48)" rx="2" ry="2" />
+<text  x="333.83" y="175.5" >JNIEnv_::GetF..</text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (16,270,332 period weight, 0.70%)</title><rect x="876.2" y="165" width="8.3" height="15.0" fill="rgb(230,43,5)" rx="2" ry="2" />
+<text  x="879.18" y="175.5" ></text>
+</g>
+<g >
+<title>find_class_from_class_loader (8,760,948 period weight, 0.38%)</title><rect x="714.2" y="133" width="4.4" height="15.0" fill="rgb(226,221,48)" rx="2" ry="2" />
+<text  x="717.17" y="143.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (7,509,384 period weight, 0.32%)</title><rect x="96.1" y="133" width="3.8" height="15.0" fill="rgb(222,198,43)" rx="2" ry="2" />
+<text  x="99.11" y="143.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::pending (11,264,076 period weight, 0.49%)</title><rect x="598.7" y="149" width="5.8" height="15.0" fill="rgb(246,49,48)" rx="2" ry="2" />
+<text  x="601.72" y="159.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (13,767,204 period weight, 0.59%)</title><rect x="982.1" y="69" width="7.0" height="15.0" fill="rgb(248,221,7)" rx="2" ry="2" />
+<text  x="985.06" y="79.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (16,270,332 period weight, 0.70%)</title><rect x="92.3" y="181" width="8.3" height="15.0" fill="rgb(223,117,6)" rx="2" ry="2" />
+<text  x="95.28" y="191.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (50,062,560 period weight, 2.16%)</title><rect x="978.2" y="133" width="25.6" height="15.0" fill="rgb(225,81,20)" rx="2" ry="2" />
+<text  x="981.24" y="143.5" >r..</text>
+</g>
+<g >
+<title>all (2,315,393,400 period weight, 100%)</title><rect x="10.0" y="277" width="1180.0" height="15.0" fill="rgb(223,57,29)" rx="2" ry="2" />
+<text  x="13.00" y="287.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticFieldID (56,320,380 period weight, 2.43%)</title><rect x="640.8" y="165" width="28.7" height="15.0" fill="rgb(245,96,33)" rx="2" ry="2" />
+<text  x="643.82" y="175.5" >JN..</text>
+</g>
+<g >
+<title>jni_CallBooleanMethodV (12,515,640 period weight, 0.54%)</title><rect x="1049.0" y="117" width="6.4" height="15.0" fill="rgb(231,79,43)" rx="2" ry="2" />
+<text  x="1052.04" y="127.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (196,495,548 period weight, 8.49%)</title><rect x="339.8" y="149" width="100.1" height="15.0" fill="rgb(248,175,14)" rx="2" ry="2" />
+<text  x="342.76" y="159.5" >jni_GetFieldID</text>
+</g>
+<g >
+<title>jni_ExceptionCheck (8,760,948 period weight, 0.38%)</title><rect x="600.0" y="117" width="4.5" height="15.0" fill="rgb(229,181,17)" rx="2" ry="2" />
+<text  x="603.00" y="127.5" ></text>
+</g>
+<g >
+<title>jni_invoke_static (8,760,948 period weight, 0.38%)</title><rect x="1130.7" y="149" width="4.4" height="15.0" fill="rgb(227,188,2)" rx="2" ry="2" />
+<text  x="1133.68" y="159.5" ></text>
+</g>
+<g >
+<title>vframeStream::vframeStream (10,012,512 period weight, 0.43%)</title><rect x="865.3" y="133" width="5.1" height="15.0" fill="rgb(247,28,11)" rx="2" ry="2" />
+<text  x="868.34" y="143.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_field (30,037,536 period weight, 1.30%)</title><rect x="890.2" y="117" width="15.3" height="15.0" fill="rgb(223,132,13)" rx="2" ry="2" />
+<text  x="893.22" y="127.5" ></text>
+</g>
+<g >
+<title>std::isfinite (8,760,948 period weight, 0.38%)</title><rect x="230.1" y="149" width="4.4" height="15.0" fill="rgb(206,145,39)" rx="2" ry="2" />
+<text  x="233.05" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::operator* (26,282,844 period weight, 1.14%)</title><rect x="235.2" y="165" width="13.4" height="15.0" fill="rgb(213,99,46)" rx="2" ry="2" />
+<text  x="238.16" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::ExceptionCheck (7,509,384 period weight, 0.32%)</title><rect x="604.5" y="165" width="3.8" height="15.0" fill="rgb(226,218,20)" rx="2" ry="2" />
+<text  x="607.46" y="175.5" ></text>
+</g>
+<g >
+<title>__strlen_avx2 (12,515,640 period weight, 0.54%)</title><rect x="332.7" y="149" width="6.4" height="15.0" fill="rgb(235,219,45)" rx="2" ry="2" />
+<text  x="335.75" y="159.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (18,773,460 period weight, 0.81%)</title><rect x="1154.9" y="165" width="9.6" height="15.0" fill="rgb(220,192,47)" rx="2" ry="2" />
+<text  x="1157.92" y="175.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (20,025,024 period weight, 0.86%)</title><rect x="582.8" y="117" width="10.2" height="15.0" fill="rgb(221,61,42)" rx="2" ry="2" />
+<text  x="585.78" y="127.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (251,564,364 period weight, 10.86%)</title><rect x="470.5" y="165" width="128.2" height="15.0" fill="rgb(220,145,44)" rx="2" ry="2" />
+<text  x="473.52" y="175.5" >JNIEnv_::GetFiel..</text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (7,509,384 period weight, 0.32%)</title><rect x="316.8" y="181" width="3.8" height="15.0" fill="rgb(253,217,53)" rx="2" ry="2" />
+<text  x="319.80" y="191.5" ></text>
+</g>
+<g >
+<title>_jfieldID* rgn_java::jni::checked&lt;_jfieldID*&gt; (17,521,896 period weight, 0.76%)</title><rect x="439.9" y="165" width="8.9" height="15.0" fill="rgb(248,48,15)" rx="2" ry="2" />
+<text  x="442.90" y="175.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumValue (111,389,196 period weight, 4.81%)</title><rect x="616.6" y="181" width="56.8" height="15.0" fill="rgb(253,34,32)" rx="2" ry="2" />
+<text  x="619.58" y="191.5" >rgn_ja..</text>
+</g>
+<g >
+<title>rgn_java::jni::pending (17,521,896 period weight, 0.76%)</title><rect x="850.0" y="165" width="9.0" height="15.0" fill="rgb(210,111,28)" rx="2" ry="2" />
+<text  x="853.03" y="175.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (11,264,076 period weight, 0.49%)</title><rect x="1005.7" y="133" width="5.7" height="15.0" fill="rgb(218,123,7)" rx="2" ry="2" />
+<text  x="1008.66" y="143.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (40,050,048 period weight, 1.73%)</title><rect x="698.2" y="149" width="20.4" height="15.0" fill="rgb(211,130,33)" rx="2" ry="2" />
+<text  x="701.23" y="159.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (20,025,024 period weight, 0.86%)</title><rect x="991.0" y="85" width="10.2" height="15.0" fill="rgb(252,193,22)" rx="2" ry="2" />
+<text  x="993.99" y="95.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (51,314,124 period weight, 2.22%)</title><rect x="940.0" y="149" width="26.1" height="15.0" fill="rgb(236,131,52)" rx="2" ry="2" />
+<text  x="942.97" y="159.5" >r..</text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (95,118,864 period weight, 4.11%)</title><rect x="350.0" y="117" width="48.4" height="15.0" fill="rgb(208,191,35)" rx="2" ry="2" />
+<text  x="352.97" y="127.5" >Inst..</text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (10,012,512 period weight, 0.43%)</title><rect x="1050.3" y="101" width="5.1" height="15.0" fill="rgb(250,73,2)" rx="2" ry="2" />
+<text  x="1053.31" y="111.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (16,270,332 period weight, 0.70%)</title><rect x="876.2" y="149" width="8.3" height="15.0" fill="rgb(208,40,42)" rx="2" ry="2" />
+<text  x="879.18" y="159.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::object (70,087,584 period weight, 3.03%)</title><rect x="884.5" y="181" width="35.7" height="15.0" fill="rgb(223,29,45)" rx="2" ry="2" />
+<text  x="887.48" y="191.5" >rgn..</text>
+</g>
+<g >
+<title>constantPoolHandle::operator= (7,509,384 period weight, 0.32%)</title><rect x="812.4" y="69" width="3.8" height="15.0" fill="rgb(212,27,54)" rx="2" ry="2" />
+<text  x="815.40" y="79.5" ></text>
+</g>
+<g >
+<title>get_method_id (13,767,204 period weight, 0.59%)</title><rect x="93.6" y="149" width="7.0" height="15.0" fill="rgb(210,56,21)" rx="2" ry="2" />
+<text  x="96.56" y="159.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (47,559,432 period weight, 2.05%)</title><rect x="940.6" y="133" width="24.2" height="15.0" fill="rgb(241,40,2)" rx="2" ry="2" />
+<text  x="943.61" y="143.5" >J..</text>
+</g>
+<g >
+<title>rgn_java::jni::geometry::vector (67,584,456 period weight, 2.92%)</title><rect x="1013.3" y="149" width="34.5" height="15.0" fill="rgb(242,49,6)" rx="2" ry="2" />
+<text  x="1016.32" y="159.5" >rg..</text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;double, double, double&gt; (93,867,300 period weight, 4.05%)</title><rect x="696.3" y="181" width="47.9" height="15.0" fill="rgb(239,13,47)" rx="2" ry="2" />
+<text  x="699.31" y="191.5" >_job..</text>
+</g>
+<g >
+<title>jni_FindClass (46,307,868 period weight, 2.00%)</title><rect x="617.2" y="149" width="23.6" height="15.0" fill="rgb(240,78,32)" rx="2" ry="2" />
+<text  x="620.22" y="159.5" >j..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (15,018,768 period weight, 0.65%)</title><rect x="955.9" y="85" width="7.7" height="15.0" fill="rgb(223,182,54)" rx="2" ry="2" />
+<text  x="958.91" y="95.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (13,767,204 period weight, 0.59%)</title><rect x="69.3" y="165" width="7.0" height="15.0" fill="rgb(218,204,22)" rx="2" ry="2" />
+<text  x="72.32" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallLongMethod (8,760,948 period weight, 0.38%)</title><rect x="1055.4" y="133" width="4.5" height="15.0" fill="rgb(224,61,2)" rx="2" ry="2" />
+<text  x="1058.42" y="143.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (13,767,204 period weight, 0.59%)</title><rect x="673.4" y="181" width="7.0" height="15.0" fill="rgb(253,201,48)" rx="2" ry="2" />
+<text  x="676.35" y="191.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::readState (226,533,084 period weight, 9.78%)</title><rect x="969.3" y="181" width="115.5" height="15.0" fill="rgb(232,77,27)" rx="2" ry="2" />
+<text  x="972.31" y="191.5" >rgn_java::jni:..</text>
+</g>
+<g >
+<title>jni_GetFieldID (50,062,560 period weight, 2.16%)</title><rect x="888.9" y="133" width="25.6" height="15.0" fill="rgb(225,166,11)" rx="2" ry="2" />
+<text  x="891.94" y="143.5" >j..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (7,509,384 period weight, 0.32%)</title><rect x="664.4" y="117" width="3.8" height="15.0" fill="rgb(214,165,27)" rx="2" ry="2" />
+<text  x="667.42" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::PlanarControlSettings::valid (23,779,716 period weight, 1.03%)</title><rect x="157.3" y="165" width="12.2" height="15.0" fill="rgb(224,223,49)" rx="2" ry="2" />
+<text  x="160.34" y="175.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::readRevision (70,087,584 period weight, 3.03%)</title><rect x="933.6" y="181" width="35.7" height="15.0" fill="rgb(238,41,18)" rx="2" ry="2" />
+<text  x="936.59" y="191.5" >rgn..</text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;double, double&gt; (76,345,404 period weight, 3.30%)</title><rect x="78.2" y="197" width="39.0" height="15.0" fill="rgb(208,194,6)" rx="2" ry="2" />
+<text  x="81.25" y="207.5" >_jo..</text>
+</g>
+<g >
+<title>JNIEnv_::CallBooleanMethod (10,012,512 period weight, 0.43%)</title><rect x="1149.8" y="181" width="5.1" height="15.0" fill="rgb(228,111,35)" rx="2" ry="2" />
+<text  x="1152.82" y="191.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (15,018,768 period weight, 0.65%)</title><rect x="30.4" y="133" width="7.7" height="15.0" fill="rgb(240,227,36)" rx="2" ry="2" />
+<text  x="33.41" y="143.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (17,521,896 period weight, 0.76%)</title><rect x="19.6" y="165" width="8.9" height="15.0" fill="rgb(205,224,40)" rx="2" ry="2" />
+<text  x="22.57" y="175.5" ></text>
+</g>
+<g >
+<title>get_method_id (17,521,896 period weight, 0.76%)</title><rect x="59.8" y="149" width="8.9" height="15.0" fill="rgb(242,15,30)" rx="2" ry="2" />
+<text  x="62.75" y="159.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (17,521,896 period weight, 0.76%)</title><rect x="19.6" y="181" width="8.9" height="15.0" fill="rgb(217,168,23)" rx="2" ry="2" />
+<text  x="22.57" y="191.5" ></text>
+</g>
+<g >
+<title>JavaThread::security_get_caller_class (7,509,384 period weight, 0.32%)</title><rect x="1136.4" y="149" width="3.8" height="15.0" fill="rgb(227,118,37)" rx="2" ry="2" />
+<text  x="1139.42" y="159.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (7,509,384 period weight, 0.32%)</title><rect x="1095.0" y="133" width="3.8" height="15.0" fill="rgb(254,33,43)" rx="2" ry="2" />
+<text  x="1097.96" y="143.5" ></text>
+</g>
+<g >
+<title>SymbolTable::do_lookup (11,264,076 period weight, 0.49%)</title><rect x="577.0" y="117" width="5.8" height="15.0" fill="rgb(217,148,37)" rx="2" ry="2" />
+<text  x="580.04" y="127.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::wide (26,282,844 period weight, 1.14%)</title><rect x="920.2" y="181" width="13.4" height="15.0" fill="rgb(232,24,51)" rx="2" ry="2" />
+<text  x="923.19" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (40,050,048 period weight, 1.73%)</title><rect x="698.2" y="165" width="20.4" height="15.0" fill="rgb(234,144,19)" rx="2" ry="2" />
+<text  x="701.23" y="175.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (45,056,304 period weight, 1.95%)</title><rect x="941.9" y="117" width="22.9" height="15.0" fill="rgb(218,7,19)" rx="2" ry="2" />
+<text  x="944.88" y="127.5" >j..</text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (43,804,740 period weight, 1.89%)</title><rect x="979.5" y="117" width="22.3" height="15.0" fill="rgb(220,146,35)" rx="2" ry="2" />
+<text  x="982.51" y="127.5" >J..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (10,012,512 period weight, 0.43%)</title><rect x="1111.5" y="117" width="5.1" height="15.0" fill="rgb(240,179,2)" rx="2" ry="2" />
+<text  x="1114.55" y="127.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetObjectField (7,509,384 period weight, 0.32%)</title><rect x="884.5" y="165" width="3.8" height="15.0" fill="rgb(207,196,12)" rx="2" ry="2" />
+<text  x="887.48" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::operator* (22,528,152 period weight, 0.97%)</title><rect x="141.4" y="165" width="11.5" height="15.0" fill="rgb(250,178,29)" rx="2" ry="2" />
+<text  x="144.39" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (18,773,460 period weight, 0.81%)</title><rect x="28.5" y="181" width="9.6" height="15.0" fill="rgb(230,170,46)" rx="2" ry="2" />
+<text  x="31.50" y="191.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (58,823,508 period weight, 2.54%)</title><rect x="888.3" y="165" width="30.0" height="15.0" fill="rgb(251,214,43)" rx="2" ry="2" />
+<text  x="891.30" y="175.5" >rg..</text>
+</g>
+<g >
+<title>jni_FindClass (25,031,280 period weight, 1.08%)</title><rect x="79.5" y="165" width="12.8" height="15.0" fill="rgb(239,84,5)" rx="2" ry="2" />
+<text  x="82.52" y="175.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (17,521,896 period weight, 0.76%)</title><rect x="1086.0" y="133" width="9.0" height="15.0" fill="rgb(247,224,30)" rx="2" ry="2" />
+<text  x="1089.03" y="143.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (15,018,768 period weight, 0.65%)</title><rect x="38.1" y="165" width="7.6" height="15.0" fill="rgb(245,0,15)" rx="2" ry="2" />
+<text  x="41.06" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (22,528,152 period weight, 0.97%)</title><rect x="718.6" y="165" width="11.5" height="15.0" fill="rgb(233,50,6)" rx="2" ry="2" />
+<text  x="721.64" y="175.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (17,521,896 period weight, 0.76%)</title><rect x="1135.8" y="165" width="8.9" height="15.0" fill="rgb(232,31,20)" rx="2" ry="2" />
+<text  x="1138.78" y="175.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (42,553,176 period weight, 1.84%)</title><rect x="980.2" y="101" width="21.6" height="15.0" fill="rgb(212,48,7)" rx="2" ry="2" />
+<text  x="983.15" y="111.5" >j..</text>
+</g>
+<g >
+<title>InstanceKlass::find_field (108,886,068 period weight, 4.70%)</title><rect x="345.5" y="133" width="55.5" height="15.0" fill="rgb(207,44,28)" rx="2" ry="2" />
+<text  x="348.50" y="143.5" >Insta..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (22,528,152 period weight, 0.97%)</title><rect x="658.0" y="133" width="11.5" height="15.0" fill="rgb(245,16,38)" rx="2" ry="2" />
+<text  x="661.04" y="143.5" ></text>
+</g>
+<g >
+<title>SymbolTable::new_symbol (13,767,204 period weight, 0.59%)</title><rect x="50.8" y="149" width="7.0" height="15.0" fill="rgb(244,10,26)" rx="2" ry="2" />
+<text  x="53.82" y="159.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::PlanarDriveCommand&gt;::optional&lt;rgn::PlanarDriveCommand, true&gt; (10,012,512 period weight, 0.43%)</title><rect x="291.9" y="165" width="5.1" height="15.0" fill="rgb(230,37,7)" rx="2" ry="2" />
+<text  x="294.92" y="175.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::object (63,829,764 period weight, 2.76%)</title><rect x="973.1" y="149" width="32.6" height="15.0" fill="rgb(247,110,52)" rx="2" ry="2" />
+<text  x="976.14" y="159.5" >rg..</text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (182,728,344 period weight, 7.89%)</title><rect x="756.9" y="165" width="93.1" height="15.0" fill="rgb(244,195,39)" rx="2" ry="2" />
+<text  x="759.91" y="175.5" >rgn_java::j..</text>
+</g>
+<g >
+<title>JavaCalls::call_helper (7,509,384 period weight, 0.32%)</title><rect x="1095.0" y="117" width="3.8" height="15.0" fill="rgb(212,213,16)" rx="2" ry="2" />
+<text  x="1097.96" y="127.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::object (295,369,104 period weight, 12.76%)</title><rect x="457.8" y="197" width="150.5" height="15.0" fill="rgb(218,57,53)" rx="2" ry="2" />
+<text  x="460.76" y="207.5" >rgn_java::jni::Reco..</text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (23,779,716 period weight, 1.03%)</title><rect x="730.1" y="165" width="12.1" height="15.0" fill="rgb(217,48,36)" rx="2" ry="2" />
+<text  x="733.12" y="175.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::readOptionalDouble (36,295,356 period weight, 1.57%)</title><rect x="1170.2" y="197" width="18.5" height="15.0" fill="rgb(227,176,40)" rx="2" ry="2" />
+<text  x="1173.23" y="207.5" ></text>
+</g>
+<g >
+<title>get_method_id (11,264,076 period weight, 0.49%)</title><rect x="1182.3" y="149" width="5.8" height="15.0" fill="rgb(222,89,51)" rx="2" ry="2" />
+<text  x="1185.35" y="159.5" ></text>
+</g>
+<g >
+<title>get_method_id (8,760,948 period weight, 0.38%)</title><rect x="1164.5" y="149" width="4.5" height="15.0" fill="rgb(249,128,46)" rx="2" ry="2" />
+<text  x="1167.49" y="159.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (72,590,712 period weight, 3.14%)</title><rect x="779.2" y="101" width="37.0" height="15.0" fill="rgb(215,228,30)" rx="2" ry="2" />
+<text  x="782.23" y="111.5" >Ins..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (10,012,512 period weight, 0.43%)</title><rect x="1183.0" y="133" width="5.1" height="15.0" fill="rgb(229,86,9)" rx="2" ry="2" />
+<text  x="1185.98" y="143.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumValue (37,546,920 period weight, 1.62%)</title><rect x="673.4" y="197" width="19.1" height="15.0" fill="rgb(211,189,1)" rx="2" ry="2" />
+<text  x="676.35" y="207.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticMethodID (8,760,948 period weight, 0.38%)</title><rect x="1144.7" y="181" width="4.5" height="15.0" fill="rgb(209,145,0)" rx="2" ry="2" />
+<text  x="1147.71" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (152,690,808 period weight, 6.59%)</title><rect x="759.5" y="149" width="77.8" height="15.0" fill="rgb(231,36,10)" rx="2" ry="2" />
+<text  x="762.46" y="159.5" >JNIEnv_:..</text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (17,521,896 period weight, 0.76%)</title><rect x="1135.8" y="181" width="8.9" height="15.0" fill="rgb(250,108,5)" rx="2" ry="2" />
+<text  x="1138.78" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetObjectClass (7,509,384 period weight, 0.32%)</title><rect x="1015.2" y="117" width="3.9" height="15.0" fill="rgb(218,22,31)" rx="2" ry="2" />
+<text  x="1018.23" y="127.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (11,264,076 period weight, 0.49%)</title><rect x="1089.2" y="117" width="5.8" height="15.0" fill="rgb(213,15,12)" rx="2" ry="2" />
+<text  x="1092.22" y="127.5" ></text>
+</g>
+<g >
+<title>jni_GetStaticFieldID (17,521,896 period weight, 0.76%)</title><rect x="682.3" y="165" width="8.9" height="15.0" fill="rgb(210,36,50)" rx="2" ry="2" />
+<text  x="685.28" y="175.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (25,031,280 period weight, 1.08%)</title><rect x="920.8" y="165" width="12.8" height="15.0" fill="rgb(232,120,7)" rx="2" ry="2" />
+<text  x="923.83" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (8,760,948 period weight, 0.38%)</title><rect x="1164.5" y="181" width="4.5" height="15.0" fill="rgb(215,183,0)" rx="2" ry="2" />
+<text  x="1167.49" y="191.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumMatches (118,898,580 period weight, 5.14%)</title><rect x="612.8" y="197" width="60.6" height="15.0" fill="rgb(224,217,37)" rx="2" ry="2" />
+<text  x="615.76" y="207.5" >rgn_ja..</text>
+</g>
+<g >
+<title>rgn_java::jni::pending (17,521,896 period weight, 0.76%)</title><rect x="439.9" y="149" width="8.9" height="15.0" fill="rgb(214,51,17)" rx="2" ry="2" />
+<text  x="442.90" y="159.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (13,767,204 period weight, 0.59%)</title><rect x="1174.7" y="181" width="7.0" height="15.0" fill="rgb(216,218,53)" rx="2" ry="2" />
+<text  x="1177.69" y="191.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (13,767,204 period weight, 0.59%)</title><rect x="1174.7" y="165" width="7.0" height="15.0" fill="rgb(234,60,14)" rx="2" ry="2" />
+<text  x="1177.69" y="175.5" ></text>
+</g>
+<g >
+<title>get_method_id (18,773,460 period weight, 0.81%)</title><rect x="28.5" y="149" width="9.6" height="15.0" fill="rgb(232,204,49)" rx="2" ry="2" />
+<text  x="31.50" y="159.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::number (266,583,132 period weight, 11.51%)</title><rect x="321.9" y="197" width="135.9" height="15.0" fill="rgb(223,85,41)" rx="2" ry="2" />
+<text  x="324.90" y="207.5" >rgn_java::jni::Re..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (10,012,512 period weight, 0.43%)</title><rect x="908.1" y="101" width="5.1" height="15.0" fill="rgb(207,157,41)" rx="2" ry="2" />
+<text  x="911.08" y="111.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (27,534,408 period weight, 1.19%)</title><rect x="891.5" y="101" width="14.0" height="15.0" fill="rgb(233,122,9)" rx="2" ry="2" />
+<text  x="894.49" y="111.5" ></text>
+</g>
+<g >
+<title>SystemDictionary::resolve_or_fail (12,515,640 period weight, 0.54%)</title><rect x="1066.9" y="85" width="6.4" height="15.0" fill="rgb(245,137,25)" rx="2" ry="2" />
+<text  x="1069.90" y="95.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::(anonymous namespace)::optionalLong (70,087,584 period weight, 3.03%)</title><rect x="1047.8" y="149" width="35.7" height="15.0" fill="rgb(209,152,31)" rx="2" ry="2" />
+<text  x="1050.76" y="159.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::operator* (13,767,204 period weight, 0.59%)</title><rect x="174.6" y="181" width="7.0" height="15.0" fill="rgb(228,80,6)" rx="2" ry="2" />
+<text  x="177.56" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (18,773,460 period weight, 0.81%)</title><rect x="864.7" y="181" width="9.6" height="15.0" fill="rgb(244,19,28)" rx="2" ry="2" />
+<text  x="867.70" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallStaticObjectMethod (13,767,204 period weight, 0.59%)</title><rect x="1128.1" y="181" width="7.0" height="15.0" fill="rgb(252,153,15)" rx="2" ry="2" />
+<text  x="1131.13" y="191.5" ></text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (31,289,100 period weight, 1.35%)</title><rect x="792.0" y="85" width="15.9" height="15.0" fill="rgb(207,116,48)" rx="2" ry="2" />
+<text  x="794.99" y="95.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (8,760,948 period weight, 0.38%)</title><rect x="1164.5" y="165" width="4.5" height="15.0" fill="rgb(216,14,5)" rx="2" ry="2" />
+<text  x="1167.49" y="175.5" ></text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (55,068,816 period weight, 2.38%)</title><rect x="505.6" y="101" width="28.1" height="15.0" fill="rgb(208,225,4)" rx="2" ry="2" />
+<text  x="508.60" y="111.5" >F..</text>
+</g>
+<g >
+<title>InstanceKlass::find_field (7,509,384 period weight, 0.32%)</title><rect x="923.4" y="117" width="3.8" height="15.0" fill="rgb(233,191,32)" rx="2" ry="2" />
+<text  x="926.38" y="127.5" ></text>
+</g>
+<g >
+<title>get_method_id (15,018,768 period weight, 0.65%)</title><rect x="1109.6" y="133" width="7.7" height="15.0" fill="rgb(246,74,38)" rx="2" ry="2" />
+<text  x="1112.63" y="143.5" ></text>
+</g>
+<g >
+<title>jni_GetObjectClass (7,509,384 period weight, 0.32%)</title><rect x="309.8" y="165" width="3.8" height="15.0" fill="rgb(233,160,51)" rx="2" ry="2" />
+<text  x="312.78" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::ExceptionCheck (11,264,076 period weight, 0.49%)</title><rect x="598.7" y="133" width="5.8" height="15.0" fill="rgb(225,160,40)" rx="2" ry="2" />
+<text  x="601.72" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::operator/ (45,056,304 period weight, 1.95%)</title><rect x="267.0" y="165" width="23.0" height="15.0" fill="rgb(247,216,14)" rx="2" ry="2" />
+<text  x="270.05" y="175.5" >r..</text>
+</g>
+<g >
+<title>jni_GetMethodID (12,515,640 period weight, 0.54%)</title><rect x="1181.7" y="165" width="6.4" height="15.0" fill="rgb(234,169,12)" rx="2" ry="2" />
+<text  x="1184.71" y="175.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (231,539,340 period weight, 10.00%)</title><rect x="480.7" y="149" width="118.0" height="15.0" fill="rgb(249,40,0)" rx="2" ry="2" />
+<text  x="483.72" y="159.5" >jni_GetFieldID</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::validInput (7,509,384 period weight, 0.32%)</title><rect x="132.5" y="181" width="3.8" height="15.0" fill="rgb(251,228,9)" rx="2" ry="2" />
+<text  x="135.46" y="191.5" ></text>
+</g>
+<g >
+<title>fieldDescriptor::reinitialize (13,767,204 period weight, 0.59%)</title><rect x="809.2" y="85" width="7.0" height="15.0" fill="rgb(226,156,34)" rx="2" ry="2" />
+<text  x="812.21" y="95.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::number (55,068,816 period weight, 2.38%)</title><rect x="1019.1" y="133" width="28.0" height="15.0" fill="rgb(239,214,24)" rx="2" ry="2" />
+<text  x="1022.06" y="143.5" >r..</text>
+</g>
+<g >
+<title>InstanceKlass::allocate_instance (7,509,384 period weight, 0.32%)</title><rect x="101.8" y="149" width="3.9" height="15.0" fill="rgb(245,123,34)" rx="2" ry="2" />
+<text  x="104.85" y="159.5" ></text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (21,276,588 period weight, 0.92%)</title><rect x="892.8" y="85" width="10.8" height="15.0" fill="rgb(224,194,37)" rx="2" ry="2" />
+<text  x="895.77" y="95.5" ></text>
+</g>
+<g >
+<title>jni_ExceptionCheck (10,012,512 period weight, 0.43%)</title><rect x="843.7" y="101" width="5.1" height="15.0" fill="rgb(233,7,41)" rx="2" ry="2" />
+<text  x="846.65" y="111.5" ></text>
+</g>
+<g >
+<title>JavaThread::security_get_caller_class (11,264,076 period weight, 0.49%)</title><rect x="865.3" y="149" width="5.8" height="15.0" fill="rgb(244,221,6)" rx="2" ry="2" />
+<text  x="868.34" y="159.5" ></text>
+</g>
+<g >
+<title>fieldDescriptor::reinitialize (10,012,512 period weight, 0.43%)</title><rect x="393.3" y="101" width="5.1" height="15.0" fill="rgb(230,106,39)" rx="2" ry="2" />
+<text  x="396.34" y="111.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (18,773,460 period weight, 0.81%)</title><rect x="1154.9" y="181" width="9.6" height="15.0" fill="rgb(254,132,34)" rx="2" ry="2" />
+<text  x="1157.92" y="191.5" ></text>
+</g>
+<g >
+<title>std::isfinite (7,509,384 period weight, 0.32%)</title><rect x="132.5" y="149" width="3.8" height="15.0" fill="rgb(243,180,0)" rx="2" ry="2" />
+<text  x="135.46" y="159.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::ExceptionCheck (13,767,204 period weight, 0.59%)</title><rect x="441.8" y="133" width="7.0" height="15.0" fill="rgb(220,143,36)" rx="2" ry="2" />
+<text  x="444.82" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::unit (7,509,384 period weight, 0.32%)</title><rect x="170.1" y="181" width="3.8" height="15.0" fill="rgb(217,146,38)" rx="2" ry="2" />
+<text  x="173.10" y="191.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (17,521,896 period weight, 0.76%)</title><rect x="59.8" y="165" width="8.9" height="15.0" fill="rgb(250,147,35)" rx="2" ry="2" />
+<text  x="62.75" y="175.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::geometry::vector (334,167,588 period weight, 14.43%)</title><rect x="692.5" y="197" width="170.3" height="15.0" fill="rgb(231,179,9)" rx="2" ry="2" />
+<text  x="695.49" y="207.5" >rgn_java::jni::geometr..</text>
+</g>
+<g >
+<title>JavaCalls::call_helper (7,509,384 period weight, 0.32%)</title><rect x="110.8" y="133" width="3.8" height="15.0" fill="rgb(221,150,8)" rx="2" ry="2" />
+<text  x="113.78" y="143.5" ></text>
+</g>
+<g >
+<title>motion_NativePlanarControls_drive (2,315,393,400 period weight, 100.00%)</title><rect x="10.0" y="261" width="1180.0" height="15.0" fill="rgb(227,164,27)" rx="2" ry="2" />
+<text  x="13.00" y="271.5" >motion_NativePlanarControls_drive</text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (38,798,484 period weight, 1.68%)</title><rect x="1022.9" y="101" width="19.8" height="15.0" fill="rgb(246,151,16)" rx="2" ry="2" />
+<text  x="1025.89" y="111.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (15,018,768 period weight, 0.65%)</title><rect x="68.7" y="181" width="7.6" height="15.0" fill="rgb(253,80,0)" rx="2" ry="2" />
+<text  x="71.68" y="191.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_field (17,521,896 period weight, 0.76%)</title><rect x="981.4" y="85" width="9.0" height="15.0" fill="rgb(227,55,4)" rx="2" ry="2" />
+<text  x="984.43" y="95.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (18,773,460 period weight, 0.81%)</title><rect x="943.8" y="85" width="9.6" height="15.0" fill="rgb(216,9,53)" rx="2" ry="2" />
+<text  x="946.79" y="95.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::wide (60,075,072 period weight, 2.59%)</title><rect x="936.8" y="165" width="30.6" height="15.0" fill="rgb(235,48,7)" rx="2" ry="2" />
+<text  x="939.78" y="175.5" >rg..</text>
+</g>
+<g >
+<title>jni_GetObjectField (12,515,640 period weight, 0.54%)</title><rect x="463.5" y="165" width="6.4" height="15.0" fill="rgb(212,150,39)" rx="2" ry="2" />
+<text  x="466.50" y="175.5" ></text>
+</g>
+<g >
+<title>fieldDescriptor::reinitialize (11,264,076 period weight, 0.49%)</title><rect x="536.2" y="101" width="5.8" height="15.0" fill="rgb(250,183,11)" rx="2" ry="2" />
+<text  x="539.22" y="111.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (25,031,280 period weight, 1.08%)</title><rect x="1060.5" y="117" width="12.8" height="15.0" fill="rgb(240,195,51)" rx="2" ry="2" />
+<text  x="1063.52" y="127.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::flag (12,515,640 period weight, 0.54%)</title><rect x="315.5" y="197" width="6.4" height="15.0" fill="rgb(239,128,23)" rx="2" ry="2" />
+<text  x="318.52" y="207.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (16,270,332 period weight, 0.70%)</title><rect x="92.3" y="165" width="8.3" height="15.0" fill="rgb(220,197,21)" rx="2" ry="2" />
+<text  x="95.28" y="175.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (10,012,512 period weight, 0.43%)</title><rect x="40.6" y="149" width="5.1" height="15.0" fill="rgb(250,0,12)" rx="2" ry="2" />
+<text  x="43.62" y="159.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (13,767,204 period weight, 0.59%)</title><rect x="877.5" y="133" width="7.0" height="15.0" fill="rgb(213,211,53)" rx="2" ry="2" />
+<text  x="880.46" y="143.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (17,521,896 period weight, 0.76%)</title><rect x="59.8" y="181" width="8.9" height="15.0" fill="rgb(245,54,10)" rx="2" ry="2" />
+<text  x="62.75" y="191.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (22,528,152 period weight, 0.97%)</title><rect x="48.3" y="165" width="11.5" height="15.0" fill="rgb(225,64,32)" rx="2" ry="2" />
+<text  x="51.27" y="175.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (17,521,896 period weight, 0.76%)</title><rect x="1109.0" y="165" width="8.9" height="15.0" fill="rgb(212,69,10)" rx="2" ry="2" />
+<text  x="1111.99" y="175.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::pending (7,509,384 period weight, 0.32%)</title><rect x="604.5" y="181" width="3.8" height="15.0" fill="rgb(220,76,9)" rx="2" ry="2" />
+<text  x="607.46" y="191.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::ExceptionCheck (15,018,768 period weight, 0.65%)</title><rect x="841.1" y="117" width="7.7" height="15.0" fill="rgb(208,109,35)" rx="2" ry="2" />
+<text  x="844.10" y="127.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::readObservation (520,650,624 period weight, 22.49%)</title><rect x="862.8" y="197" width="265.3" height="15.0" fill="rgb(235,39,9)" rx="2" ry="2" />
+<text  x="865.79" y="207.5" >rgn_java::jni::movement::readObserv..</text>
+</g>
+<g >
+<title>jni_ExceptionCheck (12,515,640 period weight, 0.54%)</title><rect x="451.4" y="149" width="6.4" height="15.0" fill="rgb(235,107,8)" rx="2" ry="2" />
+<text  x="454.38" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (7,509,384 period weight, 0.32%)</title><rect x="132.5" y="165" width="3.8" height="15.0" fill="rgb(221,180,13)" rx="2" ry="2" />
+<text  x="135.46" y="175.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::optionalValue (38,798,484 period weight, 1.68%)</title><rect x="1149.8" y="197" width="19.8" height="15.0" fill="rgb(241,166,32)" rx="2" ry="2" />
+<text  x="1152.82" y="207.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (23,779,716 period weight, 1.03%)</title><rect x="920.8" y="149" width="12.2" height="15.0" fill="rgb(218,52,9)" rx="2" ry="2" />
+<text  x="923.83" y="159.5" ></text>
+</g>
+<g >
+<title>std::isnormal (13,767,204 period weight, 0.59%)</title><rect x="221.8" y="149" width="7.0" height="15.0" fill="rgb(212,67,47)" rx="2" ry="2" />
+<text  x="224.76" y="159.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (18,773,460 period weight, 0.81%)</title><rect x="823.9" y="101" width="9.5" height="15.0" fill="rgb(229,116,14)" rx="2" ry="2" />
+<text  x="826.88" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::PlanarDriveSettings::valid (27,534,408 period weight, 1.19%)</title><rect x="155.4" y="181" width="14.1" height="15.0" fill="rgb(251,46,41)" rx="2" ry="2" />
+<text  x="158.43" y="191.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (262,828,440 period weight, 11.35%)</title><rect x="470.5" y="181" width="134.0" height="15.0" fill="rgb(222,45,7)" rx="2" ry="2" />
+<text  x="473.52" y="191.5" >rgn_java::jni::R..</text>
+</g>
+<g >
+<title>JNIEnv_::CallBooleanMethod (8,760,948 period weight, 0.38%)</title><rect x="1170.2" y="181" width="4.5" height="15.0" fill="rgb(205,212,14)" rx="2" ry="2" />
+<text  x="1173.23" y="191.5" ></text>
+</g>
+</g>
+</svg>
