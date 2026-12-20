@@ -10,6 +10,7 @@
 #include <rgn/planning/regional_route_search.h>
 #include <rgn/support/quota_resource.h>
 #include "support/geometry_executor.h"
+#include "support/regional_probe.h"
 #include "support/tracking_resource.h"
 #include "support/volume_scene.h"
 #include <algorithm>
@@ -30,6 +31,7 @@ using Status = SearchSourceStatus;
 using rgn_tests::box;
 using rgn_tests::FixtureGeometryExecutor;
 using rgn_tests::TrackingResource;
+using rgn_tests::RegionalProbe;
 constexpr MovementBody body{1};
 constexpr MovementSupport floorSupport{1};
 constexpr SourceRevision worldRevision{51, 1}, modelRevision{52, 1};
@@ -1068,6 +1070,7 @@ struct MovingHost {
     SourceRevision region;
     std::optional<PortPermit> permit;
     std::optional<MovementState> brakingReserved{};
+    RegionalProbe* probe{};
 
     MovementState brake(const MovementState& state, double time) const {
         require(state.velocity == portVelocity && state.support == support(world.domain),
@@ -1094,6 +1097,8 @@ struct MovingHost {
     }
 
     ExecutionReceipt apply(const MovementCommand& command) {
+        if (probe)
+            probe->submit(command);
         const auto token = command.regionalContinuation();
         const auto kind = command.kind();
         const auto& movement = command.candidate().request();
@@ -1129,6 +1134,8 @@ struct MovingHost {
             if (transfer) {
                 require(brakingReserved == observed.state && observed.state == permit->frontier,
                         "regional transfer starts at the permitted moving frontier");
+                if (probe)
+                    ++probe->transfers;
                 region = permit->to;
                 brakingReserved.reset();
                 permit.reset();
@@ -1143,6 +1150,8 @@ struct MovingHost {
             }
             observed.state = integrate(movement, command.end());
             observed.time += command.end() - command.begin();
+            if (probe)
+                probe->moved(command.before().state.position, observed.state.position);
             if (command.final())
                 observed.owner.reset();
         } else {
@@ -2017,6 +2026,7 @@ struct MovingRouteSettings {
     double roundTripError = 1e-10;
     std::optional<std::uint64_t> unavailableAfter;
     RegionalDeviation deviation{};
+    RegionalProbe* probe{};
     RegionalTiming* timing{};
 };
 
@@ -2177,6 +2187,9 @@ MovingMetrics movingRoute(Domain domain,
                     {}};
     auto phases = first->prepared()->phases().size();
     auto guideTime = first->prepared()->duration();
+    host.probe = settings.probe;
+    if (settings.probe)
+        settings.probe->frontierTime = guideTime;
     const SourceRevision owner{56, 1};
     auto execution = first->execution(owner);
     require(bool(execution), "native route has one grant");
@@ -2454,6 +2467,11 @@ MovingMetrics movingRoute(Domain domain,
     metrics.peak = memory.peak;
     metrics.work = work.used();
     metrics.summaryPeak = summaryMemory.peak;
+    if (settings.probe) {
+        settings.probe->resources(memory, summaryMemory, work.used(), metrics.jointResidence);
+        if (settings.timing)
+            settings.probe->preparation = settings.timing->preparation;
+    }
     require(metrics.work
                 == metrics.selection + metrics.load + metrics.preparation + metrics.execution
                        + metrics.replan,
@@ -2546,7 +2564,8 @@ struct StreamedRouteFixture {
 MovingMetrics resumeStoppedRoute(Domain domain,
                                  std::uint64_t count,
                                  StoppedRouteCase scenario = StoppedRouteCase::alternate,
-                                 std::size_t waitingTicks = 1) {
+                                 std::size_t waitingTicks = 1,
+                                 RegionalProbe* probe = nullptr) {
     const bool useStreaming = scenario == StoppedRouteCase::streamed;
     const bool restored = scenario == StoppedRouteCase::restored || useStreaming;
     const bool stationary = scenario == StoppedRouteCase::editedAtAnchor;
@@ -2607,10 +2626,14 @@ MovingMetrics resumeStoppedRoute(Domain domain,
     const auto prepare = [&](std::size_t index,
                              std::size_t cap,
                              const RegionalStoppedDeparture* departure = nullptr) {
+        const auto start = probe ? probe->elapsed() : std::chrono::nanoseconds{};
         auto refined = refine(index, cap, departure);
         require(refined.advance(4096).phase == NavigationPhase::ready,
                 "prepare a real regional guide from the selected suffix");
-        return refined.takePlan();
+        auto result = refined.takePlan();
+        if (probe)
+            probe->preparation += probe->elapsed() - start;
+        return result;
     };
     const auto move = [](MovingHost& host, MovementExecution& execution) {
         auto next = execution.propose(host.observed, step);
@@ -2631,6 +2654,8 @@ MovingMetrics resumeStoppedRoute(Domain domain,
         require(plan->stageRegional(execution, host.permit->id, windowBytes)
                     == MovementStatus::ready,
                 "staged successor shares the established physical allowance");
+        if (probe)
+            probe->joint = std::max(probe->joint, execution.regionalResidentBytes());
     };
 
     require(select({0}) == SearchStatus::found && path[2].action == AtlasTopology::preferred,
@@ -2639,6 +2664,9 @@ MovingMetrics resumeStoppedRoute(Domain domain,
     const auto initial = first->prepared()->request().initial;
     MovingHost host{
         world, {body, world.revision(), 1, 0, initial, {}}, first->prepared()->revision(), {}};
+    host.probe = probe;
+    if (probe)
+        probe->frontierTime = first->prepared()->duration();
     const SourceRevision original{67, 1}, replacement{68, 1};
     auto outgoing = first->execution(original);
     require(bool(outgoing), "admit the original route");
@@ -2977,7 +3005,65 @@ MovingMetrics resumeStoppedRoute(Domain domain,
     metrics.work = work.used();
     metrics.peak = memory.peak;
     metrics.jointResidence = joint;
+    if (probe) {
+        probe->resources(memory, summaryMemory, work.used(), joint);
+        if (streamed) {
+            probe->streamWork = streamed->work.used();
+            probe->cachePeak = streamed->cache.residence().peakBytes;
+            probe->cacheAllocations = streamed->upstream.allocations;
+        }
+    }
     return metrics;
+}
+
+// The physical owner can prove only the endpoint it received. Withhold the
+// successor deliberately to demonstrate why the mission needs the route goal.
+void localWindowCompletion(Domain domain) {
+    TrackingResource resource;
+    {
+        InterleavedRoute route(domain, 0, 3, body, nullptr, resource);
+        route.start();
+        for (std::size_t tick = 0; tick < 3 * route.phaseCount && !route.execution->arrival();
+             ++tick) {
+            const auto command = route.propose();
+            const auto receipt = route.host->apply(command);
+            require(receipt.status == ExecutionReceiptStatus::applied,
+                    "prefix command must be physically applied");
+            route.execution->acknowledge(receipt);
+        }
+        const auto local = route.execution->arrival();
+        auto endpoint = anchor(domain, false, true);
+        endpoint.position = endpoint.position + origin(1);
+        require(local && local->state == endpoint && !local->owner
+                    && route.path[1].state != route.path.back().state
+                    && route.execution->regionalResidentBytes() == 0,
+                "local arrival is valid evidence for only the first of three legs");
+    }
+    require(!resource.live, "the diagnostic must release its entire window");
+}
+
+void regionalProbe(Domain domain, std::string_view scenario) {
+    constexpr std::size_t windows = 3;
+    RegionalTiming timing;
+    RegionalProbe probe;
+    const bool ready = scenario == "ready";
+    if (ready) {
+        MovingRouteSettings settings;
+        settings.probe = &probe;
+        settings.timing = &timing;
+        movingRoute(domain, windows, RouteEnd::local, searchAlgorithms::aStar, false, settings);
+    } else {
+        require(scenario == "late" || scenario == "stale", "unknown regional scenario");
+        const auto recovery =
+            scenario == "late" ? StoppedRouteCase::restored : StoppedRouteCase::streamed;
+        resumeStoppedRoute(domain, windows, recovery, 3, &probe);
+    }
+    require(probe.frontierTime > step && probe.firstCommand.count() > 0
+                && probe.firstMotion >= probe.firstCommand && probe.preparation.count() > 0
+                && probe.joint > 0 && probe.joint <= windowBytes && probe.routeWork > 0
+                && probe.interruptions == (ready ? 0u : 1u) && probe.transfers == (ready ? 2u : 1u),
+            "only a settled stop may replace the authority");
+    probe.print(domain == Domain::ground ? "ground" : "volume", scenario, step);
 }
 
 void moving(Domain domain) {
@@ -3585,7 +3671,18 @@ int main(int argc, char** argv) {
         if (argc != 2)
             return 2;
         const std::string_view category = argv[1];
-        if (category == "ground")
+        if (category == "probe-local") {
+            localWindowCompletion(Domain::ground);
+            localWindowCompletion(Domain::volume);
+        } else if (category == "probe-ready" || category == "probe-late"
+                   || category == "probe-stale") {
+            for (auto domain : {Domain::ground, Domain::volume})
+                regionalProbe(domain, category.substr(6));
+        } else if (category == "probe-profile") {
+            for (auto scenario : {"ready", "late", "stale"})
+                for (auto domain : {Domain::ground, Domain::volume})
+                    regionalProbe(domain, scenario);
+        } else if (category == "ground")
             rolling(Domain::ground);
         else if (category == "volume")
             rolling(Domain::volume);

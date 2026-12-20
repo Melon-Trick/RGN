@@ -719,6 +719,7 @@ if(BUILD_TESTING)
     add_executable(rgn.native-regional-contracts tests/native_regional_tests.cpp)
     target_link_libraries(rgn.native-regional-contracts PRIVATE RGN::Kernel Threads::Threads)
     foreach(category ground volume coverage resources moving-ground moving-volume moving-revoked
+            probe-local probe-ready probe-late probe-stale
             renew-ground renew-volume renew-refusals renew-revoked
             restart-ground restart-volume restart-refusals restart-stationary
             availability-ground availability-volume availability-refusals
