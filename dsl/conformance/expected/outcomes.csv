@@ -1,0 +1,49 @@
+id,invariant
+T01,Arrival evidence exists with zero unnecessary movement
+T02,Preserve measured velocity and contact at preparation
+T03,Never assert global unreachability
+T04,Report no path scoped to the complete declared problem
+T05,Expose the resource limit and resume only on a resumable handle
+T06,Never reuse incompatible incremental state
+T07,Explain invalidation and measure discarded work
+T08,Preserve mission identity and original goal
+T09,Keep the last physically verified sequence
+T10,Distinguish unknown from false
+T11,Reconcile the original identity without resubmitting
+T12,Advance exactly once
+T13,Leave the new authority unchanged
+T14,Relinquish control according to the driver protocol
+T15,Keep unresolved commitments until safely settled
+T16,Validate contact and revision before crossing
+T17,Never assume stationary waiting
+T18,Use the movement model metric for derived reach
+T19,Reject before applying a command
+T20,Share geometry while validating each admission separately
+T21,Never assume reciprocal action without evidence
+T22,Require a current permit at application
+T23,Reconcile each engaged member individually
+T24,Explain dependencies and distinguish waiting from deadlock
+T25,Report lost events and retained coverage
+T26,Preserve strategy and measure collection overhead
+T27,Report the first classified divergence under declared tolerances
+T28,Retain the initial cause and stage
+T29,Reject each misuse with a typed diagnostic and preserve state
+T30,Release leases and native references only at a safe boundary
+T31,Reject before issuing a command
+T32,Explain memory pressure without evicting an active lease
+T33,Detect the discontinuity and obtain a fresh reference
+T34,Measure service delays and surface overload or starvation
+T35,Never infer the reverse edge
+T36,Validate both the wait and crossing interval
+T37,Distinguish measured rest from an inherited stop certificate
+T38,Explain the native refusal before any movement
+T39,Compare tickets and permits and first motion and terminal evidence
+T40,Protect the body without applying stale permission
+T41,Check each actual combination and preserve mandatory constraints
+T42,Separate capture and computation and delivery delays from observed stillness
+T43,Match identities and eligibility and cost and tie breaks
+T44,Preserve distinct candidate identities and rejection reasons
+T45,Distinguish a complete empty ranking from refusal to rank
+T46,Reject stale anchors before admission
+T47,Allow initial retreat and do not infer stagnation from the receipt at B
+T48,Distinguish a loop from a permitted acceleration maneuver

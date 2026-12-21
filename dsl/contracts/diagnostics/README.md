@@ -1,0 +1,9 @@
+# Observation and measurement
+
+Retain the chain from mission and revision to state, offer, physical validation, selected path, smoothing ancestry, guide, phase, proposal, permit, order, receipt and observed outcome. Preserve sets of origin intervals through smoothing. A plan or a local endpoint is insufficient evidence of arrival.
+
+A diagnostic carries its stage, typed native status, first callback cause, identity, units, clock and completeness. Distinguish missing coverage, refusal, finite exhaustion, resource exhaustion, stale dependencies, unresolved authority, overload and unavailable collection. Report dropped events. Diagnostics must never rerun a decision silently. Replay compares the same inputs until first divergence. A changed action requires fresh observations from a declared simulator or host.
+
+Compare the explicit C++ client, C++ DSL, explicit Java binding and Java DSL on one scenario. Compare minimal and expert declarations against the same effective configuration. Publish exact identity and outcome checks separately from tolerances on physical quantities. Keep cold setup, warm ticks, diagnostics off, counters and full tracing separate. Record build, CPU, settings, repetitions, p50, p95, p99 and variance before setting limits. Track resident and peak bytes, provider memory, callbacks, transferred bytes, GC pauses if available, work, interventions and failures.
+
+Measure time to first order and first observed motion independently. Label capture, queue, preparation, search, validation, admission, driver and receipt waits. Use interval unions for concurrent work and separate inclusive and exclusive costs. Keep missing observations, gaps between commands and measured stillness distinct. Compare controller, runtime and host changes against a matched baseline with FlameGraphs. Suggested populations of 1, 10, 100 and 1,000 are experiments, never throughput guarantees.

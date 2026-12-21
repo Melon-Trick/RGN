@@ -1,0 +1,49 @@
+id,lot,owner,experiment
+T01,1,RobotJourney,Start at the observed goal
+T02,1,RobotHost,Start with nonzero velocity and measured contact
+T03,2,MovementSource,Exhaust an incompletely covered graph
+T04,1,NavigationSession,Exhaust a complete disconnected graph
+T05,1,RobotJourney,Exhaust a work grant during planning
+T06,6,NavigationSession,Remesh without a stable state mapping
+T07,6,NavigationSession,Change a revision outside the corridor
+T08,6,RobotRegional,Reach a local endpoint short of the distant goal
+T09,3,NavigationPlan,Smooth across a blocking obstacle
+T10,8,ConditionBuilder,Read an unavailable observation in a guard
+T11,1,MovementExecution,Lose a receipt after the driver applied a command
+T12,1,MovementExecution,Deliver the same receipt twice
+T13,1,MovementExecution,Return a previous journey receipt after replacement
+T14,1,RobotJourney,Take manual control during motion
+T15,1,RobotJourney,Close while a phase is in flight
+T16,4,NavigationSourceComposition,Transfer between domains
+T17,5,MovementModel,Wait in drifting water or air
+T18,3,MovementCatalogue,Generate a candidate at the physical reach boundary
+T19,3,RobotHost,Supply conflicting coordinate frames
+T20,7,NavigationContext,Share geometry between two different body envelopes
+T21,7,AvoidanceSnapshot,Observe a noncooperative neighbor
+T22,7,CoordinationPermit,Expire a permit before actuation
+T23,8,GroupStart,Partially dispatch a collective order
+T24,7,Coordination,Create a dependency cycle
+T25,9,RobotTrace,Fill the trace sink
+T26,2,Inspection,Toggle diagnostics under the same observations
+T27,9,RobotReplay,Replay cross-language and perturb one field
+T28,2,RobotHost,Throw from a Java callback
+T29,1,RobotJourney,Call from a different thread and reenter from the driver
+T30,6,RobotRegional,Disconnect the provider during a lease
+T31,10,Runtime,Load an incompatible profile and binary
+T32,6,RegionalGeometryCache,Pin every cache entry
+T33,5,RobotJourney,Teleport the body externally
+T34,7,Runtime,Compete for several deadlines
+T35,4,MovementSource,Reverse a directed transfer
+T36,4,MovementModel,Schedule a door with an opening interval
+T37,1,RobotHost,Start at measured rest without an inherited stop
+T38,6,RobotRegional,Use a distinct planning snapshot with a regional journey
+T39,6,RobotJourney,Run the same route locally and regionally
+T40,6,RobotRegional,Invalidate a staged successor during approach
+T41,5,NavigationProfile,Compare linear following with orientation avoidance and steering
+T42,6,RobotRegional,Lose and restore a measurement across transfers
+T43,4,DestinationRanking,Rank identical candidates over the same revised source
+T44,4,DestinationRanking,Use two candidates on one anchor plus an absent and a forbidden candidate
+T45,4,DestinationRanking,Compare a complete graph without a winner to incomplete traversal
+T46,4,NavigationContext,Change a revision after ranking and before opening
+T47,4,MovementSource,Choose between a nearer dead end and a detour through B and C
+T48,6,NavigationSession,Repeat a state with and without useful velocity
