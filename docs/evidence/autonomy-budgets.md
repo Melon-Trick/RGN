@@ -45,3 +45,42 @@ Median paired first-command reductions were 46.79%, 38.20% and 44.09% respective
 The experiment covers the existing simulated host. It cannot predict a speedup for Voyager or establish a benefit from batching. No callback boundary, budget policy, JNI code or subdivision order changed.
 
 Windows x64 Release and Linux x64 Debug on WSL each passed 18 native categories (movement, graphs, destinations and presets) and 11 checked-JNI categories covering Ground, profile composition and movement sources against the relinked kernel.
+
+## Scalar Java boundary
+
+The synthetic host isolates two variables. Each of two expansions offers F prebuilt transitions of distinct durations for the same leg. Each validation requests B fixed, independent cubic bounds. A* selects two one-second legs, cost 6. The driver integrates acceleration from references at 0.25 s steps and checks the released observation against the final state within 1e-12 along the travel axis. There is no mesh build, smoothing pass, live collision engine or Voyager data in this test.
+
+Reproduce with JDK 25, the binding contract classes and `rgn.MovementBoundaryBenchmark <absolute-library> F B ARRIVE 150`. Use `BLOCK`, `FAULT` or `EXHAUST` for the negative controls at 16 × 8. The runtime is revision `1123d90b4`. Windows x64 Release, `-Xbatch -XX:TieredStopAtLevel=1`, five processes per case in alternating order. Discard the first 30 of 150 attempts per process. Each row represents 600 attempts. Context and profile creation precede the timer. Times are median / nearest-rank p95 in microseconds.
+
+| F × B | Open | Advance | Admission and driver setup | First command | First observed movement | Arrival |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 × 1 | 123 / 204 | 488 / 844 | 38 / 69 | 720 / 1,181 | 896 / 1,492 | 2,006 / 3,353 |
+| 16 × 1 | 132 / 226 | 2,145 / 3,057 | 47 / 84 | 2,420 / 3,438 | 2,623 / 3,657 | 3,779 / 5,385 |
+| 16 × 8 | 139 / 215 | 4,245 / 6,139 | 54 / 93 | 4,532 / 6,477 | 4,766 / 6,734 | 6,004 / 8,315 |
+| Block | 129 / 293 | 1,983 / 2,972 | — | — | — | — |
+| Fault | 101 / 271 | 278 / 585 | — | — | — | — |
+| Exhaust | 114 / 304 | 305 / 681 | — | — | — | — |
+
+Advance splits into four disjoint durations. Offers include Java enumeration, JNI conversion and native candidate processing with nested host validation subtracted. Bounds include conversion and checking the returned corners. Host covers the rest of the validator. Residual includes search, state lookup, sequence preparation outside offers and the report transfer. These medians are computed independently. Neither the offer time nor the residual measures pure JNI overhead.
+
+| Case | Offers | Bounds | Host | Residual | Offers / validations / bounds in advance |
+|---|---:|---:|---:|---:|---:|
+| 1 × 1 | 100 / 190 | 39 / 67 | 0.5 / 6.0 | 344 / 569 | 2 / 4 / 4 |
+| 16 × 1 | 1,401 / 1,983 | 287 / 445 | 2.5 / 3.5 | 434 / 707 | 32 / 34 / 34 |
+| 16 × 8 | 1,467 / 2,197 | 2,266 / 3,197 | 2.8 / 4.1 | 471 / 815 | 32 / 34 / 272 |
+| Block | 763 / 1,169 | 1,060 / 1,558 | 1.3 / 2.0 | 123 / 285 | 16 / 16 / 128 |
+| Fault | 108 / 204 | 72 / 145 | 2.9 / 5.3 | 85 / 299 | 2 / 2 / 8 |
+| Exhaust | 105 / 207 | 81 / 175 | 4.1 / 10.1 | 101 / 351 | 2 / 2 / 9 |
+
+| Case | Planning credits | Peak / resident bytes reported by plan | Median Java bytes allocated | Mean thread CPU µs |
+|---|---:|---:|---:|---:|
+| 1 × 1 | 121 | 960 / 592 | 228,536 | 1,953 |
+| 16 × 1 | 601 | 1,024 / 592 | 265,256 | 3,854 |
+| 16 × 8 | 1,077 | 1,024 / 592 | 312,416 | 6,068 |
+| Block | 467 | 256 / 0 | 43,400 | 2,188 |
+| Fault | 59 | 288 / 0 | 7,048 | 365 |
+| Exhaust | 59 | 288 / 0 | 7,088 | 391 |
+
+Thread counters cover opening through arrival or failure, before printing and close. Windows CPU accounting is coarse, especially for short failures. All 1,800 retained journeys arrived, with one additional validation each after planning. All 600 blocked searches exhausted the first expansion and returned no path. All 600 faults preserved the original exception. All 600 credit overruns returned work limit. Both early exits stopped the producer on offer two. The ninth query on exhaustion probed the latched failure. Checked JNI reproduced the three negative cases and the smallest and largest successes on Windows and Linux.
+
+The [scalar FlameGraph](autonomy-budgets-jni-scalar.svg) covers 850 attempts of 16 × 8 with the extra argument `quiet`, Linux x64 Debug on WSL, JDK 25 with frame pointers, CPU clock at 399 Hz, 2,954 process samples. Within stacks rooted at a JNI export, advance accounted for 75.2% inclusive / 0.0% self, offer 61.3 / 0.0%, bounds 39.6 / 0.5%, cubic enclosure 9.4 / 1.1%, field lookup 18.8 / 1.8% and class lookup 13.0 / 0.8%. These shares overlap. At fixed fan-out the 238 extra planning queries add about 1.98 ms to median bounds time. This makes independent bounds the first candidate for a bounded transfer. Adaptive checks still need the scalar path.
