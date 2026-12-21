@@ -563,15 +563,131 @@ void linkInspection() {
             "inspection queues one departure query");
     journey.frame(0);
     ready(journey);
-    const auto links = journey.report().links;
-    require(links && links->status == SearchSourceStatus::ready && links->work > 0
-                && links->accepted && links->refused && links->firstRefusedAt
-                && links->firstRefusal != MovementRefusal::none,
-            "Studio exposes admitted and refused physical links from the same plan");
+    const auto* detail = journey.report().inspection;
+    require(detail && !detail->truncated() && !detail->path().empty() && !detail->phases().empty()
+                && detail->effects().empty() && !detail->pending(),
+            "a prepared route has no applied effects");
+    bool accepted = false, refused = false;
+    for (const auto& option : detail->options()) {
+        if (option.from != detail->path().front().state)
+            continue;
+        accepted |= option.score.has_value();
+        refused |= !option.score && option.refusal != MovementRefusal::none;
+    }
+    require(accepted && refused,
+            "Studio exposes admitted and refused departure links from the same plan");
+    for (std::size_t edge = 1; edge < detail->path().size(); ++edge) {
+        const auto& chosen = detail->path()[edge];
+        require(std::ranges::any_of(detail->options(),
+                                    [&](const auto& option) {
+                                        return option.from == detail->path()[edge - 1].state
+                                               && option.target == chosen.state
+                                               && option.action == chosen.action && option.score
+                                               && !option.model.empty();
+                                    }),
+                "each selected arc matches a scored physical offer at its own source");
+    }
     const auto after = journey.view().observation;
     require(after.state == before.state && after.version == before.version && !after.owner,
             "the inspection does not move or claim the agent");
-    require(journey.plan() && !journey.report().links, "a new normal plan clears the inspection");
+    require(journey.plan() && !journey.report().inspection,
+            "a new normal plan clears the inspection");
+}
+
+void inspectRuns() {
+    for (auto domain : {SceneDomain::ground, SceneDomain::volume, SceneDomain::mixed}) {
+        auto geometry = scene(domain == SceneDomain::ground   ? defaultPreview()
+                              : domain == SceneDomain::volume ? defaultVolumePreview()
+                                                              : defaultMixedPreview());
+        auto settings = domain == SceneDomain::ground   ? defaultJourneySettings()
+                        : domain == SceneDomain::volume ? defaultVolumeJourneySettings()
+                                                        : defaultMixedJourneySettings();
+        SceneJourney normal(
+            geometry, {builder, volumeBuilder}, settings, {1}, *std::pmr::new_delete_resource());
+        require(normal.plan(), "ordinary control plan");
+        ready(normal);
+        finish(normal);
+        require(normal.phase() == JourneyPhase::arrived && !normal.report().inspection,
+                "ordinary route without trace");
+        std::optional<SegmentReplay> reference;
+        for (int attempt = 0; attempt < 3; ++attempt) {
+            if (attempt == 2)
+                settings.maximumInspectionBytes = 1;
+            SceneJourney journey(geometry,
+                                 {builder, volumeBuilder},
+                                 settings,
+                                 {1},
+                                 *std::pmr::new_delete_resource());
+            require(journey.requestLinkInspection(), "inspect a fresh run");
+            journey.frame(0);
+            ready(journey);
+            finish(journey);
+            const auto* detail = journey.report().inspection;
+            require(detail && journey.phase() == normal.phase()
+                        && journey.navigationUsed() == normal.navigationUsed()
+                        && journey.physicalUsed() == normal.physicalUsed()
+                        && journey.view().observation.state == normal.view().observation.state
+                        && journey.report().search.cost == normal.report().search.cost
+                        && detail->peakBytes() <= settings.maximumInspectionBytes,
+                    "inspection is passive under both full and exhausted trace budgets");
+            if (attempt == 2) {
+                require(detail->truncated() && detail->effects().empty(),
+                        "missing evidence stays absent");
+                continue;
+            }
+            const auto effects = detail->effects();
+            if (!attempt)
+                std::printf(
+                    "inspection domain=%d offers=%zu nodes=%zu phases=%zu effects=%zu peak=%zu truncated=%d\n",
+                    int(domain),
+                    detail->options().size(),
+                    detail->path().size(),
+                    detail->phases().size(),
+                    effects.size(),
+                    detail->peakBytes(),
+                    detail->truncated());
+            require(!detail->truncated() && !effects.empty() && !detail->pending()
+                        && effects.back().observed == journey.view().observation.state
+                        && effects.back().version == journey.view().observation.version,
+                    "confirmed effects reach the final observation");
+            if (domain == SceneDomain::volume) {
+                require(detail->phases().size() + 1 != detail->path().size()
+                            && std::ranges::none_of(
+                                detail->phases(),
+                                [](const auto& phase) { return phase.graphEdge.has_value(); }),
+                        "shortcut phases never impersonate original graph edges");
+            }
+            for (const auto& effect : effects)
+                require(effect.phase < detail->phases().size()
+                            && effect.status == ExecutionReceiptStatus::applied,
+                        "effect points to an admitted guide phase");
+            if (!reference) {
+                reference.emplace(effects, settings.maximumInspectionBytes);
+                continue;
+            }
+            using Cause = SegmentDifference::Cause;
+            require(!reference->compare(effects, true)
+                        && !reference->compare(effects.first(1), false),
+                    "two independent runs match and a prefix is not a failure");
+            const auto shorter = reference->compare(effects.first(1), true);
+            require(shorter && shorter->index == 1 && shorter->cause == Cause::length,
+                    "a finished short replay is missing a receipt");
+            std::vector<InspectedEffect> altered(effects.begin(), effects.end());
+            altered.back().observed.velocity.x += 1;
+            auto difference = reference->compare(altered, true);
+            require(difference && difference->index == effects.size() - 1
+                        && difference->cause == Cause::observation,
+                    "changed observation");
+            altered[1].status = ExecutionReceiptStatus::declined;
+            difference = reference->compare(altered, true);
+            require(difference && difference->index == 1 && difference->cause == Cause::receipt,
+                    "first differing receipt");
+            ++altered.front().sequence;
+            difference = reference->compare(altered, true);
+            require(difference && difference->index == 0 && difference->cause == Cause::command,
+                    "earlier command takes precedence");
+        }
+    }
 }
 
 void corridorGeometry() {
@@ -610,6 +726,7 @@ struct CorridorEvidence {
 using FrameSamples = std::vector<std::chrono::steady_clock::duration>;
 struct CorridorFrames {
     FrameSamples planning, execution;
+    FrameSamples firstCommand[2], firstMotion[2];
 };
 
 void timedFrame(SceneJourney& journey, double elapsed, FrameSamples& samples) {
@@ -621,14 +738,19 @@ void timedFrame(SceneJourney& journey, double elapsed, FrameSamples& samples) {
 
 CorridorEvidence corridorJourney(bool fly,
                                  std::optional<MovementRoutePreference> preference,
-                                 CorridorFrames* frames = nullptr) {
+                                 CorridorFrames* frames = nullptr,
+                                 bool inspect = false) {
     auto geometry = scene(fly ? defaultVolumePreview() : defaultPreview());
     auto settings = fly ? defaultVolumeJourneySettings() : defaultJourneySettings();
     settings.routePreference = preference;
     SceneJourney journey(
         geometry, {builder, volumeBuilder}, settings, {1}, *std::pmr::new_delete_resource());
+    using Clock = std::chrono::steady_clock;
+    const auto started = frames ? Clock::now() : Clock::time_point{};
     if (frames) {
-        require(journey.request(JourneyAction::planForward), "Studio queues the planning action");
+        require(inspect ? journey.requestLinkInspection()
+                        : journey.request(JourneyAction::planForward),
+                "Studio queues the planning action");
         timedFrame(journey, 0, frames->planning);
         for (unsigned i = 0; i < 10000 && journey.phase() == JourneyPhase::planning; ++i)
             timedFrame(journey, 0, frames->planning);
@@ -638,6 +760,10 @@ CorridorEvidence corridorJourney(bool fly,
         ready(journey);
     }
     const auto planned = journey.report();
+    require(!inspect
+                || (planned.inspection && !planned.inspection->truncated()
+                    && !planned.inspection->options().empty()),
+            "inspection records the search");
     const auto& effective = journey.configuration().values().routePreference;
     require(planned.search.status == SearchStatus::found && planned.proposal
                 && std::isfinite(planned.search.cost) && journey.physicalUsed() == 0
@@ -656,7 +782,25 @@ CorridorEvidence corridorJourney(bool fly,
     if (frames) {
         require(journey.request(JourneyAction::play), "Studio queues explicit admission");
         const auto step = settings.physicalStep / settings.playbackRate;
-        finish(journey, [&] { timedFrame(journey, step, frames->execution); });
+        const auto origin = journey.view().observation.state.position;
+        bool command{}, motion{};
+        finish(journey, [&] {
+            timedFrame(journey, step, frames->execution);
+            if (!motion) {
+                const auto elapsed = Clock::now() - started;
+                if (!command && journey.report().command) {
+                    frames->firstCommand[fly].push_back(elapsed);
+                    command = true;
+                }
+                if (journey.view().observation.state.position != origin) {
+                    frames->firstMotion[fly].push_back(elapsed);
+                    motion = true;
+                }
+            }
+        });
+        require(command && motion, "host observes both a proposal and a displaced body");
+        require(!inspect || !journey.report().inspection->truncated(),
+                "complete trace under configured quota");
     } else
         finish(journey);
     require(journey.phase() == JourneyPhase::arrived && !journey.view().observation.owner,
@@ -695,7 +839,9 @@ void printFrameSamples(const char* stage, FrameSamples& samples) {
 }
 
 void profileCorridor(std::string_view mode, std::string_view repetitions, bool timeFrames) {
-    require(mode == "model" || mode == "clearance", "corridor profile mode");
+    const bool inspect = mode == "inspect";
+    require(mode == "model" || mode == "clearance" || (timeFrames && inspect),
+            "corridor profile mode");
     unsigned count{};
     const auto parsed =
         std::from_chars(repetitions.data(), repetitions.data() + repetitions.size(), count);
@@ -710,7 +856,8 @@ void profileCorridor(std::string_view mode, std::string_view repetitions, bool t
     CorridorFrames frames;
     for (unsigned index = 0; index < count; ++index)
         for (bool fly : {false, true}) {
-            const auto result = corridorJourney(fly, preference, timeFrames ? &frames : nullptr);
+            const auto result =
+                corridorJourney(fly, preference, timeFrames ? &frames : nullptr, inspect);
             total.navigation += result.navigation;
             total.physical += result.physical;
             total.searchPeak = std::max(total.searchPeak, result.searchPeak);
@@ -723,6 +870,10 @@ void profileCorridor(std::string_view mode, std::string_view repetitions, bool t
     if (timeFrames) {
         printFrameSamples("planning", frames.planning);
         printFrameSamples("execution", frames.execution);
+        printFrameSamples("ground_command", frames.firstCommand[0]);
+        printFrameSamples("ground_motion", frames.firstMotion[0]);
+        printFrameSamples("volume_command", frames.firstCommand[1]);
+        printFrameSamples("volume_motion", frames.firstMotion[1]);
     }
 }
 
@@ -1893,6 +2044,8 @@ int main(int argc, char** argv) {
         require(argc == 2, "studio journey category");
         if (category == "journeys")
             journeys();
+        else if (category == "segments")
+            inspectRuns();
         else if (category == "links")
             linkInspection();
         else if (category == "corridor-geometry")

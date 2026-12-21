@@ -23,6 +23,8 @@ struct MixedGuideJunctions {
 
 MixedGuideJunctions
 mixedGuideJunctions(const MovementSequence&, const NavigationConfiguration&, WorkBudget&);
+std::string_view modelKey(const NavigationConfiguration& profile,
+                          const MovementModel& model) noexcept;
 std::size_t allowedGuideModels(const NavigationConfiguration&,
                                std::span<const std::string>,
                                std::span<std::shared_ptr<const MovementModel>>);

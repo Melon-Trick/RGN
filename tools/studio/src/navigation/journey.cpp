@@ -437,6 +437,7 @@ void SceneJourney::retireRoute() noexcept {
     execution_.reset();
     retirePlanner();
     ranked_.reset();
+    inspection_.reset();
     prediction_.clear();
     gaze_.reset();
     gazeUnavailable_ = false;
@@ -616,7 +617,6 @@ void SceneJourney::publishEdit() {
     problem_.clear();
     executionProblem_ = {};
     navigationReport_ = {};
-    links_.reset();
     recovery_.reset();
     editPhase_ = EditPhase::published;
     editIssue_ = EditIssue::none;
@@ -669,7 +669,6 @@ bool SceneJourney::beginAttempt(std::optional<bool> direction, bool restarting) 
     problem_.clear();
     executionProblem_ = {};
     navigationReport_ = {};
-    links_.reset();
     accumulated_ = 0;
     playing_ = false;
     simulationRunning_ = resume && simulationRunning_;
@@ -770,28 +769,9 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting, bool resumingParti
             return false;
         }
         plan_ = std::move(built.plan);
-        if (inspect) {
-            struct Summary final : MovementLinkSink {
-                JourneyLinkInspection result{};
-                bool offer(const MovementTransition& transition,
-                           const MovementPreparation& preparation) override {
-                    if (preparation.candidate) {
-                        ++result.accepted;
-                    } else {
-                        ++result.refused;
-                        if (!result.firstRefusedAt) {
-                            result.firstRefusedAt = transition.request.terminal.position;
-                            result.firstRefusal = preparation.refusal;
-                        }
-                    }
-                    return true;
-                }
-            } summary;
-            const auto before = navigation_->used();
-            summary.result.status = plan_->inspectDepartureLinks(summary, context).status;
-            summary.result.work = navigation_->used() - before;
-            links_ = summary.result;
-        }
+        if (inspect)
+            inspection_.emplace(
+                configured_, settings_.maximumInspectionBytes, *std::pmr::new_delete_resource());
         navigationReport_ = plan_->report();
         phase_ = JourneyPhase::planning;
         return true;
@@ -913,14 +893,14 @@ void SceneJourney::openDestination(std::uint64_t id) {
     navigationReport_ = plan_->report();
     phase_ = JourneyPhase::planning;
 }
-const CatalogueMovement& SceneJourney::modelEntry(const MovementModel& model) const {
-    for (const auto& selected : configured_.movements())
-        if (selected.entry->choice().model.get() == &model)
-            return *selected.entry;
-    throw std::runtime_error("Unknown profile model");
+std::string_view SceneJourney::modelName(const MovementModel& model) const {
+    const auto key = navigation_detail::modelKey(configured_, model);
+    if (key.empty())
+        throw std::runtime_error("Unknown profile model");
+    return key;
 }
 std::size_t SceneJourney::modelIndex(const MovementModel& model) const {
-    const auto style = std::find(modelKeys.begin(), modelKeys.end(), modelEntry(model).key());
+    const auto style = std::find(modelKeys.begin(), modelKeys.end(), modelName(model));
     return style == modelKeys.end() ? 0 : static_cast<std::size_t>(style - modelKeys.begin());
 }
 void SceneJourney::found() {
@@ -938,6 +918,8 @@ void SceneJourney::found() {
     if (!sequence)
         throw std::runtime_error("Complete prepared sequence missing");
     proposal_ = JourneyProposal{sequence->revision(), sequence->phases().size(), sequence->cost()};
+    if (inspection_)
+        inspection_->guide(*sequence);
     if (settings_.smoothing.enabled && !navigationReport_.partialRoute) {
         smoothing_ = navigation_detail::smoothGuide(
             *plan_, configured_, settings_, {attempt_, 1}, {attempt_, 2}, *navigation_);
@@ -962,6 +944,8 @@ void SceneJourney::found() {
         sequence = plan_->prepared();
         if (!sequence)
             throw std::runtime_error("Published smoothed sequence missing");
+        if (inspection_)
+            inspection_->guide(*sequence);
         proposal_ =
             JourneyProposal{sequence->revision(), sequence->phases().size(), sequence->cost()};
     }
@@ -1189,6 +1173,8 @@ void SceneJourney::settleCommand(const ExecutionReceipt& receipt) {
             departure.emplace(world_, *neighbor_, pending.before(), *bounds, pending.candidate());
     }
     const auto update = execution_->acknowledge(receipt);
+    if (inspection_)
+        inspection_->settled(receipt, update);
     if (departure && update.event == ExecutionEvent::declined)
         externalDeparture_.emplace(std::move(*departure));
     if (!recovery_ || recovery_->inspection.phase == JourneyRecoveryPhase::cancelled
@@ -1209,7 +1195,9 @@ void SceneJourney::advance() {
             admitPrepared();
             return;
         }
-        navigationReport_ = plan_->advance(settings_.searchExpansionsPerTick);
+        navigationReport_ =
+            inspection_ ? plan_->advanceObserved(settings_.searchExpansionsPerTick, *inspection_)
+                        : plan_->advance(settings_.searchExpansionsPerTick);
         if (navigationReport_.phase == NavigationPhase::ready)
             found();
         else if (navigationReport_.phase != NavigationPhase::planning)
@@ -1244,16 +1232,21 @@ void SceneJourney::advance() {
             synchronize();
             break;
         }
-        modelName_ = modelEntry(*proposal.command->model()).key();
+        modelName_ = modelName(*proposal.command->model());
         const auto& command = *proposal.command;
         command_ = JourneyCommand{command.execution(),
                                   command.sequence(),
                                   command.kind(),
                                   proposal.update.report.movementIndex
-                                      + (command.kind() == MovementCommandKind::transition ? 1 : 0),
+                                      + (command.kind() == MovementCommandKind::transition
+                                                 && !proposal.update.report.recoveryNeeded
+                                             ? 1
+                                             : 0),
                                   command.candidate().request().initial.velocity,
                                   command.candidate().request().terminal.velocity,
                                   command.phaseFinal()};
+        if (inspection_)
+            inspection_->submitted(command, command_->phase);
         settleCommand(host_.submit(*proposal.command, physical));
         const auto began = proposal.command->kind() == MovementCommandKind::begin
                            || proposal.command->kind() == MovementCommandKind::transition;
@@ -1433,7 +1426,7 @@ JourneyReport SceneJourney::report() const noexcept {
             recovery_ ? std::optional{recovery_->inspection} : std::nullopt,
             {},
             {},
-            links_,
+            inspection_ ? &*inspection_ : nullptr,
             route ? std::optional{JourneyReport::PartialRoute{
                         *route, partialStop_.has_value(), canResumePartial()}}
                   : std::nullopt};

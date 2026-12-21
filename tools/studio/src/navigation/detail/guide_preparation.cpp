@@ -4,6 +4,13 @@
 #include <stdexcept>
 
 namespace rgn::studio::navigation_detail {
+std::string_view modelKey(const NavigationConfiguration& profile,
+                          const MovementModel& model) noexcept {
+    for (const auto& selected : profile.movements())
+        if (selected.entry->choice().model.get() == &model)
+            return selected.entry->key();
+    return {};
+}
 std::size_t allowedGuideModels(const NavigationConfiguration& configuration,
                                std::span<const std::string> keys,
                                std::span<std::shared_ptr<const MovementModel>> output) {

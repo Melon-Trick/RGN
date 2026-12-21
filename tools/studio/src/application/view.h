@@ -25,6 +25,8 @@ public:
     virtual void releaseGraphics() noexcept = 0;
     virtual ViewCommand draw(const Frame& frame) = 0;
 };
+const char* commandName(MovementCommandKind) noexcept;
+const char* receiptName(ExecutionReceiptStatus) noexcept;
 class Workspace final : public StudioView {
 public:
     Workspace(const Settings& settings, const PreviewScene& scene, JourneyControl& journey)
@@ -37,6 +39,11 @@ public:
     ViewCommand draw(const Frame& frame) override;
 
 private:
+    void drawInspection(const JourneyReport&);
+    std::size_t selectedPhase_{}, selectedEdge_{};
+    std::optional<SegmentReplay> reference_;
+    std::optional<SourceRevision> referenceAttempt_;
+    bool referenceFailed_{};
     void drawDestinations(const JourneyReport&);
     const Settings& settings_;
     const PreviewScene& scene_;

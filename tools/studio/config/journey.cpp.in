@@ -13,7 +13,7 @@ JourneySettings defaultJourneySettings(){
         {@positionTolerance@,@velocityTolerance@,@timeTolerance@,@physicalStep@,@samplingBytes@},
         {@mass@,@maximumForce@,@maximumImpulseSpeed@,@brakingAcceleration@,@contactTimeTolerance@,@contactPositionTolerance@,@impulseSpeedTolerance@,@samplingBytes@,simulation::ForceConstraint::@forceConstraint@,@settlingSpeedTolerance@},
         {@gravityX@,@gravityY@,@gravityZ@},@maximumSubdivision@,@navigationWork@,@physicalWork@,@searchExpansionsPerTick@,
-        @physicalStep@,@playbackRate@,@maximumStepsPerFrame@,@previewSamplesPerAction@,@maximumPreviewBytes@,@maximumPathBytes@,
+        @physicalStep@,@playbackRate@,@maximumStepsPerFrame@,@previewSamplesPerAction@,@maximumPreviewBytes@,@maximumPathBytes@,@maximumInspectionBytes@,
         {@maximumSequencePhases@,@maximumSequenceScratchBytes@,@maximumSequenceRetainedBytes@},"@strategy@",@maximumStrategyKeyLength@,
         {@profileWork@,{@catalogue_maximumEntries@,@catalogue_maximumKeyBytes@,@catalogue_maximumDurations@,@catalogue_maximumBytes@},
         {@resolution_maximumEntries@,@resolution_maximumKeyBytes@,@resolution_maximumDurations@,@resolution_maximumBytes@},

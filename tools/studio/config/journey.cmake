@@ -78,7 +78,7 @@ foreach(key walkDuration jumpDuration dashDuration edgeSpacing projectionDistanc
     preparationBytes positionTolerance velocityTolerance timeTolerance maximumSearchStates maximumQueuedEntries maximumSearchBytes
     physicalStep samplingBytes mass maximumForce maximumImpulseSpeed brakingAcceleration contactTimeTolerance contactPositionTolerance impulseSpeedTolerance settlingSpeedTolerance forceConstraint
     gravityX gravityY gravityZ maximumSubdivision navigationWork physicalWork searchExpansionsPerTick playbackRate maximumStepsPerFrame
-    previewSamplesPerAction maximumPreviewBytes maximumPathBytes maximumSequencePhases maximumSequenceScratchBytes maximumSequenceRetainedBytes
+    previewSamplesPerAction maximumPreviewBytes maximumPathBytes maximumInspectionBytes maximumSequencePhases maximumSequenceScratchBytes maximumSequenceRetainedBytes
     strategy maximumStrategyKeyLength)
     string(JSON ${key} GET "${journeySettings}" ${key})
 endforeach()

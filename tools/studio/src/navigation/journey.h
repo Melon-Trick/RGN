@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "detail/refused_departure.h"
+#include "segment_inspection.h"
 #include "simulation/linear_neighbor.h"
 #include "presentation/player_gaze.h"
 #include "scene/preview.h"
@@ -77,7 +78,7 @@ struct JourneySettings {
     std::uint64_t navigationWork, physicalWork, searchExpansionsPerTick;
     double physicalStep, playbackRate;
     std::size_t maximumStepsPerFrame, previewSamplesPerAction, maximumPreviewBytes,
-        maximumPathBytes;
+        maximumPathBytes, maximumInspectionBytes;
     MovementSequenceLimits sequenceLimits;
     std::string strategy;
     std::size_t maximumStrategyKeyLength;
@@ -255,12 +256,6 @@ struct RegionalPassageInspection {
     bool detailCancelled{};
     std::optional<PassageStreamingReport> streaming{};
 };
-struct JourneyLinkInspection {
-    SearchSourceStatus status;
-    std::uint64_t accepted{}, refused{}, work{};
-    std::optional<Vec3> firstRefusedAt;
-    MovementRefusal firstRefusal{MovementRefusal::none};
-};
 // Editable Studio positions use scene-local coordinates in both domains.
 // A slot is an application candidate ID, independent of native graph IDs.
 struct JourneyDestination {
@@ -301,7 +296,7 @@ struct JourneyReport {
     std::optional<JourneyRecoveryInspection> recovery{};
     std::optional<RegionalJourneyInspection> regional{};
     std::optional<RegionalPassageInspection> passage{};
-    std::optional<JourneyLinkInspection> links{};
+    const SegmentInspection* inspection{}; // borrowed until the next mutation
     struct PartialRoute {
         NavigationPartialRoute route;
         bool observed, resumable;
@@ -471,7 +466,7 @@ private:
     bool restartExternal();
     void refreshNeighbor() noexcept;
     void fail(const char*);
-    const CatalogueMovement& modelEntry(const MovementModel&) const;
+    std::string_view modelName(const MovementModel&) const;
     std::size_t modelIndex(const MovementModel&) const;
     PreviewScene& scene_;
     SceneBuilders builders_;
@@ -501,7 +496,7 @@ private:
     NavigationReport navigationReport_{};
     ExecutionProblem executionProblem_{};
     std::optional<JourneyProposal> proposal_;
-    std::optional<JourneyLinkInspection> links_;
+    std::optional<SegmentInspection> inspection_;
     std::optional<NavigationSmoothing> smoothing_;
     std::optional<NavigationAdmission> following_;
     std::optional<MovementPhasePolicyReport> policy_;

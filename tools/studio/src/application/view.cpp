@@ -38,30 +38,6 @@ void smoothingInspection(const JourneyReport& report, const JourneyControl& jour
         ImGui::TextWrapped("Lissage physique : %s",
                            journey.settings().smoothing.enabled ? "en attente" : "desactive");
 }
-const char* commandName(MovementCommandKind kind) noexcept {
-    switch (kind) {
-        case MovementCommandKind::begin:
-            return "debut";
-        case MovementCommandKind::advance:
-            return "avance";
-        case MovementCommandKind::transition:
-            return "jonction";
-        case MovementCommandKind::interrupt:
-            return "demande d'arret";
-    }
-    return "inconnue";
-}
-const char* receiptName(ExecutionReceiptStatus status) noexcept {
-    switch (status) {
-        case ExecutionReceiptStatus::applied:
-            return "applique";
-        case ExecutionReceiptStatus::declined:
-            return "refuse";
-        case ExecutionReceiptStatus::unknown:
-            return "inconnu";
-    }
-    return "inconnu";
-}
 bool vectorInput(const char* label, Vec3& value) {
     double components[]{value.x, value.y, value.z};
     ImGui::TextUnformatted(label);
@@ -473,7 +449,7 @@ ViewCommand Workspace::draw(const Frame& frame) {
             journey_.request(JourneyAction::interrupt);
         if (!report.coordination && !report.external) {
             ImGui::SameLine();
-            if (ImGui::Button("Inspecter les liens"))
+            if (ImGui::Button("Inspecter le trajet"))
                 journey_.requestLinkInspection();
         }
         if (report.partialRoute && report.partialRoute->resumable) {
@@ -556,23 +532,8 @@ ViewCommand Workspace::draw(const Frame& frame) {
                     stop.y,
                     stop.z);
     }
-    if (report.links) {
-        const auto& links = *report.links;
-        ImGui::TextWrapped("Liens au depart | %llu admis, %llu refuses, %llu credits",
-                           static_cast<unsigned long long>(links.accepted),
-                           static_cast<unsigned long long>(links.refused),
-                           static_cast<unsigned long long>(links.work));
-        if (links.status != SearchSourceStatus::ready)
-            ImGui::TextWrapped("Inspection incomplete (%u)", static_cast<unsigned>(links.status));
-        if (links.firstRefusedAt) {
-            const auto& point = *links.firstRefusedAt;
-            ImGui::TextWrapped("Premier refus | %.3f %.3f %.3f | motif %u",
-                               point.x,
-                               point.y,
-                               point.z,
-                               static_cast<unsigned>(links.firstRefusal));
-        }
-    }
+    if (report.inspection)
+        drawInspection(report);
     ImGui::TextWrapped("Temps physique : %.3f s", observed.time);
     ImGui::TextWrapped("%s : %.3f %.3f %.3f",
                        report.coordination || report.passage ? "Vert" : "Position",
