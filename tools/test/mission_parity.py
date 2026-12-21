@@ -12,6 +12,8 @@ from native_platform import cached_path
 
 
 FIELDS = {
+    "rgn-drone": ("variant sequence kind time_e6 x_e6 y_e6 z_e6 "
+                  "vx_e6 vy_e6 vz_e6 released").split(),
     "rgn-calibration": ("scenario metric fitted checked outside mean_e6 mae_e6 "
                         "max_error_e6 confidence").split(),
     "rgn-mission": "kind sequence position_x_e6 time_e6 released".split(),
@@ -44,7 +46,11 @@ def first_divergence(reference, candidate):
 def validate_reference(rows, family):
     """Reject the same incomplete fixture on both sides of a comparison."""
     def keys():
-        if family == "rgn-calibration":
+        if family == "rgn-drone":
+            for variant in (1, 2, 3):
+                for sequence in range(1, 120):
+                    yield (variant, sequence, int(sequence == 119))
+        elif family == "rgn-calibration":
             for scenario in range(3):
                 for metric in range(4):
                     yield (scenario, metric)
@@ -67,7 +73,9 @@ def validate_reference(rows, family):
         parts = next(commands, "").split()
         if len(parts) != len(FIELDS[family]) + 1 or parts[0] != family:
             raise ValueError(f"{family} row {index}: missing or malformed reference")
-        if family == "rgn-calibration":
+        if family == "rgn-drone":
+            observed = [parts[1], parts[2], parts[-1]]
+        elif family == "rgn-calibration":
             observed = parts[1:3]
         elif family == "rgn-planar":
             observed = parts[1:4]
@@ -94,6 +102,7 @@ def trace(family, command, environment=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--drone", action="store_true", help="compare low-ceiling flight effects")
     modes.add_argument("--calibration", action="store_true", help="compare held-out measurements")
     modes.add_argument("--replay", action="store_true", help="verify the nominal flight and four fault recordings in Java")
     modes.add_argument("--regional", action="store_true", help="compare physical regional handoffs")
@@ -113,6 +122,8 @@ def main():
               "rgn-regional" if args.regional else "rgn-mission")
     family = ("JniCalibration" if args.calibration else "JniRegionalRobot" if args.regional else
               "PlanarControls" if args.controls else "JniMissionRobot")
+    if args.drone:
+        case, record, family = "robot-drone", "rgn-drone", "JniDrone"
     classpath = os.pathsep.join(str(path.resolve(strict=True)) for path in (args.classes, args.jar))
     binding = [args.java.resolve(strict=True), "--enable-native-access=ALL-UNNAMED", "-Xcheck:jni",
                "-cp", classpath, f"rgn.{family}Contract", args.jni.resolve(strict=True)]
@@ -128,7 +139,9 @@ def main():
         return 0
     native = trace(record, [executable.resolve(strict=True), case], runtime)
     validate_reference(native, record)
-    if args.calibration:
+    if args.drone:
+        comparisons = [("Java drone", trace(record, [*binding, "ceiling"]))]
+    elif args.calibration:
         comparisons = [("Java calibration", trace(record, [*binding, "validation"]))]
     elif args.regional:
         comparisons = [("Java regional", trace(record, [*binding, "parity"]))]
@@ -143,7 +156,9 @@ def main():
         if difference is not None:
             print(f"{suite} vs {label}: {difference}", file=sys.stderr)
             return 1
-    if args.calibration:
+    if args.drone:
+        print(f"{len(native)} matching drone commands and observations in C++ and Java")
+    elif args.calibration:
         print(f"{len(native)} matching calibration estimates and confidence levels in C++ and Java")
     elif args.regional:
         print(f"{len(native)} matching regional commands and observations in C++ and Java")

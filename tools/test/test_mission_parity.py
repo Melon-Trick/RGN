@@ -7,6 +7,7 @@ from mission_parity import first_divergence, validate_reference
 
 class FirstDivergenceTest(unittest.TestCase):
     examples = (
+        ("rgn-drone 1 1 0 0 500000 1000000 1000000 0 0 0 0", "y_e6", 6, 2),
         ("rgn-calibration 0 0 3 3 0 750000 62500 62500 5", "mae_e6", 7, 2),
         ("rgn-mission ADVANCE 2 125000 125000 0", "position_x_e6", 3, 2),
         ("rgn-planar 20 0 1 1000000000 1000000000 0 0", "lateral_e9", 5, 3),
@@ -38,7 +39,8 @@ class FirstDivergenceTest(unittest.TestCase):
                 self.assertIn("row 2: unexpected", first_divergence([row], [row, row]))
 
     def test_both_sides_incomplete(self):
-        for row in ("rgn-calibration 0 0 3 3 0 750000 62500 62500 5",
+        for row in ("rgn-drone 1 1 0 0 500000 1000000 1000000 0 0 0 0",
+                    "rgn-calibration 0 0 3 3 0 750000 62500 62500 5",
                     "rgn-mission BEGIN 1 0 0 0", "rgn-planar 20 0 0 1000000000 0 0 0",
                     "rgn-regional 1 BEGIN 1 53 1 0 2 0.000000 10.500000 1.000000 1 0"):
             with self.subTest(record=row), self.assertRaisesRegex(ValueError, "row 2"):

@@ -237,6 +237,7 @@ val jniContractFamilies = mapOf(
     "JniMissionAction" to listOf("schemas", "receipts", "composition", "bindings", "mounts"),
     "JniCalibration" to listOf("estimates", "validation", "evidence", "limits", "journey"),
     "JniRegionalRobot" to listOf("windows", "permissions", "recovery", "resources", "registry", "source"),
+    "JniDrone" to listOf("ceiling"),
     "JniMissionRobot" to listOf("journey", "interruption", "following", "resources", "isolation",
                                "standard", "standardStop", "standardReceipts", "standardResources",
                                "standardIsolation", "controlLoss", "traceRoundTrip", "traceLimits",
