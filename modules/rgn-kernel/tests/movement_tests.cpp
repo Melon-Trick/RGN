@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_catalogue.h>
+#include <rgn/movement/trajectory_bounds.h>
 #include <rgn/support/interval_arithmetic.h>
 #include "support/tracking_resource.h"
 #include "support/box_world.h"
@@ -897,7 +898,91 @@ void validity() {
     expect(prepare(model, world), MovementStatus::callbackFailure);
 }
 
+// Real callback with eight independent sub-intervals. Both modes use the same
+// credits and observe the same corners. The scalar mode is the profiling control.
+void measureBounds(bool grouped) {
+    BoxWorld world;
+    auto model = dash();
+    double width = 0;
+    world.hook =
+        [&](const auto&, auto& trajectory, auto& context) -> std::optional<MovementBodyCheck> {
+        const auto start = context.work.used();
+        for (int pass = 0; pass < 256; ++pass) {
+            if (grouped) {
+                std::array<TrajectoryInterval, 8> rows{};
+                for (std::size_t i = 0; i < rows.size(); ++i)
+                    rows[i] = {i * .25, (i + 1) * .25};
+                auto report = queryTrajectoryBounds(trajectory, rows);
+                require(report.status == MovementStatus::ready && report.completed == rows.size(),
+                        "batch enclosure");
+                for (const auto& row : rows)
+                    width += row.bounds->maximum().x - row.bounds->minimum().x;
+                continue;
+            }
+            for (int i = 0; i < 8; ++i) {
+                auto result = trajectory.bounds(i * .25, (i + 1) * .25);
+                require(result.status == MovementStatus::ready && result.bounds,
+                        "scalar enclosure");
+                width += result.bounds->maximum().x - result.bounds->minimum().x;
+            }
+        }
+        require(context.work.used() - start == 2 * 256 * 8, "one trajectory and one model credit");
+        return world.answer(MovementStatus::ready);
+    };
+    for (int run = 0; run < 160; ++run)
+        expect(prepare(*model, world), MovementStatus::ready);
+    require(width > 0, "observed enclosures");
+    std::printf("width=%a\n", width);
+}
+
+void boundsContract() {
+    BoxWorld world;
+    auto model = dash();
+    for (const auto status :
+         {MovementStatus::ready, MovementStatus::invalidInput, MovementStatus::workLimit}) {
+        bool observed = false;
+        world.hook =
+            [&](const auto&, auto& trajectory, auto& context) -> std::optional<MovementBodyCheck> {
+            std::array<TrajectoryInterval, 4> rows{{{1, 2}, {0, 0}, {.5, 1.5}, {0, 2}}};
+            auto& work = context.work;
+            auto before = work.used();
+            auto empty = queryTrajectoryBounds(trajectory, {});
+            require(empty.status == MovementStatus::ready && !empty.completed
+                        && work.used() == before,
+                    "empty batch");
+            for (auto& row : rows) {
+                auto scalar = trajectory.bounds(row.begin, row.end);
+                require(scalar.status == MovementStatus::ready && scalar.bounds, "reference box");
+                row.bounds = scalar.bounds;
+            }
+            auto expected = rows;
+            for (auto& row : rows)
+                row.bounds.reset();
+            if (status == MovementStatus::invalidInput)
+                rows[2].end = -1;
+            if (status == MovementStatus::workLimit)
+                require(work.consume(work.limit() - work.used() - 4), "two rows available");
+            before = work.used();
+            const auto report = queryTrajectoryBounds(trajectory, rows);
+            const auto count = status == MovementStatus::ready ? rows.size() : 2;
+            observed = report.status == status && report.completed == count
+                       && work.used() == before + 2 * count;
+            for (std::size_t i = 0; i < rows.size(); ++i) {
+                const auto& box = rows[i].bounds;
+                observed = observed
+                           && (i < count ? box && box->minimum() == expected[i].bounds->minimum()
+                                               && box->maximum() == expected[i].bounds->maximum()
+                                         : !box);
+            }
+            return world.answer(MovementStatus::ready);
+        };
+        expect(prepare(*model, world), status);
+        require(observed, "batch prefix, exact corners and work");
+    }
+}
+
 void resources() {
+    boundsContract();
     BoxWorld world;
     auto model = dash();
     rgn_tests::TrackingResource memory;
@@ -999,7 +1084,11 @@ int main(int argc, char** argv) {
     try {
         require(argc == 2, "one movement category required");
         const std::string_view category = argv[1];
-        if (category == "extensions")
+        if (category == "grouped")
+            measureBounds(true);
+        else if (category == "scalar")
+            measureBounds(false);
+        else if (category == "extensions")
             extensions();
         else if (category == "physical")
             physical();

@@ -1,0 +1,953 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="438" onload="init(evt)" viewBox="0 0 1200 438" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="438.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >RGN Trajectory - scalar - Linux Debug</text>
+<text id="details" x="10.00" y="421" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="421" > </text>
+<g id="frames">
+<g >
+<title> (5,012,530 period weight, 0.77%)</title><rect x="1181.0" y="197" width="9.0" height="15.0" fill="rgb(238,147,9)" rx="2" ry="2" />
+<text  x="1183.96" y="207.5" ></text>
+</g>
+<g >
+<title>std::__is_constant_evaluated (5,012,530 period weight, 0.77%)</title><rect x="1095.1" y="149" width="9.0" height="15.0" fill="rgb(214,34,36)" rx="2" ry="2" />
+<text  x="1098.06" y="159.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::Aabb&gt;::optional&lt;rgn::Aabb, true&gt; (10,025,060 period weight, 1.53%)</title><rect x="177.3" y="149" width="18.1" height="15.0" fill="rgb(238,68,27)" rx="2" ry="2" />
+<text  x="180.28" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::local::Interpreter::predict (2,506,265 period weight, 0.38%)</title><rect x="19.0" y="309" width="4.6" height="15.0" fill="rgb(248,52,28)" rx="2" ry="2" />
+<text  x="22.04" y="319.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::interval_detail::Interval&gt;::operator bool (2,506,265 period weight, 0.38%)</title><rect x="860.0" y="149" width="4.5" height="15.0" fill="rgb(222,148,35)" rx="2" ry="2" />
+<text  x="862.96" y="159.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::interval_detail::Interval&gt;::operator* (5,012,530 period weight, 0.77%)</title><rect x="819.3" y="133" width="9.0" height="15.0" fill="rgb(211,160,25)" rx="2" ry="2" />
+<text  x="822.27" y="143.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;std::array&lt;rgn::Vec3, 4ul&gt;, std::_Optional_base&lt;std::array&lt;rgn::Vec3, 4ul&gt;, true, true&gt; &gt;::_M_get (25,062,650 period weight, 3.83%)</title><rect x="1045.3" y="149" width="45.2" height="15.0" fill="rgb(222,58,2)" rx="2" ry="2" />
+<text  x="1048.33" y="159.5" >std:..</text>
+</g>
+<g >
+<title>rgn::studio::simulation::BoxBodyWorld::revision (5,012,530 period weight, 0.77%)</title><rect x="1158.4" y="197" width="9.0" height="15.0" fill="rgb(241,49,30)" rx="2" ry="2" />
+<text  x="1161.35" y="207.5" ></text>
+</g>
+<g >
+<title>std::_Function_handler&lt;std::optional&lt;rgn::MovementBodyCheck&gt;  (646,616,370 period weight, 98.85%)</title><rect x="23.6" y="277" width="1166.4" height="15.0" fill="rgb(205,10,21)" rx="2" ry="2" />
+<text  x="26.56" y="287.5" >std::_Function_handler&lt;std::optional&lt;rgn::MovementBodyCheck&gt; </text>
+</g>
+<g >
+<title>rgn::movement_detail::Attempt::status (20,050,120 period weight, 3.07%)</title><rect x="1122.2" y="197" width="36.2" height="15.0" fill="rgb(209,112,41)" rx="2" ry="2" />
+<text  x="1125.18" y="207.5" >rgn..</text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt;::_Optional_payload_base&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt; (2,506,265 period weight, 0.38%)</title><rect x="936.8" y="101" width="4.5" height="15.0" fill="rgb(214,0,30)" rx="2" ry="2" />
+<text  x="939.82" y="111.5" ></text>
+</g>
+<g >
+<title>double const* std::__find_if_not&lt;double const*, __gnu_cxx::__ops::_Iter_pred&lt;rgn::interval_detail::mul (2,506,265 period weight, 0.38%)</title><rect x="679.1" y="85" width="4.5" height="15.0" fill="rgb(228,220,29)" rx="2" ry="2" />
+<text  x="682.12" y="95.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3* std::__find_if_not&lt;rgn::Vec3*, __gnu_cxx::__ops::_Iter_pred&lt;rgn::movement_detail::controls (20,050,120 period weight, 3.07%)</title><rect x="873.5" y="117" width="36.2" height="15.0" fill="rgb(223,41,10)" rx="2" ry="2" />
+<text  x="876.52" y="127.5" >rgn..</text>
+</g>
+<g >
+<title>double const* std::max_element&lt;double const*&gt; (2,506,265 period weight, 0.38%)</title><rect x="688.2" y="117" width="4.5" height="15.0" fill="rgb(241,145,18)" rx="2" ry="2" />
+<text  x="691.16" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::WorkBudget::exhausted (2,506,265 period weight, 0.38%)</title><rect x="1140.3" y="181" width="4.5" height="15.0" fill="rgb(207,45,50)" rx="2" ry="2" />
+<text  x="1143.27" y="191.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::Aabb, true, true&gt;::_Optional_base&lt;rgn::Aabb, false&gt; (10,025,060 period weight, 1.53%)</title><rect x="177.3" y="133" width="18.1" height="15.0" fill="rgb(239,75,35)" rx="2" ry="2" />
+<text  x="180.28" y="143.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt;::_M_get (20,050,120 period weight, 3.07%)</title><rect x="1054.4" y="133" width="36.1" height="15.0" fill="rgb(240,158,9)" rx="2" ry="2" />
+<text  x="1057.37" y="143.5" >std..</text>
+</g>
+<g >
+<title>rgn::interval_detail::mul (2,506,265 period weight, 0.38%)</title><rect x="308.4" y="149" width="4.5" height="15.0" fill="rgb(227,16,47)" rx="2" ry="2" />
+<text  x="311.39" y="159.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt;::_Storage&lt;std::array&lt;rgn::Vec3, 4ul&gt;, true&gt;::_Storage&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt; (2,506,265 period weight, 0.38%)</title><rect x="936.8" y="85" width="4.5" height="15.0" fill="rgb(245,116,29)" rx="2" ry="2" />
+<text  x="939.82" y="95.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt;::operator* (37,593,975 period weight, 5.75%)</title><rect x="1036.3" y="165" width="67.8" height="15.0" fill="rgb(232,80,42)" rx="2" ry="2" />
+<text  x="1039.28" y="175.5" >std::op..</text>
+</g>
+<g >
+<title>std::array&lt;rgn::interval_detail::Interval, 4ul&gt;::operator[] (2,506,265 period weight, 0.38%)</title><rect x="1108.6" y="181" width="4.5" height="15.0" fill="rgb(214,185,35)" rx="2" ry="2" />
+<text  x="1111.62" y="191.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;rgn::interval_detail::Interval, std::_Optional_base&lt;rgn::interval_detail::Interval, true, true&gt; &gt;::_M_get (2,506,265 period weight, 0.38%)</title><rect x="823.8" y="117" width="4.5" height="15.0" fill="rgb(254,0,39)" rx="2" ry="2" />
+<text  x="826.79" y="127.5" ></text>
+</g>
+<g >
+<title>bool __gnu_cxx::__ops::_Iter_negate&lt;rgn::movement_detail::controls (17,543,855 period weight, 2.68%)</title><rect x="878.0" y="85" width="31.7" height="15.0" fill="rgb(229,201,20)" rx="2" ry="2" />
+<text  x="881.05" y="95.5" >bo..</text>
+</g>
+<g >
+<title>bool std::all_of&lt;double const*, rgn::interval_detail::mul (5,012,530 period weight, 0.77%)</title><rect x="674.6" y="117" width="9.0" height="15.0" fill="rgb(234,227,42)" rx="2" ry="2" />
+<text  x="677.60" y="127.5" ></text>
+</g>
+<g >
+<title>std::array&lt;rgn::Vec3, 4ul&gt;&amp;&amp; std::forward&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt; (2,506,265 period weight, 0.38%)</title><rect x="932.3" y="149" width="4.5" height="15.0" fill="rgb(248,26,17)" rx="2" ry="2" />
+<text  x="935.30" y="159.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;rgn::Aabb, std::_Optional_base&lt;rgn::Aabb, true, true&gt; &gt;::_M_get (2,506,265 period weight, 0.38%)</title><rect x="1185.5" y="181" width="4.5" height="15.0" fill="rgb(205,223,46)" rx="2" ry="2" />
+<text  x="1188.48" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::add (35,087,710 period weight, 5.36%)</title><rect x="539.0" y="133" width="63.3" height="15.0" fill="rgb(206,195,0)" rx="2" ry="2" />
+<text  x="541.97" y="143.5" >rgn::i..</text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::Aabb&gt;::_Optional_payload_base&lt;rgn::Aabb&gt; (7,518,795 period weight, 1.15%)</title><rect x="177.3" y="101" width="13.5" height="15.0" fill="rgb(240,137,19)" rx="2" ry="2" />
+<text  x="180.28" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::Interval::valid (37,593,975 period weight, 5.75%)</title><rect x="692.7" y="117" width="67.8" height="15.0" fill="rgb(208,149,49)" rx="2" ry="2" />
+<text  x="695.68" y="127.5" >rgn::in..</text>
+</g>
+<g >
+<title>rgn::interval_detail::mul (115,288,190 period weight, 17.62%)</title><rect x="602.3" y="133" width="207.9" height="15.0" fill="rgb(205,15,28)" rx="2" ry="2" />
+<text  x="605.26" y="143.5" >rgn::interval_detail::mul</text>
+</g>
+<g >
+<title>rgn::Aabb::maximum (7,518,795 period weight, 1.15%)</title><rect x="28.1" y="213" width="13.5" height="15.0" fill="rgb(239,195,54)" rx="2" ry="2" />
+<text  x="31.08" y="223.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::Interval::valid (10,025,060 period weight, 1.53%)</title><rect x="208.9" y="165" width="18.1" height="15.0" fill="rgb(236,173,35)" rx="2" ry="2" />
+<text  x="211.93" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::local::blend (285,714,210 period weight, 43.68%)</title><rect x="312.9" y="149" width="515.4" height="15.0" fill="rgb(239,140,23)" rx="2" ry="2" />
+<text  x="315.91" y="159.5" >rgn::movement_detail::local::blend</text>
+</g>
+<g >
+<title>rgn::interval_detail::down (5,012,530 period weight, 0.77%)</title><rect x="760.5" y="117" width="9.0" height="15.0" fill="rgb(236,194,13)" rx="2" ry="2" />
+<text  x="763.50" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3* std::__find_if&lt;rgn::Vec3*, __gnu_cxx::__ops::_Iter_negate&lt;rgn::movement_detail::controls (20,050,120 period weight, 3.07%)</title><rect x="873.5" y="101" width="36.2" height="15.0" fill="rgb(254,199,9)" rx="2" ry="2" />
+<text  x="876.52" y="111.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::interval_detail::zero (5,012,530 period weight, 0.77%)</title><rect x="593.2" y="117" width="9.1" height="15.0" fill="rgb(253,122,46)" rx="2" ry="2" />
+<text  x="596.22" y="127.5" ></text>
+</g>
+<g >
+<title>std::function&lt;std::optional&lt;rgn::MovementBodyCheck&gt;  (646,616,370 period weight, 98.85%)</title><rect x="23.6" y="293" width="1166.4" height="15.0" fill="rgb(238,132,20)" rx="2" ry="2" />
+<text  x="26.56" y="303.5" >std::function&lt;std::optional&lt;rgn::MovementBodyCheck&gt; </text>
+</g>
+<g >
+<title>double const&amp; std::max&lt;double&gt; (5,012,530 period weight, 0.77%)</title><rect x="145.6" y="165" width="9.1" height="15.0" fill="rgb(225,170,49)" rx="2" ry="2" />
+<text  x="148.63" y="175.5" ></text>
+</g>
+<g >
+<title>double const* std::__max_element&lt;double const*, __gnu_cxx::__ops::_Iter_less_iter&gt; (2,506,265 period weight, 0.38%)</title><rect x="688.2" y="101" width="4.5" height="15.0" fill="rgb(252,33,24)" rx="2" ry="2" />
+<text  x="691.16" y="111.5" ></text>
+</g>
+<g >
+<title>all (654,135,165 period weight, 100%)</title><rect x="10.0" y="389" width="1180.0" height="15.0" fill="rgb(248,70,54)" rx="2" ry="2" />
+<text  x="13.00" y="399.5" ></text>
+</g>
+<g >
+<title>double const&amp; std::min&lt;double&gt; (5,012,530 period weight, 0.77%)</title><rect x="507.3" y="133" width="9.1" height="15.0" fill="rgb(207,24,11)" rx="2" ry="2" />
+<text  x="510.32" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::Interval::valid (12,531,325 period weight, 1.92%)</title><rect x="516.4" y="133" width="22.6" height="15.0" fill="rgb(207,168,5)" rx="2" ry="2" />
+<text  x="519.36" y="143.5" >r..</text>
+</g>
+<g >
+<title>local::prepare (651,628,900 period weight, 99.62%)</title><rect x="14.5" y="357" width="1175.5" height="15.0" fill="rgb(240,161,6)" rx="2" ry="2" />
+<text  x="17.52" y="367.5" >local::prepare</text>
+</g>
+<g >
+<title>std::isfinite (27,568,915 period weight, 4.21%)</title><rect x="710.8" y="101" width="49.7" height="15.0" fill="rgb(213,175,12)" rx="2" ry="2" />
+<text  x="713.77" y="111.5" >std::..</text>
+</g>
+<g >
+<title>rgn::interval_detail::zero (2,506,265 period weight, 0.38%)</title><rect x="778.6" y="117" width="4.5" height="15.0" fill="rgb(234,101,50)" rx="2" ry="2" />
+<text  x="781.58" y="127.5" ></text>
+</g>
+<g >
+<title>std::array&lt;double, 4ul&gt;::end (5,012,530 period weight, 0.77%)</title><rect x="783.1" y="117" width="9.0" height="15.0" fill="rgb(206,75,25)" rx="2" ry="2" />
+<text  x="786.10" y="127.5" ></text>
+</g>
+<g >
+<title>__nextafter (2,506,265 period weight, 0.38%)</title><rect x="471.1" y="133" width="4.6" height="15.0" fill="rgb(218,36,8)" rx="2" ry="2" />
+<text  x="474.15" y="143.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;std::array&lt;rgn::Vec3, 4ul&gt;, true, true&gt;::_Optional_base&lt;std::array&lt;rgn::Vec3, 4ul&gt;, false&gt; (2,506,265 period weight, 0.38%)</title><rect x="936.8" y="133" width="4.5" height="15.0" fill="rgb(216,40,50)" rx="2" ry="2" />
+<text  x="939.82" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::studio::simulation::BoxBodyWorld::revision (2,506,265 period weight, 0.38%)</title><rect x="1153.8" y="181" width="4.6" height="15.0" fill="rgb(213,44,46)" rx="2" ry="2" />
+<text  x="1156.83" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (629,072,515 period weight, 96.17%)</title><rect x="46.2" y="213" width="1134.8" height="15.0" fill="rgb(229,217,2)" rx="2" ry="2" />
+<text  x="49.17" y="223.5" >rgn::movement_detail::Trajectory::bounds</text>
+</g>
+<g >
+<title>local::measureBounds (654,135,165 period weight, 100.00%)</title><rect x="10.0" y="373" width="1180.0" height="15.0" fill="rgb(224,131,52)" rx="2" ry="2" />
+<text  x="13.00" y="383.5" >local::measureBounds</text>
+</g>
+<g >
+<title>double rgn::movement_detail::local::boxNorm&lt;3ul&gt; (2,506,265 period weight, 0.38%)</title><rect x="19.0" y="261" width="4.6" height="15.0" fill="rgb(237,96,30)" rx="2" ry="2" />
+<text  x="22.04" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::Aabb (2,506,265 period weight, 0.38%)</title><rect x="159.2" y="149" width="4.5" height="15.0" fill="rgb(217,15,8)" rx="2" ry="2" />
+<text  x="162.20" y="159.5" ></text>
+</g>
+<g >
+<title>double const&amp; std::max&lt;double&gt; (17,543,855 period weight, 2.68%)</title><rect x="475.7" y="133" width="31.6" height="15.0" fill="rgb(207,73,10)" rx="2" ry="2" />
+<text  x="478.67" y="143.5" >do..</text>
+</g>
+<g >
+<title>std::enable_if&lt;is_constructible_v&lt;rgn::interval_detail::Interval, rgn::interval_detail::Interval&gt;, rgn::interval_detail::Interval&amp;&gt;::type std::optional&lt;rgn::interval_detail::Interval&gt;::emplace&lt;rgn::interval_detail::Interval&gt; (5,012,530 period weight, 0.77%)</title><rect x="810.2" y="133" width="9.1" height="15.0" fill="rgb(228,151,48)" rx="2" ry="2" />
+<text  x="813.23" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::merged (5,012,530 period weight, 0.77%)</title><rect x="195.4" y="165" width="9.0" height="15.0" fill="rgb(250,185,7)" rx="2" ry="2" />
+<text  x="198.36" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::Interval::valid (20,050,120 period weight, 3.07%)</title><rect x="557.0" y="117" width="36.2" height="15.0" fill="rgb(251,1,45)" rx="2" ry="2" />
+<text  x="560.05" y="127.5" >rgn..</text>
+</g>
+<g >
+<title>std::optional&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt;::optional&lt;std::array&lt;rgn::Vec3, 4ul&gt;, true&gt; (2,506,265 period weight, 0.38%)</title><rect x="936.8" y="149" width="4.5" height="15.0" fill="rgb(207,152,5)" rx="2" ry="2" />
+<text  x="939.82" y="159.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;std::array&lt;rgn::Vec3, 4ul&gt;, true, true, true&gt;::_Optional_payload_base&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt; (2,506,265 period weight, 0.38%)</title><rect x="936.8" y="117" width="4.5" height="15.0" fill="rgb(241,222,27)" rx="2" ry="2" />
+<text  x="939.82" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::add (10,025,060 period weight, 1.53%)</title><rect x="245.1" y="149" width="18.1" height="15.0" fill="rgb(235,212,15)" rx="2" ry="2" />
+<text  x="248.10" y="159.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::Aabb&gt;::operator bool (5,012,530 period weight, 0.77%)</title><rect x="1171.9" y="197" width="9.1" height="15.0" fill="rgb(209,130,30)" rx="2" ry="2" />
+<text  x="1174.92" y="207.5" ></text>
+</g>
+<g >
+<title>double const* std::find_if_not&lt;double const*, rgn::interval_detail::mul (2,506,265 period weight, 0.38%)</title><rect x="679.1" y="101" width="4.5" height="15.0" fill="rgb(250,210,48)" rx="2" ry="2" />
+<text  x="682.12" y="111.5" ></text>
+</g>
+<g >
+<title>std::numeric_limits&lt;double&gt;::infinity (2,506,265 period weight, 0.38%)</title><rect x="1018.2" y="165" width="4.5" height="15.0" fill="rgb(235,153,40)" rx="2" ry="2" />
+<text  x="1021.20" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (15,037,590 period weight, 2.30%)</title><rect x="882.6" y="53" width="27.1" height="15.0" fill="rgb(205,8,27)" rx="2" ry="2" />
+<text  x="885.57" y="63.5" >r..</text>
+</g>
+<g >
+<title>rgn::Vec3* std::find_if_not&lt;rgn::Vec3*, rgn::movement_detail::controls (20,050,120 period weight, 3.07%)</title><rect x="873.5" y="133" width="36.2" height="15.0" fill="rgb(219,76,47)" rx="2" ry="2" />
+<text  x="876.52" y="143.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::Vec3::finite (7,518,795 period weight, 1.15%)</title><rect x="163.7" y="149" width="13.6" height="15.0" fill="rgb(231,31,22)" rx="2" ry="2" />
+<text  x="166.72" y="159.5" ></text>
+</g>
+<g >
+<title>std::isfinite (15,037,590 period weight, 2.30%)</title><rect x="882.6" y="37" width="27.1" height="15.0" fill="rgb(254,0,17)" rx="2" ry="2" />
+<text  x="885.57" y="47.5" >s..</text>
+</g>
+<g >
+<title>std::array&lt;rgn::Vec3, 4ul&gt;::operator[] (2,506,265 period weight, 0.38%)</title><rect x="1104.1" y="181" width="4.5" height="15.0" fill="rgb(228,104,2)" rx="2" ry="2" />
+<text  x="1107.10" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::velocityBound (2,506,265 period weight, 0.38%)</title><rect x="19.0" y="277" width="4.6" height="15.0" fill="rgb(226,216,29)" rx="2" ry="2" />
+<text  x="22.04" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::Interval::valid (2,506,265 period weight, 0.38%)</title><rect x="258.7" y="133" width="4.5" height="15.0" fill="rgb(208,147,45)" rx="2" ry="2" />
+<text  x="261.66" y="143.5" ></text>
+</g>
+<g >
+<title>std::isfinite (2,506,265 period weight, 0.38%)</title><rect x="258.7" y="117" width="4.5" height="15.0" fill="rgb(213,185,37)" rx="2" ry="2" />
+<text  x="261.66" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::local::Interpreter::predictReference (2,506,265 period weight, 0.38%)</title><rect x="19.0" y="293" width="4.6" height="15.0" fill="rgb(212,88,18)" rx="2" ry="2" />
+<text  x="22.04" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::Interval&amp;&amp; std::forward&lt;rgn::interval_detail::Interval&gt; (2,506,265 period weight, 0.38%)</title><rect x="814.8" y="117" width="4.5" height="15.0" fill="rgb(210,103,5)" rx="2" ry="2" />
+<text  x="817.75" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::up (5,012,530 period weight, 0.77%)</title><rect x="769.5" y="117" width="9.1" height="15.0" fill="rgb(240,225,32)" rx="2" ry="2" />
+<text  x="772.54" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::MovementCandidate::program (2,506,265 period weight, 0.38%)</title><rect x="204.4" y="165" width="4.5" height="15.0" fill="rgb(226,67,4)" rx="2" ry="2" />
+<text  x="207.41" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::translated (20,050,120 period weight, 3.07%)</title><rect x="227.0" y="165" width="36.2" height="15.0" fill="rgb(241,168,22)" rx="2" ry="2" />
+<text  x="230.01" y="175.5" >rgn..</text>
+</g>
+<g >
+<title>std::array&lt;rgn::interval_detail::Interval, 4ul&gt;::operator[] (5,012,530 period weight, 0.77%)</title><rect x="1000.1" y="165" width="9.1" height="15.0" fill="rgb(221,149,21)" rx="2" ry="2" />
+<text  x="1003.11" y="175.5" ></text>
+</g>
+<g >
+<title>std::array&lt;rgn::Vec3, 4ul&gt;::operator[] (20,050,120 period weight, 3.07%)</title><rect x="963.9" y="165" width="36.2" height="15.0" fill="rgb(238,94,30)" rx="2" ry="2" />
+<text  x="966.95" y="175.5" >std..</text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::Aabb&gt;::_M_get (2,506,265 period weight, 0.38%)</title><rect x="1185.5" y="165" width="4.5" height="15.0" fill="rgb(205,180,11)" rx="2" ry="2" />
+<text  x="1188.48" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::down (2,506,265 period weight, 0.38%)</title><rect x="303.9" y="149" width="4.5" height="15.0" fill="rgb(242,123,33)" rx="2" ry="2" />
+<text  x="306.87" y="159.5" ></text>
+</g>
+<g >
+<title>std::isfinite (5,012,530 period weight, 0.77%)</title><rect x="792.1" y="117" width="9.1" height="15.0" fill="rgb(248,86,23)" rx="2" ry="2" />
+<text  x="795.15" y="127.5" ></text>
+</g>
+<g >
+<title>std::array&lt;rgn::interval_detail::Interval, 4ul&gt;::operator[] (17,543,855 period weight, 2.68%)</title><rect x="828.3" y="149" width="31.7" height="15.0" fill="rgb(239,107,4)" rx="2" ry="2" />
+<text  x="831.31" y="159.5" >st..</text>
+</g>
+<g >
+<title>std::optional&lt;rgn::MovementBodyCheck&gt; local::measureBounds (646,616,370 period weight, 98.85%)</title><rect x="23.6" y="229" width="1166.4" height="15.0" fill="rgb(249,49,39)" rx="2" ry="2" />
+<text  x="26.56" y="239.5" >std::optional&lt;rgn::MovementBodyCheck&gt; local::measureBounds</text>
+</g>
+<g >
+<title>__nextafter (5,012,530 period weight, 0.77%)</title><rect x="548.0" y="117" width="9.0" height="15.0" fill="rgb(223,159,31)" rx="2" ry="2" />
+<text  x="551.01" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::local::Interpreter::bounds (583,959,745 period weight, 89.27%)</title><rect x="64.3" y="197" width="1053.4" height="15.0" fill="rgb(217,219,37)" rx="2" ry="2" />
+<text  x="67.25" y="207.5" >rgn::local::Interpreter::bounds</text>
+</g>
+<g >
+<title>double const&amp; std::max&lt;double&gt; (2,506,265 period weight, 0.38%)</title><rect x="68.8" y="181" width="4.5" height="15.0" fill="rgb(226,62,31)" rx="2" ry="2" />
+<text  x="71.77" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::local::Interpreter::revision (2,506,265 period weight, 0.38%)</title><rect x="1117.7" y="197" width="4.5" height="15.0" fill="rgb(251,142,26)" rx="2" ry="2" />
+<text  x="1120.66" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (571,428,420 period weight, 87.36%)</title><rect x="73.3" y="181" width="1030.8" height="15.0" fill="rgb(224,94,41)" rx="2" ry="2" />
+<text  x="76.30" y="191.5" >rgn::movement_detail::boundCubic</text>
+</g>
+<g >
+<title>rgn::prepareMovement (649,122,635 period weight, 99.23%)</title><rect x="19.0" y="341" width="1171.0" height="15.0" fill="rgb(251,153,11)" rx="2" ry="2" />
+<text  x="22.04" y="351.5" >rgn::prepareMovement</text>
+</g>
+<g >
+<title>std::enable_if&lt;is_invocable_r_v&lt;std::optional&lt;rgn::MovementBodyCheck&gt;, local::measureBounds (646,616,370 period weight, 98.85%)</title><rect x="23.6" y="261" width="1166.4" height="15.0" fill="rgb(252,110,13)" rx="2" ry="2" />
+<text  x="26.56" y="271.5" >std::enable_if&lt;is_invocable_r_v&lt;std::optional&lt;rgn::MovementBodyCheck&gt;, local::measureBounds</text>
+</g>
+<g >
+<title>rgn::WorkBudget::consume (2,506,265 period weight, 0.38%)</title><rect x="59.7" y="197" width="4.6" height="15.0" fill="rgb(246,29,40)" rx="2" ry="2" />
+<text  x="62.73" y="207.5" ></text>
+</g>
+<g >
+<title>std::numeric_limits&lt;double&gt;::infinity (5,012,530 period weight, 0.77%)</title><rect x="801.2" y="117" width="9.0" height="15.0" fill="rgb(205,56,37)" rx="2" ry="2" />
+<text  x="804.19" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (333,333,245 period weight, 50.96%)</title><rect x="263.2" y="165" width="601.3" height="15.0" fill="rgb(231,196,20)" rx="2" ry="2" />
+<text  x="266.18" y="175.5" >rgn::movement_detail::boundCubic</text>
+</g>
+<g >
+<title>double const* std::__find_if&lt;double const*, __gnu_cxx::__ops::_Iter_negate&lt;rgn::interval_detail::mul (2,506,265 period weight, 0.38%)</title><rect x="679.1" y="69" width="4.5" height="15.0" fill="rgb(211,56,18)" rx="2" ry="2" />
+<text  x="682.12" y="79.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::Aabb&gt;::operator (5,012,530 period weight, 0.77%)</title><rect x="1181.0" y="213" width="9.0" height="15.0" fill="rgb(248,5,29)" rx="2" ry="2" />
+<text  x="1183.96" y="223.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::MovementBodyCheck&gt; std::__invoke_impl&lt;std::optional&lt;rgn::MovementBodyCheck&gt;, local::measureBounds (646,616,370 period weight, 98.85%)</title><rect x="23.6" y="245" width="1166.4" height="15.0" fill="rgb(218,188,34)" rx="2" ry="2" />
+<text  x="26.56" y="255.5" >std::optional&lt;rgn::MovementBodyCheck&gt; std::__invoke_impl&lt;std::optional&lt;rgn::MovementBodyCheck&gt;, local::measureBounds</text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::interval_detail::Interval&gt;::_M_get (2,506,265 period weight, 0.38%)</title><rect x="823.8" y="101" width="4.5" height="15.0" fill="rgb(242,147,34)" rx="2" ry="2" />
+<text  x="826.79" y="111.5" ></text>
+</g>
+<g >
+<title>bool __gnu_cxx::__ops::_Iter_negate&lt;rgn::interval_detail::mul (2,506,265 period weight, 0.38%)</title><rect x="679.1" y="53" width="4.5" height="15.0" fill="rgb(225,104,35)" rx="2" ry="2" />
+<text  x="682.12" y="63.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::local::component (12,531,325 period weight, 1.92%)</title><rect x="941.3" y="165" width="22.6" height="15.0" fill="rgb(223,92,51)" rx="2" ry="2" />
+<text  x="944.34" y="175.5" >r..</text>
+</g>
+<g >
+<title>__nextafter (10,025,060 period weight, 1.53%)</title><rect x="656.5" y="117" width="18.1" height="15.0" fill="rgb(205,206,41)" rx="2" ry="2" />
+<text  x="659.51" y="127.5" ></text>
+</g>
+<g >
+<title>std::isfinite (5,012,530 period weight, 0.77%)</title><rect x="218.0" y="149" width="9.0" height="15.0" fill="rgb(226,225,42)" rx="2" ry="2" />
+<text  x="220.97" y="159.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt;::_M_get (2,506,265 period weight, 0.38%)</title><rect x="1090.5" y="149" width="4.6" height="15.0" fill="rgb(250,165,44)" rx="2" ry="2" />
+<text  x="1093.54" y="159.5" ></text>
+</g>
+<g >
+<title>double const* std::__min_element&lt;double const*, __gnu_cxx::__ops::_Iter_less_iter&gt; (2,506,265 period weight, 0.38%)</title><rect x="683.6" y="117" width="4.6" height="15.0" fill="rgb(211,86,45)" rx="2" ry="2" />
+<text  x="686.64" y="127.5" ></text>
+</g>
+<g >
+<title>double const&amp; std::min&lt;double&gt; (5,012,530 period weight, 0.77%)</title><rect x="195.4" y="149" width="9.0" height="15.0" fill="rgb(228,110,48)" rx="2" ry="2" />
+<text  x="198.36" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::minimum (2,506,265 period weight, 0.38%)</title><rect x="41.6" y="213" width="4.6" height="15.0" fill="rgb(253,164,38)" rx="2" ry="2" />
+<text  x="44.65" y="223.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::fromCorners (22,556,385 period weight, 3.45%)</title><rect x="154.7" y="165" width="40.7" height="15.0" fill="rgb(251,130,20)" rx="2" ry="2" />
+<text  x="157.67" y="175.5" >rgn..</text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::Aabb&gt;::_Storage&lt;rgn::Aabb, true&gt;::_Storage&lt;rgn::Aabb&gt; (5,012,530 period weight, 0.77%)</title><rect x="181.8" y="85" width="9.0" height="15.0" fill="rgb(208,202,22)" rx="2" ry="2" />
+<text  x="184.80" y="95.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;std::array&lt;rgn::Vec3, 4ul&gt;, std::_Optional_base&lt;std::array&lt;rgn::Vec3, 4ul&gt;, true, true&gt; &gt;::_M_is_engaged (2,506,265 period weight, 0.38%)</title><rect x="1031.8" y="149" width="4.5" height="15.0" fill="rgb(221,94,19)" rx="2" ry="2" />
+<text  x="1034.76" y="159.5" ></text>
+</g>
+<g >
+<title>rgn::QuotaResource::allocationFailed (2,506,265 period weight, 0.38%)</title><rect x="1135.7" y="181" width="4.6" height="15.0" fill="rgb(230,86,0)" rx="2" ry="2" />
+<text  x="1138.75" y="191.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;rgn::Aabb, std::_Optional_base&lt;rgn::Aabb, true, true&gt; &gt;::_M_is_engaged (5,012,530 period weight, 0.77%)</title><rect x="1171.9" y="181" width="9.1" height="15.0" fill="rgb(253,51,9)" rx="2" ry="2" />
+<text  x="1174.92" y="191.5" ></text>
+</g>
+<g >
+<title>bool std::all_of&lt;rgn::Vec3*, rgn::movement_detail::controls (20,050,120 period weight, 3.07%)</title><rect x="873.5" y="149" width="36.2" height="15.0" fill="rgb(212,91,14)" rx="2" ry="2" />
+<text  x="876.52" y="159.5" >boo..</text>
+</g>
+<g >
+<title>bool __gnu_cxx::__ops::_Iter_less_iter::operator (2,506,265 period weight, 0.38%)</title><rect x="688.2" y="85" width="4.5" height="15.0" fill="rgb(217,93,20)" rx="2" ry="2" />
+<text  x="691.16" y="95.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::controls (42,606,505 period weight, 6.51%)</title><rect x="864.5" y="165" width="76.8" height="15.0" fill="rgb(253,169,8)" rx="2" ry="2" />
+<text  x="867.48" y="175.5" >rgn::mov..</text>
+</g>
+<g >
+<title>rgn_tests::BoxWorld::validate (646,616,370 period weight, 98.85%)</title><rect x="23.6" y="309" width="1166.4" height="15.0" fill="rgb(224,43,29)" rx="2" ry="2" />
+<text  x="26.56" y="319.5" >rgn_tests::BoxWorld::validate</text>
+</g>
+<g >
+<title>std::optional&lt;rgn::Aabb&gt;::operator bool (2,506,265 period weight, 0.38%)</title><rect x="1113.1" y="181" width="4.6" height="15.0" fill="rgb(247,116,45)" rx="2" ry="2" />
+<text  x="1116.14" y="191.5" ></text>
+</g>
+<g >
+<title>std::isfinite (2,506,265 period weight, 0.38%)</title><rect x="172.8" y="133" width="4.5" height="15.0" fill="rgb(231,207,35)" rx="2" ry="2" />
+<text  x="175.76" y="143.5" ></text>
+</g>
+<g >
+<title>std::isfinite (10,025,060 period weight, 1.53%)</title><rect x="575.1" y="101" width="18.1" height="15.0" fill="rgb(207,223,37)" rx="2" ry="2" />
+<text  x="578.13" y="111.5" ></text>
+</g>
+<g >
+<title>std::isfinite (2,506,265 period weight, 0.38%)</title><rect x="1167.4" y="197" width="4.5" height="15.0" fill="rgb(218,156,51)" rx="2" ry="2" />
+<text  x="1170.39" y="207.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::Aabb, true, true, true&gt;::_Optional_payload_base&lt;rgn::Aabb&gt; (10,025,060 period weight, 1.53%)</title><rect x="177.3" y="117" width="18.1" height="15.0" fill="rgb(208,137,34)" rx="2" ry="2" />
+<text  x="180.28" y="127.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::local::boxNorm&lt;3ul&gt; (2,506,265 period weight, 0.38%)</title><rect x="19.0" y="245" width="4.6" height="15.0" fill="rgb(219,38,6)" rx="2" ry="2" />
+<text  x="22.04" y="255.5" ></text>
+</g>
+<g >
+<title>std::isfinite (5,012,530 period weight, 0.77%)</title><rect x="1009.2" y="165" width="9.0" height="15.0" fill="rgb(220,97,42)" rx="2" ry="2" />
+<text  x="1012.16" y="175.5" ></text>
+</g>
+<g >
+<title>std::isfinite (7,518,795 period weight, 1.15%)</title><rect x="525.4" y="117" width="13.6" height="15.0" fill="rgb(222,212,48)" rx="2" ry="2" />
+<text  x="528.40" y="127.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::Aabb&gt;::_Storage&lt;rgn::Aabb, true&gt;::_Storage&lt;rgn::Aabb&gt; (2,506,265 period weight, 0.38%)</title><rect x="190.8" y="101" width="4.6" height="15.0" fill="rgb(251,140,8)" rx="2" ry="2" />
+<text  x="193.84" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::local::Interpreter::revision (5,012,530 period weight, 0.77%)</title><rect x="1144.8" y="181" width="9.0" height="15.0" fill="rgb(225,194,45)" rx="2" ry="2" />
+<text  x="1147.79" y="191.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb&amp;&amp; std::forward&lt;rgn::Aabb&gt; (2,506,265 period weight, 0.38%)</title><rect x="186.3" y="69" width="4.5" height="15.0" fill="rgb(233,137,41)" rx="2" ry="2" />
+<text  x="189.32" y="79.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (649,122,635 period weight, 99.23%)</title><rect x="19.0" y="325" width="1171.0" height="15.0" fill="rgb(241,167,41)" rx="2" ry="2" />
+<text  x="22.04" y="335.5" >rgn::prepareMovement</text>
+</g>
+<g >
+<title>rgn::operator* (10,025,060 period weight, 1.53%)</title><rect x="909.7" y="149" width="18.1" height="15.0" fill="rgb(241,46,6)" rx="2" ry="2" />
+<text  x="912.69" y="159.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;std::array&lt;rgn::Vec3, 4ul&gt; &gt;::operator bool (7,518,795 period weight, 1.15%)</title><rect x="1022.7" y="165" width="13.6" height="15.0" fill="rgb(224,103,44)" rx="2" ry="2" />
+<text  x="1025.72" y="175.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::controls (15,037,590 period weight, 2.30%)</title><rect x="882.6" y="69" width="27.1" height="15.0" fill="rgb(205,168,47)" rx="2" ry="2" />
+<text  x="885.57" y="79.5" >r..</text>
+</g>
+<g >
+<title>rgn::operator- (2,506,265 period weight, 0.38%)</title><rect x="927.8" y="149" width="4.5" height="15.0" fill="rgb(230,71,9)" rx="2" ry="2" />
+<text  x="930.78" y="159.5" ></text>
+</g>
+</g>
+</svg>

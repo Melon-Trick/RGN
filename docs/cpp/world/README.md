@@ -6,6 +6,23 @@ Use consistent units for positions, velocities, acceleration, time and gravity. 
 
 A `SourceRevision` pairs identity with revision. Publish a new revision when inputs to planning or validation change. Keep snapshots coherent throughout a call. A rebuilt mesh can assign different IDs to the same locations. Open a new canonical source when you cannot map its states reliably.
 
+## Query independent trajectory bounds
+
+Inside a host validation callback, include `<rgn/movement/trajectory_bounds.h>` to query several known time intervals on the borrowed trajectory. Use seconds relative to the phase. For example, a host checking two scheduled collision windows can request both boxes together.
+
+```cpp
+const auto mid = trajectory.duration() / 2;
+std::array<rgn::TrajectoryInterval, 2> windows{{{0, mid}, {mid, trajectory.duration()}}};
+auto report = rgn::queryTrajectoryBounds(trajectory, windows);
+if (report.status == rgn::MovementStatus::ready) {
+    // Both reference point boxes are available for the host's body checks.
+    const auto& first = *windows[0].bounds;
+    const auto& second = *windows[1].bounds;
+}
+```
+
+Only the first `report.completed` entries belong to this call. On failure propagate the status and ignore the remaining entries, which may contain older results. Each attempted interval uses the same work budget as a scalar query. The batch borrows the array for the call and takes constant extra space. The caller still checks body extent, orientation, contacts and control. For adaptive subdivision, call `trajectory.bounds(begin, end)` directly and request children only when necessary.
+
 ## Choose a spatial representation
 
 | Source | Inputs | Example |
