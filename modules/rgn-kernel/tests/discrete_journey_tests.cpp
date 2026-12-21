@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "support/journey_delivery.h"
-#include "support/tracking_resource.h"
+#include "support/source_journey.h"
 #include <rgn/navigation/navigation.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/motion/planar_drive.h>
@@ -13,19 +12,11 @@
 namespace {
 using namespace rgn;
 using rgn_tests::Delivery;
-using Clock = std::chrono::steady_clock;
+using rgn_tests::journey::require;
 constexpr MovementBody body{41};
 constexpr SourceRevision graph{22, 1}, world{53, 1}, walk{51, 1}, jump{51, 2};
 constexpr double step = .125, speed = 2, acceleration = 4, quarter = std::numbers::pi / 2;
 constexpr Vec3 east{1, 0, 0}, south{0, 0, 1}, up{0, 1, 0};
-constexpr std::size_t bytes = 1 << 20, credits = 1000000;
-constexpr RobotJourneyLimits limits{
-    {{2, bytes, bytes, 0, 0}, 16 * bytes, 2, bytes, credits, credits, 64}, bytes, bytes, bytes};
-void require(bool ok, const char* why) {
-    if (!ok)
-        throw std::runtime_error(why);
-}
-
 struct Course {
     unsigned id;
     bool ceiling() const {
@@ -328,98 +319,32 @@ struct Pilot final : RobotHost, MovementCommandTarget {
     ExecutionReceipt reconcile(SourceRevision, std::uint64_t, WorkContext&) override {
         throw std::runtime_error("unexpected reconciliation");
     }
-};
-struct Result {
-    std::vector<Effect> effects;
-    std::uint64_t work;
-    unsigned checks;
-    NavigationIssue issue;
-};
-Result drive(Course route,
-             const NavigationContext& navigation,
-             const NavigationProfile& profile,
-             Delivery delivery,
-             std::span<std::byte> storage,
-             std::size_t& length,
-             bool measure) {
-    rgn_tests::TrackingResource memory;
-    WorkBudget budget(credits), physical(credits);
-    WorkContext logic{budget, memory}, actuation{physical, memory};
-    auto pilot = std::make_shared<Pilot>(route);
-    constexpr std::string_view config =
-        "LPA* dt .125 speed 2 accel 4 turn 45deg/tick jump 4 g -8 foot .125 height 1";
-    auto geometry = "x0..2 z0..3 floor z<=.75 or z>=2.25 ceiling1.75@5 noLanding@6 variant "
-                    + std::to_string(route.id);
-    const RobotTraceScenario scene{{7, 1},
-                                   {61, 1},
-                                   world,
-                                   body,
-                                   1,
-                                   1,
-                                   std::as_bytes(std::span(config)),
-                                   std::as_bytes(std::span(geometry))};
-    auto start = Clock::now(), first = start, motion = start;
-    auto opened = RobotBuilder(51, body)
-                      .usingProfile(profile)
-                      .in(navigation)
-                      .host(pilot)
-                      .navigateTo(std::int64_t(2), limits, logic);
-    require(opened.journey.has_value(), "open discrete");
-    auto& journey = *opened.journey;
-    auto receipts = rgn_tests::deliverJourney(journey,
-                                              pilot,
-                                              delivery,
-                                              logic,
-                                              actuation,
-                                              scene,
-                                              step,
-                                              storage,
-                                              length,
-                                              start,
-                                              first,
-                                              motion);
-    auto end = Clock::now();
-    auto status = journey.navigation();
-    require(journey.finished() && !journey.pendingMovement() && status && status->planning,
-            "settled discrete");
-    auto& plan = *status->planning;
-    auto checks = pilot->live->checks + pilot->planning->checks;
-    if (route.ceiling() || route.missing()) {
-        require(!journey.arrival() && plan.phase == NavigationSessionPhase::noPath && !receipts
-                    && pilot->planning->refusals && !pilot->observed.owner
-                    && pilot->observed.version == 1,
-                "blocked before dispatch");
-    } else {
-        require(receipts == 34 && journey.arrival() && journey.arrival()->state == poses.back()
-                    && !journey.arrival()->owner && journey.arrival()->time == 3.5,
-                "observed stopped arrival");
-        if (delivery != Delivery::offline) {
-            unsigned launches{}, landings{}, turns{};
-            for (auto& e : pilot->effects) {
-                launches += e.input.launch;
-                landings += e.input.land;
-                turns += e.input.turn != 0;
+    void verify(RobotJourney& journey,
+                const NavigationSessionReport& plan,
+                Delivery delivery,
+                std::size_t receipts) const {
+        if (live->course.ceiling() || live->course.missing()) {
+            require(!journey.arrival() && plan.phase == NavigationSessionPhase::noPath && !receipts
+                        && planning->refusals && !observed.owner && observed.version == 1,
+                    "blocked before dispatch");
+        } else {
+            require(receipts == 34 && journey.arrival() && journey.arrival()->state == poses.back()
+                        && !journey.arrival()->owner && journey.arrival()->time == 3.5,
+                    "observed stopped arrival");
+            if (delivery != Delivery::offline) {
+                unsigned launches{}, landings{}, turns{};
+                for (auto& e : effects) {
+                    launches += e.input.launch;
+                    landings += e.input.land;
+                    turns += e.input.turn != 0;
+                }
+                require(launches == 1 && landings == 1 && turns >= 2 && heading == 2
+                            && effects.back().input == Input{} && effects.back().released,
+                        "single jump and released stop");
             }
-            require(launches == 1 && landings == 1 && turns >= 2 && pilot->heading == 2
-                        && pilot->effects.back().input == Input{} && pilot->effects.back().released,
-                    "single jump and released stop");
         }
     }
-    if (measure && delivery != Delivery::offline)
-        rgn_tests::reportJourney(route.id,
-                                 delivery,
-                                 start,
-                                 first,
-                                 motion,
-                                 end,
-                                 memory,
-                                 plan,
-                                 checks,
-                                 pilot->effects.size(),
-                                 length);
-    return {std::move(pilot->effects), plan.planningWork, checks, journey.problem().issue};
-}
-
+};
 void emit(unsigned id, const Effect& e) {
     auto scale = [](double x) { return std::llround(x * 1e6); };
     auto p = e.state.position, v = e.state.velocity;
@@ -446,66 +371,35 @@ void emit(unsigned id, const Effect& e) {
         e.released);
 }
 
-void run(Course route, unsigned rounds, std::string_view benchmark) {
-    WorkBudget work(credits);
-    rgn_tests::TrackingResource memory;
-    NavigationSettings settings{std::string(searchAlgorithms::lpaStar),
-                                {512, 4096, bytes},
-                                {4096, 1e-7, 1e-7},
-                                {16, 1 << 18, 1 << 18},
-                                {1e-7, 1e-7, 1e-7, step, 4096},
-                                1 << 16,
-                                NavigationIncrementalResources{1 << 18, 32}};
-    auto config = NavigationConfigurationBuilder()
-                      .common(settings, {60, 1})
-                      .requestPolicy({})
-                      .resolve({61, 1}, 256);
-    require(config.configuration.has_value(), "resolved settings");
-    auto source = std::make_shared<Route>();
-    require(source->surface && source->transfer, "built models");
-    auto capture = NavigationBuilder()
-                       .configuration(*config.configuration)
-                       .source(source, {0}, {poses.size() - 1})
-                       .search(std::make_shared<IncrementalSearchRegistry>())
-                       .capture({16, 16, 16, bytes}, work, memory);
-    require(capture.context.has_value(), "route capture");
-    NavigationProfile profile{*config.configuration, *config.configuration};
-    std::vector<std::byte> storage(1 << 17);
-    for (unsigned i = 0; i < rounds; ++i) {
-        std::size_t length{};
-        auto trial = [&](Delivery d) {
-            return drive(route, *capture.context, profile, d, storage, length, rounds > 1);
-        };
-        if (!benchmark.empty()) {
-            trial(benchmark == "target" ? Delivery::target : Delivery::recorded);
-            continue;
-        }
-        auto direct = trial(Delivery::target), recorded = trial(Delivery::recorded),
-             replay = trial(Delivery::offline);
-        require(direct.effects == recorded.effects, "same keys and observations");
-        for (auto* r : {&direct, &replay})
-            require(r->work == recorded.work && r->checks == recorded.checks
-                        && r->issue == recorded.issue,
-                    "same work and validation");
-        if (rounds == 1)
-            for (auto& effect : recorded.effects)
-                emit(route.id, effect);
-    }
+void run(unsigned id, unsigned rounds, std::string_view benchmark) {
+    Course route{id};
+    constexpr std::string_view config =
+        "LPA* dt .125 speed 2 accel 4 turn 45deg/tick jump 4 g -8 foot .125 height 1";
+    auto geometry = "x0..2 z0..3 floor z<=.75 or z>=2.25 ceiling1.75@5 noLanding@6 variant "
+                    + std::to_string(route.id);
+    const RobotTraceScenario scene{{7, 1},
+                                   {61, 1},
+                                   world,
+                                   body,
+                                   1,
+                                   1,
+                                   std::as_bytes(std::span(config)),
+                                   std::as_bytes(std::span(geometry))};
+    rgn_tests::journey::run<Pilot>(
+        route,
+        scene,
+        step,
+        {poses.size() - 1},
+        [](auto&, auto&) {
+            auto source = std::make_shared<Route>();
+            require(source->surface && source->transfer, "built models");
+            return source;
+        },
+        emit,
+        rounds,
+        benchmark);
 }
 }
 int main(int argc, char** argv) {
-    try {
-        if (argc < 2 || std::string_view(argv[1]) != "robot-discrete")
-            return 2;
-        const unsigned rounds = argc >= 3 ? std::stoul(argv[2]) : 1;
-        const std::string_view benchmark = argc == 4 ? argv[3] : "";
-        if (!rounds || argc > 4
-            || (argc == 4 && (rounds < 2 || (benchmark != "target" && benchmark != "recorded"))))
-            return 2;
-        for (unsigned id = 1; id <= 6; ++id)
-            run({id}, rounds, benchmark);
-    } catch (const std::exception& e) {
-        std::fprintf(stderr, "%s\n", e.what());
-        return 1;
-    }
+    return rgn_tests::journey::exercise(argc, argv, "robot-discrete", 6, run);
 }

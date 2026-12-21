@@ -39,7 +39,8 @@ std::size_t deliverJourney(rgn::RobotJourney& journey,
         const auto& input = replay.scenario();
         check(input.schema == scene.schema && input.profile == scene.profile
                   && input.world == scene.world && input.body.value == scene.body.value
-                  && input.metresPerUnit == 1 && input.secondsPerTimeUnit == 1
+                  && input.metresPerUnit == scene.metresPerUnit
+                  && input.secondsPerTimeUnit == scene.secondsPerTimeUnit
                   && std::ranges::equal(input.configuration, scene.configuration)
                   && std::ranges::equal(input.geometry, scene.geometry),
               "replay setup");
