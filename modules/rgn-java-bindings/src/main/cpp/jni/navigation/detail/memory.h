@@ -14,6 +14,9 @@ public:
     rgn::NavigationIssue failure() const noexcept {
         return failure_;
     }
+    rgn::NavigationFrameMemory frameMemory() const noexcept {
+        return {quota_.limit(), quota_.resident(), quota_.peak()};
+    }
     std::size_t resident() const noexcept {
         return quota_.resident();
     }

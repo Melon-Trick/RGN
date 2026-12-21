@@ -14,6 +14,58 @@ std::size_t size(jlong value) {
 void reserveLocals(JNIEnv& env) {
     checked(env, env.EnsureLocalCapacity(256) == JNI_OK ? jboolean{true} : jboolean{false});
 }
+jobject frameResult(JNIEnv& env, jobject report, const rgn::NavigationFrameReport& value) {
+    // O(1) value projection independent of steps and source size. The owner
+    // report retains any callback failure, exactly as with ordinary advance().
+    constexpr std::array stops{
+        "UNSUPPORTED", "INVALID_LIMITS", "STEP_LIMIT", "TIME_LIMIT", "SETTLED"};
+    auto stage = [&](const rgn::NavigationStageUsage& usage) {
+        return construct(env,
+                         "rgn/navigation/NavigationFrame$Usage",
+                         "(JJ)V",
+                         static_cast<jlong>(usage.credits),
+                         static_cast<jlong>(usage.elapsed.count()));
+    };
+    const auto stop = enumValue(env,
+                                "rgn/navigation/NavigationFrame$Stop",
+                                stops.at(static_cast<std::size_t>(value.stop)),
+                                "Lrgn/navigation/NavigationFrame$Stop;");
+    const auto limits = construct(env,
+                                  "rgn/navigation/NavigationFrame$Limits",
+                                  "(JJ)V",
+                                  static_cast<jlong>(value.limits.maximumSteps),
+                                  static_cast<jlong>(value.limits.maximumElapsed.count()));
+    const auto memory = value.memory ? construct(env,
+                                                 "rgn/navigation/NavigationFrame$Memory",
+                                                 "(JJJ)V",
+                                                 static_cast<jlong>(value.memory->limit),
+                                                 static_cast<jlong>(value.memory->resident),
+                                                 static_cast<jlong>(value.memory->peak))
+                                     : nullptr;
+    auto frame =
+        construct(env,
+                  "rgn/navigation/NavigationFrame",
+                  "(Lrgn/navigation/NavigationFrame$Stop;Lrgn/navigation/NavigationFrame$Limits;JJ"
+                  "Lrgn/navigation/NavigationFrame$Usage;Lrgn/navigation/NavigationFrame$Usage;"
+                  "Lrgn/navigation/NavigationFrame$Usage;JJLjava/util/Optional;ZZ)V",
+                  stop,
+                  limits,
+                  static_cast<jlong>(value.steps),
+                  static_cast<jlong>(value.elapsed.count()),
+                  stage(value.preparation),
+                  stage(value.repair),
+                  stage(value.validation),
+                  static_cast<jlong>(value.workLimit),
+                  static_cast<jlong>(value.workUsed),
+                  optional(env, memory),
+                  static_cast<jboolean>(value.validationPending),
+                  static_cast<jboolean>(value.overran()));
+    return construct(env,
+                     "rgn/navigation/NavigationFrame$Result",
+                     "(Ljava/lang/Object;Lrgn/navigation/NavigationFrame;)V",
+                     report,
+                     frame);
+}
 jobject sessionStatus(JNIEnv& env, const rgn::NavigationSessionReport& value) {
     switch (value.phase) {
         case rgn::NavigationSessionPhase::planning:

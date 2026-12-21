@@ -149,3 +149,39 @@ The six-profile Ground benchmark compared the pre-change binary at `074c54cce` r
 Paired median first-command overhead was 1.02%, 1.33% and 1.03%. Process CPU was 281.2 / 296.9 ms for both modes. Short runs have noticeable tail noise. The purpose is to yield control between steps. A single expensive callback or final validation may overrun.
 
 Linux Debug at 399 Hz, 288 trips per capture, [before](autonomy-frame-before.svg) and [timed](autonomy-frame-after.svg), 1,118 and 1,137 process samples. Within trip stacks, advance was 92.2 / 0.0% and 93.8 / 0.0% inclusive / self. Movement expansion was 82.1 / 0.0% and 84.6 / 0.0%. Cubic bounds accounted for 50.2 / 5.4% and 52.8 / 5.6%. The scheduler adds clock reads and avoids rerunning a completed search after a yield. It saves no physical queries.
+
+## Timed JNI frames
+
+The [Java frame API](../java/navigation/README.md#schedule-a-planning-frame) returns the existing owner report and the native counters together. JNI revision 136 has 491 verified exports on Windows x64 Release and Linux x64 Debug on WSL. Both platforms passed five public plan and five public session categories under checked JNI. Static tests use A* and Dijkstra. Session tests cover LPA*, D* Lite and D* through a committed repair, admission and observed arrival. A zero allowance does no validation. Cancellation retains the last Java-owned work grant and permits no further steps.
+
+Use the same eight cases as the batch comparison, always with `-Drgn.benchmark.batch=true`. Compare `-Drgn.benchmark.frame=false` and `true` for step-only → timed. The timer allowance of one second isolates reporting overhead on these short attempts. It is not a recommended frame duration. Five alternating Windows process pairs per case, 90 attempts per JVM, first 20 discarded. Each mode retained 350 attempts per case, including 1,400 successful arrivals and 1,400 negative controls. Median/p95 in µs. Paired gain refers to first command or advance when no command is issued. Negative values mean overhead.
+
+| F × B | Bounds | Advance | Command | Movement | Arrival | Paired gain (wins) |
+|---|---:|---:|---:|---:|---:|---:|
+| 16 × 1 | 171/254 → 170/211 | 1677/2489 → 1689/2156 | 1874/2767 → 1858/2379 | 2031/2944 → 2000/2533 | 2973/5687 → 2897/4844 | 0.8% (3/5) |
+| 4 × 8 | 275/378 → 282/431 | 874/1270 → 931/1420 | 1044/1520 → 1108/1641 | 1190/1708 → 1253/1806 | 2116/4082 → 2191/4368 | -4.5% (0/5) |
+| 16 × 8 | 919/1164 → 931/1274 | 2413/3135 → 2503/3468 | 2578/3301 → 2695/3674 | 2724/3479 → 2853/3836 | 3656/7067 → 3863/7686 | -3.6% (0/5) |
+| 16 × 24 | 2509/2792 → 2509/2808 | 3991/4486 → 4022/4585 | 4159/4683 → 4184/4838 | 4303/4860 → 4328/4988 | 5306/7714 → 5309/7828 | -0.5% (0/5) |
+| Block | 421/561 → 418/570 | 1092/1486 → 1094/1509 | — | — | — | -0.2% (2/5) |
+| Fault | 34/101 → 33/117 | 190/465 → 192/476 | — | — | — | -0.6% (1/5) |
+| Exhaust | 37/78 → 36/61 | 186/551 → 194/544 | — | — | — | -3.7% (0/5) |
+| Cancel | 419/553 → 419/565 | 1104/1510 → 1113/1566 | — | — | — | -1.1% (2/5) |
+
+| Case | Credits | Plan peak / live bytes | Mean thread CPU µs | Median allocated Java bytes | Offers / validations / bounds in advance |
+|---|---:|---:|---:|---:|---:|
+| 16 × 1 | 601 | 1024 / 592 | 3080 → 2812 | 264696 → 265456 | 32 / 34 / 34 |
+| 4 × 8 | 357 | 960 / 592 | 1964 → 2143 | 247408 → 248168 | 8 / 10 / 80 |
+| 16 × 8 | 1077 | 1024 / 592 | 3438 → 3795 | 302056 → 302816 | 32 / 34 / 272 |
+| 16 × 24 | 2165 | 1024 / 592 | 5312 → 5000 | 387176 → 387936 | 32 / 34 / 816 |
+| Block | 467 | 256 / 0 | 1295 → 982 | 38664 → 38976 | 16 / 16 / 128 |
+| Fault | 59 | 288 / 0 | 179 → 312 | 6752 → 7064 | 2 / 2 / 8 |
+| Exhaust | 59 | 288 / 0 | 268 → 179 | 6792 → 7104 | 2 / 2 / 9 |
+| Cancel | 504 | 1024 / 848 | 1027 → 1161 | 41424 → 41736 | 16 / 16 / 128 |
+
+Both platforms matched all eight sets of counts, work, plan bytes, width checksums and terminal assertions with checked JNI. The effect of timed scheduling on paired first-command medians ranged from 0.8% faster to 4.5% slower. Java allocations include the extra typed report and the benchmark limits. They increased by 760 bytes for successful journeys and 312 for negative controls. At 16 × 8, median open, offers excluding validator, other validation, residual planning and admission were 88, 1147, 2, 343 and 31 µs before and 102, 1168, 2, 393 and 34 µs with timing. Short failure CPU figures are especially noisy on this clock.
+
+The [previous binding](autonomy-frame-java-before.svg) and [timed binding](autonomy-frame-java-after.svg) used the same 850-attempt 16 × 8 workload on Linux Debug at 399 Hz with 1,609 and 1,786 process samples. Within JNI stacks, advance accounted for 72.7 / 0.0% and 71.2 / 0.0% inclusive / self, offers 60.3 / 0.1% and 57.9 / 0.0%, batched bounds 31.9 / 0.4% and 31.5 / 0.5%. The timed option makes work visible and interruptible at safe boundaries. Keep step-only scheduling where a deadline and the extra report are unnecessary.
+
+## Regional load baseline
+
+The existing Windows Release `profile-streaming` harness completed Ground and Volume journeys at 12, 32 and 128 windows. At these lengths, Ground loads consumed 6,389,538 / 7,744,224, 17,501,778 / 21,191,744 and 70,840,530 / 85,739,840 credits respectively. The corresponding Volume figures were 12,190 / 378,691, 33,390 / 1,014,711 and 135,150 / 4,067,607. Peak physical bytes remained 93,896 on Ground and 11,960 in Volume. A single 12-window diagnostic run spent 45.1 ms in the Ground provider inside 112.6 ms of preparation. Volume used 0.32 ms inside 10.5 ms. These are aggregate timings over a route, not per-frame latency estimates. Credits and wall time have different distributions. Timing the local plan alone cannot cap the cost of acquiring a window.

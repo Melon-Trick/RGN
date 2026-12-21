@@ -271,6 +271,23 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
     return invoke<jobject>(
         *env, [&] { return navigation::ownedReport(*env, navigation::sessionPeer(handle)); });
 }
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_advanceFrameValue(
+    JNIEnv* env, jclass, jlong handle, jlong steps, jlong elapsed) {
+    return invoke<jobject>(*env, [&] {
+        auto& owner = navigation::sessionPeer(handle);
+        const rgn::NavigationFrameLimits limits{navigation::size(steps),
+                                                std::chrono::nanoseconds{elapsed}};
+        owner.begin();
+        auto frame = owner.value->advanceFrame(limits);
+        owner.settled();
+        // The native session detaches on cancellation. Its Java owner still
+        // owns the last grant and must present the same totals as report().
+        frame.workLimit = owner.work->limit();
+        frame.workUsed = owner.work->used();
+        frame.memory = owner.memory.frameMemory();
+        return navigation::frameResult(*env, navigation::ownedReport(*env, owner), frame);
+    });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_advanceValue(
     JNIEnv* env, jclass, jlong handle, jlong steps) {
     return invoke<jobject>(*env, [&] {

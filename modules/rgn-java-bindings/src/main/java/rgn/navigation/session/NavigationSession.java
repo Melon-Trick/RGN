@@ -11,6 +11,7 @@ import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.movement.MovementPhase;
 import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Proposal;
 import rgn.navigation.execution.MovementExecution.Receipt;
@@ -76,6 +77,10 @@ public interface NavigationSession extends AutoCloseable {
     public Report report();
 
     public Report advance(long maximumSteps);
+    /** Advance until the native time or step limit, retaining this owner's grant. */
+    default NavigationFrame.Result<Report> advanceFrame(NavigationFrame.Limits limits) {
+        throw new UnsupportedOperationException("Timed navigation is unavailable on this owner");
+    }
 
     /** Cancel planning and discard its proposal. Any admitted authority still settles receipts. */
     public Report cancel();

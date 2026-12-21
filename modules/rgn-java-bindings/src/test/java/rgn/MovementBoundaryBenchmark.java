@@ -16,6 +16,7 @@ import rgn.movement.MovementRefusal;
 import rgn.movement.MovementStatus;
 import rgn.movement.MovementTrajectory;
 import rgn.movement.TrajectoryBounds;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.search.SearchSpace.Context;
@@ -24,6 +25,7 @@ import rgn.support.Status;
 
 /** Two real expansions, parallel actions with distinct durations, then observed execution. */
 final class MovementBoundaryBenchmark {
+    private static final boolean FRAMED = Boolean.getBoolean("rgn.benchmark.frame");
     private static final long BYTES = 1 << 20;
     private static final Revision EXECUTION = new Revision(501, 1);
     private enum Outcome { ARRIVE, BLOCK, FAULT, EXHAUST, CANCEL }
@@ -163,7 +165,10 @@ final class MovementBoundaryBenchmark {
                                                    new NativePlan.Limits(1000000, BYTES, BYTES));
         long opened = System.nanoTime();
         try (var plan = built.plan().orElseThrow()) {
-            var report = plan.advance(world.outcome == Outcome.CANCEL ? 1 : 1000);
+            int steps = world.outcome == Outcome.CANCEL ? 1 : 1000;
+            var report =
+                FRAMED ? plan.advanceFrame(new NavigationFrame.Limits(steps, 1000000000)).report()
+                       : plan.advance(steps);
             long ready = System.nanoTime();
             long offer = source.offerNs - world.nestedNs;
             long validate = world.validationNs - world.boundsNs, bounds = world.boundsNs;

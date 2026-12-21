@@ -31,6 +31,7 @@ import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -144,6 +145,40 @@ public final class JniPublicSessionContract {
                       .orElseThrow();
             session = BoundSession.adopt(raw, live, snapshot, 16);
         }
+        void framed(boolean repairing) {
+            var before = session.report();
+            var paused = session.advanceFrame(new NavigationFrame.Limits(64, 0));
+            require(paused.frame().stop() == NavigationFrame.Stop.TIME_LIMIT &&
+                        paused.report().plan().status() == Status.PLANNING &&
+                        paused.frame().workUsed() == before.plan().work(),
+                    "pause episode");
+            for (int step = 0; step < 64; ++step) {
+                var slice = session.advanceFrame(new NavigationFrame.Limits(1, 1000000000));
+                var frame = slice.frame();
+                var active = repairing ? frame.repair() : frame.preparation();
+                var idle = repairing ? frame.preparation() : frame.repair();
+                var plan = slice.report().plan();
+                var memory = frame.memory().orElseThrow();
+                require(frame.steps() == 1 && frame.workLimit() == WORK &&
+                            frame.workUsed() == plan.work() &&
+                            frame.elapsedNanos() ==
+                                active.elapsedNanos() + frame.validation().elapsedNanos() &&
+                            active.credits() + frame.validation().credits() ==
+                                plan.work() - before.plan().work() &&
+                            idle.credits() == 0 && memory.limit() == BYTES &&
+                            memory.resident() <= memory.peak() && memory.peak() <= memory.limit(),
+                        "native session counters " + frame);
+                if (frame.stop() == NavigationFrame.Stop.SETTLED) {
+                    require(plan.status() == Status.READY && frame.validation().credits() > 0,
+                            "final physical preparation");
+                    return;
+                }
+                require(plan.status() == Status.PLANNING && session.phase(0).isEmpty(),
+                        "hold publication");
+                before = slice.report();
+            }
+            throw new AssertionError("Session did not settle");
+        }
         void ready() {
             var report = session.report();
             for (int i = 0; report.plan().status() == Status.PLANNING && i < 32; ++i)
@@ -183,7 +218,7 @@ public final class JniPublicSessionContract {
     private static void composition() {
         for (var strategy : List.of("rgn.lpastar", "rgn.dstarlite", "rgn.dstar")) {
             try (var f = new Fixture(strategy)) {
-                f.ready();
+                f.framed(false);
                 f.request.close();
                 f.profile.close();
                 f.context.close();
@@ -210,7 +245,7 @@ public final class JniPublicSessionContract {
                 require(repaired.committed() && repaired.status() == Status.READY &&
                             repaired.work() > 0 && repaired.session().episode() > before.episode(),
                         "atomic repair " + repaired);
-                f.ready();
+                f.framed(true);
                 require(s.admit(EXECUTION, WORK).committed(), "actual authority admission");
                 var authority = s.execution();
                 require(authority == s.execution() && s.report().plan().phases() == 2 &&
@@ -240,6 +275,13 @@ public final class JniPublicSessionContract {
                 require(s.cancel().equals(cancelled) && s.advance(32).equals(cancelled)
                             && f.validator.calls == calls,
                         "cancelled planning is terminal and consumes no more work");
+                var terminal = s.advanceFrame(new NavigationFrame.Limits(32, 1000000000));
+                require(terminal.report().equals(cancelled) && terminal.frame().steps() == 0 &&
+                            terminal.frame().stop() == NavigationFrame.Stop.SETTLED &&
+                            terminal.frame().workLimit() == WORK &&
+                            terminal.frame().workUsed() == before.plan().work() &&
+                            f.validator.calls == calls,
+                        "cancelled frame preserves the last grant without validation");
                 var states = new long[] {17, 19};
                 require(s.copyPath(states, BYTES).status() == Status.CANCELLED &&
                             Arrays.equals(states, new long[] {17, 19}) &&

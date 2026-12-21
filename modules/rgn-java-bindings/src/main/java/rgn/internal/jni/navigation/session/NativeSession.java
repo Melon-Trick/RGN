@@ -22,6 +22,7 @@ import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
 import rgn.movement.Observation;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
@@ -130,6 +131,14 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
         long handle = enter();
         try {
             return advanceValue(handle, maximumSteps);
+        } finally {
+            leave();
+        }
+    }
+    public NavigationFrame.Result<Report> advanceFrame(NavigationFrame.Limits limits) {
+        long handle = enter();
+        try {
+            return advanceFrameValue(handle, limits.maximumSteps(), limits.maximumElapsedNanos());
         } finally {
             leave();
         }
@@ -300,6 +309,8 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
     private static native long pathStepBytesValue();
     private static native long admissionBytesValue();
     private static native Report reportValue(long handle);
+    private static native NavigationFrame.Result<Report>
+    advanceFrameValue(long handle, long maximumSteps, long maximumElapsedNanos);
     private static native Report advanceValue(long handle, long maximumSteps);
     private static native Report cancelValue(long handle);
     private static native Mutation updateValue(long handle, MovementWorld snapshot,

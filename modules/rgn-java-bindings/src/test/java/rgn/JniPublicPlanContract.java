@@ -24,6 +24,8 @@ import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringRegistry;
 import rgn.motion.steering.SteeringAlgorithm;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationFrame;
+import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.NavigationStop;
@@ -94,7 +96,52 @@ public final class JniPublicPlanContract {
     private static Steering.Term seek(String key) {
         return new Steering.Term(key, new Steering.Target(new Vec3(10, 0, 0), null), 1);
     }
+    private static void frames() {
+        for (String strategy : List.of("rgn.astar", "rgn.dijkstra")) {
+            try (var context =
+                     JniMovementSourceContract.context(new JniMovementSourceContract.Host());
+                 var profile = JniMovementSourceContract.profile(strategy);
+                 var plan = BoundPlan.adopt(JniMovementSourceContract
+                                                .open(context, profile,
+                                                      new JniMovementSourceContract.World(),
+                                                      new NativePlan.Limits(WORK, BYTES, BYTES))
+                                                .plan()
+                                                .orElseThrow())) {
+                long before = plan.report().work();
+                for (var limits : List.of(new NavigationFrame.Limits(2, 0),
+                                          new NavigationFrame.Limits(0, 1000000000),
+                                          new NavigationFrame.Limits(1, -1))) {
+                    var paused = plan.advanceFrame(limits);
+                    var frame = paused.frame();
+                    var reason = limits.maximumSteps() == 0 ? NavigationFrame.Stop.STEP_LIMIT
+                                 : limits.maximumElapsedNanos() < 0
+                                     ? NavigationFrame.Stop.INVALID_LIMITS
+                                     : NavigationFrame.Stop.TIME_LIMIT;
+                    require(frame.steps() == 0 && frame.stop() == reason &&
+                                frame.limits().equals(limits) && frame.workUsed() == before &&
+                                paused.report().status() == Status.PLANNING &&
+                                plan.phase(0).isEmpty(),
+                            "paused static plan");
+                }
+                var slice = plan.advanceFrame(new NavigationFrame.Limits(1, 1000000000));
+                require(slice.frame().stop() == NavigationFrame.Stop.STEP_LIMIT &&
+                            slice.frame().preparation().credits() ==
+                                slice.report().work() - before &&
+                            slice.frame().memory().orElseThrow().limit() == BYTES,
+                        "one expansion");
+                var end = plan.advanceFrame(new NavigationFrame.Limits(64, 1000000000));
+                require(end.frame().stop() == NavigationFrame.Stop.SETTLED &&
+                            end.report().status() == Status.READY && end.report().phases() == 2 &&
+                            end.frame().validation().credits() > 0 &&
+                            end.frame().repair().credits() == 0 &&
+                            end.frame().workLimit() == WORK &&
+                            end.frame().workUsed() == end.report().work(),
+                        "timed plan publishes after validation");
+            }
+        }
+    }
     private static void composition() {
+        frames();
         try (var fixture = new JniStaticExecutionContract.Fixture(false, false,
                                                                   new JniSessionContract.World());
              var plan = BoundPlan.adopt(fixture.plan)) {

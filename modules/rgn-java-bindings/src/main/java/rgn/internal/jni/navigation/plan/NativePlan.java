@@ -18,6 +18,7 @@ import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementModel.Candidate;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
@@ -79,6 +80,14 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
         long handle = enter();
         try {
             return advanceValue(handle, maximumExpansions);
+        } finally {
+            leave();
+        }
+    }
+    public NavigationFrame.Result<Report> advanceFrame(NavigationFrame.Limits limits) {
+        long handle = enter();
+        try {
+            return advanceFrameValue(handle, limits.maximumSteps(), limits.maximumElapsedNanos());
         } finally {
             leave();
         }
@@ -199,6 +208,8 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
     private static native Report reportValue(long handle);
     private static native NavigationPlan.Report publicReportValue(long handle, long phases,
                                                                  double cost, double duration);
+    private static native NavigationFrame.Result<Report>
+    advanceFrameValue(long handle, long maximumSteps, long maximumElapsedNanos);
     private static native Report advanceValue(long handle, long maximumExpansions);
     private static native Report cancelValue(long handle);
     private static native Optional<Statistics> compositionValue(long handle);

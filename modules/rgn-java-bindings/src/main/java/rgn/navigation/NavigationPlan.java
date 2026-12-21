@@ -100,6 +100,10 @@ public interface NavigationPlan extends AutoCloseable {
     Optional<MovementPreparation.Report> preparation();
     public Report report();
     public Report advance(long maximumExpansions);
+    /** Advance until the native time or step limit, retaining this owner's grant. */
+    default NavigationFrame.Result<Report> advanceFrame(NavigationFrame.Limits limits) {
+        throw new UnsupportedOperationException("Timed navigation is unavailable on this owner");
+    }
     /** Cancel preparation before admission, leaving this handle open for inspection. */
     public Report cancel();
     /** Current sequence version for an explicit host permission. */

@@ -17,6 +17,7 @@ import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.movement.MovementPhase;
 import rgn.movement.preparation.MovementPreparation;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.navigation.execution.MovementExecution;
@@ -150,19 +151,29 @@ public final class BoundPlan implements NavigationPlan {
     public Report advance(long maximumExpansions) {
         return call(() -> {
             untransferred();
-            var value = peer.advance(maximumExpansions);
-            if (value.snapshot().map(NativePlan.Snapshot::phase).orElse(null) ==
-                NativePlan.Phase.FAILED) {
-                // One reference per plan preserves the terminal callback cause
-                // across JNI invocations. O(1) state, excluding host throwable storage.
-                if (preparationFailure == null)
-                    preparationFailure = value.failure().orElse(null);
-                if (preparationFailure != null)
-                    throw new PlanningException(facts(value, Status.CALLBACK_FAILURE),
-                                                preparationFailure);
-            }
-            return report(value);
+            return afterAdvance(peer.advance(maximumExpansions));
         });
+    }
+    @Override
+    public NavigationFrame.Result<Report> advanceFrame(NavigationFrame.Limits limits) {
+        return call(() -> {
+            untransferred();
+            var result = peer.advanceFrame(limits);
+            return new NavigationFrame.Result<>(afterAdvance(result.report()), result.frame());
+        });
+    }
+    private Report afterAdvance(NativePlan.Report value) {
+        if (value.snapshot().map(NativePlan.Snapshot::phase).orElse(null) ==
+            NativePlan.Phase.FAILED) {
+            // One reference per plan preserves the terminal callback cause
+            // across JNI invocations. O(1) state, excluding host throwable storage.
+            if (preparationFailure == null)
+                preparationFailure = value.failure().orElse(null);
+            if (preparationFailure != null)
+                throw new PlanningException(facts(value, Status.CALLBACK_FAILURE),
+                                            preparationFailure);
+        }
+        return report(value);
     }
     @Override
     public Report cancel() {

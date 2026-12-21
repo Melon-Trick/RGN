@@ -1020,7 +1020,7 @@ Base: `modules/rgn-java-bindings/src/main/java/rgn/`, with generated public type
 | `rgn.movement` | `AnchorValidator`, `Contact`, `CorridorClearance`, `CubicMovement`, `EndpointSupport`, `GravityTransfer`, `HostMovementModel`, `MovementCoverage`, `MovementDescription`, `MovementEngagement`, `MovementMetric`, `MovementModel`, `MovementPhase`, `MovementPoseSampler`, `MovementRefusal`, `MovementStatus`, `MovementTrajectory`, `MovementValidator`, `MovementWorld`, `Observation`, `SampledMovement`, `SampledMovementStep`, `State`, `TrajectoryBounds` |
 | `rgn.movement.catalogue` | `MovementCatalogue` |
 | `rgn.movement.preparation` | `MovementEndpointQueries`, `MovementPreparation`, `MovementSequenceRequest`, `PreparationLimits`, `PreparationSettings`, `PreparedMovement` |
-| `rgn.navigation` | `NavigationOptions`, `NavigationPlan` |
+| `rgn.navigation` | `NavigationFrame`, `NavigationOptions`, `NavigationPlan` |
 | `rgn.navigation.configuration` | `ConfigurationIssue`, `MovementRequest`, `NavigationRequest`, `NavigationSections`, `PartialRoutePolicy` |
 | `rgn.navigation.context` | `AgentPlanRequest`, `DestinationRanking`, `NavigationContext`, `NavigationSourceComposition` |
 | `rgn.navigation.execution` | `MovementExecution`, `NavigationRecovery`, `NavigationStop`, `ProfileExecution` |

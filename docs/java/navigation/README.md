@@ -77,6 +77,28 @@ try (var request = context.agent(body, agentLimits)) {
 
 Use `try` with the context and its native dependents. Inspect `report()` and phases after `READY`. Configure `planning(snapshot)` when opening a session with `openSession`. Keep the live world and planning snapshot separate.
 
+## Schedule a planning frame
+
+Use `advanceFrame` on a native-backed plan or incremental session to let the kernel spend a time allowance across solver steps and final physical validation. This example gives the current session up to 64 steps and 2 ms of native planning time.
+
+```java
+var limits = new NavigationFrame.Limits(64, 2_000_000L);
+var result = session.advanceFrame(limits);
+var frame = result.frame();
+var status = result.report().plan().status();
+if (frame.stop() == NavigationFrame.Stop.SETTLED && status == Status.READY) {
+    // Continue with the usual admission checks.
+}
+```
+
+For a static plan, read `result.report().status()`. A step or time limit keeps the owner planning. Use the same handle next tick. If `validationPending()` is true the solver has answered and physical preparation still needs time. Never issue movement on the strength of the solver result alone. Check the owner report for no path, incomplete coverage, resource failure and cancellation.
+
+The deadline is cooperative. `elapsedNanos()` measures the native planning call, including callbacks. It excludes Java report construction and application scheduling. One solver step or final validation may cross the deadline. Use `overran()` to detect it. Zero steps or time pauses work. Negative steps are rejected by the limits constructor. A negative duration returns `INVALID_LIMITS`.
+
+The `preparation()`, `repair()` and `validation()` counters are deltas for this call. Initial search and repair include candidate checks. Validation covers the final sequence. `workLimit()` and `workUsed()` describe the cumulative planning grant. The optional `memory()` holds the owner's native byte cap, live bytes and peak. It excludes Java heap and external geometry.
+
+Use `advance(n)` for step-only scheduling. Check for `UNSUPPORTED` on a native handle without a timed planner. Third-party implementations of the Java interfaces can explicitly support the operation. Their default method throws `UnsupportedOperationException`.
+
 ## Plan across Ground and Volume
 
 The Volume DSL takes a `VolumeNavigation.World`, variants, a `VolumeHost` and volume attempt limits.

@@ -231,6 +231,21 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_publi
         return navigation::publicReport(*env, owner, phases, cost, duration);
     });
 }
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_advanceFrameValue(
+    JNIEnv* env, jclass, jlong handle, jlong steps, jlong elapsed) {
+    return invoke<jobject>(*env, [&] {
+        auto& owner = navigation::planPeer(handle);
+        const rgn::NavigationFrameLimits limits{navigation::size(steps),
+                                                std::chrono::nanoseconds{elapsed}};
+        if (owner.world)
+            owner.world->reset();
+        rgn::NavigationFrameReport frame;
+        frame.limits = limits;
+        if (!owner.regionalAttempt && owner.value)
+            frame = owner.value->advanceFrame(limits);
+        return navigation::frameResult(*env, navigation::ownedReport(*env, owner), frame);
+    });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_advanceValue(
     JNIEnv* env, jclass, jlong handle, jlong maximumExpansions) {
     return invoke<jobject>(*env, [&] {

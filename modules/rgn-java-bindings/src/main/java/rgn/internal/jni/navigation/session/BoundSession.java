@@ -22,6 +22,7 @@ import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.movement.MovementPhase;
 import rgn.movement.MovementValidator;
 import rgn.movement.Observation;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.NavigationSourceComposition.PortCopy;
@@ -151,20 +152,27 @@ public class BoundSession implements NavigationSession {
     }
     @Override
     public Report advance(long maximumSteps) {
+        return call(() -> afterAdvance(peer.advance(maximumSteps)));
+    }
+    @Override
+    public NavigationFrame.Result<Report> advanceFrame(NavigationFrame.Limits limits) {
         return call(() -> {
-            var value = peer.advance(maximumSteps);
-            if (value.snapshot().map(NativeSession.Snapshot::phase).orElse(null) ==
-                NativeSession.Phase.FAILED) {
-                // One reference per planning episode. A native mutation retires
-                // the episode on commit. Host throwable storage remains separate.
-                if (preparationFailure == null)
-                    preparationFailure = value.failure().orElse(null);
-                if (preparationFailure != null)
-                    throw new PlanningException(facts(value, Status.CALLBACK_FAILURE).plan(),
-                                                preparationFailure);
-            }
-            return checked(value);
+            var result = peer.advanceFrame(limits);
+            return new NavigationFrame.Result<>(afterAdvance(result.report()), result.frame());
         });
+    }
+    private Report afterAdvance(NativeSession.Report value) {
+        if (value.snapshot().map(NativeSession.Snapshot::phase).orElse(null) ==
+            NativeSession.Phase.FAILED) {
+            // One reference per planning episode. A native mutation retires
+            // the episode on commit. Host throwable storage remains separate.
+            if (preparationFailure == null)
+                preparationFailure = value.failure().orElse(null);
+            if (preparationFailure != null)
+                throw new PlanningException(facts(value, Status.CALLBACK_FAILURE).plan(),
+                                            preparationFailure);
+        }
+        return checked(value);
     }
     @Override
     public Report cancel() {
