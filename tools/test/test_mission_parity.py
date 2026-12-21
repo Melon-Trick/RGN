@@ -7,6 +7,8 @@ from mission_parity import first_divergence, validate_reference
 
 class FirstDivergenceTest(unittest.TestCase):
     examples = (
+        ("rgn-mixed 1 60 1 7000000 12000000 250000 4000000 0 0 0 2 3 0",
+         "support", 11, 2),
         ("rgn-stream 4 INTERRUPT 11 53 0 0 12 2.166667 12.583333 0.000000 2 1",
          "velocity_x", 10, 3),
         ("rgn-shared 1 1 0 0 500000 1000000 1000000 0 0 0 0", "z_e6", 7, 2),
@@ -48,6 +50,29 @@ class FirstDivergenceTest(unittest.TestCase):
                     "rgn-regional 1 BEGIN 1 53 1 0 2 0.000000 10.500000 1.000000 1 0"):
             with self.subTest(record=row), self.assertRaisesRegex(ValueError, "row 2"):
                 validate_reference([row], row.split()[0])
+
+    def test_mixed_contact_requires_observed_landing(self):
+        rows = []
+        for variant, phases in ((1, [(1, 8), (3, 16), (2, 16), (3, 16), (1, 8)]),
+                                (2, [(2, 16), (3, 16), (1, 8)])):
+            n = 0
+            for phase, (model, steps) in enumerate(phases):
+                for i in range(steps + 1):
+                    n += 1
+                    kind = 1 if i else 3 if phase else 0
+                    support = (2 if phase == len(phases) - 1 or
+                               (phase == len(phases) - 2 and i == steps) else
+                               1 if variant == 1 and (phase == 0 or phase == 1 and i == 0) else 0)
+                    end = int(phase == len(phases) - 1 and i == steps)
+                    rows.append(f"rgn-mixed {variant} {n} {kind} 0 0 0 0 0 0 0 {support} {model} {end}")
+        validate_reference(rows, "rgn-mixed")
+        for index in (58, 59, 101, 102):
+            altered = rows.copy()
+            values = altered[index].split()
+            values[11] = "2" if values[11] == "0" else "0"
+            altered[index] = " ".join(values)
+            with self.assertRaisesRegex(ValueError, f"row {index+1}"):
+                validate_reference(altered, "rgn-mixed")
 
     def test_interrupted_stream_cannot_report_normal_completion(self):
         rows = []

@@ -1,6 +1,7 @@
 """Compare bounded C++ and JNI Robot, calibration, regional handoff or planar control traces."""
 
 import argparse
+from dataclasses import dataclass
 from itertools import zip_longest
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ FLIGHT_FIELDS = ("variant sequence kind time_e6 x_e6 y_e6 z_e6 "
 REGIONAL_FIELDS = ("windows kind sequence execution window permit observation time "
                    "position_x velocity_x support released").split()
 FIELDS = {
+    "rgn-mixed": [*FLIGHT_FIELDS[:-1], "support", "model", "released"],
     "rgn-drone": FLIGHT_FIELDS,
     "rgn-shared": FLIGHT_FIELDS,
     "rgn-calibration": ("scenario metric fitted checked outside mean_e6 mae_e6 "
@@ -50,7 +52,16 @@ def first_divergence(reference, candidate):
 def validate_reference(rows, family):
     """Reject the same incomplete fixture on both sides of a comparison."""
     def keys():
-        if family in ("rgn-drone", "rgn-shared"):
+        if family == "rgn-mixed":
+            # 8 advances per second and one entry command per phase.
+            # Both starts must acquire right support on the last descent sample.
+            for variant, offset in ((1, 0), (2, 26)):
+                for n in range(offset + 1, 70):
+                    model = 1 if n <= 9 or n > 60 else 2 if 27 <= n <= 43 else 3
+                    support = 1 if n <= 10 else 2 if n >= 60 else 0
+                    kind = 0 if n == offset + 1 else 3 if n in (10, 27, 44, 61) else 1
+                    yield (variant, n - offset, kind, support, model, int(n == 69))
+        elif family in ("rgn-drone", "rgn-shared"):
             # Each adjacent pair is light then cargo. The two negative cargo
             # journeys must have no commands. Both bodies return in reverse poll order.
             lengths = ((119, 231, 119, 0, 119, 0, 119, 231)
@@ -87,7 +98,9 @@ def validate_reference(rows, family):
         parts = next(commands, "").split()
         if len(parts) != len(FIELDS[family]) + 1 or parts[0] != family:
             raise ValueError(f"{family} row {index}: missing or malformed reference")
-        if family in ("rgn-drone", "rgn-shared"):
+        if family == "rgn-mixed":
+            observed = [*parts[1:4], *parts[-3:]]
+        elif family in ("rgn-drone", "rgn-shared"):
             observed = [parts[1], parts[2], parts[-1]]
             if family == "rgn-shared":
                 variant, sequence, _ = key
@@ -120,38 +133,56 @@ def trace(family, command, environment=None):
     return [line for line in result.stdout.splitlines() if line.startswith(prefix)]
 
 
+@dataclass(frozen=True)
+class Fixture:
+    suite: str
+    case: str
+    record: str
+    family: str
+    mode: str
+    description: str
+
+
+# Keep the command, binding and trace schema together for each paired fixture.
+FIXTURES = {
+    "mixed": Fixture("mixed-journey", "robot-mixed", "rgn-mixed", "JniMixedJourney",
+                     "journey", "mixed terrain commands and contacts"),
+    "shared-flight": Fixture("navigation-session", "robot-shared-flight", "rgn-shared", "JniDrone",
+                             "shared", "shared-map commands and observations"),
+    "drone": Fixture("navigation-session", "robot-drone", "rgn-drone", "JniDrone",
+                     "ceiling", "drone commands and observations"),
+    "calibration": Fixture("calibration", "validation", "rgn-calibration", "JniCalibration",
+                           "validation", "calibration estimates and confidence levels"),
+    "stream": Fixture("regional-movement", "robot-stream", "rgn-stream", "JniRegionalRobot",
+                      "stream", "streamed routes and braking"),
+    "regional": Fixture("regional-movement", "robot-parity", "rgn-regional", "JniRegionalRobot",
+                        "parity", "regional commands and observations"),
+    "controls": Fixture("planar-controls", "parity", "rgn-planar", "PlanarControls",
+                        "tracking", "planar control decisions"),
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--shared-flight", action="store_true", help="compare two bodies on one map")
-    modes.add_argument("--drone", action="store_true", help="compare low-ceiling flight effects")
-    modes.add_argument("--calibration", action="store_true", help="compare held-out measurements")
-    modes.add_argument("--replay", action="store_true", help="verify the nominal flight and four fault recordings in Java")
-    modes.add_argument("--stream", action="store_true", help="compare streamed routes and braking")
-    modes.add_argument("--regional", action="store_true", help="compare physical regional handoffs")
-    modes.add_argument("--controls", action="store_true", help="compare planar drive decisions")
+    for name, fixture in FIXTURES.items():
+        modes.add_argument("--" + name, action="store_const", const=fixture,
+                           dest="fixture", help="compare " + fixture.description)
+    modes.add_argument("--replay", action="store_true",
+                       help="verify the nominal flight and four fault recordings in Java")
     for name in ("kernel-build", "java", "jni", "classes", "jar"):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
     kernel = args.kernel_build.resolve(strict=True)
-    regional = args.regional or args.stream
-    suite = ("calibration" if args.calibration else "regional-movement" if regional else
-             "planar-controls" if args.controls else "navigation-session")
+    fixture = args.fixture
+    suite = fixture.suite if fixture else "navigation-session"
+    case = fixture.case if fixture else "robot-parity"
+    record = fixture.record if fixture else "rgn-mission"
+    family = fixture.family if fixture else "JniMissionRobot"
     executable = kernel / (f"rgn.{suite}-contracts" + (".exe" if os.name == "nt" else ""))
     compiler = cached_path(kernel, "CMAKE_CXX_COMPILER")
     runtime = {**os.environ,
                "PATH": os.pathsep.join((str(compiler.parent), os.environ.get("PATH", "")))}
-    case = "validation" if args.calibration else "parity" if args.controls else "robot-parity"
-    record = ("rgn-calibration" if args.calibration else "rgn-planar" if args.controls else
-              "rgn-regional" if regional else "rgn-mission")
-    family = ("JniCalibration" if args.calibration else "JniRegionalRobot" if regional else
-              "PlanarControls" if args.controls else "JniMissionRobot")
-    if args.stream:
-        case, record = "robot-stream", "rgn-stream"
-    elif args.shared_flight:
-        case, record, family = "robot-shared-flight", "rgn-shared", "JniDrone"
-    elif args.drone:
-        case, record, family = "robot-drone", "rgn-drone", "JniDrone"
     classpath = os.pathsep.join(str(path.resolve(strict=True)) for path in (args.classes, args.jar))
     binding = [args.java.resolve(strict=True), "--enable-native-access=ALL-UNNAMED", "-Xcheck:jni",
                "-cp", classpath, f"rgn.{family}Contract", args.jni.resolve(strict=True)]
@@ -167,15 +198,8 @@ def main():
         return 0
     native = trace(record, [executable.resolve(strict=True), case], runtime)
     validate_reference(native, record)
-    if args.drone or args.shared_flight:
-        mode = "shared" if args.shared_flight else "ceiling"
-        comparisons = [("Java drone", trace(record, [*binding, mode]))]
-    elif args.calibration:
-        comparisons = [("Java calibration", trace(record, [*binding, "validation"]))]
-    elif regional:
-        comparisons = [("Java regional", trace(record, [*binding, "stream" if args.stream else "parity"]))]
-    elif args.controls:
-        comparisons = [("Java planar", trace(record, [*binding, "tracking"]))]
+    if fixture:
+        comparisons = [(fixture.family, trace(record, [*binding, fixture.mode]))]
     else:
         comparisons = [("C++ journey", trace(record, [executable, "robot-journey-parity"], runtime)),
                        ("Java mission", trace(record, [*binding, "journey"])),
@@ -185,14 +209,8 @@ def main():
         if difference is not None:
             print(f"{suite} vs {label}: {difference}", file=sys.stderr)
             return 1
-    if args.drone or args.shared_flight:
-        print(f"{len(native)} matching drone commands and observations in C++ and Java")
-    elif args.calibration:
-        print(f"{len(native)} matching calibration estimates and confidence levels in C++ and Java")
-    elif regional:
-        print(f"{len(native)} matching regional commands and observations in C++ and Java")
-    elif args.controls:
-        print(f"{len(native)} matching planar control decisions in C++ and Java")
+    if fixture:
+        print(f"{len(native)} matching {fixture.description} in C++ and Java")
     else:
         print(f"{len(native) - 1} matching commands and receipts in C++ and Java")
     return 0
