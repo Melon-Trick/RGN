@@ -270,24 +270,32 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeJourney_tickValue(
         result.status = withAvoidance(env, neighbors, maximumBytes, work, [&](const auto* input) {
             const auto current = movement::readObservation(*env, observation);
             const rgn::MissionTime time{now};
+            auto* trace = state.recording.get();
+            const auto payload = trace ? trace->events(*env, events) : std::span<const std::byte>{};
             if (state.target) {
                 rgn::WorkBudget grant(state.work);
                 rgn::QuotaResource scratch(state.scratch, *std::pmr::new_delete_resource());
                 rgn::WorkContext physical{grant, scratch};
                 JourneyTarget target(state, current);
-                result = journey.tick(time, current, step, context, target, physical, input);
+                result = trace
+                             ? journey.tick(time,
+                                            current,
+                                            step,
+                                            context,
+                                            target,
+                                            physical,
+                                            trace->writer,
+                                            payload,
+                                            input)
+                             : journey.tick(time, current, step, context, target, physical, input);
             } else {
-                auto* trace = state.recording.get();
-                const auto payload =
-                    trace ? trace->events(*env, events) : std::span<const std::byte>{};
                 const auto available = work.limit() - work.used();
                 result = journey.tick(time, current, step, context, input);
-                if (trace) {
+                if (trace)
                     trace->writer.tick(
                         {time, current, step, available, payload}, result, journey.problem());
-                    recorded = true;
-                }
             }
+            recorded = trace != nullptr;
             return result.status;
         });
         if (state.recording && !recorded)

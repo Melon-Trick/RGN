@@ -10,8 +10,6 @@ import static rgn.JourneyPilot.STEP;
 import static rgn.JourneyPilot.DESTINATION;
 import static rgn.JourneyPilot.require;
 
-import com.sun.management.ThreadMXBean;
-import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -268,8 +266,8 @@ public final class JniMixedJourneyContract {
             return new Pilot(scene);
         }
         @Override
-        int checks() {
-            return live.landings + planning.landings;
+        Checks checks() {
+            return new Checks(live.landings, planning.landings);
         }
         @Override
         RobotTrace.Scenario scenario() {
@@ -350,30 +348,13 @@ public final class JniMixedJourneyContract {
     }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
-        var bean = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
         int id = 0;
         try (var profile = profile()) {
             for (var exit : Exit.values()) {
                 for (var initial : List.of(Domain.GROUND, Domain.VOLUME)) {
                     var input = new Case(++id, initial, exit);
                     try (var context = scene(initial, exit)) {
-                        if (args[1].equals("journey")) {
-                            var automatic = new Pilot(input);
-                            var recorded = new Pilot(input);
-                            require(automatic.run(context, profile, true, bean, false) ==
-                                            recorded.run(context, profile, false, bean, false) &&
-                                        automatic.effects.equals(recorded.effects) &&
-                                        automatic.planning.landings == recorded.planning.landings &&
-                                        automatic.live.landings == recorded.live.landings,
-                                    "same mixed effects");
-                            recorded.emit();
-                        } else {
-                            require(args[1].equals("target") || args[1].equals("recorded"),
-                                    "unknown mode");
-                            for (int i = 0; i < Integer.parseInt(args[2]); ++i)
-                                new Pilot(input).run(context, profile, args[1].equals("target"),
-                                                     bean, true);
-                        }
+                        JourneyPilot.exercise(args, context, profile, 1, ignored -> new Pilot(input));
                     }
                 }
             }

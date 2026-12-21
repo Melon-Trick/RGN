@@ -213,8 +213,8 @@ public final class JniDiscreteJourneyContract {
             return current;
         }
         @Override
-        int checks() {
-            return live.checks + planning.checks;
+        Checks checks() {
+            return new Checks(live.checks, planning.checks);
         }
         @Override
         RobotTrace.Scenario scenario() {

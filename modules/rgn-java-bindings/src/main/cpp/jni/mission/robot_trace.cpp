@@ -282,8 +282,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_mission_NativeTrace_start(
     JNIEnv* env, jclass, jlong handle, jobject input, jobject options) {
     return invoke<jobject>(*env, [&] {
         auto& owner = peer<RobotOwner>(handle).standard();
-        if (owner.started || owner.recording || owner.target)
-            throw std::logic_error("Recording requires a fresh manual journey");
+        if (owner.started || owner.recording)
+            throw std::logic_error("Recording requires a fresh journey");
         Record limits(*env, options);
         const auto cap = size(limits.integer("maximumBytes"));
         Descriptor descriptor;

@@ -849,9 +849,8 @@ public final class JniMissionRobotContract {
         target.fault = fault;
         target.trace = new ArrayList<>();
         try (var journey = standardReady(host, automatic ? target : null)) {
-            if (!automatic)
-                require(journey.startRecording(SCENE, TRACE_LIMITS) == RobotTrace.Status.READY,
-                        "Capture explicit control loss");
+            require(journey.startRecording(SCENE, TRACE_LIMITS) == RobotTrace.Status.READY,
+                    "Capture control loss");
             boolean cancelled = false;
             for (int tick = 0; tick < MAX_POLLS && !journey.finished(); ++tick) {
                 boolean manual = fault == Fault.TAKEOVER && target.submitted == 2 && !cancelled;
@@ -861,10 +860,9 @@ public final class JniMissionRobotContract {
                     journey.cancel();
                     cancelled = true;
                 }
-                var result = !automatic && manual
-                                 ? journey.tickRecorded(tick, host.body.current, STEP, WORK,
-                                                        Optional.empty(), new byte[] {MANUAL})
-                                 : journey.tick(tick, host.body.current, STEP, WORK);
+                var result = manual ? journey.tickRecorded(tick, host.body.current, STEP, WORK,
+                                                           Optional.empty(), new byte[] {MANUAL})
+                                    : journey.tick(tick, host.body.current, STEP, WORK);
                 require(result.cause().isEmpty() &&
                             (result.status() == MissionStatus.READY || journey.finished()),
                         "Fault poll " + result);
@@ -915,15 +913,13 @@ public final class JniMissionRobotContract {
                 }
             }
             }
-            if (!automatic) {
-                var capture = journey.capture();
-                require(capture.status() == RobotTrace.Status.COMPLETE, "Complete fault capture");
-                var isolated = new Host(500, false);
-                var report = replay(isolated, capture.bytes(), SCENE, 64 * WORK, restore(isolated));
-                require(report.status() == RobotTrace.Status.COMPLETE &&
-                            report.receipts() == target.submitted + target.reconciled,
-                        "Fault replay " + fault + " " + report);
-            }
+            var capture = journey.capture();
+            require(capture.status() == RobotTrace.Status.COMPLETE, "Complete fault capture");
+            var isolated = new Host(500, false);
+            var report = replay(isolated, capture.bytes(), SCENE, 64 * WORK, restore(isolated));
+            require(report.status() == RobotTrace.Status.COMPLETE &&
+                        report.receipts() == target.submitted + target.reconciled,
+                    "Fault replay " + fault + " " + report);
             return target.trace;
         }
     }

@@ -6,7 +6,7 @@ Use this diagnostic when the same goal seems to produce a different command afte
 
 Define a versioned host schema. Encode the resolved profile, movement models, start time, goal, limits, topology and geometry with explicit units and stable IDs. Include host state and per-tick changes such as observation availability, cancellations, world edits, and any avoidance input. Choose a deterministic field order and never store live handles. The host must implement both encoding and restoration.
 
-Open a journey without an automatic target. This keeps command submission and receipt delivery observable separately. Use the same application checks for permission, priority, sampling, duplicate suppression and reconciliation as in ordinary operation. The application helpers below own event encoding and command delivery.
+Open the same journey you normally use. Keep the automatic target installed if it already handles dispatch. The native recorder observes the command before submission and the receipt on return, including reconciliation of an uncertain effect. Your host still owns permissions, sampling, physical limits and duplicate suppression.
 
 ```java
 var limits = new RobotTrace.Limits(recordingBytes, eventBytes);
@@ -24,11 +24,15 @@ var result = recording
     ? journey.tickRecorded(nowNanos, observation, step, work, avoidance, events)
     : journey.tick(nowNanos, observation, step, work, avoidance);
 handleDecision(result);
+// Only explicit delivery returns commands. An automatic target owns
+// submission and reconciliation throughout recording.
 result.command().ifPresent(command -> {
     var receipt = submitOrReconcileOnce(command);
     journey.receiveMovement(receipt, receiptWork);
 });
 ```
+
+With an automatic target, omit the entire `result.command().ifPresent(...)` block. Replay consumes the recorded receipts without calling that target. The remaining decision work at each receipt is recorded exactly. An explicit driver that grants a fresh budget for every receipt can therefore produce different bytes even for identical effects.
 
 Ordinary `tick` records an empty event payload while recording is enabled. Call `missingTraceInput()` if an input is lost. Oversized events also mark a gap. This does not cancel the journey. Handle uncertain receipts through the [normal settlement protocol](journey.md).
 

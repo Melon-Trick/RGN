@@ -4,7 +4,7 @@ Use `Robot.builder(...).navigateTo(...)` when the application knows the destinat
 
 When the provider loads the route one region at a time, choose [regional navigation](regional.md). Both modes use the same tick and receipt protocol.
 
-To diagnose differences offline, enable [recording and replay](replay.md) before driving a command-returning journey.
+To diagnose differences offline, enable [recording and replay](replay.md) before the first tick with either delivery mode.
 
 ## Open on the observation thread
 

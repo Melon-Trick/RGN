@@ -251,8 +251,8 @@ public final class JniDifferentialJourneyContract {
             return new Pilot(id);
         }
         @Override
-        int checks() {
-            return live.checks + planning.checks;
+        Checks checks() {
+            return new Checks(live.checks, planning.checks);
         }
         @Override
         Observation observed() {

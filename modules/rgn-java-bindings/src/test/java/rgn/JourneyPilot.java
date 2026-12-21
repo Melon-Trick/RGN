@@ -62,7 +62,10 @@ abstract class JourneyPilot<E> implements RobotHost, RobotJourney.Target {
     abstract Observation observed();
     abstract void restore(Observation value);
     abstract JourneyPilot<E> fresh();
-    abstract int checks();
+    record Checks(int live, int planning) {
+        int total() { return live + planning; }
+    }
+    abstract Checks checks();
     abstract RobotTrace.Scenario scenario();
     abstract Receipt apply(Command command, Optional<SampleResult> samples);
     abstract void verify(RobotJourney journey, Robot.Planning result);
@@ -97,12 +100,16 @@ abstract class JourneyPilot<E> implements RobotHost, RobotJourney.Target {
             offline.builder(context, profile).replayTo(DESTINATION, LIMITS, WORK, 0, input);
         require(report.status() == RobotTrace.Status.COMPLETE &&
                     report.receipts() == effects.size() && offline.effects.isEmpty() &&
-                    offline.checks() == checks(),
+                    offline.checks().equals(checks()),
                 "isolated replay " + report);
         return capture.bytes().length;
     }
-    long run(NavigationContext context, NavigationProfile profile, boolean automatic,
+    private enum Delivery { TARGET, RECORDED, CAPTURED }
+
+    long run(NavigationContext context, NavigationProfile profile, Delivery delivery,
              ThreadMXBean bean, boolean measure) {
+        boolean automatic = delivery != Delivery.RECORDED;
+        boolean capture = delivery != Delivery.TARGET;
         var trace = new RobotTrace.Limits(1 << 18, 1);
         long thread = Thread.currentThread().threadId();
         long allocated = bean.getThreadAllocatedBytes(thread), cpu = bean.getCurrentThreadCpuTime();
@@ -113,7 +120,7 @@ abstract class JourneyPilot<E> implements RobotHost, RobotJourney.Target {
                       : Optional.<RobotJourney.Actuation>empty();
         var opened = builder(context, profile).navigateTo(DESTINATION, LIMITS, WORK, 0, target);
         try (var journey = opened.journey().orElseThrow()) {
-            if (!automatic)
+            if (capture)
                 require(journey.startRecording(scenario(), trace) == RobotTrace.Status.READY,
                         "start capture");
             for (int i = 0; i < 256 && !journey.finished(); ++i) {
@@ -146,12 +153,12 @@ abstract class JourneyPilot<E> implements RobotHost, RobotJourney.Target {
                                      -> new AssertionError("Missing planning report for journey " +
                                                            id + " in " + journey.phase()));
             verify(journey, result);
-            int written = !automatic && !measure ? replay(context, profile, journey, trace) : 0;
+            int written = capture && !measure ? replay(context, profile, journey, trace) : 0;
             if (measure)
-                System.out.printf("sample %d %d %d %d %d %d %d %d %d %d %d%n", id,
-                                  automatic ? 0 : 1, first - start, motion - start, elapsed, cpu,
-                                  allocated, result.planningWork(),
-                                  result.memory().sourceResidentBytes(), checks(), effects.size());
+                System.out.printf(
+                    "sample %d %d %d %d %d %d %d %d %d %d %d%n", id, delivery.ordinal(),
+                    first - start, motion - start, elapsed, cpu, allocated, result.planningWork(),
+                    result.memory().sourceResidentBytes(), checks().total(), effects.size());
             else if (!automatic)
                 System.out.println("journey trace " + id + " " + written);
             return result.planningWork();
@@ -184,16 +191,26 @@ abstract class JourneyPilot<E> implements RobotHost, RobotJourney.Target {
             if (args[1].equals("journey")) {
                 var automatic = factory.apply(id);
                 var recorded = factory.apply(id);
-                require(automatic.run(context, profile, true, bean, false) ==
-                                recorded.run(context, profile, false, bean, false) &&
+                var captured = factory.apply(id);
+                long work = recorded.run(context, profile, Delivery.RECORDED, bean, false);
+                require(automatic.run(context, profile, Delivery.TARGET, bean, false) == work &&
+                            captured.run(context, profile, Delivery.CAPTURED, bean, false) ==
+                                work &&
                             automatic.effects.equals(recorded.effects) &&
-                            automatic.checks() == recorded.checks(),
+                            captured.effects.equals(recorded.effects) &&
+                            automatic.checks().equals(recorded.checks()) &&
+                            captured.checks().equals(recorded.checks()),
                         "same controls");
                 recorded.emit();
             } else {
-                require(args[1].equals("target") || args[1].equals("recorded"), "mode");
+                var delivery = switch (args[1]) {
+                    case "target" -> Delivery.TARGET;
+                    case "recorded" -> Delivery.RECORDED;
+                    case "captured" -> Delivery.CAPTURED;
+                    default -> throw new IllegalArgumentException("mode");
+                };
                 for (int i = 0; i < Integer.parseInt(args[2]); ++i)
-                    factory.apply(id).run(context, profile, args[1].equals("target"), bean, true);
+                    factory.apply(id).run(context, profile, delivery, bean, true);
             }
         }
     }
