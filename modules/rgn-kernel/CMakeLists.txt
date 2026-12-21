@@ -722,7 +722,7 @@ if(BUILD_TESTING)
     set_tests_properties(rgn.navigation-partial-frames PROPERTIES TIMEOUT 30)
     add_executable(rgn.regional-movement-contracts tests/regional_movement_tests.cpp)
     target_link_libraries(rgn.regional-movement-contracts PRIVATE RGN::Kernel)
-    foreach(category passage coverage revisions resources rolling handoff handoff-refusals handoff-budget
+    foreach(category passage coverage revisions resources rolling robot-stream handoff handoff-refusals handoff-budget
             coordinated-handoff coordinated-pending coordinated-refusals
             passage-order passage-pending passage-revoked)
         add_test(NAME "rgn.regional-movement-${category}" COMMAND rgn.regional-movement-contracts "${category}")

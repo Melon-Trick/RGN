@@ -8,6 +8,10 @@
 #include <rgn/planning/coordination_schedule.h>
 #include <rgn/planning/regional_movement.h>
 #include "support/tracking_resource.h"
+#include "support/robot_replay.h"
+#include <chrono>
+#include <ctime>
+#include <vector>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -67,6 +71,7 @@ struct Region final : MovementSource {
 struct Provider final : RegionalMovementProvider {
     std::array<Region*, 4> live{};
     std::size_t loads{};
+    std::optional<SourceRevision> absent;
     bool missingSecond{}, invalidateFirst{}, badBounds{}, scratch{}, resting{};
 
     RegionalMovementLoad
@@ -76,7 +81,7 @@ struct Provider final : RegionalMovementProvider {
             return {Status::workLimit, {}};
         const auto index = (revision.identity - firstRegion.identity) % 2;
         const bool second = index == 1;
-        if (second && missingSecond)
+        if ((second && missingSecond) || absent == revision)
             return {Status::missingData, {}};
         if (second && invalidateFirst && live[0])
             ++live[0]->version.revision;
@@ -188,6 +193,7 @@ struct Host {
     bool armed{};
     CoordinationPermitRegistration* registration{};
     WorkBudget* proofWork{};
+    double brakingAcceleration{};
 
     ExecutionReceipt apply(const MovementCommand& command) {
         const auto token = command.regionalContinuation();
@@ -242,6 +248,11 @@ struct Host {
                 observed.state.position = observed.state.position + observed.state.velocity * .5;
                 observed.time += 1;
                 armed = false;
+            } else if (brakingAcceleration > 0) {
+                const auto duration = observed.state.velocity.length() / brakingAcceleration;
+                observed.state.position =
+                    observed.state.position + observed.state.velocity * (duration / 2);
+                observed.time += duration;
             }
             observed.state.velocity = {};
             observed.owner.reset();
@@ -495,6 +506,7 @@ void resources() {
 struct RelayGraph final : RegionalRouteTopology {
     std::uint64_t goal;
     RegionalMovementPort model{*request().port};
+    bool closed{};
     explicit RelayGraph(std::uint64_t goal) : goal(goal) {}
     SourceRevision revision() const noexcept override {
         return {3, 1};
@@ -503,7 +515,7 @@ struct RelayGraph final : RegionalRouteTopology {
         return {Status::ready, state.value == goal, 0};
     }
     Status expand(SearchState state, SearchTransitionSink& sink, WorkContext&) override {
-        if (state.value < goal)
+        if (state.value < goal && !(closed && state.value == 1))
             (void)sink.offer({{state.value + 1}, {1}, 1, 0});
         return Status::ready;
     }
@@ -519,14 +531,107 @@ struct RelayGraph final : RegionalRouteTopology {
     }
 };
 
-struct RelayRobot final : RobotHost {
+enum class StreamCase {
+    ready,
+    delayed,
+    missing,
+    closed,
+    collision,
+    gap,
+    quota
+};
+
+struct RelayEffect {
+    MovementCommandKind kind;
+    SourceRevision execution, window;
+    std::optional<SourceRevision> continuation;
+    std::uint64_t sequence, version;
+    MovementState state;
+    double time;
+    std::optional<SourceRevision> owner;
+    friend bool operator==(const RelayEffect&, const RelayEffect&) = default;
+};
+
+struct RelayRobot final : RobotHost, MovementCommandTarget {
     std::shared_ptr<RelayGraph> graph;
     std::shared_ptr<World> world = std::make_shared<World>();
     std::shared_ptr<Provider> provider = std::make_shared<Provider>();
     Host driver;
-    explicit RelayRobot(std::uint64_t count)
+    std::size_t requests{}, peak{}, loadLimit = bytes;
+    std::vector<RelayEffect> effects;
+    std::optional<MissionActionTicket> ticket;
+    bool publish{};
+    explicit RelayRobot(std::uint64_t count, StreamCase mode)
         : graph(std::make_shared<RelayGraph>(count)),
-          driver{{body, world->revision(), 1, 0, endpoint(0), {}}, windowRevision} {}
+          driver{{body, world->revision(), 1, 0, endpoint(0), {}}, windowRevision} {
+        driver.brakingAcceleration = 6;
+        if (mode == StreamCase::delayed)
+            provider->absent = SourceRevision{4, 1};
+        if (mode == StreamCase::gap)
+            provider->absent = SourceRevision{5, 1};
+        if (mode == StreamCase::missing)
+            provider->absent = secondRegion;
+        if (mode == StreamCase::quota)
+            loadLimit = 1;
+        graph->closed = mode == StreamCase::closed;
+        world->blocked = mode == StreamCase::collision;
+    }
+    MovementObservation observe(MovementBody, WorkContext&) override {
+        return driver.observed;
+    }
+    ExecutionReceipt submit(const MovementCommand& command, WorkContext&) override {
+        require(command.sequence() == effects.size() + 1
+                    && command.execution() == SourceRevision{53, 1}
+                    && command.regionalRevision().has_value()
+                           == (command.kind() != MovementCommandKind::interrupt)
+                    && command.end() - command.begin() <= .25,
+                "ordered regional command");
+        const auto receipt = driver.apply(command);
+        require(receipt.status == ExecutionReceiptStatus::applied,
+                "apply exact authorized crossing");
+        const auto& o = driver.observed;
+        effects.push_back({command.kind(),
+                           command.execution(),
+                           command.regionalRevision().value_or(SourceRevision{}),
+                           command.regionalContinuation(),
+                           command.sequence(),
+                           o.version,
+                           o.state,
+                           o.time,
+                           o.owner});
+        return receipt;
+    }
+    ExecutionReceipt reconcile(SourceRevision, std::uint64_t, WorkContext&) override {
+        throw std::runtime_error("unexpected lost regional receipt");
+    }
+    void requestRegion(const RobotRegionalDemand& demand, WorkContext&) override {
+        require(ticket && *ticket == demand.ticket && demand.body.value == body.value
+                    && demand.world == world->revision() && demand.topology == graph->revision()
+                    && provider->absent == demand.region,
+                "request exactly the absent region");
+        ++requests;
+        if (demand.region != SourceRevision{5, 1}) {
+            publish = demand.region == SourceRevision{4, 1};
+            require(!driver.observed.owner
+                        && demand.priority.reason == RegionalDemandReason::brakingReserve,
+                    "missing departure remains urgent");
+        } else {
+            require(driver.observed.owner
+                        && demand.priority.reason == RegionalDemandReason::prefetch
+                        && demand.priority.usefulTime > 0,
+                    "moving prefetch has reserve");
+        }
+    }
+    void restore(const RobotTraceTick& input) {
+        require(input.events.empty() != publish, "publication follows the corresponding demand");
+        if (publish) {
+            require(input.events.size() == 1 && input.events.front() == std::byte{1},
+                    "publish missing lease");
+            provider->absent.reset();
+            publish = false;
+        }
+        driver.observed = input.observation;
+    }
     static MovementState endpoint(std::uint64_t index) {
         return {{10.5 + 2 * static_cast<double>(index), .5, .5},
                 {1, 0, 0},
@@ -537,9 +642,12 @@ struct RelayRobot final : RobotHost {
         return {DecisionStatus::ready, ConditionTruth::trueValue};
     }
     RobotNavigationInput
-    resolveNavigation(const MissionActionOrder&, MovementBody, WorkContext&) override {
-        auto route = std::make_shared<RobotRegionalRoute>(
-            RobotRegionalRoute{graph, provider, {0}, {graph->goal}, {4096, bytes}, 0, 1, .25, .25});
+    resolveNavigation(const MissionActionOrder& order, MovementBody, WorkContext&) override {
+        require(!ticket && order.input == MissionValue{std::int64_t(graph->goal)},
+                "one fixed destination");
+        ticket = order.ticket;
+        auto route = std::make_shared<RobotRegionalRoute>(RobotRegionalRoute{
+            graph, provider, {0}, {graph->goal}, {4096, loadLimit}, 2, 1, .25, .25});
         return {DecisionStatus::ready,
                 RobotNavigationRequest{world,
                                        {},
@@ -561,11 +669,56 @@ struct RelayRobot final : RobotHost {
     }
 };
 
-void robotParity(std::uint64_t count) {
-    auto host = std::make_shared<RelayRobot>(count);
+using Clock = std::chrono::steady_clock;
+struct RelayResult {
+    std::vector<RelayEffect> effects;
+    std::size_t peak{}, loads{}, demands{};
+    std::uint64_t planningWork{}, executionWork{};
+    NavigationProblem problem{};
+    void emit(std::uint64_t count, const char* family) const {
+        for (const auto& e : effects) {
+            const auto* kind = e.kind == MovementCommandKind::interrupt    ? "INTERRUPT"
+                               : e.kind == MovementCommandKind::begin      ? "BEGIN"
+                               : e.kind == MovementCommandKind::transition ? "TRANSITION"
+                                                                           : "ADVANCE";
+            std::printf(
+                "%s %llu %s %llu %llu %llu %llu %llu %.6f %.6f %.6f %llu %d\n",
+                family,
+                static_cast<unsigned long long>(count),
+                kind,
+                static_cast<unsigned long long>(e.sequence),
+                static_cast<unsigned long long>(e.execution.identity),
+                static_cast<unsigned long long>(e.window.revision),
+                static_cast<unsigned long long>(e.continuation ? e.continuation->revision : 0),
+                static_cast<unsigned long long>(e.version),
+                e.time,
+                e.state.position.x,
+                e.state.velocity.x,
+                static_cast<unsigned long long>(e.state.support ? e.state.support->value : 0),
+                int(!e.owner));
+        }
+    }
+};
+
+enum class Pilot {
+    automatic,
+    explicitDriver,
+    replay
+};
+
+RelayResult streamRun(std::uint64_t count,
+                      StreamCase mode,
+                      Pilot pilot,
+                      std::span<std::byte> storage,
+                      std::size_t& length,
+                      bool measure = false) {
+    auto host = std::make_shared<RelayRobot>(count, mode);
     TrackingResource resource;
-    WorkBudget grant(1 << 24);
-    WorkContext context{grant, resource};
+    WorkBudget grant(1 << 24), physicalGrant(1 << 24);
+    WorkContext context{grant, resource}, physical{physicalGrant, resource};
+    const auto cpu = std::clock();
+    const auto start = Clock::now();
+    auto first = start, motion = start;
     RobotJourneyLimits limits{
         {{2, 65536, 65536, 0, 0}, 1 << 25, 1, 65536, 1 << 24, 1 << 24, 4096}, 16384, 32768, 8192};
     const NavigationSettings settings{std::string(searchAlgorithms::dijkstra),
@@ -585,39 +738,194 @@ void robotParity(std::uint64_t count) {
                       .host(host)
                       .navigateTo(std::int64_t(count), limits, context);
     auto& journey = opened.journey.value();
-    auto& driver = host->driver;
-    for (unsigned tick = 0; tick < 96 && !journey.finished(); ++tick) {
-        auto next = journey.tick({}, driver.observed, .25, context);
-        if (!next.command)
-            continue;
-        const auto& command = *next.command;
-        const auto receipt = driver.apply(command);
-        require(journey.receiveMovement(receipt, grant).status == DecisionStatus::ready,
-                "one applied regional effect");
-        const auto& sample = driver.observed;
-        const char* kind = command.kind() == MovementCommandKind::begin        ? "BEGIN"
-                           : command.kind() == MovementCommandKind::transition ? "TRANSITION"
-                                                                               : "ADVANCE";
-        std::printf(
-            "rgn-regional %llu %s %llu %llu %llu %llu %llu %.6f %.6f %.6f %llu %d\n",
-            static_cast<unsigned long long>(count),
-            kind,
-            static_cast<unsigned long long>(command.sequence()),
-            static_cast<unsigned long long>(command.execution().identity),
-            static_cast<unsigned long long>(command.regionalRevision()->revision),
-            static_cast<unsigned long long>(
-                command.regionalContinuation() ? command.regionalContinuation()->revision : 0),
-            static_cast<unsigned long long>(sample.version),
-            sample.time,
-            sample.state.position.x,
-            sample.state.velocity.x,
-            static_cast<unsigned long long>(sample.state.support ? sample.state.support->value : 0),
-            int(!sample.owner));
+
+    const std::string geometry =
+        "unit tiles x=10+2i region=2+i y=z=.5 anchor=0 count=" + std::to_string(count) + " stream="
+        + std::to_string(static_cast<unsigned>(mode)) + " cap=" + std::to_string(host->loadLimit);
+    constexpr std::string_view config =
+        "Dijkstra 2048 2048 2097152 L=4096 step=.25 retries=2 supported v=1 duration=2 model=5/1 owner=53";
+    const RobotTraceScenario scene{{5, 1},
+                                   {7, 1},
+                                   host->world->revision(),
+                                   body,
+                                   1,
+                                   1,
+                                   std::as_bytes(std::span(config)),
+                                   std::as_bytes(std::span(geometry))};
+    const auto& observation = host->driver.observed;
+    if (pilot == Pilot::replay) {
+        RobotReplay replay(storage.first(length), storage.size());
+        const auto& input = replay.scenario();
+        require(input.schema == scene.schema && input.profile == scene.profile
+                    && input.body.value == body.value && input.world == scene.world
+                    && input.metresPerUnit == 1 && input.secondsPerTimeUnit == 1
+                    && std::ranges::equal(input.configuration, scene.configuration)
+                    && std::ranges::equal(input.geometry, scene.geometry),
+                "replay the recorded regional scene");
+        const auto summary = rgn_tests::verifyJourney(
+            replay, journey, context, [&](const RobotTraceTick& tick) { host->restore(tick); });
+        require(replay.status() == RobotTraceStatus::complete && host->effects.empty()
+                    && summary.receipts
+                           == (journey.arrival()         ? 9 * count
+                               : mode == StreamCase::gap ? 11
+                                                         : 0),
+                "offline replay without actuator");
+    } else {
+        std::optional<RobotTraceWriter> writer;
+        if (pilot == Pilot::explicitDriver)
+            writer.emplace(storage, scene);
+        constexpr std::byte published{1};
+        for (int tick = 0; tick < 512 && !journey.finished(); ++tick) {
+            RobotTraceTick input{MissionTime{tick}, observation, .25, grant.limit() - grant.used()};
+            if (host->publish)
+                input.events = {&published, 1};
+            host->restore(input);
+            if (writer) {
+                const auto next = journey.tick(input.now, input.observation, input.step, context);
+                writer->tick(input, next, journey.problem());
+                if (next.command) {
+                    const auto receipt = host->submit(*next.command, physical);
+                    const auto available = grant.limit() - grant.used();
+                    const auto update = journey.receiveMovement(receipt, grant);
+                    writer->receipt({receipt, available}, update);
+                    require(update.status == DecisionStatus::ready,
+                            "one receipt per crossing command");
+                }
+            } else {
+                const auto step = journey.tick(
+                    input.now, input.observation, input.step, context, *host, physical);
+                require(!step.command, "automatic pilot owns delivery");
+            }
+            if (first == start && !host->effects.empty())
+                first = Clock::now();
+            if (motion == start && observation.time > 0)
+                motion = Clock::now();
+            const auto state = journey.navigation();
+            if (state && state->regional) {
+                const auto resident = state->regional->residentBytes;
+                require(resident <= host->loadLimit,
+                        "active and incoming windows share one ceiling");
+                host->peak = std::max(host->peak, resident);
+            }
+        }
+        if (writer) {
+            require(writer->finish(journey) == RobotTraceStatus::complete,
+                    "bounded stream recording");
+            length = writer->bytes().size();
+        }
     }
-    require(journey.arrival() && journey.arrival()->state == RelayRobot::endpoint(count)
-                && journey.navigation()->regional->confirmedTransfers == count - 1
-                && journey.navigation()->regional->residentBytes == 0,
-            "global supported arrival");
+    const auto end = Clock::now();
+    const auto state = journey.navigation();
+    require(journey.finished() && !journey.pendingMovement() && state && state->regional
+                && state->ticket == host->ticket && state->regional->residentBytes == 0
+                && std::ranges::all_of(host->provider->live, [](auto* region) { return !region; }),
+            "terminal releases regional detail");
+    const auto& progress = *state->regional;
+    const auto problem = journey.problem();
+    if (mode == StreamCase::ready || mode == StreamCase::delayed) {
+        require(journey.arrival() && journey.arrival()->state == RelayRobot::endpoint(count)
+                    && progress.confirmedTransfers == count - 1
+                    && host->requests == (mode == StreamCase::delayed ? 1 : 0),
+                "observed global arrival after all transfers");
+        if (pilot != Pilot::replay)
+            require(host->effects.size() == 9 * count && !observation.owner && host->peak > 0,
+                    "ordered regional effects");
+    } else if (mode == StreamCase::gap) {
+        require(journey.phase() == RobotJourneyPhase::failed && !journey.arrival()
+                    && journey.stopped() && problem.source == Status::missingData
+                    && host->requests == 1 && progress.confirmedTransfers == 1 && !observation.owner
+                    && observation.state.velocity == Vec3{} && observation.state.position.x > 12.5
+                    && observation.state.position.x < 13
+                    && (pilot == Pilot::replay || host->effects.size() == 11),
+                "missing successor after transfer stops within the confirmed tile");
+    } else {
+        require(journey.phase() == RobotJourneyPhase::failed && !journey.arrival()
+                    && host->effects.empty() && observation.version == 1 && !observation.owner,
+                "no departure on refusal");
+        if (mode == StreamCase::missing)
+            require(problem.source == Status::missingData && host->requests == 2,
+                    "absent lease has bounded retries");
+        else if (mode == StreamCase::quota)
+            require(problem.source == Status::memoryLimit && !host->requests,
+                    "detail quota is not a cache miss");
+        else
+            require(problem.issue == NavigationIssue::noPath && !host->requests
+                        && (mode == StreamCase::closed ? host->provider->loads == 0
+                                                       : host->world->sweeps > 0),
+                    "completed search cannot cross");
+    }
+    if (measure) {
+        const auto us = [&](auto point) {
+            return std::chrono::duration<double, std::micro>(point - start).count();
+        };
+        std::printf("sample %u %u %.3f %.3f %.3f %.3f %zu %zu %zu %zu %llu %llu %zu\n",
+                    unsigned(mode),
+                    unsigned(pilot),
+                    us(first),
+                    us(motion),
+                    us(end),
+                    1e6 * double(std::clock() - cpu) / CLOCKS_PER_SEC,
+                    resource.allocations,
+                    resource.peak,
+                    host->peak,
+                    host->provider->loads,
+                    static_cast<unsigned long long>(progress.planningWork),
+                    static_cast<unsigned long long>(progress.executionWork),
+                    host->effects.size());
+    }
+    return {std::move(host->effects),
+            host->peak,
+            host->provider->loads,
+            host->requests,
+            progress.planningWork,
+            progress.executionWork,
+            problem};
+}
+
+void streamContracts(unsigned rounds) {
+    std::vector<std::byte> storage(1 << 18);
+    std::size_t length{};
+    for (unsigned round = 0; round < rounds; ++round) {
+        std::size_t peak{};
+        for (const auto& [count, mode] : {std::pair{3u, StreamCase::ready},
+                                          {8u, StreamCase::delayed},
+                                          {24u, StreamCase::ready},
+                                          {3u, StreamCase::missing},
+                                          {3u, StreamCase::closed},
+                                          {3u, StreamCase::collision},
+                                          {4u, StreamCase::gap},
+                                          {3u, StreamCase::quota}}) {
+            const auto automatic =
+                streamRun(count, mode, Pilot::automatic, storage, length, rounds > 1);
+            const auto manual =
+                streamRun(count, mode, Pilot::explicitDriver, storage, length, rounds > 1);
+            const auto replay = streamRun(count, mode, Pilot::replay, storage, length);
+            for (const auto* other : {&automatic, &replay})
+                require(other->planningWork == manual.planningWork
+                            && other->executionWork == manual.executionWork
+                            && other->loads == manual.loads && other->demands == manual.demands
+                            && other->problem.issue == manual.problem.issue
+                            && other->problem.source == manual.problem.source,
+                        "same regional outcome and work");
+            require(manual.effects == automatic.effects && automatic.peak == manual.peak,
+                    "same effects and residency");
+            if (!manual.effects.empty()) {
+                if (!peak)
+                    peak = manual.peak;
+                require(peak == manual.peak, "constant detail residence across route lengths");
+            }
+            if (rounds == 1) {
+                std::printf("stream %u %u %zu %zu %zu %zu\n",
+                            count,
+                            unsigned(mode),
+                            manual.loads,
+                            manual.demands,
+                            manual.peak,
+                            length);
+                manual.emit(count, "rgn-stream");
+            }
+        }
+    }
 }
 
 struct RollingMetrics {
@@ -1663,12 +1971,20 @@ void handoffBudget() {
 
 int main(int argc, char** argv) {
     try {
+        if (argc == 3 && std::string_view(argv[1]) == "measure-stream") {
+            streamContracts(std::stoul(argv[2]));
+            return 0;
+        }
         if (argc != 2)
             return 2;
         const std::string_view category = argv[1];
-        if (category == "robot-parity") {
+        if (category == "robot-stream")
+            streamContracts(1);
+        else if (category == "robot-parity") {
+            std::size_t length{};
             for (auto count : {1u, 2u, 3u})
-                robotParity(count);
+                streamRun(count, StreamCase::ready, Pilot::automatic, {}, length)
+                    .emit(count, "rgn-regional");
         } else if (category == "passage")
             passage();
         else if (category == "coverage")

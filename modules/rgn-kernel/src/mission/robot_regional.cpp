@@ -6,6 +6,29 @@
 #include <limits>
 
 namespace rgn::mission_detail {
+namespace {
+// Preserve the reason before releasing either search. O(1) from the terminal
+// report, with no second traversal or retention of the graph or its frontier.
+NavigationProblem searchFailure(const SearchReport& report) noexcept {
+    switch (report.status) {
+        case SearchStatus::noPath:
+            if (!report.incompleteCoverage)
+                return {NavigationIssue::noPath};
+            [[fallthrough]];
+        case SearchStatus::missingData:
+            return {NavigationIssue::source, SearchSourceStatus::missingData};
+        case SearchStatus::workLimit:
+            return {NavigationIssue::workLimit};
+        case SearchStatus::memoryLimit:
+            return {NavigationIssue::memoryLimit};
+        case SearchStatus::stale:
+            return {NavigationIssue::stale};
+        default:
+            return {NavigationIssue::search};
+    }
+}
+} // namespace
+
 NavigationProblem regionalHostProblem(DecisionStatus status) noexcept {
     switch (status) {
         case DecisionStatus::workLimit:
@@ -92,21 +115,15 @@ DecisionStatus RobotRegionalAttempt::select(RobotStorage& robot) {
     } else
         search.advance(robot.limits.planningStepsPerPoll);
     const auto report = search.report();
-    if (!report || report->status == SearchStatus::stale)
+    if (!report)
         return fail({NavigationIssue::stale});
     switch (report->status) {
         case SearchStatus::inProgress:
             return DecisionStatus::ready;
         case SearchStatus::found:
             break;
-        case SearchStatus::workLimit:
-            return fail({NavigationIssue::workLimit});
-        case SearchStatus::memoryLimit:
-            return fail({NavigationIssue::memoryLimit});
-        case SearchStatus::missingData:
-            return fail({NavigationIssue::source, SearchSourceStatus::missingData});
         default:
-            return fail({NavigationIssue::search});
+            return fail(searchFailure(*report));
     }
     if (frame && frame->expired()) {
         robot.attempt->frame->stop = NavigationFrameStop::timeLimit;
@@ -275,6 +292,8 @@ DecisionStatus RobotRegionalAttempt::prepare(RobotStorage& robot,
         result = refinement->advance(robot.limits.planningStepsPerPoll);
     if (result.phase == NavigationPhase::planning)
         return DecisionStatus::ready;
+    if (result.phase == NavigationPhase::failed && result.problem.issue == NavigationIssue::search)
+        return fail(searchFailure(result.search));
     if (result.phase != NavigationPhase::ready)
         return fail(result.problem);
     return admit(robot, revision);

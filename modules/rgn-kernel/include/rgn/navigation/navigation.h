@@ -40,7 +40,9 @@ enum class NavigationIssue {
     memoryLimit,
     allocationFailure,
     callbackFailure,
-    unsupported
+    unsupported,
+    // A completed search with full coverage of its graph or local window.
+    noPath
 };
 // Declaration-only admission before source construction. Opening rechecks the
 // frame and pose capability on the actual world captures.

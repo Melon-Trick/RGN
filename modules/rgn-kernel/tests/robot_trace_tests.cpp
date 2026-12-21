@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "support/robot_trace.h"
+#include "support/robot_replay.h"
 #include <algorithm>
 #include <charconv>
 #include <fstream>
@@ -189,35 +190,26 @@ void RobotTraceTrial::verify(RobotJourney& journey,
                              WorkContext& work,
                              bool& waiting,
                              std::optional<MovementObservation>& recorded) {
-    while (auto input = replay->next()) {
-        if (auto tick = std::get_if<RobotTraceTick>(&*input)) {
-            if (!tick->events.empty()) {
-                check(tick->events.size() == 1, "one flight event");
-                if (tick->events.front() == manual && !waiting) {
-                    if (!omitTakeover)
-                        journey.cancel();
-                } else {
-                    check(tick->events.front() == available && waiting, "unknown flight event");
-                    waiting = false;
-                }
+    const auto counts = verifyJourney(
+        *replay,
+        journey,
+        work,
+        [&](const RobotTraceTick& tick) {
+            recorded = tick.observation;
+            if (tick.events.empty())
+                return;
+            check(tick.events.size() == 1, "one flight event");
+            if (tick.events.front() == manual && !waiting) {
+                if (!omitTakeover)
+                    journey.cancel();
+            } else {
+                check(tick.events.front() == available && waiting, "unknown flight event");
+                waiting = false;
             }
-            recorded = tick->observation;
-            check(tick->availableWork <= work.work.limit(), "host tick grant");
-            WorkBudget grant(refuse ? 0 : tick->availableWork);
-            WorkContext limited{grant, work.memory};
-            const auto result = journey.tick(tick->now, *recorded, tick->step, limited);
-            if (result.command && !firstCommandRecord)
-                firstCommandRecord = replay->record();
-            replay->verify(result, journey.problem());
-        } else if (auto value = std::get_if<RobotTraceReceipt>(&*input)) {
-            ++acknowledged;
-            check(value->availableWork <= work.work.limit(), "host receipt grant");
-            WorkBudget grant(value->availableWork);
-            replay->verify(journey.receiveMovement(value->receipt, grant));
-        } else {
-            replay->verify(journey);
-        }
-    }
+        },
+        refuse);
+    acknowledged = counts.receipts;
+    firstCommandRecord = counts.firstCommand;
     status = replay->status();
 }
 namespace {
