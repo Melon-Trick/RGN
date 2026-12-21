@@ -113,7 +113,9 @@ public final class JniProfileSmoothingContract {
     }
     private static void composition() {
         var keys = List.of("rgn.greedy-shortcut", "rgn.catmull-rom", "rgn.gradient-descent",
-                           "rgn.binding-host", "rgn.natural-cubic");
+                           "rgn.binding-host", "rgn.natural-cubic", "rgn.cubic-b-spline",
+                           "rgn.auto-optimal", "rgn.auto-comfort", "rgn.auto-balanced",
+                           "rgn.ground-funnel");
         try (var owner = create(input(builtin(Strategy.values())))) {
             var value = read(owner);
             require(value.strategies().equals(keys), "canonical native keys for all builtins");
