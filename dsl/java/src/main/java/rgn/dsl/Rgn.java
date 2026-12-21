@@ -34,7 +34,7 @@ public final class Rgn {
         private Engine(LocalHost host) { this.host = host; }
 
         private void check() {
-            host.checkThread();
+            host.checkAccess();
             if (closed)
                 throw new IllegalStateException("Closed engine");
         }
@@ -45,7 +45,7 @@ public final class Rgn {
         }
 
         @Override public void close() {
-            host.checkThread();
+            host.checkAccess();
             closed = true;
         }
     }
@@ -73,7 +73,7 @@ public final class Rgn {
         private Robot(LocalHost host) { this.host = host; }
 
         private void check() {
-            host.checkThread();
+            host.checkAccess();
             if (closed)
                 throw new IllegalStateException("Closed robot");
         }
@@ -84,7 +84,7 @@ public final class Rgn {
         }
 
         @Override public void close() {
-            host.checkThread();
+            host.checkAccess();
             closed = true;
         }
     }

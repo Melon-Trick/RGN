@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/dsl/navigation/trip.h>
+#include <atomic>
+#include <thread>
 
 namespace rgn::dsl {
 // One stable address per mission owner. The application keeps this object,
@@ -22,6 +24,7 @@ public:
         return body_;
     }
     [[nodiscard]] Result<Trip> recover() noexcept;
+    [[nodiscard]] AccessIssue access() const noexcept;
 
 private:
     friend class RuntimeBuilder;
@@ -37,7 +40,9 @@ private:
     WorkContext& startup_;
     MissionTime start_;
     std::optional<RobotJourney> journey_;
-    bool leased_{};
+    const std::thread::id thread_{std::this_thread::get_id()};
+    std::atomic_bool leased_{};
+    bool busy_{};
     bool settled_{};
 };
 

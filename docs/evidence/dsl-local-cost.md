@@ -24,3 +24,18 @@ Both C++ paths used 461 tracked allocations and a 17,137-byte tracked peak. Java
 The [native profile](dsl-local-before.svg) and [Java JNI profile](dsl-local-java-before.svg) use WSL, the Debug kernel, user CPU at 399 Hz and frame pointers. The C++ façade and test were compiled with -O2 and frame pointers, the JVM used tier 1 and preserved frame pointers. FlameGraph stacks begin at the first C++ DSL or RGN JNI frame. The sampled runs are independent of Windows timing.
 
 The native run had 667 raw samples across 140 DSL journeys. The Java run had 1,087 across 26. The planning poll accounted for 91.44% and 80.9% of retained period weight respectively. The native DSL tick was inclusive of 98.8% with no observed leaf weight. Inclusive shares overlap and cannot be added. These measurements do not isolate GC pauses, native callback costs or transferred bytes. A sampling profile cannot establish an exclusive overhead of zero.
+
+## After owner-access checks
+
+The same commands, inputs, builds and sample counts produced the following results.
+
+| Client | First run | First command | First motion | Completion | Variance |
+|---|---:|---|---|---|---:|
+| C++ direct | 2.050 | 1.556 / 2.125 / 2.314 | 1.558 / 2.128 / 2.317 | 1.700 / 2.274 / 2.485 | 0.114 |
+| C++ DSL | 1.819 | 1.479 / 2.086 / 2.428 | 1.482 / 2.090 / 2.431 | 1.623 / 2.335 / 2.542 | 0.097 |
+| Java direct | 264.562 | 41.486 / 55.303 / 64.209 | 41.643 / 55.568 / 64.525 | 49.689 / 65.065 / 78.353 | 56.125 |
+| Java DSL | 225.171 | 44.042 / 67.153 / 71.298 | 44.142 / 67.369 / 72.423 | 52.609 / 80.504 / 85.901 | 159.438 |
+
+The [native profile after the change](dsl-local-after.svg) had 669 raw samples. The planning poll held 93.09% of retained weight and the DSL tick had no observed leaf weight. The [Java JNI profile after the change](dsl-local-java-after.svg) had 975 samples. The planning poll held 81.9%. No new native operation was added to the tick.
+
+Native tracked allocations and peak, Java median thread allocations, planning work, source residence and effect counts were unchanged. Java direct and DSL mean thread CPU were 47.34 and 50.63 ms. The Java DSL still allocated 3,888 more bytes per trip than the direct binding. It had a higher p99 in the second trial, both against the direct client and against its own baseline. Variation in direct runs was substantial, particularly in C++. These runs cannot establish a speedup or attribute the tail to the access guard. The next performance investigation should separate frame creation and application callbacks from JNI marshalling.

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "mixed_pilot.h"
+#include <functional>
 
 namespace receipt_test {
 using namespace rgn_tests::mixed_pilot;
@@ -21,6 +22,7 @@ struct ReceiptTarget final : MovementCommandTarget {
     std::optional<ExecutionReceipt> previous, advance;
     bool pending{};
     unsigned reconciliations{};
+    std::function<void()> duringSubmit;
 
     ReceiptTarget(Pilot& pilot, Fault fault, std::optional<ExecutionReceipt> previous)
         : pilot(pilot), fault(fault), previous(previous) {}
@@ -31,6 +33,8 @@ struct ReceiptTarget final : MovementCommandTarget {
 
     ExecutionReceipt submit(const MovementCommand& command, WorkContext& work) override {
         require(!pending, "resubmission before reconciliation");
+        if (duringSubmit && command.sequence() == 2)
+            duringSubmit();
         auto receipt = pilot.submit(command, work);
         if (receipt.sequence == 1 && fault == Fault::duplicate)
             previous = receipt;

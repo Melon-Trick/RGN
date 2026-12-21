@@ -21,7 +21,10 @@ enum class Probe {
     normal,
     recover,
     interrupt,
-    stationary
+    stationary,
+    thread,
+    reentrant,
+    dropped
 };
 
 std::optional<ExecutionReceipt> test(Route route,
@@ -65,6 +68,23 @@ std::optional<ExecutionReceipt> test(Route route,
     auto travel = robot.travelTo(destination);
     std::optional<dsl::Trip> trip{example::start(host, destination)};
     require(!travel.start() && !host.recover(), "one active lease");
+    bool denied = false;
+    auto misuse = [&](dsl::AccessIssue expected) {
+        const auto issue = trip->access();
+        const auto closing = trip->close();
+        trip->cancel();
+        const auto attempt =
+            trip->tick({{}, pilot->observed, step, adapted.logic, adapted.actuation});
+        denied = issue == expected && closing == expected
+                 && attempt.status == DecisionStatus::refused && !attempt.command && !host.recover()
+                 && !travel.start() && !runtime().host(host).build();
+    };
+    if (probe == Probe::thread) {
+        std::thread foreign([&] { misuse(dsl::AccessIssue::wrongThread); });
+        foreign.join();
+    } else if (probe == Probe::reentrant) {
+        target.duringSubmit = [&] { misuse(dsl::AccessIssue::reentrant); };
+    }
     const auto departure = pilot->observed.state;
     if (probe == Probe::interrupt) {
         WorkBudget emptyDirect(0), emptyAdapted(0);
@@ -111,7 +131,13 @@ std::optional<ExecutionReceipt> test(Route route,
                 trip->cancel();
             }
         }
-        if (probe == Probe::recover && !recovered && pilot->observed.owner) {
+        if ((probe == Probe::recover || probe == Probe::dropped) && !recovered
+            && pilot->observed.owner) {
+            if (probe == Probe::dropped) {
+                std::thread foreign(
+                    [lease = std::move(*trip)]() mutable { auto releaseHere = std::move(lease); });
+                foreign.join();
+            }
             trip.reset();
             require(!travel.start() && pilot->observed.owner.has_value(),
                     "no implicit stop or restart");
@@ -121,8 +147,10 @@ std::optional<ExecutionReceipt> test(Route route,
     }
     const auto& journey = trip->journey();
     const auto status = journey.navigation();
-    require((probe == Probe::recover) == recovered && baseline.finished() && journey.finished()
-                && !journey.pendingMovement() && status && status->planning,
+    require((probe == Probe::thread || probe == Probe::reentrant) == denied,
+            "T29 typed refusal without consuming the journey");
+    require((probe == Probe::recover || probe == Probe::dropped) == recovered && baseline.finished()
+                && journey.finished() && !journey.pendingMovement() && status && status->planning,
             "settled");
     require(!target.pending && target.reconciliations == (fault == Fault::none ? 0u : 1u),
             "exactly one reconciliation per fault");
@@ -185,6 +213,12 @@ int main(int argc, char** argv) try {
         test(platform, Probe::normal, Fault::takeover);
     else if (scenario == "callback")
         test(platform, Probe::normal, Fault::callback);
+    else if (scenario == "thread")
+        test(platform, Probe::thread);
+    else if (scenario == "reentrant")
+        test(platform, Probe::reentrant);
+    else if (scenario == "dropped")
+        test(platform, Probe::dropped);
     else if (scenario == "incomplete")
         test({Entry::platform, Exit::endpoints, 3});
     else if (scenario == "airborne-incomplete")

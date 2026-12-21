@@ -21,13 +21,14 @@ Suivre les quinze parties de `C:/mnt/data/dsl.md` du 21 décembre 2026, révisio
 La chaîne courte attend un hôte déjà configuré. Elle relie `runtime().host(...)`, `robot(...)`, `travelTo(...).start()` et `tick(frame)` au trajet existant. Une façade qui refait la recherche, la validation physique ou le règlement des reçus violerait le contrat.
 
 - [x] Consommateurs historiques vérifiés, y compris [le catalogue mixte](docs/evidence/dsl-catalogue.md) à 2 048 octets sans changer la limite.
-- [x] [Cible CMake et quatorze essais natifs](docs/evidence/dsl-local.md) sur installation statique indépendante sous Windows.
+- [x] [Cible CMake et dix-sept essais natifs](docs/evidence/dsl-local.md) sur installation statique indépendante sous Windows.
 - [x] [Migration des quatre sources Java](docs/evidence/dsl-local.md) et suppression de l’ancien dossier. JAR Windows identique après déplacement, huit essais de compatibilité et vérification des exemples dans le contrôle documentaire.
 - [x] Client court C++ puis Java relié au voyage local synchrone. Les quatre chemins concordent sur 112 effets. Fermeture en mouvement avec reprise du même voyage et règlement confirmé (T15), refus des deux départs déconnectés sur le graphe déclaré (T04).
-- [ ] Compléter le client expert avec résolution explicite et première cause. Mesurer les quatre chemins en Release et par profilage.
+- [ ] Compléter le client expert avec résolution explicite et première cause.
 - [x] [T01, T02 et T05](docs/evidence/dsl-local.md) sur les deux façades. Arrivée sans commande, état initial en vol conservé et reprise après épuisement du premier budget.
-- [x] [T11–T14](docs/evidence/dsl-local.md) sur les deux façades. Un reçu perdu, dupliqué ou périmé ne provoque aucune réémission. La reprise manuelle attend la preuve de freinage. Neuf scénarios du plan prouvés sur 48. T28 reste ouvert pour le diagnostic du stade.
-- [ ] Prouver T29 et T37, avec configurations effectives et cas négatifs. Le choix du domaine, de l’horizon et du pilotage reste indépendant. Une inspection ne consomme aucun ticket.
+- [x] [T11–T14](docs/evidence/dsl-local.md) sur les deux façades. Un reçu perdu, dupliqué ou périmé ne provoque aucune réémission. La reprise manuelle attend la preuve de freinage. T28 reste ouvert pour le diagnostic du stade.
+- [x] [T29 et mesures des quatre chemins](docs/evidence/dsl-local-cost.md) avant et après le contrôle d’accès. Dix scénarios du plan prouvés sur 48. Les latences Java restent variables et les 3 888 octets supplémentaires par voyage restent à isoler.
+- [ ] Prouver T37, avec configurations effectives et cas négatifs. Le choix du domaine, de l’horizon et du pilotage reste indépendant. Une inspection ne consomme aucun ticket.
 
 ## Règles à chaque lot
 

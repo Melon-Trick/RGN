@@ -11,6 +11,6 @@ foreach(client IN ITEMS local_journey local_measure)
 endforeach()
 foreach(scenario IN ITEMS ground airborne incomplete airborne-incomplete disconnected
                           airborne-disconnected ownership budget stationary
-                          lost duplicate late takeover callback)
+                          lost duplicate late takeover callback thread reentrant dropped)
     add_test(NAME "dsl.local.${scenario}" COMMAND local_journey "${scenario}")
 endforeach()

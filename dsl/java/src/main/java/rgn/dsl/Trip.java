@@ -13,7 +13,6 @@ import rgn.navigation.execution.NavigationStop;
 public final class Trip implements AutoCloseable {
     private final LocalHost host;
     private RobotJourney journey;
-    private boolean ticking;
 
     Trip(LocalHost host, RobotJourney journey) {
         this.host = host;
@@ -21,23 +20,16 @@ public final class Trip implements AutoCloseable {
     }
 
     private RobotJourney active() {
-        host.checkThread();
-        if (journey == null || ticking)
-            throw new IllegalStateException(ticking ? "Reentrant trip call" : "Closed trip");
+        host.checkAccess();
+        if (journey == null)
+            throw new IllegalStateException("Closed trip");
         return journey;
     }
 
     public RobotJourney.Step tick(Frame frame) {
         Objects.requireNonNull(frame);
-        var current = active();
-        ticking = true;
-        try {
-            // O(1) forwarding. Return the native step directly, including any callback failure.
-            return current.tick(frame.nowNanos(), frame.observation(), frame.step(), frame.work(),
-                                frame.avoidance());
-        } finally {
-            ticking = false;
-        }
+        active();
+        return host.tick(frame);
     }
 
     public boolean finished() { return active().finished(); }
@@ -53,10 +45,9 @@ public final class Trip implements AutoCloseable {
 
     /** Release the lease. The host retains any unfinished journey for recover(). */
     @Override public void close() {
-        host.checkThread();
+        host.checkAccess();
         if (journey == null)
             return;
-        active();
         host.release();
         journey = null;
     }

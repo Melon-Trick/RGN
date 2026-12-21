@@ -36,6 +36,7 @@ final class ReceiptTarget implements RobotJourney.Target {
     private boolean pending;
     private int reconciliations;
     private IllegalStateException failure;
+    Runnable duringSubmit;
 
     ReceiptTarget(Pilot pilot, Fault fault, Receipt previous) {
         this.pilot = pilot;
@@ -46,6 +47,10 @@ final class ReceiptTarget implements RobotJourney.Target {
     @Override
     public Receipt submit(Command command, Optional<SampleResult> samples, QueryContext context) {
         require(!pending, "resubmission before reconciliation");
+        if (duringSubmit != null && command.sequence() == 2) {
+            duringSubmit.run();
+            duringSubmit = null;
+        }
         var receipt = pilot.submit(command, samples, context);
         last = command.kind();
         if (receipt.sequence() == 1 && fault == Fault.DUPLICATE)

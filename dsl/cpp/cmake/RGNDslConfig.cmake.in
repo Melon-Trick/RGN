@@ -1,5 +1,6 @@
 @PACKAGE_INIT@
 include(CMakeFindDependencyMacro)
+find_dependency(Threads)
 if(NOT TARGET RGN::Kernel)
     find_dependency(RGNKernel CONFIG)
 endif()

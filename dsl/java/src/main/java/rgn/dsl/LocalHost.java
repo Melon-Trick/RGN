@@ -3,6 +3,7 @@ package rgn.dsl;
 
 import java.util.Objects;
 import java.util.Optional;
+import rgn.dsl.navigation.Frame;
 import rgn.mission.MissionStatus;
 import rgn.mission.MissionValue;
 import rgn.mission.Robot;
@@ -13,6 +14,13 @@ import rgn.navigation.profile.NavigationProfile;
 
 /** One mission lifetime. The application owns the context and profile through settlement. */
 public final class LocalHost {
+    public static final class ReentrantCallException extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+        private ReentrantCallException() {
+            super("A LocalHost callback cannot enter the same owner");
+        }
+    }
+
     private final Thread thread = Thread.currentThread();
     private final long owner;
     private final long body;
@@ -26,6 +34,7 @@ public final class LocalHost {
     private RobotJourney journey;
     private boolean leased;
     private boolean settled;
+    private boolean busy;
 
     public LocalHost(long owner, long body, NavigationProfile profile, NavigationContext world,
                      RobotHost sensors, RobotJourney.Actuation driver, RobotJourney.Limits limits,
@@ -43,21 +52,23 @@ public final class LocalHost {
 
     public long body() { return body; }
 
-    void checkThread() {
+    void checkAccess() {
         if (Thread.currentThread() != thread)
-            throw new IllegalStateException("LocalHost requires its owner thread");
+            throw new WrongThreadException("LocalHost requires its owner thread");
+        if (busy)
+            throw new ReentrantCallException();
     }
 
     boolean valid() {
-        checkThread();
+        checkAccess();
         return owner != 0 && body != 0;
     }
 
     Result<Trip> start(MissionValue destination) {
-        checkThread();
+        checkAccess();
         if (leased || journey != null || settled)
             return Result.failure(MissionStatus.REFUSED, Optional.empty());
-        leased = true;
+        busy = true;
         try {
             var opened = Robot.builder(owner, body)
                              .usingProfile(profile)
@@ -69,13 +80,13 @@ public final class LocalHost {
                 return Result.failure(opened.status(), opened.cause());
             journey = opened.journey().orElseThrow();
         } finally {
-            leased = false;
+            busy = false;
         }
         return recover();
     }
 
     public Result<Trip> recover() {
-        checkThread();
+        checkAccess();
         if (leased || journey == null)
             return Result.failure(MissionStatus.REFUSED, Optional.empty());
         var result = Result.ready(new Trip(this, journey));
@@ -83,12 +94,29 @@ public final class LocalHost {
         return result;
     }
 
-    void release() {
-        if (journey.finished()) {
-            journey.close();
-            journey = null;
-            settled = true;
+    RobotJourney.Step tick(Frame frame) {
+        // O(1) admission with no allocation on success. Keep the guard active
+        // across sensor and driver callbacks, including error translation.
+        busy = true;
+        try {
+            return journey.tick(frame.nowNanos(), frame.observation(), frame.step(), frame.work(),
+                                frame.avoidance());
+        } finally {
+            busy = false;
         }
-        leased = false;
+    }
+
+    void release() {
+        busy = true;
+        try {
+            if (journey.finished()) {
+                journey.close();
+                journey = null;
+                settled = true;
+            }
+            leased = false;
+        } finally {
+            busy = false;
+        }
     }
 }

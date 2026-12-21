@@ -19,6 +19,7 @@ import rgn.JniMixedJourneyContract.Exit;
 import rgn.JniMixedJourneyContract.Pilot;
 import rgn.ReceiptTarget.Fault;
 import rgn.dsl.LocalHost;
+import rgn.dsl.LocalHost.ReentrantCallException;
 import rgn.dsl.Rgn;
 import rgn.dsl.Trip;
 import rgn.dsl.navigation.Frame;
@@ -33,24 +34,36 @@ import rgn.navigation.execution.NavigationStop;
 import rgn.navigation.profile.NavigationProfile;
 
 public final class LocalJourneyContract {
-    private enum Probe { NORMAL, RECOVER, INTERRUPT, STATIONARY }
+    private enum Probe { NORMAL, RECOVER, INTERRUPT, STATIONARY, THREAD, REENTRANT }
 
     private static RobotJourney.Actuation target(RobotJourney.Target pilot) {
         return new RobotJourney.Actuation(pilot, WORK, BYTES,
                                           Optional.of(new RobotJourney.Sampling(WORK, BYTES)));
     }
 
-    private static void wrongThread(Trip trip) throws Exception {
-        var check = new FutureTask<>(() -> {
+    private static void denied(Class<? extends RuntimeException> expected, LocalHost host, Trip trip,
+                               Rgn.Travel travel, Frame frame) {
+        for (Runnable operation : List.<Runnable>of(trip::close, trip::cancel,
+                 () -> trip.tick(frame), trip::phase, host::recover, travel::start,
+                 () -> Rgn.runtime().host(host).build())) {
             try {
-                trip.close();
-                return false;
-            } catch (IllegalStateException expected) {
-                return expected.getMessage().contains("owner thread");
+                operation.run();
+                throw new AssertionError("T29 accepted illegal access");
+            } catch (RuntimeException failure) {
+                require(expected.isInstance(failure), "T29 wrong access diagnostic");
             }
-        });
-        Thread.ofPlatform().start(check);
-        require(check.get(), "wrong-thread close");
+        }
+    }
+
+    private static void accessProbe(Probe probe, ReceiptTarget driver, LocalHost host, Trip trip,
+                                    Rgn.Travel travel, Frame frame) throws Exception {
+        if (probe == Probe.THREAD) {
+            var check = new FutureTask<>(() -> denied(WrongThreadException.class, host, trip, travel, frame), null);
+            Thread.ofPlatform().start(check);
+            check.get();
+        } else if (probe == Probe.REENTRANT) {
+            driver.duringSubmit = () -> denied(ReentrantCallException.class, host, trip, travel, frame);
+        }
     }
 
     private static Receipt run(Case scenario, NavigationContext world, NavigationProfile profile,
@@ -77,6 +90,7 @@ public final class LocalJourneyContract {
             var travel = robot.travelTo(DESTINATION);
             Trip trip = LocalJourney.start(host, DESTINATION);
             try {
+                accessProbe(probe, driver, host, trip, travel, new Frame(0, pilot.observed(), STEP, WORK, Optional.empty()));
                 require(travel.start().status() == MissionStatus.REFUSED &&
                             host.recover().status() == MissionStatus.REFUSED, "exclusive access");
                 if (probe == Probe.INTERRUPT) {
@@ -115,7 +129,6 @@ public final class LocalJourneyContract {
                                     pilot.observed().state().equals(departure), "T02 observed departure");
                     }
                     if (probe == Probe.RECOVER && !recovered && pilot.observed().owner().isPresent()) {
-                        wrongThread(trip);
                         trip.close();
                         trip.close();
                         require(travel.start().status() == MissionStatus.REFUSED &&
@@ -142,7 +155,7 @@ public final class LocalJourneyContract {
                 } else {
                     reference.verify(direct, plan);
                 }
-                require(trip.finished() && trip.phase() == direct.phase() &&
+                require(driver.duringSubmit == null && trip.finished() && trip.phase() == direct.phase() &&
                             trip.navigation().orElseThrow().planning().orElseThrow().equals(plan) &&
                             recovered == (probe == Probe.RECOVER), "same settlement and planning report");
                 if (probe == Probe.NORMAL)
@@ -168,7 +181,8 @@ public final class LocalJourneyContract {
                         var scenario = new Case(++id, initial, exit);
                         var receipt = run(scenario, world, profile, Probe.NORMAL, Fault.NONE, null);
                         if (initial == Domain.GROUND && exit == Exit.VERIFIED) {
-                            for (var probe : List.of(Probe.RECOVER, Probe.INTERRUPT, Probe.STATIONARY))
+                            for (var probe : List.of(Probe.RECOVER, Probe.INTERRUPT, Probe.STATIONARY,
+                                                      Probe.THREAD, Probe.REENTRANT))
                                 run(scenario, world, profile, probe, Fault.NONE, null);
                             for (var fault : Fault.values()) {
                                 if (fault != Fault.NONE)

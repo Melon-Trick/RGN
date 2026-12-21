@@ -53,3 +53,9 @@ The two clients in each language share one test scene with independent physical 
 | Callback failure | Throw after applying the second command | Preserve the Java throwable instance, report the callback failure and reconcile once. Stage-specific diagnostics for T28 remain open. |
 
 On Windows x64 Release all 14 native and 14 Java cases passed. The comparator matched 112 nominal and 279 fault effects at the precision documented above. The four complete fault journeys also matched the nominal ground journey effect by effect. The Java cases also passed with Linux Debug JNI under WSL. The C++ consumer retained the same 17,137-byte tracked peak and 461 allocations on each fault run. The lost, duplicate and late cases used one additional logic credit and one physical credit each. The callback case used one additional physical credit. These are counts on the test fixture, not latency estimates.
+
+## T29 owner thread and callback reentry
+
+The Windows installed C++ consumer passed 17 cases. The Java consumer passed 16 on Windows and with Linux JNI under WSL. Both rejected a foreign thread and attempted access inside the second driver submission. The rejected calls include closing, cancellation, a nested tick and attempting to start or recover the journey. The outer journey retained the same effects and arrived. The C++ consumer additionally destroyed a moved lease on a different thread, then recovered it on the owner thread. The physical driver remained active until normal release.
+
+The [cost comparison](dsl-local-cost.md) covers the four paths before and after the access guard.

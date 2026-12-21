@@ -4,6 +4,13 @@
 #include <rgn/mission/robot.h>
 
 namespace rgn::dsl {
+enum class AccessIssue {
+    none,
+    wrongThread,
+    reentrant,
+    closed
+};
+
 struct Frame {
     MissionTime now;
     const MovementObservation& observation;
@@ -20,6 +27,8 @@ class Trip {
 public:
     Trip(Trip&& other) noexcept : host_(std::exchange(other.host_, nullptr)) {}
     ~Trip();
+    [[nodiscard]] AccessIssue access() const noexcept;
+    [[nodiscard]] AccessIssue close() noexcept;
     [[nodiscard]] RobotJourneyStep tick(const Frame&) noexcept;
     void cancel() noexcept;
     [[nodiscard]] const RobotJourney& journey() const;
