@@ -12,6 +12,8 @@ Practice [lost receipts, refusals and manual takeover](control-loss.md) with one
 
 [Walk, turn, jump and stop with discrete input](discrete.md) from four starting views.
 
+[Drive two wheels around a moving obstacle](differential.md) and check the measured stop.
+
 [Land on a second platform](mixed-terrain.md) from a supported start or a body already in flight.
 
 ## Build a condition and select a branch
