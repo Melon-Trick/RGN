@@ -3630,7 +3630,7 @@ void robotParity(bool standard = false,
     ForceHost target(
         *fixture.current, contacts, {1}, fixture.source->states.front(), forceSettings(true));
     auto host = std::make_shared<ParityRobotHost>(fixture, target);
-    if (trace)
+    if (trace && !trace->automatic)
         trace->prepare(fixture.config, forceSettings(true));
     constexpr unsigned maximumPolls = 64;
     if (standard) {
@@ -3647,6 +3647,16 @@ void robotParity(bool standard = false,
             trace->verify(trip, operation, host->waiting, host->recorded);
             require(target.appliedCommands == 0 && target.physicsSteps == 0,
                     "observation replay cannot move the body");
+            return;
+        }
+        if (trace && trace->fault) {
+            trace->exercise(trip,
+                            target,
+                            fixture.current->version,
+                            host->waiting,
+                            operation,
+                            robotStep,
+                            maximumPolls);
             return;
         }
         auto* writer = trace && trace->writer ? &*trace->writer : nullptr;

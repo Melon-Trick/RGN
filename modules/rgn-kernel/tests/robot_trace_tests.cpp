@@ -192,9 +192,14 @@ void RobotTraceTrial::verify(RobotJourney& journey,
     while (auto input = replay->next()) {
         if (auto tick = std::get_if<RobotTraceTick>(&*input)) {
             if (!tick->events.empty()) {
-                check(tick->events.size() == 1 && tick->events.front() == available && waiting,
-                      "unknown flight event");
-                waiting = false;
+                check(tick->events.size() == 1, "one flight event");
+                if (tick->events.front() == manual && !waiting) {
+                    if (!omitTakeover)
+                        journey.cancel();
+                } else {
+                    check(tick->events.front() == available && waiting, "unknown flight event");
+                    waiting = false;
+                }
             }
             recorded = tick->observation;
             check(tick->availableWork <= work.work.limit(), "host tick grant");
@@ -215,6 +220,162 @@ void RobotTraceTrial::verify(RobotJourney& journey,
     }
     status = replay->status();
 }
+namespace {
+using studio::simulation::ForceHost;
+
+// The physical gate is shared by the automatic and explicit SDK examples.
+// A pending message may only be reconciled, even after a lost response.
+class FlightGate final : public MovementCommandTarget {
+public:
+    FlightGate(RobotTraceTrial& trial, ForceHost& target, SourceRevision& revision)
+        : trial_(trial), target_(target), revision_(revision) {}
+    MovementObservation observe(MovementBody body, WorkContext& context) override {
+        return target_.observe(body, context);
+    }
+    ExecutionReceipt submit(const MovementCommand& command, WorkContext& context) override {
+        check(!pending_ && command.sequence() == ++submitted, "one submission per identity");
+        pending_ = command.sequence();
+        execution_ = command.execution();
+        kind_ = command.kind();
+        if (submitted == 1 && trial_.fault == FlightFault::stale)
+            ++revision_.revision; // After planning, immediately before actuator validation.
+        if (trial_.fault == FlightFault::refused)
+            return observed({execution_,
+                             *pending_,
+                             ExecutionReceiptStatus::declined,
+                             {ExecutionIssue::declined},
+                             target_.snapshot()});
+        auto receipt = target_.submit(command, context);
+        if (submitted == 1 && trial_.fault == FlightFault::lost) {
+            check(receipt.status == ExecutionReceiptStatus::applied,
+                  "lost only after the actual effect");
+            return {execution_, *pending_, ExecutionReceiptStatus::unknown, {}, {}};
+        }
+        return observed(receipt);
+    }
+    ExecutionReceipt
+    reconcile(SourceRevision execution, std::uint64_t sequence, WorkContext& context) override {
+        check(execution == execution_ && pending_ == sequence,
+              "only the outstanding command can be reconciled");
+        ++reconciled;
+        return observed(target_.reconcile(execution, sequence, context));
+    }
+    unsigned submitted{}, reconciled{};
+
+private:
+    ExecutionReceipt observed(const ExecutionReceipt& receipt) {
+        if (receipt.status != ExecutionReceiptStatus::unknown) {
+            check(receipt.observation && receipt.sequence == pending_
+                      && receipt.execution == execution_,
+                  "resolved receipt identity");
+            const auto& o = *receipt.observation;
+            trial_.settled.push_back({kind_,
+                                      receipt.execution,
+                                      o.source,
+                                      receipt.sequence,
+                                      o.version,
+                                      receipt.status,
+                                      receipt.problem.issue,
+                                      receipt.problem.movement,
+                                      o.state,
+                                      o.time,
+                                      o.owner});
+            pending_.reset();
+        }
+        return receipt;
+    }
+    RobotTraceTrial& trial_;
+    ForceHost& target_;
+    SourceRevision& revision_;
+    std::optional<std::uint64_t> pending_;
+    SourceRevision execution_{};
+    MovementCommandKind kind_{};
+};
+}
+
+void RobotTraceTrial::exercise(RobotJourney& journey,
+                               ForceHost& target,
+                               SourceRevision& revision,
+                               bool& waiting,
+                               WorkContext& logic,
+                               double step,
+                               unsigned maximumPolls) {
+    WorkBudget grant(logic.work.limit());
+    WorkContext physical{grant, logic.memory};
+    FlightGate gate(*this, target, revision);
+    bool resumed = false, cancelled = false;
+    for (unsigned i = 0; i < maximumPolls && !journey.finished(); ++i) {
+        if (target.stopping())
+            target.safetyTick(step, physical);
+        RobotTraceTick input{
+            MissionTime{i}, target.snapshot(), step, logic.work.limit() - logic.work.used()};
+        if (resumed) {
+            input.events = {&available, 1};
+            resumed = false;
+        }
+        if (fault == FlightFault::takeover && gate.submitted == 2 && !cancelled) {
+            check(input.observation.owner && input.observation.time > 0,
+                  "take over only during observed motion");
+            input.events = {&manual, 1};
+            journey.cancel();
+            cancelled = true;
+        }
+        const auto result =
+            automatic ? journey.tick(input.now, input.observation, step, logic, gate, physical)
+                      : journey.tick(input.now, input.observation, step, logic);
+        if (!automatic) {
+            writer->tick(input, result, journey.problem());
+            if (const auto* pending = journey.pendingMovement()) {
+                const auto receipt =
+                    result.command
+                        ? gate.submit(*result.command, physical)
+                        : gate.reconcile(pending->execution(), pending->sequence(), physical);
+                const auto remaining = logic.work.limit() - logic.work.used();
+                const auto update = journey.receiveMovement(receipt, logic.work);
+                writer->receipt({receipt, remaining}, update);
+                check(update.status == DecisionStatus::ready, "deliver each observation once");
+            }
+        }
+        if (result.status == DecisionStatus::waitingForObservation) {
+            check(waiting, "one delayed route input");
+            waiting = false;
+            resumed = true;
+        } else
+            check(result.status == DecisionStatus::ready || journey.finished(),
+                  "bounded fault handling");
+    }
+    check(journey.finished() && !journey.pendingMovement() && !target.snapshot().owner
+              && !settled.empty() && settled.size() == gate.submitted,
+          "terminal fault handling releases ownership");
+    const auto& last = settled.back();
+    if (fault == FlightFault::lost) {
+        check(journey.phase() == RobotJourneyPhase::arrived && journey.arrival()
+                  && journey.arrival()->state == target.snapshot().state && gate.reconciled == 1
+                  && gate.submitted == 18 && target.appliedCommands == gate.submitted,
+              "recover once after lost receipt");
+    } else if (fault == FlightFault::takeover) {
+        check(journey.phase() == RobotJourneyPhase::cancelled && !journey.arrival()
+                  && journey.stopped() && last.kind == MovementCommandKind::interrupt
+                  && last.state.velocity == Vec3{} && gate.submitted == 3 && gate.reconciled > 0
+                  && target.appliedCommands == 2,
+              "takeover requires observed braking and no further drive");
+    } else {
+        check(journey.phase() == RobotJourneyPhase::failed && !journey.arrival()
+                  && last.disposition == ExecutionReceiptStatus::declined && gate.submitted == 1
+                  && !target.appliedCommands && !target.physicsSteps && !gate.reconciled,
+              "declined begin must not move or arrive");
+        check(fault == FlightFault::stale
+                  ? last.movement == MovementStatus::stale && last.world == revision
+                  : last.issue == ExecutionIssue::declined,
+              "preserve the actual failure");
+    }
+    acknowledged = gate.submitted + gate.reconciled;
+    if (writer) {
+        status = writer->finish(journey);
+        written = writer->bytes().size();
+    }
+}
+
 void robotTraceContracts(int argc, char** argv, void (*run)(RobotTraceTrial&)) {
     const std::string_view mode = argv[1];
     std::array<std::byte, capacity> buffer{};
@@ -260,9 +421,48 @@ void robotTraceContracts(int argc, char** argv, void (*run)(RobotTraceTrial&)) {
             (unsigned long long)trial.effects,
             (unsigned long long)trial.physicsSteps);
     };
+    const auto exercise = [&](FlightFault fault) {
+        RobotTraceTrial explicitRun{buffer}, automaticRun{{}};
+        automaticRun.automatic = true;
+        for (auto* trial : {&explicitRun, &automaticRun}) {
+            trial->origin = 32;
+            trial->floor = -132;
+            trial->fault = fault;
+            run(*trial);
+        }
+        check(explicitRun.status == Status::complete && explicitRun.settled == automaticRun.settled
+                  && explicitRun.acknowledged == automaticRun.acknowledged,
+              "identical automatic and explicit evidence");
+        const auto data = Bytes(buffer).first(explicitRun.written);
+        const auto records = compare(data, Status::complete, explicitRun.acknowledged);
+        if (fault == FlightFault::takeover) {
+            RobotReplay replay(data, buffer.size());
+            RobotTraceTrial omitted{{}, &replay};
+            omitted.omitTakeover = true;
+            run(omitted);
+            check(omitted.status == Status::decisionMismatch && omitted.acknowledged == 2,
+                  "missing takeover diverges before the stop receipt");
+        }
+        std::printf("flight %u settled=%zu receipts=%zu records=%zu bytes=%zu\n",
+                    unsigned(fault),
+                    explicitRun.settled.size(),
+                    explicitRun.acknowledged,
+                    records,
+                    data.size());
+        return data;
+    };
+    constexpr std::array faults{
+        FlightFault::lost, FlightFault::stale, FlightFault::refused, FlightFault::takeover};
     if (mode == "robot-trace-export") {
-        check(argc == 3, "explicit export path");
-        const auto data = capture(32, 1);
+        check(argc == 3 || argc == 4, "explicit export path and optional failure");
+        Bytes data;
+        if (argc == 4) {
+            constexpr std::array<std::string_view, 4> names{"lost", "stale", "refused", "takeover"};
+            const auto found = std::ranges::find(names, argv[3]);
+            check(found != names.end(), "unknown flight failure");
+            data = exercise(faults[found - names.begin()]);
+        } else
+            data = capture(32, 1);
         std::ofstream out(argv[2], std::ios::binary);
         out.write(reinterpret_cast<const char*>(data.data()), data.size());
         out.close();
@@ -306,6 +506,9 @@ void robotTraceContracts(int argc, char** argv, void (*run)(RobotTraceTrial&)) {
         compare(data, Status::commandMismatch, 0);
         compare(data.first(data.size() - 1), Status::missingData, 18);
         compare(Bytes(buffer).first(data.size() + 1), Status::invalid, 18);
+    } else if (mode == "robot-trace-faults") {
+        for (const auto fault : faults)
+            exercise(fault);
     } else if (mode == "robot-trace-receipts") {
         const auto data = capture(0, 1, true);
         compare(data, Status::complete, 19);

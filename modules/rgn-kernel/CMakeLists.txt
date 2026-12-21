@@ -542,7 +542,7 @@ if(BUILD_TESTING)
     add_test(NAME rgn.calibration-journey COMMAND rgn.navigation-session-contracts robot-calibration 3)
     add_test(NAME rgn.calibration-detail COMMAND rgn.navigation-session-contracts robot-calibration-detail 3)
     foreach(category profile arrival stop resources isolation journey-arrival journey-receipts journey-cancel journey-refusal journey-isolation journey-parity
-            trace-roundtrip trace-divergence trace-receipts trace-order trace-limits)
+            trace-roundtrip trace-divergence trace-receipts trace-faults trace-order trace-limits)
         add_test(NAME "rgn.robot-${category}" COMMAND rgn.navigation-session-contracts "robot-${category}")
         set_tests_properties("rgn.robot-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
