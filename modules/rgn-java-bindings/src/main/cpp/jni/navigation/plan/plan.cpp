@@ -241,7 +241,10 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_advan
             owner.world->reset();
         rgn::NavigationFrameReport frame;
         frame.limits = limits;
-        if (!owner.regionalAttempt && owner.value)
+        if (owner.regionalAttempt) {
+            frame = owner.regionalAttempt->value.advanceFrame(limits);
+            owner.settleRegionalAttempt();
+        } else if (owner.value)
             frame = owner.value->advanceFrame(limits);
         return navigation::frameResult(*env, navigation::ownedReport(*env, owner), frame);
     });

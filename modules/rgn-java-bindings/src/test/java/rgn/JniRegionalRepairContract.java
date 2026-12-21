@@ -13,6 +13,7 @@ import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.MovementStatus;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution.Phase;
@@ -81,8 +82,25 @@ final class JniRegionalRepairContract {
     }
     private static void settle(NavigationPlan plan, Status expected) {
         var report = plan.report();
-        for (int i = 0; i < 32 && report.status() == Status.PLANNING; ++i)
-            report = plan.advance(128);
+        if (report.status() == Status.PLANNING) {
+            var paused = plan.advanceFrame(new NavigationFrame.Limits(128, 0));
+            require(paused.frame().stop() == NavigationFrame.Stop.TIME_LIMIT &&
+                        paused.frame().steps() == 0 && paused.report().status() == Status.PLANNING,
+                    "pausing keeps the selection and window live");
+            var previous = paused.frame();
+            for (int i = 0; i < 32 && report.status() == Status.PLANNING; ++i) {
+                var result = plan.advanceFrame(new NavigationFrame.Limits(128, Long.MAX_VALUE));
+                var frame = result.frame();
+                report = result.report();
+                require(frame.workLimit() == previous.workLimit() &&
+                            frame.workUsed() >= previous.workUsed() &&
+                            frame.stop() == (report.status() == Status.PLANNING
+                                                 ? NavigationFrame.Stop.STEP_LIMIT
+                                                 : NavigationFrame.Stop.SETTLED),
+                        "regional preparation preserves the grant and reports settlement");
+                previous = frame;
+            }
+        }
         require(report.status() == expected, "physical plan " + report);
     }
     private static void requirePinned(RegionalRoute route) {

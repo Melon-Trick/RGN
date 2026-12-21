@@ -185,3 +185,24 @@ The [previous binding](autonomy-frame-java-before.svg) and [timed binding](auton
 ## Regional load baseline
 
 The existing Windows Release `profile-streaming` harness completed Ground and Volume journeys at 12, 32 and 128 windows. At these lengths, Ground loads consumed 6,389,538 / 7,744,224, 17,501,778 / 21,191,744 and 70,840,530 / 85,739,840 credits respectively. The corresponding Volume figures were 12,190 / 378,691, 33,390 / 1,014,711 and 135,150 / 4,067,607. Peak physical bytes remained 93,896 on Ground and 11,960 in Volume. A single 12-window diagnostic run spent 45.1 ms in the Ground provider inside 112.6 ms of preparation. Volume used 0.32 ms inside 10.5 ms. These are aggregate timings over a route, not per-frame latency estimates. Credits and wall time have different distributions. Timing the local plan alone cannot cap the cost of acquiring a window.
+
+### Timed regional refinement
+
+On Windows x64 Release and Linux x64 Debug, five native categories (Ground,
+Volume, refusals, revision changes and route refusals) and all five checked
+JNI regional plan categories passed. A zero-duration slice holds the lease
+without expanding, transferring ownership or consuming new credits. A stale
+selection still releases it. A one-step slice can resume through ordinary
+advance. Java can now finish the original refinement through advanceFrame,
+including no path and missing detail. Acquisition by an explicit call to
+refine occurs before the plan exists and is outside that plan's slice.
+
+Linux Debug, perf at 399 Hz with frame pointers. Twenty four-window Ground
+repairs yielded 1,784 samples [before](autonomy-frame-repair-before.svg) and
+1,728 [with mixed timed and ordinary calls](autonomy-frame-repair-after.svg).
+Expansion accounted for 71.1% and 68.0% of sampled weight within the route.
+Forty-five repetitions of the five Java repair checks yielded 513 samples
+[before](autonomy-frame-repair-java-before.svg) and 520
+[after](autonomy-frame-repair-java-after.svg). World revision checks remained
+near 25% of JNI weight. These are diagnostic runs with additional checks in
+the second variant. They do not measure a speedup.
