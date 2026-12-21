@@ -20,7 +20,7 @@ Suivre les quinze parties de `C:/mnt/data/dsl.md` du 21 décembre 2026, révisio
 
 La chaîne courte attend un hôte déjà configuré. Elle relie `runtime().host(...)`, `robot(...)`, `travelTo(...).start()` et `tick(frame)` au trajet existant. Une façade qui refait la recherche, la validation physique ou le règlement des reçus violerait le contrat.
 
-- [ ] Rétablir et vérifier les consommateurs historiques avant déplacement. Le test mixte de référence échoue à 2 048 octets pendant la conversion du catalogue. Conserver les limites publiques.
+- [x] Consommateurs historiques vérifiés, y compris [le catalogue mixte](docs/evidence/dsl-catalogue.md) à 2 048 octets sans changer la limite.
 - [ ] Préparer la cible CMake `rgn::dsl` dans `dsl/cpp` au-dessus de `RGN::Kernel`. Vérifier une installation et un consommateur indépendant. Le noyau ne dépend jamais du DSL.
 - [ ] Compiler `dsl/java` dans le même artefact. Contrôler clients anciens et recompilés, noms binaires, signatures, propriété et unicité. Déplacer les quatre sources historiques puis retirer leurs anciens chemins. Aucune copie de compatibilité superflue.
 - [ ] Raccorder le client court et le client explicite en C++ puis en Java, avec une seule autorité, des limites explicites, la conservation de la première cause et une fermeture qui ne fabrique pas d’arrêt.

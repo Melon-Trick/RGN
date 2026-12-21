@@ -90,17 +90,14 @@ jobject build(JNIEnv& env,
             construct(env, "rgn/internal/jni/movement/catalogue/NativeCatalogue", "(J)V", handle));
     });
 }
-struct Input {
-    explicit Input(std::pmr::memory_resource& memory) : key(&memory), durations(&memory) {}
+struct RowStorage {
     std::pmr::vector<char> key;
     std::pmr::vector<double> durations;
-    rgn::SourceRevision revision;
-    std::variant<rgn::MovementDescription, std::shared_ptr<const rgn::MovementModel>> definition;
-    double maximumDistance{};
-    rgn::MovementReach reach{};
-    rgn::MovementCatalogueInput view() const {
-        return {{key.data(), key.size()}, revision, definition, {maximumDistance, durations, reach}};
-    }
+};
+struct Inputs {
+    explicit Inputs(std::pmr::memory_resource& memory) : storage(&memory), entries(&memory) {}
+    std::pmr::vector<RowStorage> storage;
+    std::pmr::vector<rgn::MovementCatalogueInput> entries;
 };
 void inputs(JNIEnv& env,
             Sequence& list,
@@ -110,13 +107,18 @@ void inputs(JNIEnv& env,
             std::size_t& durations,
             rgn::WorkBudget& work,
             std::pmr::memory_resource& memory,
-            std::pmr::vector<Input>& output) {
+            Inputs& output) {
     // R rows: O(1) grant reservation before O(R) descriptor allocation. A
     // refused grant allocates no PMR conversion payload; JNI/VM and collection
     // size callbacks remain excluded. Subsequent key/duration work shares it.
     if (!work.consume(static_cast<std::uint64_t>(count)))
         throw Refusal{Kind::workLimit};
-    output.reserve(static_cast<std::size_t>(count));
+    // Keep only the backing ranges beside the kernel descriptors. Their
+    // storage outlives build(). Each definition moves straight into its final
+    // input slot, avoiding an O(R) copy pass and R duplicate model variants.
+    // Time and quota-tracked space remain O(R + key bytes + durations).
+    output.storage.reserve(static_cast<std::size_t>(count));
+    output.entries.reserve(static_cast<std::size_t>(count));
     DefinitionReader definitions(env);
     for (jint index = 0; index < count; ++index) {
         LocalFrame frame(env, 96);
@@ -126,27 +128,28 @@ void inputs(JNIEnv& env,
         }
         try {
             Record row(env, list.at(source, index));
-            Input value(memory);
-            value.key = readText(env,
-                                 static_cast<jstring>(row.object("key", "Ljava/lang/String;")),
-                                 maximumKey,
-                                 &work,
-                                 memory);
-            if (value.key.empty())
+            auto key = readText(env,
+                                static_cast<jstring>(row.object("key", "Ljava/lang/String;")),
+                                maximumKey,
+                                &work,
+                                memory);
+            if (key.empty())
                 throw Refusal{Kind::invalidSettings};
             const auto definition =
                 row.object("definition", "Lrgn/movement/catalogue/MovementCatalogue$Definition;");
             auto captured = definitions.read(definition);
-            value.revision = captured.revision;
-            value.definition = std::move(captured.value);
             Record generation(
                 env,
                 row.object("generation", "Lrgn/movement/catalogue/MovementCatalogue$Generation;"));
-            value.maximumDistance = generation.number("maximumDistance");
-            value.reach = readReach(env, generation);
+            const auto distance = generation.number("maximumDistance");
+            const auto reach = readReach(env, generation);
             const auto numbers = generation.object("durations", "Ljava/util/List;");
-            value.durations = catalogue::durations(env, list, numbers, durations, work, memory);
-            output.push_back(std::move(value));
+            auto times = catalogue::durations(env, list, numbers, durations, work, memory);
+            const auto& backing = output.storage.emplace_back(std::move(key), std::move(times));
+            output.entries.push_back({{backing.key.data(), backing.key.size()},
+                                      captured.revision,
+                                      std::move(captured.value),
+                                      {distance, backing.durations, reach}});
         } catch (...) {
             Call::current()->capture(frame);
             throw;
@@ -218,7 +221,7 @@ rgn::MovementCatalogueBuild captureCatalogue(JNIEnv& env,
         || static_cast<std::size_t>(replaceCount)
                > bounds.maximumEntries - static_cast<std::size_t>(addCount))
         throw Refusal{Kind::entryLimit};
-    std::pmr::vector<Input> newRows(&memory), changedRows(&memory);
+    Inputs newRows(memory), changedRows(memory);
     auto durations = bounds.maximumDurations;
     // R input rows/K UTF-8 bytes/D durations: O(R+K+D) conversion and
     // PMR scratch, O(1) JNI local refs per row. Only actual shared model
@@ -235,18 +238,11 @@ rgn::MovementCatalogueBuild captureCatalogue(JNIEnv& env,
                work,
                memory,
                changedRows);
-    std::pmr::vector<rgn::MovementCatalogueInput> additions(&memory), replacements(&memory);
-    additions.reserve(newRows.size());
-    replacements.reserve(changedRows.size());
-    for (const auto& row : newRows)
-        additions.push_back(row.view());
-    for (const auto& row : changedRows)
-        replacements.push_back(row.view());
     rgn::MovementCatalogueBuilder builder;
     if (base)
         builder.base(*base);
-    return builder.entries(additions)
-        .replace(replacements)
+    return builder.entries(newRows.entries)
+        .replace(changedRows.entries)
         .build(version, bounds, work, *std::pmr::new_delete_resource());
 }
 }

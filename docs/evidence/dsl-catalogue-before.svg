@@ -1,0 +1,2409 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="550" onload="init(evt)" viewBox="0 0 1200 550" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="550.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >RGN catalogue before - Linux Debug</text>
+<text id="details" x="10.00" y="533" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="533" > </text>
+<g id="frames">
+<g >
+<title>jni_CallStaticObjectMethodV (7,518,795 period weight, 0.63%)</title><rect x="210.4" y="373" width="7.4" height="15.0" fill="rgb(241,147,4)" rx="2" ry="2" />
+<text  x="213.38" y="383.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::MovementCatalogueInput&gt; &gt;::construct&lt;rgn::MovementCatalogueInput, rgn::MovementCatalogueInput&gt; (5,012,530 period weight, 0.42%)</title><rect x="811.5" y="389" width="5.0" height="15.0" fill="rgb(236,45,6)" rx="2" ry="2" />
+<text  x="814.51" y="399.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (35,087,710 period weight, 2.94%)</title><rect x="71.8" y="421" width="34.7" height="15.0" fill="rgb(207,34,39)" rx="2" ry="2" />
+<text  x="74.84" y="431.5" >rg..</text>
+</g>
+<g >
+<title>jni_FindClass (7,518,795 period weight, 0.63%)</title><rect x="692.8" y="373" width="7.4" height="15.0" fill="rgb(215,224,34)" rx="2" ry="2" />
+<text  x="695.77" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Sequence::at (5,012,530 period weight, 0.42%)</title><rect x="433.0" y="405" width="5.0" height="15.0" fill="rgb(221,124,30)" rx="2" ry="2" />
+<text  x="436.02" y="415.5" ></text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (5,012,530 period weight, 0.42%)</title><rect x="89.2" y="341" width="4.9" height="15.0" fill="rgb(237,1,42)" rx="2" ry="2" />
+<text  x="92.16" y="351.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::MovementCatalogueInput, std::pmr::polymorphic_allocator&lt;rgn::MovementCatalogueInput&gt; &gt;::push_back (10,025,060 period weight, 0.84%)</title><rect x="806.6" y="421" width="9.9" height="15.0" fill="rgb(218,223,18)" rx="2" ry="2" />
+<text  x="809.56" y="431.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (12,531,325 period weight, 1.05%)</title><rect x="1034.2" y="373" width="12.3" height="15.0" fill="rgb(205,31,42)" rx="2" ry="2" />
+<text  x="1037.15" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumValue (22,556,385 period weight, 1.89%)</title><rect x="1031.7" y="389" width="22.2" height="15.0" fill="rgb(247,166,49)" rx="2" ry="2" />
+<text  x="1034.68" y="399.5" >r..</text>
+</g>
+<g >
+<title>rgn::MovementCatalogue::find (10,025,060 period weight, 0.84%)</title><rect x="880.8" y="421" width="9.9" height="15.0" fill="rgb(246,130,18)" rx="2" ry="2" />
+<text  x="883.78" y="431.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="133" width="4.9" height="15.0" fill="rgb(234,79,54)" rx="2" ry="2" />
+<text  x="866.46" y="143.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::DefinitionReader::read (137,844,575 period weight, 11.53%)</title><rect x="502.3" y="405" width="136.0" height="15.0" fill="rgb(213,55,33)" rx="2" ry="2" />
+<text  x="505.29" y="415.5" >rgn_java::jni::mo..</text>
+</g>
+<g >
+<title>rgn_java::jni::movement::readContact (7,518,795 period weight, 0.63%)</title><rect x="591.3" y="373" width="7.5" height="15.0" fill="rgb(209,3,16)" rx="2" ry="2" />
+<text  x="594.34" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::(anonymous namespace)::writeBytes (20,050,120 period weight, 1.68%)</title><rect x="1140.5" y="405" width="19.8" height="15.0" fill="rgb(227,105,5)" rx="2" ry="2" />
+<text  x="1143.52" y="415.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;long&gt; (17,543,855 period weight, 1.47%)</title><rect x="113.9" y="389" width="17.3" height="15.0" fill="rgb(226,49,47)" rx="2" ry="2" />
+<text  x="116.90" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (7,518,795 period weight, 0.63%)</title><rect x="650.7" y="389" width="7.4" height="15.0" fill="rgb(211,195,10)" rx="2" ry="2" />
+<text  x="653.71" y="399.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (5,012,530 period weight, 0.42%)</title><rect x="581.4" y="293" width="5.0" height="15.0" fill="rgb(246,176,35)" rx="2" ry="2" />
+<text  x="584.45" y="303.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;double, std::pmr::polymorphic_allocator&lt;double&gt; &gt;::_M_move_assign (7,518,795 period weight, 0.63%)</title><rect x="767.0" y="389" width="7.4" height="15.0" fill="rgb(219,178,46)" rx="2" ry="2" />
+<text  x="769.98" y="399.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::object (22,556,385 period weight, 1.89%)</title><rect x="536.9" y="373" width="22.3" height="15.0" fill="rgb(228,136,2)" rx="2" ry="2" />
+<text  x="539.92" y="383.5" >r..</text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;int&gt; (7,518,795 period weight, 0.63%)</title><rect x="1002.0" y="373" width="7.4" height="15.0" fill="rgb(245,222,19)" rx="2" ry="2" />
+<text  x="1004.99" y="383.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;rgn::QuotaResource&gt;::construct&lt;rgn::QuotaResource, unsigned long&amp;, std::pmr::memory_resource&amp;&gt; (5,012,530 period weight, 0.42%)</title><rect x="334.1" y="309" width="4.9" height="15.0" fill="rgb(233,221,33)" rx="2" ry="2" />
+<text  x="337.07" y="319.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input, std::pmr::polymorphic_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; &gt;::reserve (10,025,060 period weight, 0.84%)</title><rect x="786.8" y="405" width="9.9" height="15.0" fill="rgb(228,221,36)" rx="2" ry="2" />
+<text  x="789.77" y="415.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (5,012,530 period weight, 0.42%)</title><rect x="168.3" y="373" width="5.0" height="15.0" fill="rgb(217,97,24)" rx="2" ry="2" />
+<text  x="171.32" y="383.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (12,531,325 period weight, 1.05%)</title><rect x="856.0" y="341" width="12.4" height="15.0" fill="rgb(252,173,43)" rx="2" ry="2" />
+<text  x="859.04" y="351.5" ></text>
+</g>
+<g >
+<title>get_method_id (7,518,795 period weight, 0.63%)</title><rect x="618.6" y="325" width="7.4" height="15.0" fill="rgb(233,7,4)" rx="2" ry="2" />
+<text  x="621.55" y="335.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (17,543,855 period weight, 1.47%)</title><rect x="34.7" y="341" width="17.4" height="15.0" fill="rgb(231,157,1)" rx="2" ry="2" />
+<text  x="37.74" y="351.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (5,012,530 period weight, 0.42%)</title><rect x="96.6" y="357" width="4.9" height="15.0" fill="rgb(244,26,53)" rx="2" ry="2" />
+<text  x="99.58" y="367.5" ></text>
+</g>
+<g >
+<title>get_method_id (7,518,795 period weight, 0.63%)</title><rect x="1014.4" y="341" width="7.4" height="15.0" fill="rgb(241,136,13)" rx="2" ry="2" />
+<text  x="1017.36" y="351.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="707.6" y="261" width="5.0" height="15.0" fill="rgb(229,38,10)" rx="2" ry="2" />
+<text  x="710.61" y="271.5" ></text>
+</g>
+<g >
+<title>JNI_ArgumentPusherVaArg::push_arguments_on (5,012,530 period weight, 0.42%)</title><rect x="34.7" y="325" width="5.0" height="15.0" fill="rgb(211,13,17)" rx="2" ry="2" />
+<text  x="37.74" y="335.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::(anonymous namespace)::contact (7,518,795 period weight, 0.63%)</title><rect x="591.3" y="357" width="7.5" height="15.0" fill="rgb(249,225,34)" rx="2" ry="2" />
+<text  x="594.34" y="367.5" ></text>
+</g>
+<g >
+<title>std::tuple&lt;unsigned long&amp;, std::pmr::memory_resource&amp;&gt;::tuple&lt;true, true&gt; (5,012,530 period weight, 0.42%)</title><rect x="334.1" y="261" width="4.9" height="15.0" fill="rgb(246,114,3)" rx="2" ry="2" />
+<text  x="337.07" y="271.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (5,012,530 period weight, 0.42%)</title><rect x="621.0" y="309" width="5.0" height="15.0" fill="rgb(231,58,43)" rx="2" ry="2" />
+<text  x="624.03" y="319.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;double, std::pmr::polymorphic_allocator&lt;double&gt; &gt;::reserve (7,518,795 period weight, 0.63%)</title><rect x="673.0" y="389" width="7.4" height="15.0" fill="rgb(240,93,1)" rx="2" ry="2" />
+<text  x="675.98" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticFieldID (10,025,060 period weight, 0.84%)</title><rect x="576.5" y="341" width="9.9" height="15.0" fill="rgb(233,122,51)" rx="2" ry="2" />
+<text  x="579.50" y="351.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="1026.7" y="309" width="5.0" height="15.0" fill="rgb(214,215,9)" rx="2" ry="2" />
+<text  x="1029.73" y="319.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (10,025,060 period weight, 0.84%)</title><rect x="964.9" y="309" width="9.9" height="15.0" fill="rgb(246,94,43)" rx="2" ry="2" />
+<text  x="967.88" y="319.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (5,012,530 period weight, 0.42%)</title><rect x="311.8" y="341" width="5.0" height="15.0" fill="rgb(211,12,10)" rx="2" ry="2" />
+<text  x="314.80" y="351.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallIntMethod (12,531,325 period weight, 1.05%)</title><rect x="398.4" y="405" width="12.4" height="15.0" fill="rgb(225,149,5)" rx="2" ry="2" />
+<text  x="401.39" y="415.5" ></text>
+</g>
+<g >
+<title>Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_createProjectedValue (804,511,065 period weight, 67.30%)</title><rect x="61.9" y="485" width="794.1" height="15.0" fill="rgb(208,112,45)" rx="2" ry="2" />
+<text  x="64.95" y="495.5" >Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_createProjectedValue</text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (7,518,795 period weight, 0.63%)</title><rect x="930.3" y="389" width="7.4" height="15.0" fill="rgb(248,192,27)" rx="2" ry="2" />
+<text  x="933.25" y="399.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (5,012,530 period weight, 0.42%)</title><rect x="126.3" y="325" width="4.9" height="15.0" fill="rgb(252,134,42)" rx="2" ry="2" />
+<text  x="129.27" y="335.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::movement_detail::CatalogueStorage const&gt;::~shared_ptr (12,531,325 period weight, 1.05%)</title><rect x="856.0" y="389" width="12.4" height="15.0" fill="rgb(205,190,14)" rx="2" ry="2" />
+<text  x="859.04" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallStaticObjectMethod (5,012,530 period weight, 0.42%)</title><rect x="992.1" y="373" width="4.9" height="15.0" fill="rgb(241,31,45)" rx="2" ry="2" />
+<text  x="995.10" y="383.5" ></text>
+</g>
+<g >
+<title>jni_CallStaticVoidMethodV (10,025,060 period weight, 0.84%)</title><rect x="1140.5" y="373" width="9.9" height="15.0" fill="rgb(230,151,10)" rx="2" ry="2" />
+<text  x="1143.52" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::MovementCatalogue::~MovementCatalogue (12,531,325 period weight, 1.05%)</title><rect x="856.0" y="405" width="12.4" height="15.0" fill="rgb(242,82,39)" rx="2" ry="2" />
+<text  x="859.04" y="415.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (5,012,530 period weight, 0.42%)</title><rect x="1068.8" y="373" width="4.9" height="15.0" fill="rgb(250,123,19)" rx="2" ry="2" />
+<text  x="1071.78" y="383.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallBooleanMethod (10,025,060 period weight, 0.84%)</title><rect x="982.2" y="373" width="9.9" height="15.0" fill="rgb(215,110,24)" rx="2" ry="2" />
+<text  x="985.20" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::optionalValue (10,025,060 period weight, 0.84%)</title><rect x="598.8" y="373" width="9.9" height="15.0" fill="rgb(251,130,40)" rx="2" ry="2" />
+<text  x="601.76" y="383.5" ></text>
+</g>
+<g >
+<title>jni_GetStaticFieldID (10,025,060 period weight, 0.84%)</title><rect x="576.5" y="325" width="9.9" height="15.0" fill="rgb(227,225,34)" rx="2" ry="2" />
+<text  x="579.50" y="335.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (5,012,530 period weight, 0.42%)</title><rect x="613.6" y="341" width="5.0" height="15.0" fill="rgb(217,171,32)" rx="2" ry="2" />
+<text  x="616.61" y="351.5" ></text>
+</g>
+<g >
+<title>Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_controlsValue::{lambda (47,619,035 period weight, 3.98%)</title><rect x="12.5" y="437" width="47.0" height="15.0" fill="rgb(218,99,46)" rx="2" ry="2" />
+<text  x="15.47" y="447.5" >Java..</text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::QuotaResource&gt; &gt;::construct&lt;rgn::QuotaResource, unsigned long&amp;, std::pmr::memory_resource&amp;&gt; (5,012,530 period weight, 0.42%)</title><rect x="334.1" y="325" width="4.9" height="15.0" fill="rgb(240,72,51)" rx="2" ry="2" />
+<text  x="337.07" y="335.5" ></text>
+</g>
+<g >
+<title>all (1,195,488,405 period weight, 100%)</title><rect x="10.0" y="501" width="1180.0" height="15.0" fill="rgb(232,26,41)" rx="2" ry="2" />
+<text  x="13.00" y="511.5" ></text>
+</g>
+<g >
+<title>char* std::__uninitialized_move_if_noexcept_a&lt;char*, char*, std::pmr::polymorphic_allocator&lt;char&gt; &gt; (5,012,530 period weight, 0.42%)</title><rect x="744.7" y="357" width="5.0" height="15.0" fill="rgb(242,93,24)" rx="2" ry="2" />
+<text  x="747.72" y="367.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (5,012,530 period weight, 0.42%)</title><rect x="138.6" y="341" width="5.0" height="15.0" fill="rgb(210,192,24)" rx="2" ry="2" />
+<text  x="141.64" y="351.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_base&lt;rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Variant_base&lt;0ul&gt; (17,543,855 period weight, 1.47%)</title><rect x="440.4" y="357" width="17.4" height="15.0" fill="rgb(232,68,8)" rx="2" ry="2" />
+<text  x="443.44" y="367.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (5,012,530 period weight, 0.42%)</title><rect x="700.2" y="341" width="4.9" height="15.0" fill="rgb(248,6,46)" rx="2" ry="2" />
+<text  x="703.19" y="351.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::get_jmethod_id (5,012,530 period weight, 0.42%)</title><rect x="930.3" y="325" width="4.9" height="15.0" fill="rgb(219,229,1)" rx="2" ry="2" />
+<text  x="933.25" y="335.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::report (85,213,010 period weight, 7.13%)</title><rect x="148.5" y="421" width="84.1" height="15.0" fill="rgb(218,43,1)" rx="2" ry="2" />
+<text  x="151.53" y="431.5" >rgn_java:..</text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (7,518,795 period weight, 0.63%)</title><rect x="131.2" y="357" width="7.4" height="15.0" fill="rgb(244,6,12)" rx="2" ry="2" />
+<text  x="134.22" y="367.5" ></text>
+</g>
+<g >
+<title>SystemDictionary::resolve_or_fail (5,012,530 period weight, 0.42%)</title><rect x="180.7" y="325" width="4.9" height="15.0" fill="rgb(234,187,19)" rx="2" ry="2" />
+<text  x="183.69" y="335.5" ></text>
+</g>
+<g >
+<title>Java_rgn_internal_jni_navigation_search_RawJni_ownerCallActive (5,012,530 period weight, 0.42%)</title><rect x="1185.1" y="485" width="4.9" height="15.0" fill="rgb(209,25,26)" rx="2" ry="2" />
+<text  x="1188.05" y="495.5" ></text>
+</g>
+<g >
+<title>jni_CallStaticLongMethodV (5,012,530 period weight, 0.42%)</title><rect x="685.3" y="373" width="5.0" height="15.0" fill="rgb(219,84,12)" rx="2" ry="2" />
+<text  x="688.35" y="383.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (7,518,795 period weight, 0.63%)</title><rect x="650.7" y="373" width="7.4" height="15.0" fill="rgb(248,50,9)" rx="2" ry="2" />
+<text  x="653.71" y="383.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt;::~vector (10,025,060 period weight, 0.84%)</title><rect x="858.5" y="229" width="9.9" height="15.0" fill="rgb(216,57,19)" rx="2" ry="2" />
+<text  x="861.51" y="239.5" ></text>
+</g>
+<g >
+<title>Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_readValue (318,295,655 period weight, 26.62%)</title><rect x="870.9" y="485" width="314.2" height="15.0" fill="rgb(246,163,36)" rx="2" ry="2" />
+<text  x="873.88" y="495.5" >Java_rgn_internal_jni_movement_catalogue_N..</text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (5,012,530 period weight, 0.42%)</title><rect x="1110.8" y="357" width="5.0" height="15.0" fill="rgb(254,200,9)" rx="2" ry="2" />
+<text  x="1113.84" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::durations (30,075,180 period weight, 2.52%)</title><rect x="982.2" y="389" width="29.7" height="15.0" fill="rgb(205,4,36)" rx="2" ry="2" />
+<text  x="985.20" y="399.5" >rg..</text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_ctor_base&lt;false, rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Variant_storage&lt;0ul&gt; (15,037,590 period weight, 1.26%)</title><rect x="442.9" y="309" width="14.9" height="15.0" fill="rgb(217,55,1)" rx="2" ry="2" />
+<text  x="445.91" y="319.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumValue (5,012,530 period weight, 0.42%)</title><rect x="227.7" y="389" width="4.9" height="15.0" fill="rgb(238,167,45)" rx="2" ry="2" />
+<text  x="230.69" y="399.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; &gt;::construct&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input, rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; (10,025,060 period weight, 0.84%)</title><rect x="774.4" y="373" width="9.9" height="15.0" fill="rgb(244,65,12)" rx="2" ry="2" />
+<text  x="777.40" y="383.5" ></text>
+</g>
+<g >
+<title>get_method_id (5,012,530 period weight, 0.42%)</title><rect x="1061.4" y="341" width="4.9" height="15.0" fill="rgb(237,8,20)" rx="2" ry="2" />
+<text  x="1064.36" y="351.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (15,037,590 period weight, 1.26%)</title><rect x="519.6" y="325" width="14.8" height="15.0" fill="rgb(240,5,17)" rx="2" ry="2" />
+<text  x="522.60" y="335.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;rgn::SharedResourceAllocator&lt;rgn::movement_detail::CatalogueStorage&gt; &gt;::destroy&lt;rgn::movement_detail::CatalogueStorage&gt; (10,025,060 period weight, 0.84%)</title><rect x="858.5" y="309" width="9.9" height="15.0" fill="rgb(252,183,44)" rx="2" ry="2" />
+<text  x="861.51" y="319.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::optional (7,518,795 period weight, 0.63%)</title><rect x="1058.9" y="389" width="7.4" height="15.0" fill="rgb(231,148,2)" rx="2" ry="2" />
+<text  x="1061.89" y="399.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::CatalogueMovement const*, std::pmr::polymorphic_allocator&lt;rgn::CatalogueMovement const*&gt; &gt;::push_back (5,012,530 period weight, 0.42%)</title><rect x="353.9" y="405" width="4.9" height="15.0" fill="rgb(236,154,30)" rx="2" ry="2" />
+<text  x="356.86" y="415.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;rgn::SharedResourceAllocator&lt;rgn::movement_detail::CatalogueStorage&gt; &gt;::_S_destroy&lt;rgn::SharedResourceAllocator&lt;rgn::movement_detail::CatalogueStorage&gt;, rgn::movement_detail::CatalogueStorage&gt; (10,025,060 period weight, 0.84%)</title><rect x="858.5" y="293" width="9.9" height="15.0" fill="rgb(227,26,22)" rx="2" ry="2" />
+<text  x="861.51" y="303.5" ></text>
+</g>
+<g >
+<title>get_method_id (7,518,795 period weight, 0.63%)</title><rect x="116.4" y="341" width="7.4" height="15.0" fill="rgb(224,29,41)" rx="2" ry="2" />
+<text  x="119.37" y="351.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (10,025,060 period weight, 0.84%)</title><rect x="1150.4" y="357" width="9.9" height="15.0" fill="rgb(236,133,2)" rx="2" ry="2" />
+<text  x="1153.42" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::DefinitionReader::DefinitionReader (40,100,240 period weight, 3.35%)</title><rect x="462.7" y="405" width="39.6" height="15.0" fill="rgb(248,194,51)" rx="2" ry="2" />
+<text  x="465.70" y="415.5" >rgn..</text>
+</g>
+<g >
+<title>[perf-537.map] (7,518,795 period weight, 0.63%)</title><rect x="967.4" y="277" width="7.4" height="15.0" fill="rgb(230,130,52)" rx="2" ry="2" />
+<text  x="970.36" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::MovementCatalogueInput&amp; std::vector&lt;rgn::MovementCatalogueInput, std::pmr::polymorphic_allocator&lt;rgn::MovementCatalogueInput&gt; &gt;::emplace_back&lt;rgn::MovementCatalogueInput&gt; (10,025,060 period weight, 0.84%)</title><rect x="806.6" y="405" width="9.9" height="15.0" fill="rgb(253,195,14)" rx="2" ry="2" />
+<text  x="809.56" y="415.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::MovementCatalogue&gt;::operator= (7,518,795 period weight, 0.63%)</title><rect x="262.3" y="389" width="7.4" height="15.0" fill="rgb(244,8,40)" rx="2" ry="2" />
+<text  x="265.33" y="399.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_base&lt;rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Variant_base (17,543,855 period weight, 1.47%)</title><rect x="440.4" y="373" width="17.4" height="15.0" fill="rgb(254,16,30)" rx="2" ry="2" />
+<text  x="443.44" y="383.5" ></text>
+</g>
+<g >
+<title>SystemDictionary::resolve_or_fail (5,012,530 period weight, 0.42%)</title><rect x="1068.8" y="325" width="4.9" height="15.0" fill="rgb(225,157,6)" rx="2" ry="2" />
+<text  x="1071.78" y="335.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::build (32,581,445 period weight, 2.73%)</title><rect x="113.9" y="405" width="32.2" height="15.0" fill="rgb(206,108,43)" rx="2" ry="2" />
+<text  x="116.90" y="415.5" >rg..</text>
+</g>
+<g >
+<title>rgn::QuotaResource* std::uninitialized_construct_using_allocator&lt;rgn::QuotaResource, std::pmr::polymorphic_allocator&lt;rgn::QuotaResource&gt;, unsigned long&amp;, std::pmr::memory_resource&amp;&gt; (5,012,530 period weight, 0.42%)</title><rect x="334.1" y="293" width="4.9" height="15.0" fill="rgb(248,57,18)" rx="2" ry="2" />
+<text  x="337.07" y="303.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; const*, std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt; &gt; std::lower_bound&lt;__gnu_cxx::__normal_iterator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; const*, std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt; &gt;, std::basic_string_view&lt;char, std::char_traits&lt;char&gt; &gt;, rgn::MovementCatalogue::find (10,025,060 period weight, 0.84%)</title><rect x="880.8" y="405" width="9.9" height="15.0" fill="rgb(249,184,49)" rx="2" ry="2" />
+<text  x="883.78" y="415.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (5,012,530 period weight, 0.42%)</title><rect x="1152.9" y="309" width="4.9" height="15.0" fill="rgb(245,199,26)" rx="2" ry="2" />
+<text  x="1155.89" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::CatalogueAccess::create (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="101" width="4.9" height="15.0" fill="rgb(212,76,48)" rx="2" ry="2" />
+<text  x="866.46" y="111.5" ></text>
+</g>
+<g >
+<title>auto std::uninitialized_construct_using_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input, std::pmr::polymorphic_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt;, rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; (7,518,795 period weight, 0.63%)</title><rect x="776.9" y="261" width="7.4" height="15.0" fill="rgb(216,225,38)" rx="2" ry="2" />
+<text  x="779.88" y="271.5" ></text>
+</g>
+<g >
+<title>Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_destroyValue (15,037,590 period weight, 1.26%)</title><rect x="856.0" y="485" width="14.9" height="15.0" fill="rgb(233,114,28)" rx="2" ry="2" />
+<text  x="859.04" y="495.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (5,012,530 period weight, 0.42%)</title><rect x="1128.2" y="389" width="4.9" height="15.0" fill="rgb(210,149,54)" rx="2" ry="2" />
+<text  x="1131.16" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (10,025,060 period weight, 0.84%)</title><rect x="1011.9" y="373" width="9.9" height="15.0" fill="rgb(230,42,20)" rx="2" ry="2" />
+<text  x="1014.89" y="383.5" ></text>
+</g>
+<g >
+<title>jni_invoke_static (5,012,530 period weight, 0.42%)</title><rect x="685.3" y="357" width="5.0" height="15.0" fill="rgb(247,77,12)" rx="2" ry="2" />
+<text  x="688.35" y="367.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::detail::exceptionBoundary&lt;_jobject*, Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_readValue::{lambda (313,283,125 period weight, 26.21%)</title><rect x="875.8" y="453" width="309.3" height="15.0" fill="rgb(212,107,20)" rx="2" ry="2" />
+<text  x="878.83" y="463.5" >_jobject* rgn_java::jni::detail::exceptio..</text>
+</g>
+<g >
+<title>SymbolTable::new_symbol (5,012,530 period weight, 0.42%)</title><rect x="912.9" y="341" width="5.0" height="15.0" fill="rgb(212,189,14)" rx="2" ry="2" />
+<text  x="915.94" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::MovementBuilder::description (7,518,795 period weight, 0.63%)</title><rect x="284.6" y="389" width="7.4" height="15.0" fill="rgb(235,172,51)" rx="2" ry="2" />
+<text  x="287.59" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (15,037,590 period weight, 1.26%)</title><rect x="519.6" y="341" width="14.8" height="15.0" fill="rgb(206,222,41)" rx="2" ry="2" />
+<text  x="522.60" y="351.5" ></text>
+</g>
+<g >
+<title>decltype (7,518,795 period weight, 0.63%)</title><rect x="776.9" y="309" width="7.4" height="15.0" fill="rgb(213,229,15)" rx="2" ry="2" />
+<text  x="779.88" y="319.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (7,518,795 period weight, 0.63%)</title><rect x="42.2" y="309" width="7.4" height="15.0" fill="rgb(245,205,21)" rx="2" ry="2" />
+<text  x="45.16" y="319.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (22,556,385 period weight, 1.89%)</title><rect x="712.6" y="341" width="22.2" height="15.0" fill="rgb(241,162,6)" rx="2" ry="2" />
+<text  x="715.56" y="351.5" >J..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (5,012,530 period weight, 0.42%)</title><rect x="138.6" y="309" width="5.0" height="15.0" fill="rgb(229,139,24)" rx="2" ry="2" />
+<text  x="141.64" y="319.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (7,518,795 period weight, 0.63%)</title><rect x="579.0" y="309" width="7.4" height="15.0" fill="rgb(239,113,29)" rx="2" ry="2" />
+<text  x="581.97" y="319.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;_jobject*, _jobject*, _jobject*, long&gt; (17,543,855 period weight, 1.47%)</title><rect x="151.0" y="405" width="17.3" height="15.0" fill="rgb(207,207,25)" rx="2" ry="2" />
+<text  x="154.01" y="415.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;*, std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt; &gt;::__normal_iterator (5,012,530 period weight, 0.42%)</title><rect x="366.2" y="389" width="5.0" height="15.0" fill="rgb(212,131,54)" rx="2" ry="2" />
+<text  x="369.23" y="399.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (5,012,530 period weight, 0.42%)</title><rect x="118.8" y="325" width="5.0" height="15.0" fill="rgb(209,108,7)" rx="2" ry="2" />
+<text  x="121.85" y="335.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::description (65,162,890 period weight, 5.45%)</title><rect x="1011.9" y="405" width="64.3" height="15.0" fill="rgb(216,46,23)" rx="2" ry="2" />
+<text  x="1014.89" y="415.5" >rgn_jav..</text>
+</g>
+<g >
+<title>jni_invoke_static (10,025,060 period weight, 0.84%)</title><rect x="1093.5" y="357" width="9.9" height="15.0" fill="rgb(221,190,41)" rx="2" ry="2" />
+<text  x="1096.52" y="367.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (5,012,530 period weight, 0.42%)</title><rect x="700.2" y="325" width="4.9" height="15.0" fill="rgb(207,53,43)" rx="2" ry="2" />
+<text  x="703.19" y="335.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::invokeValue&lt;_jobject*, Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_controlsValue::{lambda (52,631,565 period weight, 4.40%)</title><rect x="10.0" y="469" width="51.9" height="15.0" fill="rgb(211,189,31)" rx="2" ry="2" />
+<text  x="13.00" y="479.5" >_jobj..</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::MovementModel const,  (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="53" width="4.9" height="15.0" fill="rgb(234,135,39)" rx="2" ry="2" />
+<text  x="866.46" y="63.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (5,012,530 period weight, 0.42%)</title><rect x="163.4" y="357" width="4.9" height="15.0" fill="rgb(207,68,52)" rx="2" ry="2" />
+<text  x="166.38" y="367.5" ></text>
+</g>
+<g >
+<title>find_class_from_class_loader (5,012,530 period weight, 0.42%)</title><rect x="180.7" y="341" width="4.9" height="15.0" fill="rgb(236,116,9)" rx="2" ry="2" />
+<text  x="183.69" y="351.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (5,012,530 period weight, 0.42%)</title><rect x="428.1" y="373" width="4.9" height="15.0" fill="rgb(231,16,0)" rx="2" ry="2" />
+<text  x="431.07" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumValue (5,012,530 period weight, 0.42%)</title><rect x="1053.9" y="373" width="5.0" height="15.0" fill="rgb(248,4,7)" rx="2" ry="2" />
+<text  x="1056.94" y="383.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::invoke&lt;_jobject*, (anonymous namespace)::createCatalogue (802,004,800 period weight, 67.09%)</title><rect x="61.9" y="469" width="791.7" height="15.0" fill="rgb(231,116,41)" rx="2" ry="2" />
+<text  x="64.95" y="479.5" >_jobject* rgn_java::jni::invoke&lt;_jobject*, (anonymous namespace)::createCatalogue</text>
+</g>
+<g >
+<title>rgn::MovementDescription::MovementDescription (5,012,530 period weight, 0.42%)</title><rect x="447.9" y="229" width="4.9" height="15.0" fill="rgb(246,105,54)" rx="2" ry="2" />
+<text  x="450.86" y="239.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallDoubleMethod (10,025,060 period weight, 0.84%)</title><rect x="640.8" y="389" width="9.9" height="15.0" fill="rgb(206,41,12)" rx="2" ry="2" />
+<text  x="643.82" y="399.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (5,012,530 period weight, 0.42%)</title><rect x="707.6" y="325" width="5.0" height="15.0" fill="rgb(225,188,17)" rx="2" ry="2" />
+<text  x="710.61" y="335.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (5,012,530 period weight, 0.42%)</title><rect x="833.8" y="389" width="4.9" height="15.0" fill="rgb(252,214,43)" rx="2" ry="2" />
+<text  x="836.77" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::CatalogueMovement::CatalogueMovement (17,543,855 period weight, 1.47%)</title><rect x="292.0" y="373" width="17.3" height="15.0" fill="rgb(227,175,18)" rx="2" ry="2" />
+<text  x="295.01" y="383.5" ></text>
+</g>
+<g >
+<title>SymbolTable::new_symbol (5,012,530 period weight, 0.42%)</title><rect x="153.5" y="357" width="4.9" height="15.0" fill="rgb(254,165,38)" rx="2" ry="2" />
+<text  x="156.48" y="367.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (10,025,060 period weight, 0.84%)</title><rect x="217.8" y="373" width="9.9" height="15.0" fill="rgb(254,34,47)" rx="2" ry="2" />
+<text  x="220.80" y="383.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (5,012,530 period weight, 0.42%)</title><rect x="158.4" y="373" width="5.0" height="15.0" fill="rgb(228,2,28)" rx="2" ry="2" />
+<text  x="161.43" y="383.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (12,531,325 period weight, 1.05%)</title><rect x="1034.2" y="357" width="12.3" height="15.0" fill="rgb(237,15,4)" rx="2" ry="2" />
+<text  x="1037.15" y="367.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_assign_base&lt;false, rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Move_assign_base (5,012,530 period weight, 0.42%)</title><rect x="776.9" y="181" width="4.9" height="15.0" fill="rgb(214,50,53)" rx="2" ry="2" />
+<text  x="779.88" y="191.5" ></text>
+</g>
+<g >
+<title>SymbolTable::new_symbol (5,012,530 period weight, 0.42%)</title><rect x="168.3" y="357" width="5.0" height="15.0" fill="rgb(242,20,6)" rx="2" ry="2" />
+<text  x="171.32" y="367.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::movement_detail::CatalogueStorage const,  (12,531,325 period weight, 1.05%)</title><rect x="856.0" y="373" width="12.4" height="15.0" fill="rgb(240,88,23)" rx="2" ry="2" />
+<text  x="859.04" y="383.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (12,531,325 period weight, 1.05%)</title><rect x="81.7" y="357" width="12.4" height="15.0" fill="rgb(247,169,5)" rx="2" ry="2" />
+<text  x="84.74" y="367.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (5,012,530 period weight, 0.42%)</title><rect x="1110.8" y="341" width="5.0" height="15.0" fill="rgb(230,139,38)" rx="2" ry="2" />
+<text  x="1113.84" y="351.5" ></text>
+</g>
+<g >
+<title>int rgn_java::jni::detail::exceptionBoundary&lt;int, Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_destroyValue::{lambda (12,531,325 period weight, 1.05%)</title><rect x="856.0" y="453" width="12.4" height="15.0" fill="rgb(236,120,42)" rx="2" ry="2" />
+<text  x="859.04" y="463.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::pmr::polymorphic_allocator&lt;char&gt; &gt;::basic_string (7,518,795 period weight, 0.63%)</title><rect x="292.0" y="341" width="7.4" height="15.0" fill="rgb(226,75,32)" rx="2" ry="2" />
+<text  x="295.01" y="351.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (30,075,180 period weight, 2.52%)</title><rect x="71.8" y="405" width="29.7" height="15.0" fill="rgb(211,129,20)" rx="2" ry="2" />
+<text  x="74.84" y="415.5" >JN..</text>
+</g>
+<g >
+<title>rgn::movement_detail::CatalogueStorage::~CatalogueStorage (10,025,060 period weight, 0.84%)</title><rect x="858.5" y="245" width="9.9" height="15.0" fill="rgb(241,220,20)" rx="2" ry="2" />
+<text  x="861.51" y="255.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (5,012,530 period weight, 0.42%)</title><rect x="428.1" y="389" width="4.9" height="15.0" fill="rgb(206,48,47)" rx="2" ry="2" />
+<text  x="431.07" y="399.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (5,012,530 period weight, 0.42%)</title><rect x="630.9" y="293" width="5.0" height="15.0" fill="rgb(216,82,9)" rx="2" ry="2" />
+<text  x="633.92" y="303.5" ></text>
+</g>
+<g >
+<title>FieldInfoReader::read_field_info (7,518,795 period weight, 0.63%)</title><rect x="544.3" y="277" width="7.5" height="15.0" fill="rgb(221,102,10)" rx="2" ry="2" />
+<text  x="547.34" y="287.5" ></text>
+</g>
+<g >
+<title>std::variant&lt;rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::variant (17,543,855 period weight, 1.47%)</title><rect x="440.4" y="389" width="17.4" height="15.0" fill="rgb(247,165,15)" rx="2" ry="2" />
+<text  x="443.44" y="399.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt;::destroy&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="197" width="4.9" height="15.0" fill="rgb(235,85,27)" rx="2" ry="2" />
+<text  x="866.46" y="207.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (15,037,590 period weight, 1.26%)</title><rect x="539.4" y="325" width="14.8" height="15.0" fill="rgb(230,80,1)" rx="2" ry="2" />
+<text  x="542.39" y="335.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::invoke&lt;_jobject*, Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_readValue::{lambda (315,789,390 period weight, 26.42%)</title><rect x="873.4" y="469" width="311.7" height="15.0" fill="rgb(214,131,30)" rx="2" ry="2" />
+<text  x="876.35" y="479.5" >_jobject* rgn_java::jni::invoke&lt;_jobject*,..</text>
+</g>
+<g >
+<title>std::_Sp_counted_deleter&lt;rgn::CatalogueMovement*, rgn::movement_detail::CatalogueAccess::create (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="117" width="4.9" height="15.0" fill="rgb(215,71,13)" rx="2" ry="2" />
+<text  x="866.46" y="127.5" ></text>
+</g>
+<g >
+<title>SystemDictionary::resolve_or_fail (5,012,530 period weight, 0.42%)</title><rect x="925.3" y="341" width="5.0" height="15.0" fill="rgb(251,21,34)" rx="2" ry="2" />
+<text  x="928.30" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::CatalogueMovement const*&amp; std::vector&lt;rgn::CatalogueMovement const*, std::pmr::polymorphic_allocator&lt;rgn::CatalogueMovement const*&gt; &gt;::emplace_back&lt;rgn::CatalogueMovement const*&gt; (5,012,530 period weight, 0.42%)</title><rect x="353.9" y="389" width="4.9" height="15.0" fill="rgb(248,104,29)" rx="2" ry="2" />
+<text  x="356.86" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (10,025,060 period weight, 0.84%)</title><rect x="217.8" y="389" width="9.9" height="15.0" fill="rgb(239,210,15)" rx="2" ry="2" />
+<text  x="220.80" y="399.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_field (10,025,060 period weight, 0.84%)</title><rect x="541.9" y="309" width="9.9" height="15.0" fill="rgb(233,219,16)" rx="2" ry="2" />
+<text  x="544.87" y="319.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (7,518,795 period weight, 0.63%)</title><rect x="930.3" y="373" width="7.4" height="15.0" fill="rgb(214,49,16)" rx="2" ry="2" />
+<text  x="933.25" y="383.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (20,050,120 period weight, 1.68%)</title><rect x="715.0" y="261" width="19.8" height="15.0" fill="rgb(243,136,43)" rx="2" ry="2" />
+<text  x="718.03" y="271.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (5,012,530 period weight, 0.42%)</title><rect x="522.1" y="293" width="4.9" height="15.0" fill="rgb(252,159,16)" rx="2" ry="2" />
+<text  x="525.08" y="303.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;rgn::MovementCatalogue, std::_Optional_base&lt;rgn::MovementCatalogue, false, false&gt; &gt;::_M_is_engaged (5,012,530 period weight, 0.42%)</title><rect x="796.7" y="421" width="4.9" height="15.0" fill="rgb(210,218,38)" rx="2" ry="2" />
+<text  x="799.67" y="431.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::CatalogueMovement const&gt;&amp; std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt;::emplace_back&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; (5,012,530 period weight, 0.42%)</title><rect x="326.6" y="373" width="5.0" height="15.0" fill="rgb(237,171,9)" rx="2" ry="2" />
+<text  x="329.65" y="383.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (5,012,530 period weight, 0.42%)</title><rect x="1128.2" y="405" width="4.9" height="15.0" fill="rgb(210,86,26)" rx="2" ry="2" />
+<text  x="1131.16" y="415.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (7,518,795 period weight, 0.63%)</title><rect x="692.8" y="389" width="7.4" height="15.0" fill="rgb(217,83,30)" rx="2" ry="2" />
+<text  x="695.77" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::ExceptionCheck (5,012,530 period weight, 0.42%)</title><rect x="101.5" y="373" width="5.0" height="15.0" fill="rgb(230,220,52)" rx="2" ry="2" />
+<text  x="104.53" y="383.5" ></text>
+</g>
+<g >
+<title>jni_NewDirectByteBuffer (5,012,530 period weight, 0.42%)</title><rect x="1110.8" y="373" width="5.0" height="15.0" fill="rgb(246,48,40)" rx="2" ry="2" />
+<text  x="1113.84" y="383.5" ></text>
+</g>
+<g >
+<title>find_class_from_class_loader (5,012,530 period weight, 0.42%)</title><rect x="653.2" y="357" width="4.9" height="15.0" fill="rgb(225,197,34)" rx="2" ry="2" />
+<text  x="656.19" y="367.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;double, std::pmr::polymorphic_allocator&lt;double&gt; &gt;::operator= (7,518,795 period weight, 0.63%)</title><rect x="767.0" y="405" width="7.4" height="15.0" fill="rgb(237,77,29)" rx="2" ry="2" />
+<text  x="769.98" y="415.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumValue (32,581,445 period weight, 2.73%)</title><rect x="559.2" y="357" width="32.1" height="15.0" fill="rgb(222,206,34)" rx="2" ry="2" />
+<text  x="562.18" y="367.5" >rg..</text>
+</g>
+<g >
+<title>void std::sort&lt;__gnu_cxx::__normal_iterator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;*, std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt; &gt;, rgn::MovementCatalogueBuilder::build (10,025,060 period weight, 0.84%)</title><rect x="381.1" y="405" width="9.9" height="15.0" fill="rgb(211,47,7)" rx="2" ry="2" />
+<text  x="384.07" y="415.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_storage&lt;false, rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Variant_storage&lt;0ul&gt; (15,037,590 period weight, 1.26%)</title><rect x="442.9" y="277" width="14.9" height="15.0" fill="rgb(235,75,45)" rx="2" ry="2" />
+<text  x="445.91" y="287.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (5,012,530 period weight, 0.42%)</title><rect x="400.9" y="373" width="4.9" height="15.0" fill="rgb(231,6,33)" rx="2" ry="2" />
+<text  x="403.86" y="383.5" ></text>
+</g>
+<g >
+<title>std::variant&lt;rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::variant (5,012,530 period weight, 0.42%)</title><rect x="776.9" y="213" width="4.9" height="15.0" fill="rgb(239,59,44)" rx="2" ry="2" />
+<text  x="779.88" y="223.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumValue (7,518,795 period weight, 0.63%)</title><rect x="974.8" y="389" width="7.4" height="15.0" fill="rgb(247,49,9)" rx="2" ry="2" />
+<text  x="977.78" y="399.5" ></text>
+</g>
+<g >
+<title>Dictionary::find_class (5,012,530 period weight, 0.42%)</title><rect x="952.5" y="309" width="5.0" height="15.0" fill="rgb(216,13,41)" rx="2" ry="2" />
+<text  x="955.52" y="319.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;char&gt; &gt;::construct&lt;char&gt; (5,012,530 period weight, 0.42%)</title><rect x="1167.7" y="357" width="5.0" height="15.0" fill="rgb(219,190,27)" rx="2" ry="2" />
+<text  x="1170.74" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::CatalogueAccess::create (25,062,650 period weight, 2.10%)</title><rect x="292.0" y="389" width="24.8" height="15.0" fill="rgb(232,201,2)" rx="2" ry="2" />
+<text  x="295.01" y="399.5" >r..</text>
+</g>
+<g >
+<title>JavaThread::security_get_caller_class (5,012,530 period weight, 0.42%)</title><rect x="462.7" y="357" width="5.0" height="15.0" fill="rgb(234,35,4)" rx="2" ry="2" />
+<text  x="465.70" y="367.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (5,012,530 period weight, 0.42%)</title><rect x="1068.8" y="357" width="4.9" height="15.0" fill="rgb(251,200,25)" rx="2" ry="2" />
+<text  x="1071.78" y="367.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;double, double, double, double, double, double, int, _jobject*, _jobject*, _jobject*, _jobject*, unsigned char, _jobject*&gt; (20,050,120 period weight, 1.68%)</title><rect x="1011.9" y="389" width="19.8" height="15.0" fill="rgb(226,208,46)" rx="2" ry="2" />
+<text  x="1014.89" y="399.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (7,518,795 period weight, 0.63%)</title><rect x="628.4" y="309" width="7.5" height="15.0" fill="rgb(250,79,4)" rx="2" ry="2" />
+<text  x="631.45" y="319.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="707.6" y="293" width="5.0" height="15.0" fill="rgb(231,121,21)" rx="2" ry="2" />
+<text  x="710.61" y="303.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (7,518,795 period weight, 0.63%)</title><rect x="123.8" y="373" width="7.4" height="15.0" fill="rgb(244,107,23)" rx="2" ry="2" />
+<text  x="126.79" y="383.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (7,518,795 period weight, 0.63%)</title><rect x="727.4" y="213" width="7.4" height="15.0" fill="rgb(221,134,9)" rx="2" ry="2" />
+<text  x="730.40" y="223.5" ></text>
+</g>
+<g >
+<title>auto std::uses_allocator_construction_args&lt;rgn::QuotaResource, std::pmr::polymorphic_allocator&lt;rgn::QuotaResource&gt;, unsigned long&amp;, std::pmr::memory_resource&amp;&gt; (5,012,530 period weight, 0.42%)</title><rect x="334.1" y="277" width="4.9" height="15.0" fill="rgb(216,37,10)" rx="2" ry="2" />
+<text  x="337.07" y="287.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="707.6" y="245" width="5.0" height="15.0" fill="rgb(230,201,46)" rx="2" ry="2" />
+<text  x="710.61" y="255.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="1152.9" y="261" width="4.9" height="15.0" fill="rgb(242,17,38)" rx="2" ry="2" />
+<text  x="1155.89" y="271.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::status (12,531,325 period weight, 1.05%)</title><rect x="912.9" y="405" width="12.4" height="15.0" fill="rgb(226,170,2)" rx="2" ry="2" />
+<text  x="915.94" y="415.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::Input::Input (20,050,120 period weight, 1.68%)</title><rect x="440.4" y="405" width="19.8" height="15.0" fill="rgb(205,84,8)" rx="2" ry="2" />
+<text  x="443.44" y="415.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::readText (72,681,685 period weight, 6.08%)</title><rect x="682.9" y="405" width="71.7" height="15.0" fill="rgb(226,151,0)" rx="2" ry="2" />
+<text  x="685.87" y="415.5" >rgn_java..</text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::Input* std::uninitialized_construct_using_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input, std::pmr::polymorphic_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt;, rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; (7,518,795 period weight, 0.63%)</title><rect x="776.9" y="341" width="7.4" height="15.0" fill="rgb(225,158,41)" rx="2" ry="2" />
+<text  x="779.88" y="351.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;char, std::pmr::polymorphic_allocator&lt;char&gt; &gt;::resize (12,531,325 period weight, 1.05%)</title><rect x="742.2" y="389" width="12.4" height="15.0" fill="rgb(231,149,41)" rx="2" ry="2" />
+<text  x="745.24" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (7,518,795 period weight, 0.63%)</title><rect x="905.5" y="389" width="7.4" height="15.0" fill="rgb(240,44,54)" rx="2" ry="2" />
+<text  x="908.51" y="399.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input, std::pmr::polymorphic_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; &gt;::push_back (12,531,325 period weight, 1.05%)</title><rect x="774.4" y="405" width="12.4" height="15.0" fill="rgb(236,56,18)" rx="2" ry="2" />
+<text  x="777.40" y="415.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;char, std::pmr::polymorphic_allocator&lt;char&gt; &gt;::_M_default_append (7,518,795 period weight, 0.63%)</title><rect x="1167.7" y="389" width="7.5" height="15.0" fill="rgb(207,204,8)" rx="2" ry="2" />
+<text  x="1170.74" y="399.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="149" width="4.9" height="15.0" fill="rgb(219,202,23)" rx="2" ry="2" />
+<text  x="866.46" y="159.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (10,025,060 period weight, 0.84%)</title><rect x="1021.8" y="373" width="9.9" height="15.0" fill="rgb(235,218,0)" rx="2" ry="2" />
+<text  x="1024.78" y="383.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (5,012,530 period weight, 0.42%)</title><rect x="833.8" y="373" width="4.9" height="15.0" fill="rgb(213,128,19)" rx="2" ry="2" />
+<text  x="836.77" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::MovementCatalogueBuilder::build (60,150,360 period weight, 5.03%)</title><rect x="272.2" y="405" width="59.4" height="15.0" fill="rgb(227,203,13)" rx="2" ry="2" />
+<text  x="275.22" y="415.5" >rgn::M..</text>
+</g>
+<g >
+<title>jni_FindClass (7,518,795 period weight, 0.63%)</title><rect x="131.2" y="341" width="7.4" height="15.0" fill="rgb(227,122,15)" rx="2" ry="2" />
+<text  x="134.22" y="351.5" ></text>
+</g>
+<g >
+<title>SymbolTable::new_symbol (5,012,530 period weight, 0.42%)</title><rect x="613.6" y="325" width="5.0" height="15.0" fill="rgb(219,162,31)" rx="2" ry="2" />
+<text  x="616.61" y="335.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;char&gt;::construct&lt;char&gt; (5,012,530 period weight, 0.42%)</title><rect x="1167.7" y="341" width="5.0" height="15.0" fill="rgb(226,177,14)" rx="2" ry="2" />
+<text  x="1170.74" y="351.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::CatalogueMovement const&gt;::shared_ptr&lt;rgn::CatalogueMovement, rgn::movement_detail::CatalogueAccess::create (7,518,795 period weight, 0.63%)</title><rect x="309.3" y="373" width="7.5" height="15.0" fill="rgb(225,25,24)" rx="2" ry="2" />
+<text  x="312.33" y="383.5" ></text>
+</g>
+<g >
+<title>void std::__detail::__variant::__raw_idx_visit&lt;std::__detail::__variant::_Move_ctor_base&lt;false, rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Move_ctor_base (5,012,530 period weight, 0.42%)</title><rect x="776.9" y="133" width="4.9" height="15.0" fill="rgb(214,135,31)" rx="2" ry="2" />
+<text  x="779.88" y="143.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (5,012,530 period weight, 0.42%)</title><rect x="494.9" y="341" width="4.9" height="15.0" fill="rgb(216,50,29)" rx="2" ry="2" />
+<text  x="497.86" y="351.5" ></text>
+</g>
+<g >
+<title>find_class_from_class_loader (10,025,060 period weight, 0.84%)</title><rect x="17.4" y="341" width="9.9" height="15.0" fill="rgb(250,97,47)" rx="2" ry="2" />
+<text  x="20.42" y="351.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::detail::exceptionBoundary&lt;_jobject*, Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_controlsValue::{lambda (50,125,300 period weight, 4.19%)</title><rect x="12.5" y="453" width="49.4" height="15.0" fill="rgb(230,10,39)" rx="2" ry="2" />
+<text  x="15.47" y="463.5" >_job..</text>
+</g>
+<g >
+<title>jni_CallBooleanMethodV (5,012,530 period weight, 0.42%)</title><rect x="984.7" y="357" width="4.9" height="15.0" fill="rgb(241,161,39)" rx="2" ry="2" />
+<text  x="987.68" y="367.5" ></text>
+</g>
+<g >
+<title>Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_controlsValue (52,631,565 period weight, 4.40%)</title><rect x="10.0" y="485" width="51.9" height="15.0" fill="rgb(253,16,26)" rx="2" ry="2" />
+<text  x="13.00" y="495.5" >Java_..</text>
+</g>
+<g >
+<title>JavaCalls::call_helper (5,012,530 period weight, 0.42%)</title><rect x="898.1" y="341" width="4.9" height="15.0" fill="rgb(213,58,40)" rx="2" ry="2" />
+<text  x="901.09" y="351.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::generated::Codec&lt;rgn_java::jni::movement::catalogue::Controls&gt;::copy (47,619,035 period weight, 3.98%)</title><rect x="12.5" y="405" width="47.0" height="15.0" fill="rgb(250,159,33)" rx="2" ry="2" />
+<text  x="15.47" y="415.5" >rgn_..</text>
+</g>
+<g >
+<title>jni_invoke_static (5,012,530 period weight, 0.42%)</title><rect x="707.6" y="341" width="5.0" height="15.0" fill="rgb(235,176,33)" rx="2" ry="2" />
+<text  x="710.61" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::MovementCatalogueBuild::operator= (7,518,795 period weight, 0.63%)</title><rect x="262.3" y="405" width="7.4" height="15.0" fill="rgb(216,193,47)" rx="2" ry="2" />
+<text  x="265.33" y="415.5" ></text>
+</g>
+<g >
+<title>JavaThread::security_get_caller_class (5,012,530 period weight, 0.42%)</title><rect x="131.2" y="325" width="5.0" height="15.0" fill="rgb(226,192,53)" rx="2" ry="2" />
+<text  x="134.22" y="335.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::object (5,012,530 period weight, 0.42%)</title><rect x="502.3" y="389" width="4.9" height="15.0" fill="rgb(222,123,24)" rx="2" ry="2" />
+<text  x="505.29" y="399.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::copyEntry (197,994,935 period weight, 16.56%)</title><rect x="925.3" y="421" width="195.4" height="15.0" fill="rgb(223,135,36)" rx="2" ry="2" />
+<text  x="928.30" y="431.5" >rgn_java::jni::movement::..</text>
+</g>
+<g >
+<title>JavaCalls::call_helper (10,025,060 period weight, 0.84%)</title><rect x="1093.5" y="341" width="9.9" height="15.0" fill="rgb(252,3,6)" rx="2" ry="2" />
+<text  x="1096.52" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::MovementCatalogueBuilder::build (145,363,370 period weight, 12.16%)</title><rect x="247.5" y="421" width="143.5" height="15.0" fill="rgb(216,72,12)" rx="2" ry="2" />
+<text  x="250.48" y="431.5" >rgn::MovementCatal..</text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (7,518,795 period weight, 0.63%)</title><rect x="611.1" y="357" width="7.5" height="15.0" fill="rgb(253,198,21)" rx="2" ry="2" />
+<text  x="614.13" y="367.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;char, std::pmr::polymorphic_allocator&lt;char&gt; &gt;::_M_check_len (5,012,530 period weight, 0.42%)</title><rect x="749.7" y="357" width="4.9" height="15.0" fill="rgb(228,187,24)" rx="2" ry="2" />
+<text  x="752.66" y="367.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt;::push_back (5,012,530 period weight, 0.42%)</title><rect x="326.6" y="389" width="5.0" height="15.0" fill="rgb(245,225,2)" rx="2" ry="2" />
+<text  x="329.65" y="399.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (5,012,530 period weight, 0.42%)</title><rect x="984.7" y="341" width="4.9" height="15.0" fill="rgb(234,26,11)" rx="2" ry="2" />
+<text  x="987.68" y="351.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::optional (10,025,060 period weight, 0.84%)</title><rect x="903.0" y="405" width="9.9" height="15.0" fill="rgb(245,135,47)" rx="2" ry="2" />
+<text  x="906.04" y="415.5" ></text>
+</g>
+<g >
+<title>char* std::__uninitialized_default_n_a&lt;char*, unsigned long, std::pmr::polymorphic_allocator&lt;char&gt; &gt; (5,012,530 period weight, 0.42%)</title><rect x="1167.7" y="373" width="5.0" height="15.0" fill="rgb(251,77,11)" rx="2" ry="2" />
+<text  x="1170.74" y="383.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (15,037,590 period weight, 1.26%)</title><rect x="12.5" y="373" width="14.8" height="15.0" fill="rgb(229,78,49)" rx="2" ry="2" />
+<text  x="15.47" y="383.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_assign_base&lt;false, rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Variant_storage&lt;0ul&gt; (15,037,590 period weight, 1.26%)</title><rect x="442.9" y="325" width="14.9" height="15.0" fill="rgb(250,228,50)" rx="2" ry="2" />
+<text  x="445.91" y="335.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::object (5,012,530 period weight, 0.42%)</title><rect x="428.1" y="405" width="4.9" height="15.0" fill="rgb(239,204,36)" rx="2" ry="2" />
+<text  x="431.07" y="415.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticFieldID (5,012,530 period weight, 0.42%)</title><rect x="920.4" y="373" width="4.9" height="15.0" fill="rgb(249,157,5)" rx="2" ry="2" />
+<text  x="923.36" y="383.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticFieldID (5,012,530 period weight, 0.42%)</title><rect x="1046.5" y="373" width="5.0" height="15.0" fill="rgb(228,116,21)" rx="2" ry="2" />
+<text  x="1049.52" y="383.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (5,012,530 period weight, 0.42%)</title><rect x="898.1" y="389" width="4.9" height="15.0" fill="rgb(220,173,24)" rx="2" ry="2" />
+<text  x="901.09" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (15,037,590 period weight, 1.26%)</title><rect x="539.4" y="341" width="14.8" height="15.0" fill="rgb(245,211,17)" rx="2" ry="2" />
+<text  x="542.39" y="351.5" ></text>
+</g>
+<g >
+<title>jni_invoke_static (10,025,060 period weight, 0.84%)</title><rect x="1140.5" y="357" width="9.9" height="15.0" fill="rgb(246,16,21)" rx="2" ry="2" />
+<text  x="1143.52" y="367.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::QuotaResource&gt;::shared_ptr&lt;std::pmr::polymorphic_allocator&lt;rgn::QuotaResource&gt;, unsigned long&amp;, std::pmr::memory_resource&amp;&gt; (7,518,795 period weight, 0.63%)</title><rect x="334.1" y="389" width="7.4" height="15.0" fill="rgb(251,99,21)" rx="2" ry="2" />
+<text  x="337.07" y="399.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (10,025,060 period weight, 0.84%)</title><rect x="1150.4" y="341" width="9.9" height="15.0" fill="rgb(232,211,45)" rx="2" ry="2" />
+<text  x="1153.42" y="351.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Sequence::at (7,518,795 period weight, 0.63%)</title><rect x="660.6" y="389" width="7.4" height="15.0" fill="rgb(244,108,10)" rx="2" ry="2" />
+<text  x="663.61" y="399.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::CatalogueMovement const*, std::pmr::polymorphic_allocator&lt;rgn::CatalogueMovement const*&gt; &gt;::reserve (5,012,530 period weight, 0.42%)</title><rect x="358.8" y="405" width="5.0" height="15.0" fill="rgb(234,214,48)" rx="2" ry="2" />
+<text  x="361.81" y="415.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (22,556,385 period weight, 1.89%)</title><rect x="29.8" y="373" width="22.3" height="15.0" fill="rgb(205,161,33)" rx="2" ry="2" />
+<text  x="32.79" y="383.5" >J..</text>
+</g>
+<g >
+<title>JavaCalls::call_helper (20,050,120 period weight, 1.68%)</title><rect x="715.0" y="293" width="19.8" height="15.0" fill="rgb(227,103,44)" rx="2" ry="2" />
+<text  x="718.03" y="303.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (5,012,530 period weight, 0.42%)</title><rect x="334.1" y="357" width="4.9" height="15.0" fill="rgb(254,116,40)" rx="2" ry="2" />
+<text  x="337.07" y="367.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (7,518,795 period weight, 0.63%)</title><rect x="151.0" y="373" width="7.4" height="15.0" fill="rgb(247,148,6)" rx="2" ry="2" />
+<text  x="154.01" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Sequence::Sequence (7,518,795 period weight, 0.63%)</title><rect x="391.0" y="421" width="7.4" height="15.0" fill="rgb(208,136,22)" rx="2" ry="2" />
+<text  x="393.96" y="431.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt;::begin (5,012,530 period weight, 0.42%)</title><rect x="366.2" y="405" width="5.0" height="15.0" fill="rgb(231,179,46)" rx="2" ry="2" />
+<text  x="369.23" y="415.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="729.9" y="197" width="4.9" height="15.0" fill="rgb(209,24,36)" rx="2" ry="2" />
+<text  x="732.87" y="207.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::MovementCatalogue, false, false, false&gt;::operator= (7,518,795 period weight, 0.63%)</title><rect x="262.3" y="357" width="7.4" height="15.0" fill="rgb(249,185,25)" rx="2" ry="2" />
+<text  x="265.33" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::pending (5,012,530 period weight, 0.42%)</title><rect x="101.5" y="389" width="5.0" height="15.0" fill="rgb(242,150,39)" rx="2" ry="2" />
+<text  x="104.53" y="399.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::issueValue (10,025,060 period weight, 0.84%)</title><rect x="178.2" y="405" width="9.9" height="15.0" fill="rgb(205,151,44)" rx="2" ry="2" />
+<text  x="181.22" y="415.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewDirectByteBuffer (25,062,650 period weight, 2.10%)</title><rect x="712.6" y="373" width="24.7" height="15.0" fill="rgb(218,14,47)" rx="2" ry="2" />
+<text  x="715.56" y="383.5" >J..</text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="707.6" y="309" width="5.0" height="15.0" fill="rgb(213,71,0)" rx="2" ry="2" />
+<text  x="710.61" y="319.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (15,037,590 period weight, 1.26%)</title><rect x="959.9" y="373" width="14.9" height="15.0" fill="rgb(217,222,22)" rx="2" ry="2" />
+<text  x="962.94" y="383.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::generated::copyValue&lt;rgn_java::jni::movement::catalogue::Controls&gt; (47,619,035 period weight, 3.98%)</title><rect x="12.5" y="421" width="47.0" height="15.0" fill="rgb(238,117,15)" rx="2" ry="2" />
+<text  x="15.47" y="431.5" >_job..</text>
+</g>
+<g >
+<title>int rgn_java::jni::invoke&lt;int, Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_destroyValue::{lambda (15,037,590 period weight, 1.26%)</title><rect x="856.0" y="469" width="14.9" height="15.0" fill="rgb(233,43,20)" rx="2" ry="2" />
+<text  x="859.04" y="479.5" ></text>
+</g>
+<g >
+<title>Dictionary::find_class (5,012,530 period weight, 0.42%)</title><rect x="571.6" y="277" width="4.9" height="15.0" fill="rgb(221,32,26)" rx="2" ry="2" />
+<text  x="574.55" y="287.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (27,568,915 period weight, 2.31%)</title><rect x="462.7" y="373" width="27.2" height="15.0" fill="rgb(253,59,18)" rx="2" ry="2" />
+<text  x="465.70" y="383.5" >j..</text>
+</g>
+<g >
+<title>jni_FindClass (5,012,530 period weight, 0.42%)</title><rect x="974.8" y="357" width="4.9" height="15.0" fill="rgb(251,138,8)" rx="2" ry="2" />
+<text  x="977.78" y="367.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;long, long&gt; (5,012,530 period weight, 0.42%)</title><rect x="1076.2" y="389" width="5.0" height="15.0" fill="rgb(232,189,50)" rx="2" ry="2" />
+<text  x="1079.21" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewDirectByteBuffer (5,012,530 period weight, 0.42%)</title><rect x="1110.8" y="389" width="5.0" height="15.0" fill="rgb(215,4,34)" rx="2" ry="2" />
+<text  x="1113.84" y="399.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;*, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt; (5,012,530 period weight, 0.42%)</title><rect x="373.6" y="389" width="5.0" height="15.0" fill="rgb(241,195,13)" rx="2" ry="2" />
+<text  x="376.65" y="399.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Uninitialized&lt;rgn::MovementDescription, true&gt;::_Uninitialized&lt;&gt; (12,531,325 period weight, 1.05%)</title><rect x="445.4" y="245" width="12.4" height="15.0" fill="rgb(235,123,42)" rx="2" ry="2" />
+<text  x="448.39" y="255.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (5,012,530 period weight, 0.42%)</title><rect x="1110.8" y="325" width="5.0" height="15.0" fill="rgb(212,39,28)" rx="2" ry="2" />
+<text  x="1113.84" y="335.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::GravityTransfer&gt;::optional (5,012,530 period weight, 0.42%)</title><rect x="452.8" y="229" width="5.0" height="15.0" fill="rgb(232,212,47)" rx="2" ry="2" />
+<text  x="455.81" y="239.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (17,543,855 period weight, 1.47%)</title><rect x="717.5" y="229" width="17.3" height="15.0" fill="rgb(236,79,19)" rx="2" ry="2" />
+<text  x="720.51" y="239.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (7,518,795 period weight, 0.63%)</title><rect x="912.9" y="373" width="7.5" height="15.0" fill="rgb(235,144,46)" rx="2" ry="2" />
+<text  x="915.94" y="383.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt;::construct&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input, rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; (10,025,060 period weight, 0.84%)</title><rect x="774.4" y="357" width="9.9" height="15.0" fill="rgb(248,12,49)" rx="2" ry="2" />
+<text  x="777.40" y="367.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;double, _jobject*, _jobject*&gt; (25,062,650 period weight, 2.10%)</title><rect x="950.0" y="389" width="24.8" height="15.0" fill="rgb(219,71,48)" rx="2" ry="2" />
+<text  x="953.04" y="399.5" >_..</text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::movement_detail::CatalogueStorage&gt; (10,025,060 period weight, 0.84%)</title><rect x="858.5" y="277" width="9.9" height="15.0" fill="rgb(246,121,14)" rx="2" ry="2" />
+<text  x="861.51" y="287.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;_jobject*, _jobject*, long&gt; (10,025,060 period weight, 0.84%)</title><rect x="893.1" y="405" width="9.9" height="15.0" fill="rgb(253,64,36)" rx="2" ry="2" />
+<text  x="896.14" y="415.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;double const*, std::span&lt;double const, 18446744073709551615ul&gt; &gt;::operator++ (5,012,530 period weight, 0.42%)</title><rect x="945.1" y="389" width="4.9" height="15.0" fill="rgb(208,139,32)" rx="2" ry="2" />
+<text  x="948.09" y="399.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::(anonymous namespace)::contact (5,012,530 period weight, 0.42%)</title><rect x="1053.9" y="389" width="5.0" height="15.0" fill="rgb(245,24,16)" rx="2" ry="2" />
+<text  x="1056.94" y="399.5" ></text>
+</g>
+<g >
+<title>jni_GetStaticMethodID (5,012,530 period weight, 0.42%)</title><rect x="700.2" y="373" width="4.9" height="15.0" fill="rgb(251,179,50)" rx="2" ry="2" />
+<text  x="703.19" y="383.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (7,518,795 period weight, 0.63%)</title><rect x="116.4" y="357" width="7.4" height="15.0" fill="rgb(217,47,13)" rx="2" ry="2" />
+<text  x="119.37" y="367.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (12,531,325 period weight, 1.05%)</title><rect x="962.4" y="341" width="12.4" height="15.0" fill="rgb(251,191,12)" rx="2" ry="2" />
+<text  x="965.41" y="351.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (5,012,530 period weight, 0.42%)</title><rect x="200.5" y="341" width="4.9" height="15.0" fill="rgb(232,6,10)" rx="2" ry="2" />
+<text  x="203.48" y="351.5" ></text>
+</g>
+<g >
+<title>jni_CallStaticObjectMethodV (12,531,325 period weight, 1.05%)</title><rect x="1091.0" y="373" width="12.4" height="15.0" fill="rgb(227,126,26)" rx="2" ry="2" />
+<text  x="1094.05" y="383.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;char, std::pmr::polymorphic_allocator&lt;char&gt; &gt;::resize (7,518,795 period weight, 0.63%)</title><rect x="1167.7" y="405" width="7.5" height="15.0" fill="rgb(218,128,34)" rx="2" ry="2" />
+<text  x="1170.74" y="415.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (5,012,530 period weight, 0.42%)</title><rect x="126.3" y="357" width="4.9" height="15.0" fill="rgb(254,197,27)" rx="2" ry="2" />
+<text  x="129.27" y="367.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallStaticLongMethod (5,012,530 period weight, 0.42%)</title><rect x="1123.2" y="405" width="5.0" height="15.0" fill="rgb(235,77,3)" rx="2" ry="2" />
+<text  x="1126.21" y="415.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::readOptionalDouble (20,050,120 period weight, 1.68%)</title><rect x="608.7" y="373" width="19.7" height="15.0" fill="rgb(238,186,53)" rx="2" ry="2" />
+<text  x="611.66" y="383.5" ></text>
+</g>
+<g >
+<title>SymbolTable::do_lookup (5,012,530 period weight, 0.42%)</title><rect x="153.5" y="341" width="4.9" height="15.0" fill="rgb(211,51,22)" rx="2" ry="2" />
+<text  x="156.48" y="351.5" ></text>
+</g>
+<g >
+<title>jni_NewDirectByteBuffer (25,062,650 period weight, 2.10%)</title><rect x="712.6" y="357" width="24.7" height="15.0" fill="rgb(226,163,50)" rx="2" ry="2" />
+<text  x="715.56" y="367.5" >j..</text>
+</g>
+<g >
+<title>SystemDictionary::resolve_or_fail (5,012,530 period weight, 0.42%)</title><rect x="653.2" y="341" width="4.9" height="15.0" fill="rgb(247,80,33)" rx="2" ry="2" />
+<text  x="656.19" y="351.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::CatalogueMovement const&gt;::~shared_ptr (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="181" width="4.9" height="15.0" fill="rgb(224,86,41)" rx="2" ry="2" />
+<text  x="866.46" y="191.5" ></text>
+</g>
+<g >
+<title>get_method_id (7,518,795 period weight, 0.63%)</title><rect x="492.4" y="357" width="7.4" height="15.0" fill="rgb(209,214,37)" rx="2" ry="2" />
+<text  x="495.39" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::Input* std::__invoke_impl&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input*, std::uninitialized_construct_using_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input, std::pmr::polymorphic_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt;, rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; (7,518,795 period weight, 0.63%)</title><rect x="776.9" y="277" width="7.4" height="15.0" fill="rgb(233,171,43)" rx="2" ry="2" />
+<text  x="779.88" y="287.5" ></text>
+</g>
+<g >
+<title>jni_invoke_static (5,012,530 period weight, 0.42%)</title><rect x="992.1" y="341" width="4.9" height="15.0" fill="rgb(215,180,10)" rx="2" ry="2" />
+<text  x="995.10" y="351.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (20,050,120 period weight, 1.68%)</title><rect x="715.0" y="277" width="19.8" height="15.0" fill="rgb(226,210,11)" rx="2" ry="2" />
+<text  x="718.03" y="287.5" ></text>
+</g>
+<g >
+<title>decltype (7,518,795 period weight, 0.63%)</title><rect x="776.9" y="325" width="7.4" height="15.0" fill="rgb(214,16,45)" rx="2" ry="2" />
+<text  x="779.88" y="335.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="1152.9" y="293" width="4.9" height="15.0" fill="rgb(253,36,4)" rx="2" ry="2" />
+<text  x="1155.89" y="303.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (5,012,530 period weight, 0.42%)</title><rect x="163.4" y="373" width="4.9" height="15.0" fill="rgb(207,154,20)" rx="2" ry="2" />
+<text  x="166.38" y="383.5" ></text>
+</g>
+<g >
+<title>G1BarrierSet::write_region (5,012,530 period weight, 0.42%)</title><rect x="969.8" y="213" width="5.0" height="15.0" fill="rgb(251,174,25)" rx="2" ry="2" />
+<text  x="972.83" y="223.5" ></text>
+</g>
+<g >
+<title>bool __gnu_cxx::__ops::_Iter_comp_val&lt;rgn::MovementCatalogue::find (7,518,795 period weight, 0.63%)</title><rect x="880.8" y="373" width="7.4" height="15.0" fill="rgb(248,177,43)" rx="2" ry="2" />
+<text  x="883.78" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::durations (40,100,240 period weight, 3.35%)</title><rect x="640.8" y="405" width="39.6" height="15.0" fill="rgb(210,126,30)" rx="2" ry="2" />
+<text  x="643.82" y="415.5" >rgn..</text>
+</g>
+<g >
+<title>jni_NewObjectV (22,556,385 period weight, 1.89%)</title><rect x="712.6" y="325" width="22.2" height="15.0" fill="rgb(247,89,25)" rx="2" ry="2" />
+<text  x="715.56" y="335.5" >j..</text>
+</g>
+<g >
+<title>JavaThread::security_get_caller_class (5,012,530 period weight, 0.42%)</title><rect x="1036.6" y="341" width="5.0" height="15.0" fill="rgb(212,85,41)" rx="2" ry="2" />
+<text  x="1039.62" y="351.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_assign_base&lt;false, rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Copy_assign_base (5,012,530 period weight, 0.42%)</title><rect x="776.9" y="165" width="4.9" height="15.0" fill="rgb(234,214,40)" rx="2" ry="2" />
+<text  x="779.88" y="175.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::MovementModel const&gt; rgn::(anonymous namespace)::allocateInterpreter&lt;rgn::SharedResourceAllocator&lt;rgn::(anonymous namespace)::Interpreter&gt; &gt; (7,518,795 period weight, 0.63%)</title><rect x="316.8" y="373" width="7.4" height="15.0" fill="rgb(249,213,8)" rx="2" ry="2" />
+<text  x="319.75" y="383.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="707.6" y="277" width="5.0" height="15.0" fill="rgb(249,52,36)" rx="2" ry="2" />
+<text  x="710.61" y="287.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (5,012,530 period weight, 0.42%)</title><rect x="833.8" y="405" width="4.9" height="15.0" fill="rgb(225,212,23)" rx="2" ry="2" />
+<text  x="836.77" y="415.5" ></text>
+</g>
+<g >
+<title>find_class_from_class_loader (5,012,530 period weight, 0.42%)</title><rect x="1068.8" y="341" width="4.9" height="15.0" fill="rgb(241,172,20)" rx="2" ry="2" />
+<text  x="1071.78" y="351.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (10,025,060 period weight, 0.84%)</title><rect x="1140.5" y="341" width="9.9" height="15.0" fill="rgb(229,157,50)" rx="2" ry="2" />
+<text  x="1143.52" y="351.5" ></text>
+</g>
+<g >
+<title>find_class_from_class_loader (7,518,795 period weight, 0.63%)</title><rect x="482.5" y="357" width="7.4" height="15.0" fill="rgb(244,67,48)" rx="2" ry="2" />
+<text  x="485.49" y="367.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::MovementCatalogue&gt;::_M_move_assign (5,012,530 period weight, 0.42%)</title><rect x="264.8" y="325" width="4.9" height="15.0" fill="rgb(217,148,28)" rx="2" ry="2" />
+<text  x="267.80" y="335.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::generationValue (67,669,155 period weight, 5.66%)</title><rect x="945.1" y="405" width="66.8" height="15.0" fill="rgb(249,181,17)" rx="2" ry="2" />
+<text  x="948.09" y="415.5" >rgn_jav..</text>
+</g>
+<g >
+<title>[perf-537.map] (7,518,795 period weight, 0.63%)</title><rect x="967.4" y="245" width="7.4" height="15.0" fill="rgb(244,3,29)" rx="2" ry="2" />
+<text  x="970.36" y="255.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumMatches (7,518,795 period weight, 0.63%)</title><rect x="591.3" y="341" width="7.5" height="15.0" fill="rgb(241,67,2)" rx="2" ry="2" />
+<text  x="594.34" y="351.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (5,012,530 period weight, 0.42%)</title><rect x="126.3" y="341" width="4.9" height="15.0" fill="rgb(210,193,54)" rx="2" ry="2" />
+<text  x="129.27" y="351.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_ptr_inplace&lt;rgn::QuotaResource, std::pmr::polymorphic_allocator&lt;rgn::QuotaResource&gt;,  (5,012,530 period weight, 0.42%)</title><rect x="334.1" y="341" width="4.9" height="15.0" fill="rgb(232,133,44)" rx="2" ry="2" />
+<text  x="337.07" y="351.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::pmr::polymorphic_allocator&lt;char&gt; &gt;::basic_string (5,012,530 period weight, 0.42%)</title><rect x="294.5" y="325" width="4.9" height="15.0" fill="rgb(227,98,8)" rx="2" ry="2" />
+<text  x="297.49" y="335.5" ></text>
+</g>
+<g >
+<title>decltype (5,012,530 period weight, 0.42%)</title><rect x="776.9" y="117" width="4.9" height="15.0" fill="rgb(236,50,53)" rx="2" ry="2" />
+<text  x="779.88" y="127.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (5,012,530 period weight, 0.42%)</title><rect x="898.1" y="357" width="4.9" height="15.0" fill="rgb(251,63,14)" rx="2" ry="2" />
+<text  x="901.09" y="367.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="1026.7" y="293" width="5.0" height="15.0" fill="rgb(208,23,46)" rx="2" ry="2" />
+<text  x="1029.73" y="303.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallStaticVoidMethod (7,518,795 period weight, 0.63%)</title><rect x="705.1" y="373" width="7.5" height="15.0" fill="rgb(216,59,48)" rx="2" ry="2" />
+<text  x="708.14" y="383.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; const*, std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt; &gt; std::__lower_bound&lt;__gnu_cxx::__normal_iterator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; const*, std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt; &gt;, std::basic_string_view&lt;char, std::char_traits&lt;char&gt; &gt;, __gnu_cxx::__ops::_Iter_comp_val&lt;rgn::MovementCatalogue::find (7,518,795 period weight, 0.63%)</title><rect x="880.8" y="389" width="7.4" height="15.0" fill="rgb(248,225,40)" rx="2" ry="2" />
+<text  x="883.78" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallStaticObjectMethod (12,531,325 period weight, 1.05%)</title><rect x="1091.0" y="389" width="12.4" height="15.0" fill="rgb(218,27,9)" rx="2" ry="2" />
+<text  x="1094.05" y="399.5" ></text>
+</g>
+<g >
+<title>jni_CallObjectMethodV (5,012,530 period weight, 0.42%)</title><rect x="433.0" y="373" width="5.0" height="15.0" fill="rgb(228,58,38)" rx="2" ry="2" />
+<text  x="436.02" y="383.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::MovementCatalogueInput, std::pmr::polymorphic_allocator&lt;rgn::MovementCatalogueInput&gt; &gt;::~vector (5,012,530 period weight, 0.42%)</title><rect x="821.4" y="421" width="5.0" height="15.0" fill="rgb(240,70,28)" rx="2" ry="2" />
+<text  x="824.40" y="431.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;double, std::pmr::polymorphic_allocator&lt;double&gt; &gt;::vector&lt;__gnu_cxx::__normal_iterator&lt;double const*, std::span&lt;double const, 18446744073709551615ul&gt; &gt;, void&gt; (5,012,530 period weight, 0.42%)</title><rect x="304.4" y="357" width="4.9" height="15.0" fill="rgb(245,7,49)" rx="2" ry="2" />
+<text  x="307.38" y="367.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticFieldID (5,012,530 period weight, 0.42%)</title><rect x="227.7" y="373" width="4.9" height="15.0" fill="rgb(213,92,14)" rx="2" ry="2" />
+<text  x="230.69" y="383.5" ></text>
+</g>
+<g >
+<title>auto rgn::MovementCatalogue::find (7,518,795 period weight, 0.63%)</title><rect x="880.8" y="357" width="7.4" height="15.0" fill="rgb(244,176,6)" rx="2" ry="2" />
+<text  x="883.78" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::readRevision (5,012,530 period weight, 0.42%)</title><rect x="833.8" y="437" width="4.9" height="15.0" fill="rgb(218,85,8)" rx="2" ry="2" />
+<text  x="836.77" y="447.5" ></text>
+</g>
+<g >
+<title>SystemDictionary::resolve_or_fail (5,012,530 period weight, 0.42%)</title><rect x="571.6" y="293" width="4.9" height="15.0" fill="rgb(222,157,41)" rx="2" ry="2" />
+<text  x="574.55" y="303.5" ></text>
+</g>
+<g >
+<title>jni_GetStaticFieldID (5,012,530 period weight, 0.42%)</title><rect x="227.7" y="357" width="4.9" height="15.0" fill="rgb(236,2,37)" rx="2" ry="2" />
+<text  x="230.69" y="367.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="514.7" y="357" width="4.9" height="15.0" fill="rgb(209,123,32)" rx="2" ry="2" />
+<text  x="517.65" y="367.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::MovementCatalogue, true, false, false&gt;::operator= (7,518,795 period weight, 0.63%)</title><rect x="262.3" y="341" width="7.4" height="15.0" fill="rgb(221,12,41)" rx="2" ry="2" />
+<text  x="265.33" y="351.5" ></text>
+</g>
+<g >
+<title>jni_GetStaticMethodID (5,012,530 period weight, 0.42%)</title><rect x="1061.4" y="357" width="4.9" height="15.0" fill="rgb(206,136,32)" rx="2" ry="2" />
+<text  x="1064.36" y="367.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_field (17,543,855 period weight, 1.47%)</title><rect x="76.8" y="373" width="17.3" height="15.0" fill="rgb(230,108,17)" rx="2" ry="2" />
+<text  x="79.79" y="383.5" ></text>
+</g>
+<g >
+<title>void std::__sort&lt;__gnu_cxx::__normal_iterator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;*, std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt; &gt;, __gnu_cxx::__ops::_Iter_comp_iter&lt;rgn::MovementCatalogueBuilder::build (7,518,795 period weight, 0.63%)</title><rect x="383.5" y="389" width="7.5" height="15.0" fill="rgb(252,121,1)" rx="2" ry="2" />
+<text  x="386.54" y="399.5" ></text>
+</g>
+<g >
+<title>get_method_id (5,012,530 period weight, 0.42%)</title><rect x="138.6" y="325" width="5.0" height="15.0" fill="rgb(215,167,35)" rx="2" ry="2" />
+<text  x="141.64" y="335.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (7,518,795 period weight, 0.63%)</title><rect x="628.4" y="325" width="7.5" height="15.0" fill="rgb(210,64,1)" rx="2" ry="2" />
+<text  x="631.45" y="335.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::QuotaResource&gt;::operator= (7,518,795 period weight, 0.63%)</title><rect x="341.5" y="405" width="7.4" height="15.0" fill="rgb(241,16,50)" rx="2" ry="2" />
+<text  x="344.49" y="415.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::RevisionFields::read (5,012,530 period weight, 0.42%)</title><rect x="833.8" y="421" width="4.9" height="15.0" fill="rgb(217,73,20)" rx="2" ry="2" />
+<text  x="836.77" y="431.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumValue (12,531,325 period weight, 1.05%)</title><rect x="912.9" y="389" width="12.4" height="15.0" fill="rgb(245,54,2)" rx="2" ry="2" />
+<text  x="915.94" y="399.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="1145.5" y="293" width="4.9" height="15.0" fill="rgb(209,109,20)" rx="2" ry="2" />
+<text  x="1148.47" y="303.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (5,012,530 period weight, 0.42%)</title><rect x="898.1" y="373" width="4.9" height="15.0" fill="rgb(252,177,42)" rx="2" ry="2" />
+<text  x="901.09" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::revision (22,556,385 period weight, 1.89%)</title><rect x="188.1" y="405" width="22.3" height="15.0" fill="rgb(220,107,2)" rx="2" ry="2" />
+<text  x="191.11" y="415.5" >r..</text>
+</g>
+<g >
+<title>[perf-537.map] (10,025,060 period weight, 0.84%)</title><rect x="964.9" y="293" width="9.9" height="15.0" fill="rgb(245,43,33)" rx="2" ry="2" />
+<text  x="967.88" y="303.5" ></text>
+</g>
+<g >
+<title>Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_destroyValue::{lambda (12,531,325 period weight, 1.05%)</title><rect x="856.0" y="437" width="12.4" height="15.0" fill="rgb(232,27,46)" rx="2" ry="2" />
+<text  x="859.04" y="447.5" ></text>
+</g>
+<g >
+<title>SystemDictionary::resolve_or_fail (5,012,530 period weight, 0.42%)</title><rect x="485.0" y="341" width="4.9" height="15.0" fill="rgb(243,105,16)" rx="2" ry="2" />
+<text  x="487.97" y="351.5" ></text>
+</g>
+<g >
+<title>get_method_id (7,518,795 period weight, 0.63%)</title><rect x="930.3" y="357" width="7.4" height="15.0" fill="rgb(247,106,0)" rx="2" ry="2" />
+<text  x="933.25" y="367.5" ></text>
+</g>
+<g >
+<title>void std::destroy_at&lt;rgn::movement_detail::CatalogueStorage&gt; (10,025,060 period weight, 0.84%)</title><rect x="858.5" y="261" width="9.9" height="15.0" fill="rgb(212,105,43)" rx="2" ry="2" />
+<text  x="861.51" y="271.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (5,012,530 period weight, 0.42%)</title><rect x="163.4" y="389" width="4.9" height="15.0" fill="rgb(211,201,7)" rx="2" ry="2" />
+<text  x="166.38" y="399.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variadic_union&lt;rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Variadic_union&lt;&gt; (15,037,590 period weight, 1.26%)</title><rect x="442.9" y="261" width="14.9" height="15.0" fill="rgb(246,120,53)" rx="2" ry="2" />
+<text  x="445.91" y="271.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (7,518,795 period weight, 0.63%)</title><rect x="151.0" y="389" width="7.4" height="15.0" fill="rgb(208,2,6)" rx="2" ry="2" />
+<text  x="154.01" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::valid (5,012,530 period weight, 0.42%)</title><rect x="284.6" y="373" width="4.9" height="15.0" fill="rgb(241,1,2)" rx="2" ry="2" />
+<text  x="287.59" y="383.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (5,012,530 period weight, 0.42%)</title><rect x="925.3" y="373" width="5.0" height="15.0" fill="rgb(240,207,37)" rx="2" ry="2" />
+<text  x="928.30" y="383.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (7,518,795 period weight, 0.63%)</title><rect x="178.2" y="373" width="7.4" height="15.0" fill="rgb(223,164,25)" rx="2" ry="2" />
+<text  x="181.22" y="383.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;*, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt; (7,518,795 period weight, 0.63%)</title><rect x="861.0" y="213" width="7.4" height="15.0" fill="rgb(251,222,10)" rx="2" ry="2" />
+<text  x="863.99" y="223.5" ></text>
+</g>
+<g >
+<title>Dictionary::find_class (5,012,530 period weight, 0.42%)</title><rect x="19.9" y="309" width="4.9" height="15.0" fill="rgb(215,34,20)" rx="2" ry="2" />
+<text  x="22.90" y="319.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (10,025,060 period weight, 0.84%)</title><rect x="1093.5" y="309" width="9.9" height="15.0" fill="rgb(218,100,10)" rx="2" ry="2" />
+<text  x="1096.52" y="319.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (12,531,325 period weight, 1.05%)</title><rect x="856.0" y="357" width="12.4" height="15.0" fill="rgb(212,10,21)" rx="2" ry="2" />
+<text  x="859.04" y="367.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_base&lt;rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Variant_base (5,012,530 period weight, 0.42%)</title><rect x="776.9" y="197" width="4.9" height="15.0" fill="rgb(227,169,1)" rx="2" ry="2" />
+<text  x="779.88" y="207.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (20,050,120 period weight, 1.68%)</title><rect x="715.0" y="245" width="19.8" height="15.0" fill="rgb(254,204,45)" rx="2" ry="2" />
+<text  x="718.03" y="255.5" ></text>
+</g>
+<g >
+<title>char* std::uninitialized_construct_using_allocator&lt;char, std::pmr::polymorphic_allocator&lt;char&gt;&gt; (5,012,530 period weight, 0.42%)</title><rect x="1167.7" y="325" width="5.0" height="15.0" fill="rgb(218,90,29)" rx="2" ry="2" />
+<text  x="1170.74" y="335.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetFieldID (7,518,795 period weight, 0.63%)</title><rect x="628.4" y="341" width="7.5" height="15.0" fill="rgb(223,12,2)" rx="2" ry="2" />
+<text  x="631.45" y="351.5" ></text>
+</g>
+<g >
+<title>jni_CallIntMethodV (10,025,060 period weight, 0.84%)</title><rect x="398.4" y="389" width="9.9" height="15.0" fill="rgb(236,183,3)" rx="2" ry="2" />
+<text  x="401.39" y="399.5" ></text>
+</g>
+<g >
+<title>find_class_from_class_loader (5,012,530 period weight, 0.42%)</title><rect x="952.5" y="341" width="5.0" height="15.0" fill="rgb(222,15,15)" rx="2" ry="2" />
+<text  x="955.52" y="351.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumMatches (32,581,445 period weight, 2.73%)</title><rect x="559.2" y="373" width="32.1" height="15.0" fill="rgb(246,122,37)" rx="2" ry="2" />
+<text  x="562.18" y="383.5" >rg..</text>
+</g>
+<g >
+<title>[perf-537.map] (7,518,795 period weight, 0.63%)</title><rect x="1096.0" y="293" width="7.4" height="15.0" fill="rgb(230,59,2)" rx="2" ry="2" />
+<text  x="1099.00" y="303.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (5,012,530 period weight, 0.42%)</title><rect x="168.3" y="389" width="5.0" height="15.0" fill="rgb(246,142,1)" rx="2" ry="2" />
+<text  x="171.32" y="399.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;_jobject*, long, long, long, long, long, long, long, long, long, long, long, long&gt; (10,025,060 period weight, 0.84%)</title><rect x="168.3" y="405" width="9.9" height="15.0" fill="rgb(230,84,30)" rx="2" ry="2" />
+<text  x="171.32" y="415.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (5,012,530 period weight, 0.42%)</title><rect x="138.6" y="357" width="5.0" height="15.0" fill="rgb(230,203,23)" rx="2" ry="2" />
+<text  x="141.64" y="367.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::detail::exceptionBoundary&lt;_jobject*, (anonymous namespace)::createCatalogue (796,992,270 period weight, 66.67%)</title><rect x="61.9" y="453" width="786.7" height="15.0" fill="rgb(244,131,20)" rx="2" ry="2" />
+<text  x="64.95" y="463.5" >_jobject* rgn_java::jni::detail::exceptionBoundary&lt;_jobject*, (anonymous namespace)::createCatalogue</text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_assign_base&lt;false, rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Variant_storage&lt;0ul&gt; (17,543,855 period weight, 1.47%)</title><rect x="440.4" y="341" width="17.4" height="15.0" fill="rgb(227,71,4)" rx="2" ry="2" />
+<text  x="443.44" y="351.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="1152.9" y="277" width="4.9" height="15.0" fill="rgb(239,219,25)" rx="2" ry="2" />
+<text  x="1155.89" y="287.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="37" width="4.9" height="15.0" fill="rgb(209,157,7)" rx="2" ry="2" />
+<text  x="866.46" y="47.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (10,025,060 period weight, 0.84%)</title><rect x="566.6" y="325" width="9.9" height="15.0" fill="rgb(231,83,29)" rx="2" ry="2" />
+<text  x="569.60" y="335.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::CatalogueMovement const,  (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="165" width="4.9" height="15.0" fill="rgb(231,145,15)" rx="2" ry="2" />
+<text  x="866.46" y="175.5" ></text>
+</g>
+<g >
+<title>SystemDictionary::resolve_or_fail (7,518,795 period weight, 0.63%)</title><rect x="19.9" y="325" width="7.4" height="15.0" fill="rgb(209,165,41)" rx="2" ry="2" />
+<text  x="22.90" y="335.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (7,518,795 period weight, 0.63%)</title><rect x="198.0" y="357" width="7.4" height="15.0" fill="rgb(223,28,40)" rx="2" ry="2" />
+<text  x="201.01" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&amp; std::vector&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input, std::pmr::polymorphic_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; &gt;::emplace_back&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; (10,025,060 period weight, 0.84%)</title><rect x="774.4" y="389" width="9.9" height="15.0" fill="rgb(244,176,45)" rx="2" ry="2" />
+<text  x="777.40" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallStaticLongMethod (5,012,530 period weight, 0.42%)</title><rect x="685.3" y="389" width="5.0" height="15.0" fill="rgb(232,55,47)" rx="2" ry="2" />
+<text  x="688.35" y="399.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (12,531,325 period weight, 1.05%)</title><rect x="14.9" y="357" width="12.4" height="15.0" fill="rgb(206,10,45)" rx="2" ry="2" />
+<text  x="17.95" y="367.5" ></text>
+</g>
+<g >
+<title>JNIHandleBlock::allocate_handle (5,012,530 period weight, 0.42%)</title><rect x="905.5" y="357" width="5.0" height="15.0" fill="rgb(227,161,14)" rx="2" ry="2" />
+<text  x="908.51" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::readText (55,137,830 period weight, 4.61%)</title><rect x="1120.7" y="421" width="54.5" height="15.0" fill="rgb(233,192,21)" rx="2" ry="2" />
+<text  x="1123.73" y="431.5" >rgn_j..</text>
+</g>
+<g >
+<title>jni_CallStaticVoidMethodV (5,012,530 period weight, 0.42%)</title><rect x="707.6" y="357" width="5.0" height="15.0" fill="rgb(216,84,37)" rx="2" ry="2" />
+<text  x="710.61" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::inputs (385,964,810 period weight, 32.29%)</title><rect x="415.7" y="421" width="381.0" height="15.0" fill="rgb(227,24,2)" rx="2" ry="2" />
+<text  x="418.70" y="431.5" >rgn_java::jni::movement::catalogue::(anonymous name..</text>
+</g>
+<g >
+<title>jni_GetMethodID (10,025,060 period weight, 0.84%)</title><rect x="1011.9" y="357" width="9.9" height="15.0" fill="rgb(210,80,31)" rx="2" ry="2" />
+<text  x="1014.89" y="367.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_ptr_inplace&lt;rgn::movement_detail::CatalogueStorage, rgn::SharedResourceAllocator&lt;rgn::movement_detail::CatalogueStorage&gt;,  (12,531,325 period weight, 1.05%)</title><rect x="856.0" y="325" width="12.4" height="15.0" fill="rgb(235,211,15)" rx="2" ry="2" />
+<text  x="859.04" y="335.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (7,518,795 period weight, 0.63%)</title><rect x="967.4" y="229" width="7.4" height="15.0" fill="rgb(222,45,20)" rx="2" ry="2" />
+<text  x="970.36" y="239.5" ></text>
+</g>
+<g >
+<title>jni_GetStaticFieldID (5,012,530 period weight, 0.42%)</title><rect x="1046.5" y="357" width="5.0" height="15.0" fill="rgb(213,133,6)" rx="2" ry="2" />
+<text  x="1049.52" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::(anonymous namespace)::writeBytes (35,087,710 period weight, 2.94%)</title><rect x="705.1" y="389" width="34.7" height="15.0" fill="rgb(217,38,2)" rx="2" ry="2" />
+<text  x="708.14" y="399.5" >rg..</text>
+</g>
+<g >
+<title>JNIEnv_::CallStaticObjectMethod (7,518,795 period weight, 0.63%)</title><rect x="210.4" y="389" width="7.4" height="15.0" fill="rgb(225,56,2)" rx="2" ry="2" />
+<text  x="213.38" y="399.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (10,025,060 period weight, 0.84%)</title><rect x="1021.8" y="357" width="9.9" height="15.0" fill="rgb(246,12,37)" rx="2" ry="2" />
+<text  x="1024.78" y="367.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (5,012,530 period weight, 0.42%)</title><rect x="158.4" y="389" width="5.0" height="15.0" fill="rgb(254,163,29)" rx="2" ry="2" />
+<text  x="161.43" y="399.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (5,012,530 period weight, 0.42%)</title><rect x="529.5" y="309" width="4.9" height="15.0" fill="rgb(250,189,44)" rx="2" ry="2" />
+<text  x="532.50" y="319.5" ></text>
+</g>
+<g >
+<title>get_method_id (5,012,530 period weight, 0.42%)</title><rect x="700.2" y="357" width="4.9" height="15.0" fill="rgb(254,59,21)" rx="2" ry="2" />
+<text  x="703.19" y="367.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallStaticVoidMethod (10,025,060 period weight, 0.84%)</title><rect x="1140.5" y="389" width="9.9" height="15.0" fill="rgb(225,225,15)" rx="2" ry="2" />
+<text  x="1143.52" y="399.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt;::_M_realloc_insert&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; (5,012,530 period weight, 0.42%)</title><rect x="326.6" y="357" width="5.0" height="15.0" fill="rgb(215,5,27)" rx="2" ry="2" />
+<text  x="329.65" y="367.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;double, std::pmr::polymorphic_allocator&lt;double&gt; &gt;::_M_move_assign (7,518,795 period weight, 0.63%)</title><rect x="767.0" y="373" width="7.4" height="15.0" fill="rgb(207,157,13)" rx="2" ry="2" />
+<text  x="769.98" y="383.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (10,025,060 period weight, 0.84%)</title><rect x="1021.8" y="341" width="9.9" height="15.0" fill="rgb(246,69,3)" rx="2" ry="2" />
+<text  x="1024.78" y="351.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::optional (17,543,855 period weight, 1.47%)</title><rect x="210.4" y="405" width="17.3" height="15.0" fill="rgb(252,130,18)" rx="2" ry="2" />
+<text  x="213.38" y="415.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::readRevision (10,025,060 period weight, 0.84%)</title><rect x="628.4" y="389" width="9.9" height="15.0" fill="rgb(243,79,14)" rx="2" ry="2" />
+<text  x="631.45" y="399.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_local_field (10,025,060 period weight, 0.84%)</title><rect x="541.9" y="293" width="9.9" height="15.0" fill="rgb(225,10,7)" rx="2" ry="2" />
+<text  x="544.87" y="303.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewDirectByteBuffer (10,025,060 period weight, 0.84%)</title><rect x="1150.4" y="389" width="9.9" height="15.0" fill="rgb(231,5,19)" rx="2" ry="2" />
+<text  x="1153.42" y="399.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;char, std::pmr::polymorphic_allocator&lt;char&gt; &gt;::_M_default_append (12,531,325 period weight, 1.05%)</title><rect x="742.2" y="373" width="12.4" height="15.0" fill="rgb(236,154,50)" rx="2" ry="2" />
+<text  x="745.24" y="383.5" ></text>
+</g>
+<g >
+<title>_jfieldID* rgn_java::jni::checked&lt;_jfieldID*&gt; (5,012,530 period weight, 0.42%)</title><rect x="101.5" y="405" width="5.0" height="15.0" fill="rgb(222,76,21)" rx="2" ry="2" />
+<text  x="104.53" y="415.5" ></text>
+</g>
+<g >
+<title>find_class_from_class_loader (5,012,530 period weight, 0.42%)</title><rect x="571.6" y="309" width="4.9" height="15.0" fill="rgb(238,76,50)" rx="2" ry="2" />
+<text  x="574.55" y="319.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticMethodID (5,012,530 period weight, 0.42%)</title><rect x="1105.9" y="389" width="4.9" height="15.0" fill="rgb(250,161,43)" rx="2" ry="2" />
+<text  x="1108.89" y="399.5" ></text>
+</g>
+<g >
+<title>jni_GetStaticMethodID (7,518,795 period weight, 0.63%)</title><rect x="492.4" y="373" width="7.4" height="15.0" fill="rgb(248,31,0)" rx="2" ry="2" />
+<text  x="495.39" y="383.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (5,012,530 period weight, 0.42%)</title><rect x="126.3" y="309" width="4.9" height="15.0" fill="rgb(236,79,19)" rx="2" ry="2" />
+<text  x="129.27" y="319.5" ></text>
+</g>
+<g >
+<title>JNI_ArgumentPusherVaArg::push_arguments_on (5,012,530 period weight, 0.42%)</title><rect x="1021.8" y="325" width="4.9" height="15.0" fill="rgb(244,130,54)" rx="2" ry="2" />
+<text  x="1024.78" y="335.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;_jstring*, _jobject*, _jobject*, _jobject*&gt; (15,037,590 period weight, 1.26%)</title><rect x="925.3" y="405" width="14.8" height="15.0" fill="rgb(214,91,24)" rx="2" ry="2" />
+<text  x="928.30" y="415.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_ctor_base&lt;false, rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Variant_storage&lt;0ul&gt; (15,037,590 period weight, 1.26%)</title><rect x="442.9" y="293" width="14.9" height="15.0" fill="rgb(219,20,0)" rx="2" ry="2" />
+<text  x="445.91" y="303.5" ></text>
+</g>
+<g >
+<title>jni_NewDirectByteBuffer (10,025,060 period weight, 0.84%)</title><rect x="1150.4" y="373" width="9.9" height="15.0" fill="rgb(234,39,41)" rx="2" ry="2" />
+<text  x="1153.42" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::build (135,338,310 period weight, 11.32%)</title><rect x="106.5" y="437" width="133.6" height="15.0" fill="rgb(215,113,21)" rx="2" ry="2" />
+<text  x="109.48" y="447.5" >rgn_java::jni::m..</text>
+</g>
+<g >
+<title>jni_GetFieldID (27,568,915 period weight, 2.31%)</title><rect x="74.3" y="389" width="27.2" height="15.0" fill="rgb(220,193,8)" rx="2" ry="2" />
+<text  x="77.32" y="399.5" >j..</text>
+</g>
+<g >
+<title>SymbolTable::new_symbol (12,531,325 period weight, 1.05%)</title><rect x="470.1" y="357" width="12.4" height="15.0" fill="rgb(248,40,53)" rx="2" ry="2" />
+<text  x="473.13" y="367.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::MovementModel const&gt;::~shared_ptr (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="69" width="4.9" height="15.0" fill="rgb(243,81,26)" rx="2" ry="2" />
+<text  x="866.46" y="79.5" ></text>
+</g>
+<g >
+<title>SystemDictionary::resolve_or_fail (5,012,530 period weight, 0.42%)</title><rect x="952.5" y="325" width="5.0" height="15.0" fill="rgb(222,25,1)" rx="2" ry="2" />
+<text  x="955.52" y="335.5" ></text>
+</g>
+<g >
+<title>__memcmp_avx2_movbe (5,012,530 period weight, 0.42%)</title><rect x="912.9" y="325" width="5.0" height="15.0" fill="rgb(254,34,24)" rx="2" ry="2" />
+<text  x="915.94" y="335.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (27,568,915 period weight, 2.31%)</title><rect x="462.7" y="389" width="27.2" height="15.0" fill="rgb(223,64,18)" rx="2" ry="2" />
+<text  x="465.70" y="399.5" >J..</text>
+</g>
+<g >
+<title>jni_FindClass (7,518,795 period weight, 0.63%)</title><rect x="950.0" y="357" width="7.5" height="15.0" fill="rgb(248,17,10)" rx="2" ry="2" />
+<text  x="953.04" y="367.5" ></text>
+</g>
+<g >
+<title>jni_CallStaticObjectMethodV (5,012,530 period weight, 0.42%)</title><rect x="992.1" y="357" width="4.9" height="15.0" fill="rgb(213,43,38)" rx="2" ry="2" />
+<text  x="995.10" y="367.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (12,531,325 period weight, 1.05%)</title><rect x="962.4" y="325" width="12.4" height="15.0" fill="rgb(208,69,52)" rx="2" ry="2" />
+<text  x="965.41" y="335.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (5,012,530 period weight, 0.42%)</title><rect x="643.3" y="357" width="4.9" height="15.0" fill="rgb(229,41,18)" rx="2" ry="2" />
+<text  x="646.29" y="367.5" ></text>
+</g>
+<g >
+<title>Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_readValue::{lambda (305,764,330 period weight, 25.58%)</title><rect x="875.8" y="437" width="301.8" height="15.0" fill="rgb(207,38,8)" rx="2" ry="2" />
+<text  x="878.83" y="447.5" >Java_rgn_internal_jni_movement_catalogue..</text>
+</g>
+<g >
+<title>find_class_from_class_loader (5,012,530 period weight, 0.42%)</title><rect x="925.3" y="357" width="5.0" height="15.0" fill="rgb(230,54,40)" rx="2" ry="2" />
+<text  x="928.30" y="367.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (7,518,795 period weight, 0.63%)</title><rect x="905.5" y="373" width="7.4" height="15.0" fill="rgb(246,131,15)" rx="2" ry="2" />
+<text  x="908.51" y="383.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;rgn::MovementCatalogueInput&gt;::construct&lt;rgn::MovementCatalogueInput, rgn::MovementCatalogueInput&gt; (5,012,530 period weight, 0.42%)</title><rect x="811.5" y="373" width="5.0" height="15.0" fill="rgb(250,204,7)" rx="2" ry="2" />
+<text  x="814.51" y="383.5" ></text>
+</g>
+<g >
+<title>jni_GetFieldID (5,012,530 period weight, 0.42%)</title><rect x="428.1" y="357" width="4.9" height="15.0" fill="rgb(230,17,30)" rx="2" ry="2" />
+<text  x="431.07" y="367.5" ></text>
+</g>
+<g >
+<title>jni_CallDoubleMethodV (10,025,060 period weight, 0.84%)</title><rect x="640.8" y="373" width="9.9" height="15.0" fill="rgb(226,161,10)" rx="2" ry="2" />
+<text  x="643.82" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (17,543,855 period weight, 1.47%)</title><rect x="519.6" y="357" width="17.3" height="15.0" fill="rgb(243,72,29)" rx="2" ry="2" />
+<text  x="522.60" y="367.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::CallObjectMethod (5,012,530 period weight, 0.42%)</title><rect x="660.6" y="373" width="5.0" height="15.0" fill="rgb(209,164,12)" rx="2" ry="2" />
+<text  x="663.61" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::number (22,556,385 period weight, 1.89%)</title><rect x="514.7" y="373" width="22.2" height="15.0" fill="rgb(216,193,43)" rx="2" ry="2" />
+<text  x="517.65" y="383.5" >r..</text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;long, long&gt; (22,556,385 period weight, 1.89%)</title><rect x="188.1" y="389" width="22.3" height="15.0" fill="rgb(220,146,2)" rx="2" ry="2" />
+<text  x="191.11" y="399.5" >_..</text>
+</g>
+<g >
+<title>JNIEnv_::CallObjectMethod (5,012,530 period weight, 0.42%)</title><rect x="433.0" y="389" width="5.0" height="15.0" fill="rgb(217,116,25)" rx="2" ry="2" />
+<text  x="436.02" y="399.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;_jobject*, _jobject*&gt; (12,531,325 period weight, 1.05%)</title><rect x="131.2" y="373" width="12.4" height="15.0" fill="rgb(230,166,22)" rx="2" ry="2" />
+<text  x="134.22" y="383.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::publishPeer&lt;rgn_java::jni::movement::catalogue::Peer, rgn_java::jni::movement::catalogue::(anonymous namespace)::build (37,593,975 period weight, 3.14%)</title><rect x="111.4" y="421" width="37.1" height="15.0" fill="rgb(253,161,50)" rx="2" ry="2" />
+<text  x="114.43" y="431.5" >_jo..</text>
+</g>
+<g >
+<title>std::vector&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt;, std::pmr::polymorphic_allocator&lt;std::shared_ptr&lt;rgn::CatalogueMovement const&gt; &gt; &gt;::~vector (5,012,530 period weight, 0.42%)</title><rect x="373.6" y="405" width="5.0" height="15.0" fill="rgb(252,33,3)" rx="2" ry="2" />
+<text  x="376.65" y="415.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (10,025,060 period weight, 0.84%)</title><rect x="628.4" y="357" width="9.9" height="15.0" fill="rgb(237,186,53)" rx="2" ry="2" />
+<text  x="631.45" y="367.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (7,518,795 period weight, 0.63%)</title><rect x="116.4" y="373" width="7.4" height="15.0" fill="rgb(243,132,33)" rx="2" ry="2" />
+<text  x="119.37" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::CatalogueMovement::~CatalogueMovement (5,012,530 period weight, 0.42%)</title><rect x="863.5" y="85" width="4.9" height="15.0" fill="rgb(249,210,23)" rx="2" ry="2" />
+<text  x="866.46" y="95.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (15,037,590 period weight, 1.26%)</title><rect x="561.7" y="341" width="14.8" height="15.0" fill="rgb(211,141,41)" rx="2" ry="2" />
+<text  x="564.66" y="351.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (5,012,530 period weight, 0.42%)</title><rect x="1016.8" y="325" width="5.0" height="15.0" fill="rgb(231,19,41)" rx="2" ry="2" />
+<text  x="1019.83" y="335.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticMethodID (5,012,530 period weight, 0.42%)</title><rect x="700.2" y="389" width="4.9" height="15.0" fill="rgb(230,78,46)" rx="2" ry="2" />
+<text  x="703.19" y="399.5" ></text>
+</g>
+<g >
+<title>std::__invoke_result&lt;std::uninitialized_construct_using_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input, std::pmr::polymorphic_allocator&lt;rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt;, rgn_java::jni::movement::catalogue::(anonymous namespace)::Input&gt; (7,518,795 period weight, 0.63%)</title><rect x="776.9" y="293" width="7.4" height="15.0" fill="rgb(214,227,9)" rx="2" ry="2" />
+<text  x="779.88" y="303.5" ></text>
+</g>
+<g >
+<title>AccessInternal::PostRuntimeDispatch&lt;G1BarrierSet::AccessBarrier&lt;548964ul, G1BarrierSet&gt;,  (5,012,530 period weight, 0.42%)</title><rect x="220.3" y="357" width="4.9" height="15.0" fill="rgb(241,68,22)" rx="2" ry="2" />
+<text  x="223.27" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::captureCatalogue (593,984,805 period weight, 49.69%)</title><rect x="245.0" y="437" width="586.3" height="15.0" fill="rgb(247,169,25)" rx="2" ry="2" />
+<text  x="248.01" y="447.5" >rgn_java::jni::movement::catalogue::captureCatalogue</text>
+</g>
+<g >
+<title>[perf-537.map] (7,518,795 period weight, 0.63%)</title><rect x="1143.0" y="309" width="7.4" height="15.0" fill="rgb(248,167,2)" rx="2" ry="2" />
+<text  x="1146.00" y="319.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::wide (35,087,710 period weight, 2.94%)</title><rect x="71.8" y="437" width="34.7" height="15.0" fill="rgb(205,205,3)" rx="2" ry="2" />
+<text  x="74.84" y="447.5" >rg..</text>
+</g>
+<g >
+<title>rgn::MovementCatalogueInput* std::uninitialized_construct_using_allocator&lt;rgn::MovementCatalogueInput, std::pmr::polymorphic_allocator&lt;rgn::MovementCatalogueInput&gt;, rgn::MovementCatalogueInput&gt; (5,012,530 period weight, 0.42%)</title><rect x="811.5" y="357" width="5.0" height="15.0" fill="rgb(237,218,31)" rx="2" ry="2" />
+<text  x="814.51" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Record::field (17,543,855 period weight, 1.47%)</title><rect x="539.4" y="357" width="17.3" height="15.0" fill="rgb(206,93,46)" rx="2" ry="2" />
+<text  x="542.39" y="367.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (5,012,530 period weight, 0.42%)</title><rect x="1026.7" y="325" width="5.0" height="15.0" fill="rgb(230,131,15)" rx="2" ry="2" />
+<text  x="1029.73" y="335.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::MovementCatalogue&gt;::operator* (5,012,530 period weight, 0.42%)</title><rect x="235.1" y="421" width="5.0" height="15.0" fill="rgb(239,139,19)" rx="2" ry="2" />
+<text  x="238.12" y="431.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::optional (10,025,060 period weight, 0.84%)</title><rect x="1081.2" y="405" width="9.8" height="15.0" fill="rgb(222,181,32)" rx="2" ry="2" />
+<text  x="1084.15" y="415.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::QuotaResource,  (7,518,795 period weight, 0.63%)</title><rect x="334.1" y="373" width="7.4" height="15.0" fill="rgb(223,73,12)" rx="2" ry="2" />
+<text  x="337.07" y="383.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_ctor_base&lt;false, rgn::MovementDescription, std::shared_ptr&lt;rgn::MovementModel const&gt; &gt;::_Move_ctor_base (5,012,530 period weight, 0.42%)</title><rect x="776.9" y="149" width="4.9" height="15.0" fill="rgb(205,6,14)" rx="2" ry="2" />
+<text  x="779.88" y="159.5" ></text>
+</g>
+<g >
+<title>_jobject* rgn_java::jni::construct&lt;long, long, long, long, long, long, long, long, long, long&gt; (42,606,505 period weight, 3.56%)</title><rect x="12.5" y="389" width="42.0" height="15.0" fill="rgb(236,225,12)" rx="2" ry="2" />
+<text  x="15.47" y="399.5" >_jo..</text>
+</g>
+<g >
+<title>[perf-537.map] (7,518,795 period weight, 0.63%)</title><rect x="1143.0" y="325" width="7.4" height="15.0" fill="rgb(208,214,38)" rx="2" ry="2" />
+<text  x="1146.00" y="335.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::MovementCatalogue, false, false&gt;::operator= (7,518,795 period weight, 0.63%)</title><rect x="262.3" y="373" width="7.4" height="15.0" fill="rgb(231,227,19)" rx="2" ry="2" />
+<text  x="265.33" y="383.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticMethodID (10,025,060 period weight, 0.84%)</title><rect x="489.9" y="389" width="9.9" height="15.0" fill="rgb(205,172,27)" rx="2" ry="2" />
+<text  x="492.92" y="399.5" ></text>
+</g>
+<g >
+<title>SymbolTable::lookup_shared (5,012,530 period weight, 0.42%)</title><rect x="529.5" y="293" width="4.9" height="15.0" fill="rgb(229,65,35)" rx="2" ry="2" />
+<text  x="532.50" y="303.5" ></text>
+</g>
+<g >
+<title>InstanceKlass::find_field (5,012,530 period weight, 0.42%)</title><rect x="522.1" y="309" width="4.9" height="15.0" fill="rgb(211,66,41)" rx="2" ry="2" />
+<text  x="525.08" y="319.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::Input::Input (7,518,795 period weight, 0.63%)</title><rect x="776.9" y="229" width="7.4" height="15.0" fill="rgb(232,189,4)" rx="2" ry="2" />
+<text  x="779.88" y="239.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::revision (5,012,530 period weight, 0.42%)</title><rect x="1076.2" y="405" width="5.0" height="15.0" fill="rgb(222,181,2)" rx="2" ry="2" />
+<text  x="1079.21" y="415.5" ></text>
+</g>
+<g >
+<title>JavaCalls::call_helper (10,025,060 period weight, 0.84%)</title><rect x="39.7" y="325" width="9.9" height="15.0" fill="rgb(208,100,26)" rx="2" ry="2" />
+<text  x="42.69" y="335.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::Sequence::count (15,037,590 period weight, 1.26%)</title><rect x="398.4" y="421" width="14.8" height="15.0" fill="rgb(236,189,7)" rx="2" ry="2" />
+<text  x="401.39" y="431.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (5,012,530 period weight, 0.42%)</title><rect x="1002.0" y="341" width="4.9" height="15.0" fill="rgb(239,51,3)" rx="2" ry="2" />
+<text  x="1004.99" y="351.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::RevisionFields::read (10,025,060 period weight, 0.84%)</title><rect x="628.4" y="373" width="9.9" height="15.0" fill="rgb(215,203,7)" rx="2" ry="2" />
+<text  x="631.45" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::optionalDouble (10,025,060 period weight, 0.84%)</title><rect x="1066.3" y="389" width="9.9" height="15.0" fill="rgb(227,41,4)" rx="2" ry="2" />
+<text  x="1069.31" y="399.5" ></text>
+</g>
+<g >
+<title>Dictionary::find_class (5,012,530 period weight, 0.42%)</title><rect x="653.2" y="325" width="4.9" height="15.0" fill="rgb(241,29,42)" rx="2" ry="2" />
+<text  x="656.19" y="335.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (7,518,795 period weight, 0.63%)</title><rect x="178.2" y="357" width="7.4" height="15.0" fill="rgb(228,225,49)" rx="2" ry="2" />
+<text  x="181.22" y="367.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (20,050,120 period weight, 1.68%)</title><rect x="32.3" y="357" width="19.8" height="15.0" fill="rgb(248,228,28)" rx="2" ry="2" />
+<text  x="35.26" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::allocateDeclaration (7,518,795 period weight, 0.63%)</title><rect x="316.8" y="389" width="7.4" height="15.0" fill="rgb(215,37,28)" rx="2" ry="2" />
+<text  x="319.75" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticMethodID (5,012,530 period weight, 0.42%)</title><rect x="1133.1" y="405" width="5.0" height="15.0" fill="rgb(254,126,49)" rx="2" ry="2" />
+<text  x="1136.10" y="415.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumValue (7,518,795 period weight, 0.63%)</title><rect x="591.3" y="325" width="7.5" height="15.0" fill="rgb(246,30,37)" rx="2" ry="2" />
+<text  x="594.34" y="335.5" ></text>
+</g>
+<g >
+<title>Method::jmethod_id (5,012,530 period weight, 0.42%)</title><rect x="930.3" y="341" width="4.9" height="15.0" fill="rgb(233,93,22)" rx="2" ry="2" />
+<text  x="933.25" y="351.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (7,518,795 period weight, 0.63%)</title><rect x="950.0" y="373" width="7.5" height="15.0" fill="rgb(211,66,21)" rx="2" ry="2" />
+<text  x="953.04" y="383.5" ></text>
+</g>
+<g >
+<title>jni_GetMethodID (7,518,795 period weight, 0.63%)</title><rect x="618.6" y="341" width="7.4" height="15.0" fill="rgb(237,49,47)" rx="2" ry="2" />
+<text  x="621.55" y="351.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::Peer::~Peer (12,531,325 period weight, 1.05%)</title><rect x="856.0" y="421" width="12.4" height="15.0" fill="rgb(254,177,34)" rx="2" ry="2" />
+<text  x="859.04" y="431.5" ></text>
+</g>
+<g >
+<title>jni_FindClass (7,518,795 period weight, 0.63%)</title><rect x="912.9" y="357" width="7.5" height="15.0" fill="rgb(244,128,6)" rx="2" ry="2" />
+<text  x="915.94" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::enumValue (10,025,060 period weight, 0.84%)</title><rect x="178.2" y="389" width="9.9" height="15.0" fill="rgb(246,94,50)" rx="2" ry="2" />
+<text  x="181.22" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (5,012,530 period weight, 0.42%)</title><rect x="190.6" y="373" width="4.9" height="15.0" fill="rgb(247,206,42)" rx="2" ry="2" />
+<text  x="193.59" y="383.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetMethodID (7,518,795 period weight, 0.63%)</title><rect x="618.6" y="357" width="7.4" height="15.0" fill="rgb(254,4,41)" rx="2" ry="2" />
+<text  x="621.55" y="367.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::QuotaResource&gt; std::allocate_shared&lt;rgn::QuotaResource, std::pmr::polymorphic_allocator&lt;rgn::QuotaResource&gt;, unsigned long&amp;, std::pmr::memory_resource&amp;&gt; (7,518,795 period weight, 0.63%)</title><rect x="334.1" y="405" width="7.4" height="15.0" fill="rgb(242,1,22)" rx="2" ry="2" />
+<text  x="337.07" y="415.5" ></text>
+</g>
+<g >
+<title>jni_GetStaticMethodID (5,012,530 period weight, 0.42%)</title><rect x="1105.9" y="373" width="4.9" height="15.0" fill="rgb(207,122,1)" rx="2" ry="2" />
+<text  x="1108.89" y="383.5" ></text>
+</g>
+<g >
+<title>std::_Vector_base&lt;double, std::pmr::polymorphic_allocator&lt;double&gt; &gt;::_Vector_impl_data::_M_swap_data (5,012,530 period weight, 0.42%)</title><rect x="767.0" y="357" width="4.9" height="15.0" fill="rgb(233,212,10)" rx="2" ry="2" />
+<text  x="769.98" y="367.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::MovementCatalogueInput, std::pmr::polymorphic_allocator&lt;rgn::MovementCatalogueInput&gt; &gt;::reserve (5,012,530 period weight, 0.42%)</title><rect x="816.5" y="421" width="4.9" height="15.0" fill="rgb(239,165,39)" rx="2" ry="2" />
+<text  x="819.46" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::MovementBuilder::MovementBuilder (5,012,530 period weight, 0.42%)</title><rect x="279.6" y="389" width="5.0" height="15.0" fill="rgb(223,43,30)" rx="2" ry="2" />
+<text  x="282.64" y="399.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticMethodID (5,012,530 period weight, 0.42%)</title><rect x="1061.4" y="373" width="4.9" height="15.0" fill="rgb(227,34,15)" rx="2" ry="2" />
+<text  x="1064.36" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::readResult (35,087,710 period weight, 2.94%)</title><rect x="890.7" y="421" width="34.6" height="15.0" fill="rgb(247,193,13)" rx="2" ry="2" />
+<text  x="893.67" y="431.5" >rg..</text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (5,012,530 period weight, 0.42%)</title><rect x="925.3" y="389" width="5.0" height="15.0" fill="rgb(236,73,51)" rx="2" ry="2" />
+<text  x="928.30" y="399.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::requireInstance (5,012,530 period weight, 0.42%)</title><rect x="1160.3" y="405" width="5.0" height="15.0" fill="rgb(217,199,4)" rx="2" ry="2" />
+<text  x="1163.31" y="415.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::build (15,037,590 period weight, 1.26%)</title><rect x="131.2" y="389" width="14.9" height="15.0" fill="rgb(228,179,51)" rx="2" ry="2" />
+<text  x="134.22" y="399.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::description (122,806,985 period weight, 10.27%)</title><rect x="507.2" y="389" width="121.2" height="15.0" fill="rgb(234,193,29)" rx="2" ry="2" />
+<text  x="510.23" y="399.5" >rgn_java::jni::..</text>
+</g>
+<g >
+<title>SymbolTable::lookup_only (7,518,795 period weight, 0.63%)</title><rect x="94.1" y="373" width="7.4" height="15.0" fill="rgb(244,190,7)" rx="2" ry="2" />
+<text  x="97.11" y="383.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::status (5,012,530 period weight, 0.42%)</title><rect x="227.7" y="405" width="4.9" height="15.0" fill="rgb(246,81,7)" rx="2" ry="2" />
+<text  x="230.69" y="415.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::QuotaResource,  (7,518,795 period weight, 0.63%)</title><rect x="341.5" y="389" width="7.4" height="15.0" fill="rgb(210,21,45)" rx="2" ry="2" />
+<text  x="344.49" y="399.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (20,050,120 period weight, 1.68%)</title><rect x="715.0" y="309" width="19.8" height="15.0" fill="rgb(247,27,28)" rx="2" ry="2" />
+<text  x="718.03" y="319.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (10,025,060 period weight, 0.84%)</title><rect x="1093.5" y="325" width="9.9" height="15.0" fill="rgb(234,184,47)" rx="2" ry="2" />
+<text  x="1096.52" y="335.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (5,012,530 period weight, 0.42%)</title><rect x="974.8" y="373" width="4.9" height="15.0" fill="rgb(225,211,45)" rx="2" ry="2" />
+<text  x="977.78" y="383.5" ></text>
+</g>
+<g >
+<title>jni_CallObjectMethodV (5,012,530 period weight, 0.42%)</title><rect x="660.6" y="357" width="5.0" height="15.0" fill="rgb(250,212,12)" rx="2" ry="2" />
+<text  x="663.61" y="367.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::CatalogueMovement const,  (5,012,530 period weight, 0.42%)</title><rect x="311.8" y="357" width="5.0" height="15.0" fill="rgb(206,40,34)" rx="2" ry="2" />
+<text  x="314.80" y="367.5" ></text>
+</g>
+<g >
+<title>decltype  (7,518,795 period weight, 0.63%)</title><rect x="776.9" y="245" width="7.4" height="15.0" fill="rgb(253,143,23)" rx="2" ry="2" />
+<text  x="779.88" y="255.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::movement::catalogue::(anonymous namespace)::inputs (5,012,530 period weight, 0.42%)</title><rect x="240.1" y="437" width="4.9" height="15.0" fill="rgb(238,118,41)" rx="2" ry="2" />
+<text  x="243.06" y="447.5" ></text>
+</g>
+<g >
+<title>jni_invoke_nonstatic (5,012,530 period weight, 0.42%)</title><rect x="1152.9" y="325" width="4.9" height="15.0" fill="rgb(246,17,8)" rx="2" ry="2" />
+<text  x="1155.89" y="335.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::GetStaticFieldID (5,012,530 period weight, 0.42%)</title><rect x="1053.9" y="357" width="5.0" height="15.0" fill="rgb(225,133,29)" rx="2" ry="2" />
+<text  x="1056.94" y="367.5" ></text>
+</g>
+<g >
+<title>rgn_java::jni::textValue (30,075,180 period weight, 2.52%)</title><rect x="1091.0" y="405" width="29.7" height="15.0" fill="rgb(219,191,44)" rx="2" ry="2" />
+<text  x="1094.05" y="415.5" >rg..</text>
+</g>
+<g >
+<title>rgn_java::jni::Record::Record (5,012,530 period weight, 0.42%)</title><rect x="66.9" y="437" width="4.9" height="15.0" fill="rgb(252,12,34)" rx="2" ry="2" />
+<text  x="69.90" y="447.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::NewObject (7,518,795 period weight, 0.63%)</title><rect x="198.0" y="373" width="7.4" height="15.0" fill="rgb(247,177,19)" rx="2" ry="2" />
+<text  x="201.01" y="383.5" ></text>
+</g>
+<g >
+<title>JNIEnv_::FindClass (5,012,530 period weight, 0.42%)</title><rect x="1002.0" y="357" width="4.9" height="15.0" fill="rgb(240,160,25)" rx="2" ry="2" />
+<text  x="1004.99" y="367.5" ></text>
+</g>
+<g >
+<title>std::__cxx11::basic_string&lt;char, std::char_traits&lt;char&gt;, std::pmr::polymorphic_allocator&lt;char&gt; &gt;::basic_string&lt;std::basic_string_view&lt;char, std::char_traits&lt;char&gt; &gt;, void&gt; (7,518,795 period weight, 0.63%)</title><rect x="292.0" y="357" width="7.4" height="15.0" fill="rgb(230,98,13)" rx="2" ry="2" />
+<text  x="295.01" y="367.5" ></text>
+</g>
+<g >
+<title>[perf-537.map] (7,518,795 period weight, 0.63%)</title><rect x="967.4" y="261" width="7.4" height="15.0" fill="rgb(251,58,16)" rx="2" ry="2" />
+<text  x="970.36" y="271.5" ></text>
+</g>
+<g >
+<title>jni_NewObjectV (15,037,590 period weight, 1.26%)</title><rect x="959.9" y="357" width="14.9" height="15.0" fill="rgb(240,47,25)" rx="2" ry="2" />
+<text  x="962.94" y="367.5" ></text>
+</g>
+</g>
+</svg>
