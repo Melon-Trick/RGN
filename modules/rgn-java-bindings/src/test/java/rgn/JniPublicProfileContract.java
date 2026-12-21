@@ -317,7 +317,7 @@ public final class JniPublicProfileContract {
                     Optional.empty(), base.internalPolicy(), base.externalPolicy(),
                     base.commonRepair(), base.repair(), base.composition(),
                     common ? Optional.of(layer) : Optional.empty(), common ? cap : Optional.empty(),
-                    common ? Optional.empty() : cap);
+                    common ? Optional.empty() : cap, base.preset());
                 var built =
                     NativeProfile.create(input, JniProfileContract.setupLimits(WORK, BYTES));
                 try (var profile = built.profile().orElse(null)) {

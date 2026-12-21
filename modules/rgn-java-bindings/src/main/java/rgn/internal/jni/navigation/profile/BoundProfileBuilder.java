@@ -26,6 +26,7 @@ import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.ProfileExecution;
+import rgn.navigation.profile.NavigationPreset;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.CatalogueMove;
 import rgn.navigation.profile.NavigationProfile.ConfigurationLimits;
@@ -51,6 +52,7 @@ public final class BoundProfileBuilder implements NavigationProfile.Builder {
     OrientedFollowing.Policy orientation;
     RepairSettings repair;
     RepairSelection commonRepair, profileRepair;
+    NavigationPreset preset;
     NavigationSections configuration;
     ConfigurationLimits configurationLimits;
     MovementRequest.Policy movementRequestPolicy;
@@ -147,6 +149,14 @@ public final class BoundProfileBuilder implements NavigationProfile.Builder {
                 if (!retained)
                     captured.close();
             }
+        });
+    }
+    @Override
+    public BoundProfileBuilder preset(NavigationPreset value) {
+        return change(() -> {
+            if (preset != null)
+                throw new IllegalStateException("Profile already has a preset");
+            preset = Objects.requireNonNull(value);
         });
     }
     @Override
@@ -427,6 +437,7 @@ public final class BoundProfileBuilder implements NavigationProfile.Builder {
         catalogue = null;
         selection = null;
         configuration = null;
+        preset = null;
         smoothing = null;
         following = null;
         orientation = null;

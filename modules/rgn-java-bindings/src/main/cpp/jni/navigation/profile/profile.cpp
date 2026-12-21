@@ -47,6 +47,41 @@ ProfilePeer& peer(jlong handle) {
 jobject option(JNIEnv& env, Record& value, const char* field) {
     return optionalValue(env, value.object(field, "Ljava/util/Optional;"));
 }
+// Decode the closed Java data variants only. Expansion and conflicts are
+// resolved by the same C++ builder as a native caller. O(1) bounded local
+// references and scalar reads, with no callbacks or retained Java objects.
+rgn::NavigationPreset preset(JNIEnv& env, jobject value) {
+    namespace np = rgn::navigationPresets;
+    const auto matches = [&](const char* name) {
+        const auto type = checked(env, env.FindClass(name));
+        const auto selected = env.IsInstanceOf(value, type);
+        env.DeleteLocalRef(type);
+        return selected;
+    };
+    if (matches("rgn/navigation/profile/NavigationPreset$Balanced"))
+        return np::Balanced{};
+    if (matches("rgn/navigation/profile/NavigationPreset$Natural"))
+        return np::Natural{};
+    if (matches("rgn/navigation/profile/NavigationPreset$Fastest"))
+        return np::Fastest{};
+    Record fields(env, value);
+    if (matches("rgn/navigation/profile/NavigationPreset$Responsive"))
+        return np::Responsive{size(fields.wide("maximumSmoothingAttempts"))};
+    if (matches("rgn/navigation/profile/NavigationPreset$Precise")) {
+        const auto tolerances = [&](const char* key) {
+            Record input(
+                env, fields.object(key, "Lrgn/navigation/profile/NavigationPreset$Tolerances;"));
+            return np::Tolerances{
+                input.number("position"), input.number("velocity"), input.number("time")};
+        };
+        return np::Precise{tolerances("requested"), tolerances("observationResolution")};
+    }
+    require(matches("rgn/navigation/profile/NavigationPreset$LowMemory"));
+    return np::LowMemory{size(fields.wide("searchBytes")),
+                         size(fields.wide("sequenceScratchBytes")),
+                         size(fields.wide("sequenceRetainedBytes")),
+                         size(fields.wide("pathBytes"))};
+}
 ConversionCaps conversionCaps(Record& limits) {
     return {
         size(limits.wide("keyBytes")), size(limits.wide("passes")), size(limits.wide("weights"))};
@@ -578,6 +613,10 @@ rgn::NavigationProfileBuild ProfileResolution::create(jobject source,
         profile::require(composed.status() == profile::Issue::ready, composed.status());
     };
     checkSetup();
+    if (const auto value = profile::option(*env, input, "preset")) {
+        composed.preset(profile::preset(*env, value));
+        checkSetup();
+    }
     if (const auto value = profile::option(*env, input, "externalPolicy"))
         composed.externalRequestPolicy(profile::policy(*env, value));
     if (const auto value = profile::option(*env, input, "commonRepair")) {

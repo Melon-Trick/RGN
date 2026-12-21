@@ -16,7 +16,7 @@ Le retour Voyager du 20 décembre 2026 concerne la révision `7c99ded39`. Sur so
 
 Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missions/README.md), de [navigation](docs/cpp/navigation/README.md), de [contrôle](docs/cpp/control/README.md) et de [coordination](docs/cpp/coordination/README.md). Pour une nouvelle décision d'algorithme ou d'architecture, consigner le problème, les alternatives, les compromis et au moins trois références solides dans le lot actif.
 
-## Avancement — 4 lots validés sur 8
+## Avancement — 5 lots validés sur 8
 
 - [x] A0 — [Audit initial des duplications et revue des responsabilités](docs/evidence/autonomy-ownership.md). Le [périmètre et les exclusions](docs/evidence/autonomy-baseline.md) couvrent les 1 353 fichiers examinés à la révision de référence.
 - [x] P0.1 — Trajet standard, trois validations sur trois.
@@ -34,7 +34,15 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
   - [x] [Raccord, reprise, transfert de milieu et libération](docs/evidence/autonomy-regional.md#native-regional-recovery). 70 contrôles natifs ciblés par plateforme après correction du dernier rapport.
   - [x] [Binding Java](docs/java/missions/regional.md), [mesures et FlameGraphs](docs/evidence/autonomy-regional.md#java-regional-journeys). Sur Windows et Linux, 17 contrôles Java/JNI, 189 effets comparés entre pilotes Java et 54 commandes et observations régionales concordantes entre C++ et Java.
 - [ ] P0.4 — Rejeu et première divergence, quatre validations sur cinq.
-- [ ] P1.1 — Découverte de transitions et profils, quatre validations sur cinq.
+- [x] P1.1 — Découverte de transitions et profils, cinq validations sur cinq.
+  - [x] [Isoler le filtre de génération](docs/evidence/autonomy-reach.md) sur six cas C++ et mesurer le témoin. Une limite explicite de 2 écarte le déplacement de 2,09 que la préparation physique accepte avec une portée de 2,3.
+  - [x] [Déduire la portée de la déclaration effective](docs/cpp/world/README.md#derive-reach-from-the-selected-movement) en C++. [25 tests par plateforme et mesures](docs/evidence/autonomy-reach.md#model-derived-reach). Garder les restrictions explicites et les plafonds de requête. Tester les remplacements de profil, les mouvements opaques et les métriques projetées.
+  - [x] [Variantes, révisions, couverture et capacité sur Ground et Volume](docs/evidence/autonomy-reach.md#dense-ground-and-sparse-volume). Sur 256 états, 186 propositions spatiales et 510 en mode projeté avec la même mémoire résidente. Les variantes sont fournies par l’hôte.
+  - [x] [Six profils natifs développés en paramètres vérifiables](docs/cpp/navigation/README.md#choose-a-preset). [Trois trajets et 1 548 exécutions simulées](docs/evidence/autonomy-profiles.md#six-native-presets). Sur le même graphe, le choix passe de 1,5 à 1 seconde selon l’objectif.
+    - [x] [Préserver l’anticipation adaptative à la capture](docs/evidence/autonomy-profiles.md). Trois couches et 27 contrôles par plateforme, avec FlameGraphs avant et après.
+  - [x] [Composition Java et exemples](docs/java/navigation/README.md#choose-a-preset). [Parité et mesures JNI](docs/evidence/autonomy-profiles.md#java-profile-parity).
+    - [x] [Portée automatique du catalogue Java](docs/java/world/README.md#derive-reach-from-the-selected-movement). [Mesures JNI et parité Ground](docs/evidence/autonomy-reach.md#java-selection-and-ground-parity). Quinze contrôles ciblés et 488 exports par plateforme.
+    - [x] Six profils comparés à leurs déclarations explicites et choix de durée concordants. 30 contrôles C++ et 30 Java/JNI par plateforme.
 - [ ] P1.2 — Budgets et traitement par lots.
 - [ ] P2 — Calibration et inspection.
 
@@ -56,38 +64,22 @@ Le comparateur Robot couvre les trajets standard, régionaux et le contrôle pla
   - [x] [Simulation C++ en boucle fermée](docs/evidence/autonomy-replay.md#closed-loop-simulation) avec trois durées de vol à 16 Hz. Aucun reçu historique utilisé.
   - [ ] Vérifier les effets sur hôte réel à partir d'une capture exploitable. Le témoin synthétique ne valide pas l'intégration Voyager.
 
-## Travail actif — P1.1, découverte et profils
+## Travail actif — P1.2, budgets et traitement par lots
 
-La dernière qualification P0.4 attend une trace hôte exploitable. Les contrôles de génération sur géométrie locale peuvent avancer indépendamment.
+Le rapport Voyager agrège propositions, physique et échanges hôte. Il ne permet pas de choisir le bon endroit pour regrouper les appels. Les [mesures de configuration](docs/evidence/autonomy-profiles.md#setup-cost-through-jni) et de [contrôle](docs/evidence/autonomy-controls.md) portent sur des charges différentes. La qualification P0.4 reste indépendante.
 
-- [x] [Isoler le filtre de génération](docs/evidence/autonomy-reach.md) sur six cas C++ et mesurer le témoin. Une limite explicite de 2 écarte le déplacement de 2,09 que la préparation physique accepte avec une portée de 2,3.
-- [x] [Déduire la portée de la déclaration effective](docs/cpp/world/README.md#derive-reach-from-the-selected-movement) en C++. [25 tests par plateforme et mesures](docs/evidence/autonomy-reach.md#model-derived-reach). Garder les restrictions explicites et les plafonds de requête. Tester les remplacements de profil, les mouvements opaques et les métriques projetées.
-- [x] [Variantes, révisions, couverture et capacité sur Ground et Volume](docs/evidence/autonomy-reach.md#dense-ground-and-sparse-volume). Sur 256 états, 186 propositions spatiales et 510 en mode projeté avec la même mémoire résidente. Les variantes sont fournies par l’hôte.
-- [x] [Six profils natifs développés en paramètres vérifiables](docs/cpp/navigation/README.md#choose-a-preset). [Trois trajets et 1 548 exécutions simulées](docs/evidence/autonomy-profiles.md#six-native-presets). Sur le même graphe, le choix passe de 1,5 à 1 seconde selon l’objectif.
-  - [x] [Préserver l’anticipation adaptative à la capture](docs/evidence/autonomy-profiles.md). Trois couches et 27 contrôles par plateforme, avec FlameGraphs avant et après.
-- [ ] Exposer la composition native en Java, comparer les résultats, publier les mesures et les exemples.
-  - [x] [Portée automatique du catalogue Java](docs/java/world/README.md#derive-reach-from-the-selected-movement). [Mesures JNI et parité Ground](docs/evidence/autonomy-reach.md#java-selection-and-ground-parity). Quinze contrôles ciblés et 488 exports par plateforme.
-  - [ ] Comparer les six profils Java aux profils natifs sur les mêmes situations.
+- [ ] Attribuer le coût du trajet jusqu'à la première commande côté C++ puis Java. Mesurer séparément la génération, les bornes, la validation hôte, les transitions JNI et la recherche. Inclure les refus et les arrêts anticipés.
+- [ ] Établir la répartition des crédits, du temps et des octets entre préparation, validation et réparation dans les propriétaires existants. Respecter les plafonds explicites et rendre visible la consommation. Distinguer une tranche épuisée d'une impasse.
+- [ ] Comparer le témoin unitaire à un lot borné de propositions ou de bornes indépendantes sur plusieurs charges. Conserver ordre, erreurs, emprunts, arrêt du consommateur et subdivision paresseuse. Retirer les essais sans gain reproductible.
+- [ ] Vérifier la parité Java, les quotas, l'annulation, les fautes hôte et les premières commandes. Publier mesures, FlameGraphs et exemples.
 
-**Décision de portée.** Conserver la génération à la demande dans les sources existantes. L'index spatial réduit les propositions avant la validation du corps. Une distance dans le plan orthogonal à la gravité ne borne pas la dénivellation. Sans borne spatiale démontrée, garder les états du domaine fini et signaler explicitement l'épuisement du budget. Les modèles externes sans description gardent une distance déclarée. Cette séparation s'appuie sur les [requêtes spatiales de Box2D](https://box2d.org/documentation/md_collision.html), la [distinction entre validité d'état et de mouvement d'OMPL](https://ompl.kavrakilab.org/stateValidation.html) et la [génération des raccords dans Unity](https://docs.unity3d.com/cn/2018.4/Manual/nav-BuildingOffMeshLinksAutomatically.html), qui distingue le déplacement horizontal, la hauteur et le dégagement.
-
-**Décision pour les six profils.** Utiliser les sections du profil natif et leur inspecteur. Développer chaque intention en paramètres concrets pendant la construction, sans branche par profil dans la recherche ou l'exécution. Comparer à une déclaration explicite équivalente. Un réglage dont les prérequis sont absents doit signaler ce manque. Aucun seuil dans une unité de jeu, aucun nouveau droit de requête et aucune augmentation de quota implicite. Les choix reposent sur la [séparation de l'objectif et du planificateur dans OMPL](https://ompl.kavrakilab.org/optimalPlanning.html), les [tolérances d'arrivée de Nav2](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/controller_server/controller_server_plugins/simple_goal_checker/), son [anticipation liée à la vitesse](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/controller_plugins/configuring_regulated_pp/) et ses [compromis de calcul et de mémoire](https://docs.nav2.org/rolling/configuration_and_development/tuning_guide/).
-
-| Intention | Paramètres et comparaison à vérifier |
-|---|---|
-| `balanced` | Conserver la configuration commune et ses limites physiques. Vérifier l'équivalence avec la configuration explicite. |
-| `responsive` | Borner les étapes facultatives avant la première commande selon les capacités fournies. Mesurer aussi l'arrivée et les refus. |
-| `precise` | Resserrer les tolérances de position, vitesse et temps dans les limites observables déclarées par l'hôte. Refuser toute relaxation implicite. |
-| `natural` | Utiliser le lissage confortable et l'anticipation disponibles. Comparer les variations des commandes et préserver les jonctions protégées. |
-| `fastest` | Sélectionner le coût de durée du trajet. Vérifier le choix entre deux mouvements physiquement autorisés avec des coûts métier différents. |
-| `lowMemory` | Réduire les plafonds explicites de recherche et de préparation. Vérifier la résidence, le pic et les refus de capacité sans réessai implicite. |
+**Décision de mesure.** Partir des appels unitaires et conserver la possibilité de les interrompre à chaque résultat. Un regroupement systématique risquerait de calculer des subdivisions inutiles. Ne déposer dans un lot que les opérations dont l'indépendance est établie. La recherche par tranches de [Detour](https://recastnav.com/classdtNavMeshQuery.html) distingue le maximum et les itérations effectuées. [Box2D](https://box2d.org/documentation/group__tree.html) permet au consommateur d'interrompre le parcours. Les recommandations [JNI](https://developer.android.com/ndk/guides/jni-tips) visent la fréquence et le volume des transferts. La [spécification JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html) impose de contrôler les exceptions après les appels Java.
 
 ## Lots à livrer dans l'ordre
 
 | Lot | Besoin et décision à mettre en œuvre | Preuve de sortie |
 |---|---|---|
 | P0.4 | Rendre une divergence reproductible. Étendre le comparateur Robot avec scénario versionné, configuration résolue, géométrie, événements, commandes, reçus, cadence, observations et données manquantes. | Trouver la première divergence hors application, comparer C++ et Java et simuler séparément en boucle fermée. Une nouvelle commande exige une nouvelle observation ou une simulation identifiée. Qualifier les effets réels sur l'hôte. |
-| P1.1 | Supprimer les seuils clients redondants. Découvrir à la demande les transitions des modèles sélectionnés, conserver les variantes terminales pertinentes, borner sans éliminer de candidat réalisable, valider le corps entier et invalider les preuves dépendantes. Prévoir des profils équilibré, réactif, précis, naturel, rapide et mémoire réduite, développables en paramètres explicites. | Une transition de 2,09 unités demeure candidate si le modèle autorise 2,3. Valider ensuite élan, appui et dégagement. Deux profils sur la même carte produisent des choix distincts sans éditer le graphe. Tester couverture incomplète et capacité refusée. |
 | P1.2 | Répartir temps, crédits et octets sous plafonds explicites. Comparer les appels unitaires aux lots de propositions et de bornes indépendantes après attribution du coût. Conserver ordre, arrêt du consommateur, erreurs, durées de vie et subdivisions paresseuses. | Gain reproductible sur plusieurs charges et sorties équivalentes. Vérifier annulation anticipée, faute de callback, quotas et première commande. Écarter les chemins expérimentaux sans gain démontré. |
 | P2 | Calibrer facultativement freinage, réponse, dérive et latence à partir des couples observés. Exiger une autorisation pour toute manœuvre active. Présenter dans l'inspecteur Studio les options, refus, décision, action réelle et première divergence. | Confiance et domaine de validité visibles. Calibration et détail désactivables. Trace bornée, mode agrégé léger et aucune collecte disque implicite. |
 

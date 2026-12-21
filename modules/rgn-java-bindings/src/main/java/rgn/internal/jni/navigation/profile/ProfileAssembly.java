@@ -230,7 +230,7 @@ final class ProfileAssembly {
                 : Optional.of(sections(composition.common(), composition.commonChoice())),
             composition == null ? Optional.empty()
                                 : Optional.ofNullable(composition.commonLimits()),
-            Optional.ofNullable(builder.configurationLimits));
+            Optional.ofNullable(builder.configurationLimits), Optional.ofNullable(builder.preset));
         var budget = ProfileSetup.budget(builder, input, setup);
         NativeProfile.Build built;
         if (sourceManaged)

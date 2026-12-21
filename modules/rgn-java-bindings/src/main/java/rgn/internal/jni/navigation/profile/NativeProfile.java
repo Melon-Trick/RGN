@@ -37,6 +37,7 @@ import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.configuration.PartialRoutePolicy;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.profile.NavigationProfile.ModelCaptureLimits;
+import rgn.navigation.profile.NavigationPreset;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.MovementLookup;
 import rgn.navigation.profile.NavigationProfile.MovementRead;
@@ -267,7 +268,8 @@ public final class NativeProfile extends NativeOwner {
               Optional<RepairSelection> commonRepair, Optional<RepairSelection> repair,
               Optional<Overrides> composition, Optional<Overrides> commonOverrides,
               Optional<NavigationProfile.ConfigurationLimits> commonLimits,
-              Optional<NavigationProfile.ConfigurationLimits> profileLimits) {
+              Optional<NavigationProfile.ConfigurationLimits> profileLimits,
+              Optional<NavigationPreset> preset) {
         public Input(Settings common, Overrides profile, ProfileComposition.Revisions revisions,
                      Optional<NativeSelection> selection,
                      Optional<MovementRequest.Policy> movementPolicy, Policy internalPolicy,
@@ -275,7 +277,7 @@ public final class NativeProfile extends NativeOwner {
                      Optional<RepairSelection> repair, Optional<Overrides> composition) {
             this(common, profile, revisions, selection, movementPolicy, internalPolicy,
                  externalPolicy, commonRepair, repair, composition, Optional.empty(),
-                 Optional.empty(), Optional.empty());
+                 Optional.empty(), Optional.empty(), Optional.empty());
         }
         public Input(Settings common, Overrides profile, ProfileComposition.Revisions revisions,
                      Optional<NativeSelection> selection,
@@ -299,6 +301,7 @@ public final class NativeProfile extends NativeOwner {
             Objects.requireNonNull(commonOverrides);
             Objects.requireNonNull(commonLimits);
             Objects.requireNonNull(profileLimits);
+            Objects.requireNonNull(preset);
         }
     }
     public record RepairRequest(Revision revision, Optional<Repair> settings) {

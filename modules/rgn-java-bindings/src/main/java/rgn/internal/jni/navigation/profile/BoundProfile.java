@@ -124,6 +124,19 @@ public final class BoundProfile
         return composition;
     }
     @Override
+    public TuningRead tuning(TuningLimits limits) {
+        return call(() -> {
+            var read = nativeProfile().read(false, new NativeProfile.InspectionLimits(
+                limits.keyBytes(), limits.passes(), limits.weights(), limits.work()));
+            return new TuningRead(read.status(), read.info().map(info -> {
+                var values = info.values();
+                return new Tuning(values.search(), values.sequence(), values.execution(),
+                                  values.maximumPathBytes(), values.smoothing(), values.following(),
+                                  values.routePreference());
+            }), read.work());
+        });
+    }
+    @Override
     public long setupWork() {
         return setupWork;
     }

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import com.sun.management.ThreadMXBean;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.AbstractList;
 import java.util.List;
@@ -10,6 +12,7 @@ import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
+import rgn.geometry.Vec3;
 import rgn.internal.jni.motion.steering.BoundChoices;
 import rgn.internal.jni.motion.steering.NativeChoice;
 import rgn.internal.jni.movement.NativeModel;
@@ -27,6 +30,7 @@ import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementDescription;
 import rgn.movement.MovementMetric;
+import rgn.movement.State;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -35,8 +39,11 @@ import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.execution.NavigationRecovery;
+import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.profile.NavigationPreset;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.search.CorridorPreference;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.session.NavigationSession;
@@ -134,6 +141,7 @@ public final class JniProfileBuilderContract {
         throw new AssertionError("Expected " + expected);
     }
     private static void composition() {
+        presets();
         for (boolean literal : List.of(false, true)) {
             try (var builder = builder()) {
                 if (literal) {
@@ -600,9 +608,170 @@ public final class JniProfileBuilderContract {
             }
         }
     }
+    private static final List<NavigationPreset> PRESETS =
+        List.of(new NavigationPreset.Balanced(), new NavigationPreset.Responsive(0),
+                new NavigationPreset.Precise(new NavigationPreset.Tolerances(5e-7, 4e-7, 3e-7),
+                                             new NavigationPreset.Tolerances(1e-8, 1e-8, 1e-8)),
+                new NavigationPreset.Natural(), new NavigationPreset.Fastest(),
+                new NavigationPreset.LowMemory(2 * BYTES, 2 * BYTES, BYTES / 2, BYTES / 2));
+
+    private static NavigationProfile.NamedMove travel(String key, long id, double duration,
+                                                      double cost, double fixed) {
+        var model = new CubicMovement(new Revision(id, 1), 20, 100, 7, 5, 7, duration, cost, fixed,
+                                      0, MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT,
+                                      EndpointSupport.REQUIRED);
+        return new NavigationProfile.NamedMove(key, model, OptionalDouble.empty());
+    }
+
+    private static double duration(NavigationProfile profile) {
+        var host = new JniProfileFacadeContract.Host();
+        host.sampleTrajectory = true;
+        var source = JniProfileFacadeContract.groundAttempt();
+        var zero = new Vec3(0, 0, 0);
+        var attempt = new GroundRequest.Attempt(
+            source.world(), source.request(), source.body(), source.mesh(), zero,
+            new State(new Vec3(1, 0, 1), zero, OptionalLong.of(1), source.initial().hostState()),
+            new State(new Vec3(2.5, 0, 1), zero, OptionalLong.of(1), source.terminal().hostState()));
+        try (var plan = profile.openGround(
+                 attempt, new NavigationProfile.GroundSource(100, 1, 128, BYTES),
+                 JniProfileFacadeContract.groundLimits(WORK, BYTES), host, null)) {
+            var report = JniProfileFacadeContract.finish(plan);
+            require(report.status() == Status.READY && report.phases() == 1 && host.validations > 0,
+                    "two physical alternatives: " + report);
+            return report.duration();
+        }
+    }
+
+    private static void presets() {
+        var read = new NavigationProfile.TuningLimits(4096, 32, 64, WORK);
+        for (int i = 0; i < PRESETS.size(); ++i) {
+            try (var explicit = presetWitness(i, false, true);
+                 var compact = presetWitness(i, true, true)) {
+                var values = compact.tuning(read).tuning().orElseThrow();
+                require(values.equals(explicit.tuning(read).tuning().orElseThrow()),
+                        "preset and explicit settings differ at " + i);
+                require(values.following().orElseThrow().adaptive().orElseThrow().lookAheadTime() ==
+                            .6,
+                        "captured adaptive look-ahead");
+                require(duration(explicit) == (i == 4 ? 1 : 1.5) &&
+                            duration(compact) == (i == 4 ? 1 : 1.5),
+                        "shared map duration must match the native witness");
+                var denied = compact.tuning(new NavigationProfile.TuningLimits(4096, 32, 64, 0));
+                require(denied.status() == Status.WORK_LIMIT && denied.tuning().isEmpty(),
+                        "inspection refuses insufficient work atomically");
+            }
+        }
+        for (var invalid :
+             List.of(new NavigationPreset.Natural(), new NavigationPreset.Responsive(1),
+                     new NavigationPreset.LowMemory(BYTES + 1, 1, 1, 1),
+                     new NavigationPreset.Precise(new NavigationPreset.Tolerances(2, 1, 1),
+                                                  new NavigationPreset.Tolerances(0, 0, 0)))) {
+            try (var builder = builder().preset(invalid)) {
+                refused(Status.INVALID, () -> builder.resolve(CATALOGUE).close());
+            }
+        }
+        try (var builder = builder().preset(new NavigationPreset.Balanced())) {
+            try {
+                builder.preset(new NavigationPreset.Fastest());
+                throw new AssertionError("duplicate preset accepted");
+            } catch (IllegalStateException expected) {
+                // A duplicate is rejected before entering JNI.
+            }
+        }
+    }
+
+    private static NavigationProfile presetWitness(int mode, boolean compact,
+                                                   boolean alternatives) {
+        var following = new PathFollowing.Settings(
+            "rgn.seek", 1, 1000, List.of(1., .5, 0.),
+            new PathFollowing.VelocityLimits(10, 100, 0, 1, OptionalDouble.empty(), 4, 65536),
+            new PathFollowing.Limits(8, 8, 32, 8, 512, 65536, 0, 65536, BYTES, BYTES),
+            Optional.of(new PathFollowing.AdaptiveSettings(.25, .6, 8)));
+        try (var builder = builder().following(following)) {
+            var smoothing = new PlanSmoothing.Settings(
+                List.of(PlanSmoothing.Strategy.GREEDY_SHORTCUT),
+                new PlanSmoothing.Limits(8, BYTES, 128, 32, 8, 32, BYTES, BYTES), Optional.empty());
+            builder.smoothing(smoothing);
+            if (alternatives)
+                builder.movements(
+                    List.of(travel("slow", 10, 1.5, .5, 0), travel("fast", 12, 1, 1, 7)),
+                    List.of("slow", "fast"));
+            long search = !compact && mode == 5 ? 2 * BYTES : 4 * BYTES;
+            long path = !compact && mode == 5 ? BYTES / 2 : BYTES;
+            builder
+                .limits(new NavigationProfile.Limits(10000, 20000, search, path, BYTES, 256, search,
+                                                     path, 65536))
+                .execution(new PreparationSettings(1e-6, 1e-6, 1e-6, .125));
+            if (compact)
+                return builder.preset(PRESETS.get(mode)).resolve(CATALOGUE);
+            var bounds = new NavigationProfile.ConfigurationLimits(4096, 64, BYTES);
+            switch (mode) {
+            case 1, 3 -> {
+                var policy = new PlanSmoothing.Settings(
+                    List.of(mode == 1 ? PlanSmoothing.Strategy.GREEDY_SHORTCUT
+                                      : PlanSmoothing.Strategy.ADAPTIVE_COMFORT),
+                    new PlanSmoothing.Limits(8, BYTES, mode == 1 ? 0 : 128, 32, 8, 32, BYTES,
+                                             BYTES),
+                    Optional.empty());
+                builder.configuration(NavigationSections.builder().smoothing(policy).build(),
+                                      bounds);
+            }
+            case 2 ->
+                builder.configuration(
+                    NavigationSections.builder()
+                        .execution(new NavigationSections.Execution(5e-7, 4e-7, 3e-7, .125, 65536))
+                        .build(),
+                    bounds);
+            case 4 -> builder.routing().preference(CorridorPreference.fastest()).end();
+            }
+            return builder.resolve(CATALOGUE);
+        }
+    }
+
+    private static void measurePresets(int rounds, boolean compact, boolean samples) {
+        var bean = samples ? ManagementFactory.getPlatformMXBean(ThreadMXBean.class) : null;
+        long id = Thread.currentThread().threadId();
+        long checksum = 0, work = 0;
+        var read = new NativeProfile.InspectionLimits(4096, 32, 64, WORK);
+        long start = System.nanoTime();
+        for (int i = 0; i < rounds; ++i) {
+            long bytes = samples ? bean.getThreadAllocatedBytes(id) : 0;
+            long cpu = samples ? bean.getCurrentThreadCpuTime() : 0;
+            long begin = samples ? System.nanoTime() : 0;
+            ProfileComposition.Report report;
+            try (var profile = presetWitness(i % PRESETS.size(), compact, false)) {
+                report = profile.compositionReport().orElseThrow();
+                var values = NativeProfile.nativeValue(profile)
+                                 .read(false, read)
+                                 .info()
+                                 .orElseThrow()
+                                 .values();
+                var smoothing = values.smoothing().orElseThrow();
+                checksum +=
+                    smoothing.maximumAttempts() + smoothing.strategies().getFirst().length() +
+                    (values.routePreference().isPresent() ? 1 : 0) + values.maximumPathBytes() +
+                    (values.execution().timeError() < 1e-6 ? 1 : 0);
+                work += profile.setupWork();
+            }
+            if (samples) {
+                long elapsed = System.nanoTime() - begin;
+                cpu = bean.getCurrentThreadCpuTime() - cpu;
+                bytes = bean.getThreadAllocatedBytes(id) - bytes;
+                System.out.println("sample " + elapsed + " " + cpu + " " + bytes + " " +
+                                   report.work() + " " + report.capture().peakBytes() + " " +
+                                   report.tables().followingResidentBytes() + " " +
+                                   report.conversionPeakBytes() + " " + report.staging().peakBytes());
+            }
+        }
+        System.out.println("profiles=" + rounds + " ns=" + (System.nanoTime() - start) +
+                           " work=" + work + " checksum=" + checksum);
+    }
+
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
         switch (args[1]) {
+        case "explicit", "preset" ->
+            measurePresets(Integer.parseInt(args[2]), args[1].equals("preset"), args.length == 4);
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();

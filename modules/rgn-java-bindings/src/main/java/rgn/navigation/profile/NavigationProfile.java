@@ -39,6 +39,7 @@ import rgn.navigation.ground.GroundSession;
 import rgn.geometry.PlacementRotation;
 import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.mixed.MixedSession;
+import rgn.navigation.search.CorridorSelection;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.search.ProfileRouting;
@@ -173,6 +174,9 @@ public interface NavigationProfile extends AutoCloseable {
     }
 
     interface Builder extends AutoCloseable {
+        /** Expand one preset in C++ when the profile is resolved. */
+        Builder preset(NavigationPreset value);
+
         public Builder movements(List<? extends CatalogueMove> available, List<String> selected);
         /** Captures an independent native share. Caller may close its selection after this call. */
         public Builder movements(MovementCatalogue.Selection selected);
@@ -333,6 +337,16 @@ public interface NavigationProfile extends AutoCloseable {
                                                SessionRevisions revisions, VolumeHost snapshot,
                                                MovementValidator live,
                                                OrientedFollowing.SessionBinding following);
+
+    /** The sections affected by presets, copied from the effective planning snapshot. */
+    record Tuning(NavigationRequest.Search search, NavigationSections.Sequence sequence,
+                  NavigationSections.Execution execution, long maximumPathBytes,
+                  Optional<PlanSmoothing.Configuration> smoothing,
+                  Optional<NavigationSections.Following> following,
+                  Optional<CorridorSelection> routePreference) {}
+    record TuningLimits(long keyBytes, long passes, long weights, long work) {}
+    record TuningRead(Status status, Optional<Tuning> tuning, long work) {}
+    TuningRead tuning(TuningLimits limits);
 
     public long setupWork();
 

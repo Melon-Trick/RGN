@@ -41,3 +41,34 @@ The separate `trips 43` benchmark paired each preset with its explicit equivalen
 Across modes, the direct, platform and shortcut routes used 80–94, 551–596 and 83–273 tracked allocations respectively. Peak bytes were 12,536–15,992, 13,992–16,296 and 12,552–16,072. Live bytes at release were 1,256, 1,856–2,152 and 1,256–1,552. Allocator metadata and untracked host storage are excluded. Variation in first-command times exceeds the setup difference. These trials establish parity, with no demonstrated speedup during a trip.
 
 On the shortcut route Balanced consumed 14,077 planning credits, 85 smoothing, 29 admission, 1,041 execution and 686 host. Responsive with zero trials skipped one unsuccessful shortcut and used 82 smoothing credits. Natural used 132 and preserved the fixed first junction on the platform route. Its total observed velocity variation, measured as the sum of successive velocity difference lengths, matched Balanced on all three routes (3.00, 37.33, 12.05). No comfort improvement was observed. Fastest used 9, 31 and 9 commands versus 13, 52 and 26, with variations 4.50, 40.56 and 8.40. Shorter duration can come with more abrupt changes.
+
+## Why expand at construction
+
+A second planning pipeline per preset would duplicate admission checks and hide the effective values. Expansion through the existing typed resolver preserves provenance, explicit request rights and physical validation. Per-host inputs avoid imposing game units or machine-specific defaults. The tradeoffs reflect [OMPL's distinction between the search and its objective](https://ompl.kavrakilab.org/optimalPlanning.html), [Nav2 goal tolerances](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/controller_server/controller_server_plugins/simple_goal_checker/), [velocity-dependent look-ahead](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/controller_plugins/configuring_regulated_pp/) and [resource tuning](https://docs.nav2.org/rolling/configuration_and_development/tuning_guide/).
+
+The final native target ran 30 profile categories per platform, including three dedicated to preset refusals, shared Ground and observed execution. Windows used x64 Release and Linux used x64 Debug on WSL.
+
+## Java profile parity
+
+The Java builder supplies typed data to the C++ resolver. JNI revision 134 adds an optional value to the internal setup record. A bounded public read exposes the effective planning sections changed by presets. A zero-credit inspection returns a work refusal without a partial value. No extra JNI entry point is required.
+
+The six explicit and preset pairs returned equal tuning records. Two legal movements on a 1.5-unit segment produced the same duration choices as C++ (1.5 seconds for five modes, 1 second for Fastest). Both JVM forms sampled physical trajectories. This compares choices on equivalent direct legs. The Java mesh, incoming host state, movement descriptions and host validator differ from the native Studio fixture. Java did not repeat the three native actuator trials.
+
+### Setup cost through JNI
+
+Each sample builds, resolves, inspects and closes one profile with a single selected movement. The explicit witness sets LowMemory caps on the common layer because the Java profile section builder does not expose every byte pool. Native preset expansion applies the caps on the profile layer. Values are equivalent, origins can differ. This is setup with a diagnostic read, outside the per-command loop.
+
+Windows x64 Release and JDK 25 used nine alternating process pairs, 1,500 profiles per process, 300 discarded for warm-up. Across 10,800 samples per form, explicit median / p95 was 361.65 / 648.10 µs and preset median / p95 was 338.80 / 560.80 µs. Mean thread CPU was 386.28 and 360.24 µs. Median allocated JVM thread bytes were 10,464 and 10,224. Median paired difference was −19.20 µs, with two pairs in the opposite direction. Setup work was 2,108 versus 2,033 credits per six profiles. Native capture peaked at 5,662 versus 5,591 bytes. Both reported 535 conversion peak bytes, 1,056 staging peak bytes and 128 resident following table bytes. These separate phase counters do not sum to process memory.
+
+Linux x64 Debug on WSL used 18,000 builds per recording under JDK 25 with frame pointers, synchronous compilation at tier 1 and 399 Hz CPU-clock sampling. The [original explicit benchmark](autonomy-profiles-java-explicit.svg) preceded the Java API change and used the pre-fix capture library. Its varying-section checksum excludes adaptive settings. The [same-binary explicit witness](autonomy-profiles-java-longhand.svg) and [preset](autonomy-profiles-java-preset.svg) both use corrected capture. All checksums were 17,303,763,000. Sample counts were 10,504, 3,734 and 3,912 respectively. The original recording overlapped native compilation. Compare CPU distribution only.
+
+| Inclusive / self share under JNI | Original | Explicit | Preset |
+| --- | ---: | ---: | ---: |
+| Catalogue profile entry | 70.5 / 0.0% | 71.7 / 0.0% | 72.0 / 0.0% |
+| Diagnostic read entry | 22.6 / 0.0% | 22.6 / 0.0% | 21.7 / 0.0% |
+| GetFieldID wrapper | 16.1 / 0.2% | 15.1 / 0.1% | 15.7 / 0.4% |
+| FindClass wrapper | 15.8 / 0.1% | 14.7 / 0.2% | 13.7 / 0.3% |
+
+Each build uses one creation and one inspection entry. The self share for shared symbol lookup was 8.9%, 6.7% and 7.2%. Inclusive costs overlap. These measurements do not identify the bottleneck in a host's movement validation loop.
+
+All 30 targeted JNI categories passed with checked JNI on each platform. The tests cover public and internal profiles, builder composition, algorithms, smoothing, ownership and quotas. The smoothing contract now compares all ten selections with the registered native keys. Both binaries matched all 488 declared exports.

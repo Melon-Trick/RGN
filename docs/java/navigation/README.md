@@ -22,6 +22,42 @@ builder.routing()
     .end();
 ```
 
+## Choose a preset
+
+The Java builder sends a typed declaration to the C++ profile resolver. Each resolved snapshot can serve multiple attempts. Use a new revision for another policy. The following example assumes a catalogue selection and budgets supplied by the application.
+
+```java
+try (var builder = NavigationProfile.profile(compositionSettings)
+        .movements(selection)
+        .routing(SearchStrategy.A_STAR)
+        .execution(physics)
+        .limits(limits)
+        .preset(new NavigationPreset.Fastest());
+     var profile = builder.resolve(catalogueRevision)) {
+    var grant = new NavigationProfile.TuningLimits(keyBytes, passes, weights, work);
+    var read = profile.tuning(grant);
+    if (read.status() == Status.READY) {
+        var effective = read.tuning().orElseThrow();
+        var preference = effective.routePreference();
+        var pathCap = effective.maximumPathBytes();
+        // Inspect the copied values or open a plan with profile here.
+    }
+}
+```
+
+| Preset | Effective settings and requirements |
+| --- | --- |
+| `new NavigationPreset.Balanced()` | Inherit the common configuration, including its cost objective. |
+| `new NavigationPreset.Responsive(attempts)` | Keep the common smoothing chain and cap its trials. Zero skips optional attempts. Validation and copying still have costs. |
+| `new NavigationPreset.Precise(target, resolution)` | Supply two `NavigationPreset.Tolerances(position, velocity, time)` records in host units. Each target must be at least the nonnegative measurement resolution and at most the common tolerance. Sampling and recovery settings stay intact. |
+| `new NavigationPreset.Natural()` | Select adaptive comfort smoothing. Configure common smoothing with a positive trial allowance and following with `PathFollowing.AdaptiveSettings`. Protected junctions remain fixed. |
+| `new NavigationPreset.Fastest()` | Select the same duration objective as `builder.routing().preference(CorridorPreference.fastest()).end()`. A faster action can cost more under the movement's own scoring rule. |
+| `new NavigationPreset.LowMemory(search, scratch, retained, path)` | Cap search bytes, sequence scratch bytes, retained sequence bytes and path bytes separately. Zero disables a pool. An exhausted budget can refuse a trip. |
+
+Use exactly one owner for each changed profile section. A second preset, an overlapping explicit declaration, an increased cap or an absent prerequisite is rejected. Request permissions remain independent. Smoothing and following still require their usual admission calls and host permissions.
+
+`tuning` returns the effective planning values for these sections, including any authorized request changes. It spends a separate inspection grant. Check the returned status before reading the optional result. Keep this inspection outside the tick loop. The profile and its JNI library must use the same binding revision.
+
 ## Open a plan or session
 
 A context keeps reusable inputs. Each agent request carries its own state, goal, world and grant. This request opens a plan without applying effects.

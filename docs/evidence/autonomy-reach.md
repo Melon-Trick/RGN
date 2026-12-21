@@ -84,3 +84,9 @@ The [original explicit JNI path](autonomy-reach-java-explicit.svg) and [model-de
 | JNI FindClass wrapper | 15.9% / 0.2% | 14.9% / 0.2% |
 
 Inclusive shares overlap. The original implementation reported 776 / 752 native peak / resident bytes and 1,656 Java thread allocation bytes in this pilot. Retaining the policy added eight bytes in each of those measurements. The same-binary comparison above isolates the mode choice. Setup timings say nothing about the latency of a full journey.
+
+## Design rationale
+
+The existing on-demand source can apply a conservative spatial filter before spending work on full-body validation. A gravity-plane range does not constrain vertical displacement. The finite provider domain and explicit quotas still bound enumeration. An opaque model needs an explicit discovery distance. A global game-specific threshold would hide valid transitions, while enumerating every spatial pair would waste validation work.
+
+This distinction follows [Box2D spatial queries](https://box2d.org/documentation/md_collision.html), [OMPL state and motion validation](https://ompl.kavrakilab.org/stateValidation.html) and [Unity's separate horizontal, vertical and clearance checks for generated links](https://docs.unity3d.com/cn/2018.4/Manual/nav-BuildingOffMeshLinksAutomatically.html). RGN implements these choices in its own providers.

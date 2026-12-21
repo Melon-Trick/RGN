@@ -1027,7 +1027,7 @@ Base: `modules/rgn-java-bindings/src/main/java/rgn/`, with generated public type
 | `rgn.navigation.field` | `DestinationField`, `DestinationTable` |
 | `rgn.navigation.ground` | `GroundHost`, `GroundPlanner`, `GroundProfileHandle`, `GroundRequest`, `GroundSampling`, `GroundSamplingProvider`, `GroundSession` |
 | `rgn.navigation.mixed` | `MixedPlanner`, `MixedRequest`, `MixedSession` |
-| `rgn.navigation.profile` | `NavigationProfile`, `ProfileComposition` |
+| `rgn.navigation.profile` | `NavigationPreset`, `NavigationProfile`, `ProfileComposition` |
 | `rgn.navigation.regional` | `RegionalGeometry`, `RegionalMovementReference`, `RegionalRefinement`, `RegionalRefinementInput`, `RegionalRoute`, `RegionalStreaming`, `RegionalWorld` |
 | `rgn.navigation.search` | `CorridorObjective`, `CorridorPreference`, `CorridorSelection`, `IncrementalAlgorithm`, `IncrementalQuery`, `IncrementalRegistry`, `IncrementalStrategy`, `ProfileRouting`, `RevisableSearchGraph`, `SampledSearchRequest`, `SearchAlgorithm`, `SearchChanges`, `SearchQuery`, `SearchRegistry`, `SearchSpace`, `SearchStrategy` |
 | `rgn.navigation.session` | `NavigationSession` |
