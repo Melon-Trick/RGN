@@ -116,7 +116,10 @@ struct Fixture {
     std::array<MovementChoice, 1> choices;
     std::array<VolumeMovementVariant, 1> variants{{{{}, 0}}};
     std::vector<SearchState> changed;
-    explicit Fixture(bool flying = true, bool around = false, std::uint64_t generation = 1)
+    explicit Fixture(bool flying = true,
+                     bool around = false,
+                     std::uint64_t generation = 1,
+                     std::optional<Aabb> roof = {})
         : flight(flying), detour(around),
           initial{{1, flight ? 2. : 0., 1},
                   {},
@@ -138,6 +141,8 @@ struct Fixture {
         WorkBudget build(credits);
         if (flight) {
             rgn_tests::BoxVolumeGeometry geometry;
+            if (roof)
+                geometry.solids.push_back(*roof);
             if (detour)
                 geometry.solids.push_back(obstacle());
             auto result = SparseVolumeBuilder().build(
@@ -2695,6 +2700,7 @@ struct RobotProbe final : RobotHost {
     std::optional<std::uint64_t> executionIdentity;
     std::size_t requests{};
     bool waiting{};
+    std::optional<MovementObservation> recorded;
     RobotProbe(Fixture& fixture, ForceHost& body)
         : fixture(fixture), body(body), current(fixture.current), snapshot(fixture.snapshot) {}
 
@@ -2712,7 +2718,7 @@ struct RobotProbe final : RobotHost {
             return {DecisionStatus::waitingForObservation, {}};
         if (order.input != robotGoalKey || order.action != robotMove)
             return {DecisionStatus::invalidInput, {}};
-        const auto observation = body.observe(moving, work);
+        const auto observation = recorded ? *recorded : body.observe(moving, work);
         return {DecisionStatus::ready,
                 RobotNavigationRequest{current,
                                        snapshot,
@@ -2941,6 +2947,129 @@ RobotJourney startJourney(RobotFixture& env) {
     auto opened = journeyBuilder(env).navigateTo(robotGoalKey, journeyLimits, env.operation);
     require(opened.status == DecisionStatus::ready && opened.journey, "open a standard journey");
     return std::move(*opened.journey);
+}
+
+void droneContracts() {
+    using namespace rgn_tests;
+    // The SVO contains the structural roof. A lower hanging panel is visible
+    // only to the whole-body validator, including on the planning snapshot.
+    Fixture fixture(true, false, 1, box({2.5, 2.1, 0}, {5.2, 8, 8}));
+    fixture.initial.position = {.5, 1, 1};
+    fixture.terminal.position = {7, 5.5, 1};
+    const auto navigation = context(fixture);
+    const auto profile = agentProfile(fixture);
+    std::vector<std::byte> bytes(1 << 17);
+    constexpr std::string_view config =
+        "drone-v1 lpa* 128 128 8388608 spatial 20 1 100 100 100 10 control 100 "
+        "cost 1 0 0 durations 2 3 free mass 2 force 1000 step .125 owner 800 goal 17";
+    constexpr std::string_view geometry =
+        "cube 0 8 voxel 2 roof 2.5 5.2 2.1 panel 1.35 full-z zero-gravity "
+        "start .5 1 1 end 7 5.5 1 half .2 variant/10 .2";
+    for (unsigned variant = 1; variant <= 4; ++variant) {
+        const double half = variant / 10.;
+        const bool fits = variant < 4;
+        for (auto& world : {fixture.current, fixture.snapshot}) {
+            world->version = {7, variant};
+            world->shape = BodyBoxes({.2, half, .2});
+            world->obstacles = {box({2.5, 1.35, 0}, {5.2, 8, 8})};
+        }
+        const RobotTraceScenario scene{{3, 1},
+                                       {61, 1},
+                                       fixture.current->version,
+                                       {1},
+                                       1,
+                                       1,
+                                       std::as_bytes(std::span(config)),
+                                       std::as_bytes(std::span(geometry))};
+        const auto run = [&](RobotTraceTrial& trial) {
+            unsigned collisions = 0;
+            auto& planning = *fixture.snapshot;
+            planning.hook = [&](const MovementCandidate& candidate,
+                                MovementTrajectory& path,
+                                WorkContext& work) {
+                const auto check = planning.validateBody(candidate, path, work);
+                collisions += check.refusal == MovementRefusal::collision;
+                return check;
+            };
+            Contacts contacts(true);
+            ForceHost target(*fixture.current, contacts, {1}, fixture.initial, forceSettings(true));
+            auto host = std::make_shared<RobotProbe>(fixture, target);
+            WorkBudget budget(credits);
+            WorkContext work{budget, fixture.memory};
+            auto opened = RobotBuilder(800, {1})
+                              .usingProfile(profile)
+                              .in(navigation)
+                              .host(host)
+                              .navigateTo(robotGoalKey, journeyLimits, work);
+            require(bool(opened.journey), "open drone");
+            auto& journey = *opened.journey;
+            if (trial.replay) {
+                const auto& input = trial.replay->scenario();
+                require(input.schema == scene.schema && input.world == scene.world
+                            && input.profile == scene.profile && input.body.value == 1
+                            && input.metresPerUnit == 1 && input.secondsPerTimeUnit == 1
+                            && std::ranges::equal(input.configuration, scene.configuration)
+                            && std::ranges::equal(input.geometry, scene.geometry),
+                        "replay the exact drone variant");
+                trial.verify(journey, work, host->waiting, host->recorded);
+                require(trial.status == RobotTraceStatus::complete && !target.appliedCommands,
+                        "isolated drone replay");
+            } else {
+                trial.exercise(
+                    journey, target, fixture.current->version, host->waiting, work, robotStep, 512);
+            }
+            planning.hook = {};
+            if (fits) {
+                require(journey.arrival() && journey.arrival()->state == fixture.terminal,
+                        "arrive after the ceiling");
+            } else {
+                require(collisions && journey.phase() == RobotJourneyPhase::failed
+                            && !journey.arrival() && trial.settled.empty()
+                            && target.snapshot().state == fixture.initial,
+                        "block oversized drone");
+            }
+        };
+        RobotTraceTrial automatic{};
+        automatic.automatic = true;
+        run(automatic);
+        RobotTraceTrial manual{bytes};
+        manual.writer.emplace(bytes, scene);
+        run(manual);
+        require(manual.status == RobotTraceStatus::complete && manual.settled == automatic.settled,
+                "equivalent pilots");
+        RobotReplay replay(manual.writer->bytes(), bytes.size());
+        RobotTraceTrial offline{{}, &replay};
+        run(offline);
+        bool crossed = false, climbed = false;
+        for (const auto& effect : manual.settled) {
+            const auto p = effect.state.position, v = effect.state.velocity;
+            require(effect.disposition == ExecutionReceiptStatus::applied && p.x >= .2
+                        && p.y >= half && p.z >= .2 && p.x <= 7.8 && p.y <= 8 - half && p.z <= 7.8,
+                    "observed body inside volume");
+            if (p.x + .2 >= 2.5 && p.x - .2 <= 5.2) {
+                require(p.y + half < 1.35, "observed clearance");
+                crossed = true;
+            }
+            if (p.y + half >= 1.35) {
+                require(crossed && p.x - .2 > 5.2, "rise beyond the panel");
+                climbed = true;
+            }
+            auto scaled = [](double x) { return std::llround(x * 1e6); };
+            std::printf("rgn-drone %u %llu %d %lld %lld %lld %lld %lld %lld %lld %d\n",
+                        variant,
+                        static_cast<unsigned long long>(effect.sequence),
+                        int(effect.kind),
+                        scaled(effect.time),
+                        scaled(p.x),
+                        scaled(p.y),
+                        scaled(p.z),
+                        scaled(v.x),
+                        scaled(v.y),
+                        scaled(v.z),
+                        int(!effect.owner));
+        }
+        require(!fits || (crossed && climbed), "observed passage then climb");
+    }
 }
 
 RobotJourneyStep driveJourney(RobotJourney& journey, ForceHost& target, WorkContext& context) {
@@ -3873,6 +4002,10 @@ int main(int argc, char** argv) {
     try {
         require(argc >= 2, "one session category");
         const std::string_view category = argv[1];
+        if (category == "robot-drone") {
+            droneContracts();
+            return 0;
+        }
         if (category.starts_with("robot-trace-") && category != "robot-trace-off"
             && category != "robot-trace-on") {
             rgn_tests::robotTraceContracts(argc, argv, [](rgn_tests::RobotTraceTrial& trial) {

@@ -345,8 +345,16 @@ void RobotTraceTrial::exercise(RobotJourney& journey,
                   "bounded fault handling");
     }
     check(journey.finished() && !journey.pendingMovement() && !target.snapshot().owner
-              && !settled.empty() && settled.size() == gate.submitted,
+              && settled.size() == gate.submitted,
           "terminal fault handling releases ownership");
+    acknowledged = gate.submitted + gate.reconciled;
+    if (writer) {
+        status = writer->finish(journey);
+        written = writer->bytes().size();
+    }
+    if (!fault)
+        return;
+    check(!settled.empty(), "fault delivered");
     const auto& last = settled.back();
     if (fault == FlightFault::lost) {
         check(journey.phase() == RobotJourneyPhase::arrived && journey.arrival()
@@ -368,11 +376,6 @@ void RobotTraceTrial::exercise(RobotJourney& journey,
                   ? last.movement == MovementStatus::stale && last.world == revision
                   : last.issue == ExecutionIssue::declined,
               "preserve the actual failure");
-    }
-    acknowledged = gate.submitted + gate.reconciled;
-    if (writer) {
-        status = writer->finish(journey);
-        written = writer->bytes().size();
     }
 }
 
