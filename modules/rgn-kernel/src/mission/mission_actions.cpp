@@ -5,11 +5,6 @@
 namespace rgn {
 using namespace mission_detail;
 namespace {
-bool terminalAction(MissionActionPhase phase) noexcept {
-    return phase == MissionActionPhase::succeeded || phase == MissionActionPhase::failed
-           || phase == MissionActionPhase::cancelled;
-}
-
 bool fundOutcome(const AttachedAction& action, WorkBudget& work) noexcept {
     return work.consume(action.binding->outputs.size() + 1);
 }

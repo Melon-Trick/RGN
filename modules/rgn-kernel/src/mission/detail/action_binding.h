@@ -5,6 +5,13 @@
 #include <vector>
 
 namespace rgn::mission_detail {
+// Settlement and event publication must agree. Stopping still holds
+// authority until its final receipt is confirmed.
+constexpr bool terminalAction(MissionActionPhase phase) noexcept {
+    return phase == MissionActionPhase::succeeded || phase == MissionActionPhase::failed
+           || phase == MissionActionPhase::cancelled;
+}
+
 struct BoundActionOutput {
     MissionActionOutput declaration;
     std::size_t slot{};

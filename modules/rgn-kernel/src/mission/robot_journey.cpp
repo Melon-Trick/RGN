@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/mission/robot_trace.h>
+#include "detail/action_binding.h"
 #include "detail/setup.h"
 #include <array>
 
@@ -43,11 +44,6 @@ journeyMission(MissionValue destination, const RobotJourneyLimits& limits, WorkC
         .transition({moving, error, failed})
         .transition({moving, stoppedEvent, cancelled})
         .build();
-}
-
-bool terminal(MissionActionPhase phase) noexcept {
-    return phase == MissionActionPhase::succeeded || phase == MissionActionPhase::failed
-           || phase == MissionActionPhase::cancelled;
 }
 }
 
@@ -212,7 +208,7 @@ RobotJourneyStep RobotJourney::tick(MissionTime now,
     const auto poll = robot_.nextAction(context);
     if (poll.navigation.issue != NavigationIssue::none)
         problem_ = poll.navigation;
-    if (terminal(poll.phase) && poll.status == DecisionStatus::ready) {
+    if (mission_detail::terminalAction(poll.phase) && poll.status == DecisionStatus::ready) {
         last_ = std::move(state);
         if (last_) {
             last_->awaitingMissionReceipt = false;

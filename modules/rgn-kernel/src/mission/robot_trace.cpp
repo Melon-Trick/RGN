@@ -95,10 +95,6 @@ struct Stream {
         if constexpr (mode == Mode::read)
             value = static_cast<T>(code);
     }
-    void flag(bool value) noexcept {
-        auto tag = static_cast<std::uint8_t>(value);
-        transfer(tag);
-    }
     void optional(auto& value, auto visit) noexcept {
         auto tag = static_cast<std::uint8_t>(value.has_value());
         transfer(tag);
@@ -221,7 +217,7 @@ struct Stream {
         auto start = c.begin(), end = c.end();
         word(start);
         word(end);
-        flag(c.releasesAtPhaseEnd());
+        code(c.releasesAtPhaseEnd());
         for (const auto& token : {c.coordination(),
                                   c.regionalRevision(),
                                   c.regionalContinuation(),
