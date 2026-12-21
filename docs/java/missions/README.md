@@ -6,6 +6,8 @@ For long trips with a compact graph and streamed detail, use [one regional journ
 
 A mission selects what to do. Navigation opens and follows a physical plan. The host resolves predicates, applies effects and returns receipts. Use the mission system alone for general tasks or connect it to navigation with `Robot`.
 
+Practice [lost receipts, refusals and manual takeover](control-loss.md) with one short flight.
+
 ## Build a condition and select a branch
 
 `MissionCondition.builder(limits, work)` accepts predicates and bounded logic trees. A result can be true, false or unknown. A callback can separately refuse when it cannot complete an operation.

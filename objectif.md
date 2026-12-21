@@ -78,7 +78,15 @@ Un intégrateur doit pouvoir distinguer trajectoire prévue, commande proposée,
 - [x] [Calibration passive C++](docs/cpp/navigation/calibration.md). [Onze contrôles par plateforme et 4 400 trajets mesurés](docs/evidence/autonomy-calibration.md#native-calibration). Réponse, freinage, dérive et délai sur trois axes, puis évaluation sur un autre trajet. Écart excessif et extrapolation bloquent la validation.
 - [x] [Binding Java](docs/java/navigation/calibration.md). [Dix catégories JNI par plateforme](docs/evidence/autonomy-calibration.md#java-calibration), douze estimations et niveaux de confiance identiques au C++. Sur 1 260 trajets, surcoût médian apparié de 453 µs en agrégé et 506 µs avec détail. Collecte facultative.
 - [x] [Inspection par segment dans Studio](docs/evidence/autonomy-studio.md). Offres et refus observés, coût du chemin retenu, guide après lissage, reçus et première divergence. Six contrôles noyau et dix Studio par plateforme. [Mesures et FlameGraphs](docs/evidence/autonomy-studio.md#runtime-cost) avec et sans collecte.
-- [ ] Qualifier les sept scénarios SDK et comparer deux intégrations distinctes. Pour chaque parcours, vérifier la version courte, la configuration explicite, le rejeu et un cas négatif en C++ puis en Java. Séparer résultats de simulation et intégrations réelles.
+- [ ] Qualifier les sept scénarios SDK et comparer deux intégrations distinctes. **1/7 scénarios validés** avec version courte, configuration explicite, rejeu et contrôle négatif en C++ puis en Java.
+  - [ ] Personnage à commandes discrètes — marche, virage, saut et réception depuis plusieurs orientations.
+  - [ ] Robot différentiel — rayon de braquage, obstacle mobile et arrêt confirmé.
+  - [ ] Drone — plafond bas puis changement d'altitude dans l'enveloppe validée.
+  - [ ] Terrain mixte — transfert volume vers surface avec et sans appui initial, refus sans preuve de sortie.
+  - [ ] Monde diffusé — traversée sous plafond mémoire, région absente et impasse distinctes.
+  - [ ] Deux corps sur une carte — géométrie partagée, dimensions et capacités distinctes.
+  - [x] Panne ou perte de contrôle — [C++](docs/cpp/missions/control-loss.md) et [Java](docs/java/missions/control-loss.md). [Rejeu commun et FlameGraphs](docs/evidence/autonomy-faults.md). Reçu perdu, révision périmée, commande refusée et reprise manuelle. Dix contrôles natifs et neuf Java par plateforme, sans double application.
+  - [ ] Comparer les lignes d'orchestration retirées sur deux intégrations réelles distinctes. Les simulations ne suffisent pas.
 
 ## Lots à livrer dans l'ordre
 

@@ -4,6 +4,8 @@ A mission selects what to do. Navigation opens and follows a physical plan. The 
 
 For a single destination, start with [RobotJourney](journey.md). To diagnose a run offline, see [recording and replay](replay.md).
 
+Practice [lost receipts, refusals and manual takeover](control-loss.md) with one short flight.
+
 ## Build a condition and select a branch
 
 `ConditionBuilder` accepts predicates and bounded logic trees. A result can be true, false or unknown. A callback can separately refuse when it cannot complete an operation.
