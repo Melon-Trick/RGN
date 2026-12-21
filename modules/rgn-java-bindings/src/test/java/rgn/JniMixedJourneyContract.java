@@ -245,15 +245,23 @@ public final class JniMixedJourneyContract {
     static final class Pilot extends JourneyPilot<Effect> {
         final Case scene;
         private final State goal;
+        private final long executionIdentity;
         final ExecutionDriver driver;
         final World live, planning;
         Pilot(Case scene) {
             this(scene, platform(14));
         }
         Pilot(Case scene, State goal) {
+            this(scene, goal, 800);
+        }
+        Pilot(Case scene, long executionIdentity) {
+            this(scene, platform(14), executionIdentity);
+        }
+        private Pilot(Case scene, State goal, long executionIdentity) {
             super(scene.id);
             this.scene = scene;
             this.goal = goal;
+            this.executionIdentity = executionIdentity;
             driver = new ExecutionDriver(BODY, WORLD, scene.start());
             live = new World(scene.exit);
             planning = new World(scene.exit);
@@ -268,7 +276,7 @@ public final class JniMixedJourneyContract {
         }
         @Override
         Pilot fresh() {
-            return new Pilot(scene, goal);
+            return new Pilot(scene, goal, executionIdentity);
         }
         @Override
         Checks checks() {
@@ -287,12 +295,13 @@ public final class JniMixedJourneyContract {
                 live, planning, driver.current,
                 new Endpoint(driver.current.state(), Optional.of(scene.initial)),
                 new Endpoint(goal, Optional.of(Domain.GROUND)),
-                new Revisions(new Revision(22, 1), new Revision(40, 1), new Revision(41, 1)), 800,
+                new Revisions(new Revision(22, 1), new Revision(40, 1), new Revision(41, 1)),
+                executionIdentity,
                 Optional.empty()));
         }
         @Override
         Receipt apply(Command command, Optional<SampleResult> samples) {
-            require(command.execution().identity() == 800 &&
+            require(command.execution().identity() == executionIdentity &&
                         command.sequence() == effects.size() + 1 &&
                         command.end() - command.begin() <= STEP,
                     "execution order");

@@ -8,6 +8,7 @@ target_include_directories(local_journey PRIVATE
     ../../../examples/cpp
     ../../../../modules/rgn-kernel/tests/support)
 foreach(scenario IN ITEMS ground airborne incomplete airborne-incomplete disconnected
-                          airborne-disconnected ownership budget stationary)
+                          airborne-disconnected ownership budget stationary
+                          lost duplicate late takeover callback)
     add_test(NAME "dsl.local.${scenario}" COMMAND local_journey "${scenario}")
 endforeach()

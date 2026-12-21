@@ -4,25 +4,6 @@
 namespace {
 using namespace rgn_tests::mixed_pilot;
 
-void emit(unsigned id, const Effect& effect) {
-    auto p = effect.state.position, v = effect.state.velocity;
-    auto scale = [](double x) { return std::llround(x * 1e6); };
-    std::printf(
-        "rgn-mixed %u %llu %d %lld %lld %lld %lld %lld %lld %lld %llu %llu %d\n",
-        id,
-        static_cast<unsigned long long>(effect.sequence),
-        int(effect.kind),
-        scale(effect.time),
-        scale(p.x),
-        scale(p.y),
-        scale(p.z),
-        scale(v.x),
-        scale(v.y),
-        scale(v.z),
-        static_cast<unsigned long long>(effect.state.support.value_or(MovementSupport{}).value),
-        static_cast<unsigned long long>(effect.model.revision),
-        int(!effect.owner));
-}
 void run(Route route, unsigned rounds, std::string_view benchmark) {
     NativeSetup setup;
     auto profile = setup.profile(false, NavigationRoutingDomains::groundAndVolume);

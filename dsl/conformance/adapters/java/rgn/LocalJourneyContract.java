@@ -17,21 +17,25 @@ import java.util.concurrent.FutureTask;
 import rgn.JniMixedJourneyContract.Case;
 import rgn.JniMixedJourneyContract.Exit;
 import rgn.JniMixedJourneyContract.Pilot;
+import rgn.ReceiptTarget.Fault;
 import rgn.dsl.LocalHost;
 import rgn.dsl.Rgn;
 import rgn.dsl.Trip;
 import rgn.dsl.navigation.Frame;
 import rgn.geometry.Vec3;
 import rgn.mission.MissionStatus;
+import rgn.mission.Robot;
 import rgn.mission.RobotJourney;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.execution.NavigationStop;
 import rgn.navigation.profile.NavigationProfile;
 
 public final class LocalJourneyContract {
     private enum Probe { NORMAL, RECOVER, INTERRUPT, STATIONARY }
 
-    private static RobotJourney.Actuation target(Pilot pilot) {
+    private static RobotJourney.Actuation target(RobotJourney.Target pilot) {
         return new RobotJourney.Actuation(pilot, WORK, BYTES,
                                           Optional.of(new RobotJourney.Sampling(WORK, BYTES)));
     }
@@ -49,18 +53,22 @@ public final class LocalJourneyContract {
         require(check.get(), "wrong-thread close");
     }
 
-    private static void run(Case scenario, NavigationContext world, NavigationProfile profile,
-                            Probe probe)
+    private static Receipt run(Case scenario, NavigationContext world, NavigationProfile profile,
+                               Probe probe, Fault fault, Receipt previous)
         throws Exception {
         var pilot = probe == Probe.STATIONARY ? new Pilot(scenario, scenario.start())
-                                               : new Pilot(scenario);
+            : previous == null ? new Pilot(scenario)
+                               : new Pilot(scenario, previous.execution().identity() + 1);
         var departure = pilot.observed().state();
         var reference = pilot.fresh();
-        var host = new LocalHost(51, BODY, profile, world, pilot, target(pilot), LIMITS, WORK, 0);
+        var directTarget = new ReceiptTarget(reference, fault, previous);
+        var driver = new ReceiptTarget(pilot, fault, previous);
+        long owner = previous == null ? 51 : 52;
+        var host = new LocalHost(owner, BODY, profile, world, pilot, target(driver), LIMITS, WORK, 0);
         require(Rgn.runtime().build().status() == MissionStatus.INVALID_INPUT &&
                     host.recover().status() == MissionStatus.REFUSED, "missing owner");
-        var opened = reference.builder(world, profile).navigateTo(
-            DESTINATION, LIMITS, WORK, 0, Optional.of(target(reference)));
+        var opened = Robot.builder(owner, BODY).usingProfile(profile).in(world).host(reference)
+                         .navigateTo(DESTINATION, LIMITS, WORK, 0, Optional.of(target(directTarget)));
         try (var direct = opened.journey().orElseThrow();
              var engine = Rgn.runtime().host(host).build().orThrow();
              var robot = engine.robot(host.body()).build().orThrow()) {
@@ -84,9 +92,21 @@ public final class LocalJourneyContract {
                     var expected = direct.tick(i, reference.observed(), STEP, WORK);
                     var frame = new Frame(i, pilot.observed(), STEP, WORK, Optional.empty());
                     var actual = LocalJourney.onFrame(trip, frame);
-                    require(actual.equals(expected) && actual.command().isEmpty() &&
-                                actual.cause().isEmpty() && trip.failure() == direct.failure(),
+                    driver.verifyStep(actual);
+                    directTarget.verifyStep(expected);
+                    require(actual.phase() == expected.phase() && actual.status() == expected.status()
+                                && actual.event() == expected.event() && actual.command().isEmpty()
+                                && expected.command().isEmpty() && actual.navigation() == expected.navigation()
+                                && driver.pending() == directTarget.pending() && trip.failure() == direct.failure(),
                             "same step and first cause");
+                    if (driver.pending()) {
+                        var report = trip.navigation().orElseThrow().execution().orElseThrow();
+                        require(report.pendingSequence() == 2, "original movement remains pending");
+                        if (fault == Fault.TAKEOVER) {
+                            direct.cancel();
+                            trip.cancel();
+                        }
+                    }
                     require(pilot.effects.equals(reference.effects) &&
                                 pilot.checks().equals(reference.checks()), "same observed delivery");
                     if (scenario.initial() == Domain.VOLUME && pilot.effects.size() == 1) {
@@ -105,7 +125,16 @@ public final class LocalJourneyContract {
                     }
                 }
                 var plan = direct.navigation().orElseThrow().planning().orElseThrow();
-                if (probe == Probe.STATIONARY) {
+                if (fault == Fault.TAKEOVER) {
+                    var limits = new NavigationStop.Limits(BYTES, BYTES);
+                    try (var proof = trip.stopped(limits).orElseThrow();
+                         var expected = direct.stopped(limits).orElseThrow()) {
+                        require(trip.phase() == RobotJourney.Phase.CANCELLED &&
+                                    proof.info().equals(expected.info()) &&
+                                    proof.info().observation().equals(pilot.observed()),
+                                "same confirmed handover");
+                    }
+                } else if (probe == Probe.STATIONARY) {
                     var report = trip.navigation().orElseThrow().execution().orElseThrow();
                     require(trip.phase() == RobotJourney.Phase.ARRIVED && pilot.effects.isEmpty() &&
                                 report.arrival().orElseThrow().state().equals(departure),
@@ -118,12 +147,14 @@ public final class LocalJourneyContract {
                             recovered == (probe == Probe.RECOVER), "same settlement and planning report");
                 if (probe == Probe.NORMAL)
                     pilot.emit();
-                System.out.println("PASS " + scenario + " " + probe + " effects=" + pilot.effects.size());
+                System.out.println("PASS " + scenario + " " + probe + " " + fault + " effects=" + pilot.effects.size());
             } finally {
                 trip.close();
             }
             require(host.recover().status() == MissionStatus.REFUSED &&
                         travel.start().status() == MissionStatus.REFUSED, "settled identity");
+            directTarget.verifiedAdvance();
+            return driver.verifiedAdvance();
         }
     }
 
@@ -135,11 +166,15 @@ public final class LocalJourneyContract {
                 for (var initial : List.of(Domain.GROUND, Domain.VOLUME)) {
                     try (var world = JniMixedJourneyContract.scene(initial, exit)) {
                         var scenario = new Case(++id, initial, exit);
-                        run(scenario, world, profile, Probe.NORMAL);
+                        var receipt = run(scenario, world, profile, Probe.NORMAL, Fault.NONE, null);
                         if (initial == Domain.GROUND && exit == Exit.VERIFIED) {
-                            run(scenario, world, profile, Probe.RECOVER);
-                            run(scenario, world, profile, Probe.INTERRUPT);
-                            run(scenario, world, profile, Probe.STATIONARY);
+                            for (var probe : List.of(Probe.RECOVER, Probe.INTERRUPT, Probe.STATIONARY))
+                                run(scenario, world, profile, probe, Fault.NONE, null);
+                            for (var fault : Fault.values()) {
+                                if (fault != Fault.NONE)
+                                    run(new Case(fault.scenario, initial, exit), world, profile, Probe.NORMAL, fault,
+                                        fault == Fault.LATE ? receipt : null);
+                            }
                         }
                     }
                 }

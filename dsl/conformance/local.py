@@ -33,14 +33,37 @@ def main():
         cp = os.pathsep.join(str(p.resolve(strict=True)) for p in (args.jar, args.classes))
         subprocess.run([java / ("javac" + suffix), "-cp", cp, "-d", output,
                         HERE.parent / "examples/java/example/LocalJourney.java",
-                        HERE / "adapters/java/rgn/LocalJourneyContract.java"], check=True)
+                        *sorted((HERE / "adapters/java/rgn").glob("*.java"))], check=True)
         client = trace(record, [java / ("java" + suffix), "--enable-native-access=ALL-UNNAMED",
                                 "-Xcheck:jni", "-cp", os.pathsep.join((output, cp)),
                                 "rgn.LocalJourneyContract", args.jni.resolve(strict=True)], environment)
-        difference = first_divergence(native, client)
+        # Compare nominal effects against the kernel oracle, then each fault
+        # independently. A missing row must never shift into the next case.
+        consumer = args.consumer / ("local_journey" + suffix)
+        rows = [line for line in client if line.split()[1] in ("1", "2")]
+        difference = first_divergence(native, rows)
         if difference is not None:
             raise ValueError(difference)
-        print(f"PASS {len(native)} cross-language effects with direct and DSL checks")
+        observed = len(rows)
+        for case, fault in ((11, "lost"), (12, "duplicate"), (13, "late"),
+                            (14, "takeover"), (28, "callback")):
+            expected = trace(record, [consumer, fault], environment)
+            actual = [line for line in client if line.split()[1] == str(case)]
+            if case != 14:
+                # The same scene must produce every original effect exactly once.
+                reference = [line.replace("rgn-mixed 1 ", f"rgn-mixed {case} ", 1)
+                             for line in native if line.startswith("rgn-mixed 1 ")]
+                if expected != reference:
+                    raise ValueError(f"{fault}: {first_divergence(reference, expected)}")
+            elif len(expected) != 3:
+                raise ValueError("Takeover must end immediately after braking")
+            difference = first_divergence(expected, actual)
+            if difference is not None:
+                raise ValueError(f"{fault}: {difference}")
+            observed += len(actual)
+        if observed != len(client):
+            raise ValueError("Unexpected effect outside the tested scenarios")
+        print(f"PASS {len(native)} nominal and {observed - len(native)} fault effects across languages")
 
 
 if __name__ == "__main__":

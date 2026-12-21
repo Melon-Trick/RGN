@@ -30,7 +30,7 @@ GroundNavigation, GroundProfile, MixedNavigation and VolumeNavigation moved to t
 
 ## Acceptance cases
 
-All nine C++ cases passed in the installed Windows Release consumer. The nine Java cases passed with the Windows Release and WSL Linux Debug JNI libraries. The Linux run used the same Java class files and the local Linux shared object. The direct and DSL clients agreed on the 112 reference effects in each Java run.
+The first nine C++ cases passed in the installed Windows Release consumer. The nine Java cases passed with the Windows Release and WSL Linux Debug JNI libraries. The Linux run used the same Java class files and the local Linux shared object. The direct and DSL clients agreed on the 112 reference effects in each Java run.
 
 | Case | Observable result |
 |---|---|
@@ -39,3 +39,17 @@ All nine C++ cases passed in the installed Windows Release consumer. The nine Ja
 | T04 | Both disconnected local variants report no path on the declared graph. The endpoint-only variants fail the coverage check separately. |
 | T05 | The first planning frame receives zero work. The native work limit is returned with no dispatch. The same open journey completes on later grants. This result is specific to a resumable planning frame. |
 | T15 | The application releases the trip while the driver still owns the body. The host retains the unfinished journey. Recovery completes the same sequence and closing it retires the identity. |
+
+## Driver faults after an applied advance
+
+The two clients in each language share one test scene with independent physical drivers. The second command advances the body before the driver perturbs its response. The driver accepts exactly one reconciliation for that same execution and sequence. A repeated submission fails the test. The tests keep a bounded pair of receipts and never introduce retries in the façade.
+
+| Case | Perturbation | Expected and observed result |
+|---|---|---|
+| T11 | Return an unknown disposition | Recover the actual receipt. Complete the original 69 effects. |
+| T12 | Return the first receipt again for the second command | Ignore the duplicate. Confirm the second command by its original key. |
+| T13 | Supply a real second receipt from a completed journey | The same sequence from a different execution is ignored. The new authority continues unchanged. |
+| T14 | Request manual control while the second receipt is missing | Reconcile before braking. The third and last effect releases the body at zero velocity. Both Java clients export identical native stop evidence under explicit quotas. |
+| Callback failure | Throw after applying the second command | Preserve the Java throwable instance, report the callback failure and reconcile once. Stage-specific diagnostics for T28 remain open. |
+
+On Windows x64 Release all 14 native and 14 Java cases passed. The comparator matched 112 nominal and 279 fault effects at the precision documented above. The four complete fault journeys also matched the nominal ground journey effect by effect. The Java cases also passed with Linux Debug JNI under WSL. The C++ consumer retained the same 17,137-byte tracked peak and 461 allocations on each fault run. The lost, duplicate and late cases used one additional logic credit and one physical credit each. The callback case used one additional physical credit. These are counts on the test fixture, not latency estimates.

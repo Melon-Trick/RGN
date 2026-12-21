@@ -1,10 +1,12 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "local.h"
-#include "mixed_pilot.h"
+#include "receipt_target.h"
 #include <type_traits>
 
 namespace {
 using namespace rgn_tests::mixed_pilot;
+using receipt_test::Fault;
+using receipt_test::ReceiptTarget;
 using rgn_tests::journey::limits;
 static_assert(!std::is_copy_constructible_v<dsl::Trip>);
 static_assert(std::is_nothrow_move_constructible_v<dsl::Trip>);
@@ -22,7 +24,10 @@ enum class Probe {
     stationary
 };
 
-void test(Route route, Probe probe = Probe::normal) {
+std::optional<ExecutionReceipt> test(Route route,
+                                     Probe probe = Probe::normal,
+                                     Fault fault = Fault::none,
+                                     std::optional<ExecutionReceipt> previous = {}) {
     NativeSetup setup;
     auto profile = setup.profile(false, NavigationRoutingDomains::groundAndVolume);
     setup.ports.resize(4);
@@ -40,7 +45,11 @@ void test(Route route, Probe probe = Probe::normal) {
     auto pilot = std::make_shared<Pilot>(*setup.scene, route);
     if (probe == Probe::stationary)
         reference->goal = pilot->goal = pilot->observed.state;
-    auto opened = RobotBuilder(51, body)
+    if (previous)
+        reference->executionIdentity = pilot->executionIdentity = previous->execution.identity + 1;
+    const auto owner = previous ? 52u : 51u;
+    ReceiptTarget directTarget(*reference, fault, previous), target(*pilot, fault, previous);
+    auto opened = RobotBuilder(owner, body)
                       .usingProfile(profile)
                       .in(*captured.context)
                       .host(reference)
@@ -48,7 +57,7 @@ void test(Route route, Probe probe = Probe::normal) {
     require(opened.journey.has_value(), "direct open");
     auto& baseline = *opened.journey;
     dsl::LocalHost host(
-        51, body, profile, *captured.context, pilot, *pilot, limits, adapted.logic, {});
+        owner, body, profile, *captured.context, pilot, target, limits, adapted.logic, {});
     require(!runtime().build() && !host.recover(), "missing host and absent journey");
     auto engine = runtime().host(host).build().value();
     require(!engine.robot({body.value + 1}).build(), "unknown body");
@@ -62,7 +71,7 @@ void test(Route route, Probe probe = Probe::normal) {
         WorkContext stalledDirect{emptyDirect, direct.memory};
         WorkContext stalledAdapted{emptyAdapted, adapted.memory};
         auto expected = baseline.tick(
-            {}, reference->observed, step, stalledDirect, *reference, direct.actuation);
+            {}, reference->observed, step, stalledDirect, directTarget, direct.actuation);
         auto actual = trip->tick({{}, pilot->observed, step, stalledAdapted, adapted.actuation});
         require(expected.status == DecisionStatus::workLimit && actual.status == expected.status
                     && actual.phase == RobotJourneyPhase::planning && !trip->journey().finished()
@@ -72,8 +81,12 @@ void test(Route route, Probe probe = Probe::normal) {
     }
     bool recovered = false;
     for (int i = 0; i < 256 && !baseline.finished(); ++i) {
-        auto expected = baseline.tick(
-            MissionTime{i}, reference->observed, step, direct.logic, *reference, direct.actuation);
+        auto expected = baseline.tick(MissionTime{i},
+                                      reference->observed,
+                                      step,
+                                      direct.logic,
+                                      directTarget,
+                                      direct.actuation);
         auto actual = example::onFrame(
             *trip, {MissionTime{i}, pilot->observed, step, adapted.logic, adapted.actuation});
         require(actual.status == expected.status && actual.phase == expected.phase
@@ -88,6 +101,16 @@ void test(Route route, Probe probe = Probe::normal) {
                     && direct.memory.peak == adapted.memory.peak
                     && direct.memory.allocations == adapted.memory.allocations,
                 "same grants and memory");
+        require(target.pending == directTarget.pending
+                    && target.reconciliations == directTarget.reconciliations,
+                "same receipt state");
+        if (target.pending) {
+            target.verifyPending(actual, trip->journey());
+            if (fault == Fault::takeover) {
+                baseline.cancel();
+                trip->cancel();
+            }
+        }
         if (probe == Probe::recover && !recovered && pilot->observed.owner) {
             trip.reset();
             require(!travel.start() && pilot->observed.owner.has_value(),
@@ -101,7 +124,15 @@ void test(Route route, Probe probe = Probe::normal) {
     require((probe == Probe::recover) == recovered && baseline.finished() && journey.finished()
                 && !journey.pendingMovement() && status && status->planning,
             "settled");
-    if (probe == Probe::stationary)
+    require(!target.pending && target.reconciliations == (fault == Fault::none ? 0u : 1u),
+            "exactly one reconciliation per fault");
+    if (fault == Fault::takeover)
+        require(journey.phase() == RobotJourneyPhase::cancelled && !journey.arrival()
+                    && journey.stopped() && pilot->effects.size() == 3
+                    && pilot->effects.back().kind == MovementCommandKind::interrupt
+                    && !pilot->observed.owner && pilot->observed.state.velocity == Vec3{},
+                "takeover requires observed braking and release");
+    else if (probe == Probe::stationary)
         require(journey.phase() == RobotJourneyPhase::arrived && journey.arrival()
                     && journey.arrival()->state == departure && pilot->effects.empty()
                     && adapted.physical.used() == 0,
@@ -122,6 +153,10 @@ void test(Route route, Probe probe = Probe::normal) {
                 static_cast<unsigned long long>(adapted.physical.used()),
                 adapted.memory.peak,
                 adapted.memory.allocations);
+    if (fault != Fault::none)
+        for (const auto& effect : pilot->effects)
+            emit(static_cast<unsigned>(fault), effect);
+    return target.advance;
 }
 }
 
@@ -129,6 +164,7 @@ int main(int argc, char** argv) try {
     if (argc != 2)
         return 2;
     const std::string_view scenario = argv[1];
+    constexpr Route platform{Entry::platform, Exit::verified, 1};
     if (scenario == "ground")
         test({Entry::platform, Exit::verified, 1});
     else if (scenario == "ownership")
@@ -139,6 +175,16 @@ int main(int argc, char** argv) try {
         test({Entry::airborne, Exit::verified, 2});
     else if (scenario == "budget")
         test({Entry::platform, Exit::verified, 1}, Probe::interrupt);
+    else if (scenario == "lost")
+        test(platform, Probe::normal, Fault::lost);
+    else if (scenario == "duplicate")
+        test(platform, Probe::normal, Fault::duplicate);
+    else if (scenario == "late")
+        test(platform, Probe::normal, Fault::late, test(platform).value());
+    else if (scenario == "takeover")
+        test(platform, Probe::normal, Fault::takeover);
+    else if (scenario == "callback")
+        test(platform, Probe::normal, Fault::callback);
     else if (scenario == "incomplete")
         test({Entry::platform, Exit::endpoints, 3});
     else if (scenario == "airborne-incomplete")

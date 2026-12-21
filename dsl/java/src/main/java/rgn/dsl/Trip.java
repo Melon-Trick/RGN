@@ -7,6 +7,7 @@ import rgn.dsl.navigation.Frame;
 import rgn.mission.MissionStatus;
 import rgn.mission.Robot.Navigation;
 import rgn.mission.RobotJourney;
+import rgn.navigation.execution.NavigationStop;
 
 /** Exclusive local journey lease. Keep the host reachable until finished. */
 public final class Trip implements AutoCloseable {
@@ -44,6 +45,11 @@ public final class Trip implements AutoCloseable {
     public MissionStatus failure() { return active().failure(); }
     public Optional<Navigation> navigation() { return active().navigation(); }
     public void cancel() { active().cancel(); }
+
+    /** Capture the native stop proof under the supplied quotas. The caller owns the result. */
+    public Optional<NavigationStop> stopped(NavigationStop.Limits limits) {
+        return active().stopped(Objects.requireNonNull(limits));
+    }
 
     /** Release the lease. The host retains any unfinished journey for recover(). */
     @Override public void close() {

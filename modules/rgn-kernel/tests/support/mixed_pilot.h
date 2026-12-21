@@ -40,6 +40,7 @@ struct Pilot final : RobotHost, MovementCommandTarget {
     MovementState goal;
     NavigationSourceDomain initial;
     std::vector<Effect> effects;
+    std::uint64_t executionIdentity{800};
     Exit exit;
     Pilot(const Fixture& map, Route route)
         : observed{body,
@@ -70,7 +71,7 @@ struct Pilot final : RobotHost, MovementCommandTarget {
                                        {observed.state, initial},
                                        {goal, NavigationSourceDomain::ground},
                                        {{22, 1}, {40, 1}, {41, 1}},
-                                       800,
+                                       executionIdentity,
                                        {}}};
     }
     MovementObservation observe(MovementBody requested, WorkContext&) override {
@@ -78,7 +79,7 @@ struct Pilot final : RobotHost, MovementCommandTarget {
         return observed;
     }
     ExecutionReceipt submit(const MovementCommand& command, WorkContext& work) override {
-        require(work.work.consume(1) && command.execution().identity == 800
+        require(work.work.consume(1) && command.execution().identity == executionIdentity
                     && command.sequence() == effects.size() + 1
                     && command.before().state == observed.state
                     && command.before().version == observed.version
@@ -88,6 +89,17 @@ struct Pilot final : RobotHost, MovementCommandTarget {
         if (command.kind() == MovementCommandKind::advance) {
             require(observed.owner == command.execution(), "advance owner");
             integrateAdvance(*live, command, observed);
+        } else if (command.kind() == MovementCommandKind::interrupt) {
+            require(observed.owner == command.execution(), "braking owner");
+            // Same constant deceleration as the Java fixture. Integrate the
+            // measured velocity until rest before releasing the driver.
+            constexpr double deceleration = 6;
+            const auto v = observed.state.velocity;
+            const auto duration = std::hypot(v.x, v.y, v.z) / deceleration;
+            observed.state.position = observed.state.position + v * (duration / 2);
+            observed.state.velocity = {};
+            observed.time += duration;
+            observed.owner.reset();
         } else {
             require((command.kind() == MovementCommandKind::begin && !observed.owner)
                         || (command.kind() == MovementCommandKind::transition
@@ -151,4 +163,24 @@ struct Pilot final : RobotHost, MovementCommandTarget {
         }
     }
 };
+
+inline void emit(unsigned id, const Effect& effect) {
+    auto p = effect.state.position, v = effect.state.velocity;
+    auto scale = [](double x) { return std::llround(x * 1e6); };
+    std::printf(
+        "rgn-mixed %u %llu %d %lld %lld %lld %lld %lld %lld %lld %llu %llu %d\n",
+        id,
+        static_cast<unsigned long long>(effect.sequence),
+        int(effect.kind),
+        scale(effect.time),
+        scale(p.x),
+        scale(p.y),
+        scale(p.z),
+        scale(v.x),
+        scale(v.y),
+        scale(v.z),
+        static_cast<unsigned long long>(effect.state.support.value_or(MovementSupport{}).value),
+        static_cast<unsigned long long>(effect.model.revision),
+        int(!effect.owner));
+}
 }
