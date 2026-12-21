@@ -244,11 +244,16 @@ public final class JniMixedJourneyContract {
     }
     static final class Pilot extends JourneyPilot<Effect> {
         final Case scene;
+        private final State goal;
         final ExecutionDriver driver;
         final World live, planning;
         Pilot(Case scene) {
+            this(scene, platform(14));
+        }
+        Pilot(Case scene, State goal) {
             super(scene.id);
             this.scene = scene;
+            this.goal = goal;
             driver = new ExecutionDriver(BODY, WORLD, scene.start());
             live = new World(scene.exit);
             planning = new World(scene.exit);
@@ -263,7 +268,7 @@ public final class JniMixedJourneyContract {
         }
         @Override
         Pilot fresh() {
-            return new Pilot(scene);
+            return new Pilot(scene, goal);
         }
         @Override
         Checks checks() {
@@ -281,7 +286,7 @@ public final class JniMixedJourneyContract {
             return NavigationInput.ready(new Route(
                 live, planning, driver.current,
                 new Endpoint(driver.current.state(), Optional.of(scene.initial)),
-                new Endpoint(platform(14), Optional.of(Domain.GROUND)),
+                new Endpoint(goal, Optional.of(Domain.GROUND)),
                 new Revisions(new Revision(22, 1), new Revision(40, 1), new Revision(41, 1)), 800,
                 Optional.empty()));
         }
@@ -311,7 +316,7 @@ public final class JniMixedJourneyContract {
             var checks = live.landings + planning.landings;
             if (scene.exit == Exit.VERIFIED) {
                 require(journey.phase() == RobotJourney.Phase.ARRIVED &&
-                            driver.current.state().equals(platform(14)) &&
+                            driver.current.state().equals(goal) &&
                             journey.navigation()
                                 .orElseThrow()
                                 .execution()

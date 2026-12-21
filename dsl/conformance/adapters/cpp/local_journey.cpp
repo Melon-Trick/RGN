@@ -15,7 +15,14 @@ struct Counters {
     WorkContext logic{budget, memory}, actuation{physical, memory};
 };
 
-void test(Route route, bool recover) {
+enum class Probe {
+    normal,
+    recover,
+    interrupt,
+    stationary
+};
+
+void test(Route route, Probe probe = Probe::normal) {
     NativeSetup setup;
     auto profile = setup.profile(false, NavigationRoutingDomains::groundAndVolume);
     setup.ports.resize(4);
@@ -31,6 +38,8 @@ void test(Route route, bool recover) {
     Counters direct, adapted;
     auto reference = std::make_shared<Pilot>(*setup.scene, route);
     auto pilot = std::make_shared<Pilot>(*setup.scene, route);
+    if (probe == Probe::stationary)
+        reference->goal = pilot->goal = pilot->observed.state;
     auto opened = RobotBuilder(51, body)
                       .usingProfile(profile)
                       .in(*captured.context)
@@ -47,6 +56,20 @@ void test(Route route, bool recover) {
     auto travel = robot.travelTo(destination);
     std::optional<dsl::Trip> trip{example::start(host, destination)};
     require(!travel.start() && !host.recover(), "one active lease");
+    const auto departure = pilot->observed.state;
+    if (probe == Probe::interrupt) {
+        WorkBudget emptyDirect(0), emptyAdapted(0);
+        WorkContext stalledDirect{emptyDirect, direct.memory};
+        WorkContext stalledAdapted{emptyAdapted, adapted.memory};
+        auto expected = baseline.tick(
+            {}, reference->observed, step, stalledDirect, *reference, direct.actuation);
+        auto actual = trip->tick({{}, pilot->observed, step, stalledAdapted, adapted.actuation});
+        require(expected.status == DecisionStatus::workLimit && actual.status == expected.status
+                    && actual.phase == RobotJourneyPhase::planning && !trip->journey().finished()
+                    && !actual.command && !trip->journey().pendingMovement()
+                    && pilot->effects.empty() && adapted.physical.used() == 0,
+                "T05 exhausted frame must preserve the open journey without dispatch");
+    }
     bool recovered = false;
     for (int i = 0; i < 256 && !baseline.finished(); ++i) {
         auto expected = baseline.tick(
@@ -65,7 +88,7 @@ void test(Route route, bool recover) {
                     && direct.memory.peak == adapted.memory.peak
                     && direct.memory.allocations == adapted.memory.allocations,
                 "same grants and memory");
-        if (recover && !recovered && pilot->observed.owner) {
+        if (probe == Probe::recover && !recovered && pilot->observed.owner) {
             trip.reset();
             require(!travel.start() && pilot->observed.owner.has_value(),
                     "no implicit stop or restart");
@@ -75,10 +98,22 @@ void test(Route route, bool recover) {
     }
     const auto& journey = trip->journey();
     const auto status = journey.navigation();
-    require(recover == recovered && baseline.finished() && journey.finished()
+    require((probe == Probe::recover) == recovered && baseline.finished() && journey.finished()
                 && !journey.pendingMovement() && status && status->planning,
             "settled");
-    pilot->verify(journey, *status->planning, Delivery::target, pilot->effects.size());
+    if (probe == Probe::stationary)
+        require(journey.phase() == RobotJourneyPhase::arrived && journey.arrival()
+                    && journey.arrival()->state == departure && pilot->effects.empty()
+                    && adapted.physical.used() == 0,
+                "T01 observed arrival without movement");
+    else
+        pilot->verify(journey, *status->planning, Delivery::target, pilot->effects.size());
+    if (route.entry == Entry::airborne && route.exit == Exit::verified) {
+        require(departure.velocity == Vec3{0, 1, 0} && !departure.support
+                    && pilot->effects.front().kind == MovementCommandKind::begin
+                    && pilot->effects.front().state == departure,
+                "T02 observed velocity and lack of ground contact survive preparation");
+    }
     trip.reset();
     require(!travel.start() && !host.recover(), "settled identity");
     std::printf("effects=%zu work=%llu physical=%llu peak=%zu allocations=%zu\n",
@@ -90,22 +125,31 @@ void test(Route route, bool recover) {
 }
 }
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
     if (argc != 2)
         return 2;
     const std::string_view scenario = argv[1];
-    if (scenario == "ground" || scenario == "ownership")
-        test({Entry::platform, Exit::verified, 1}, scenario == "ownership");
+    if (scenario == "ground")
+        test({Entry::platform, Exit::verified, 1});
+    else if (scenario == "ownership")
+        test({Entry::platform, Exit::verified, 1}, Probe::recover);
+    else if (scenario == "stationary")
+        test({Entry::platform, Exit::verified, 1}, Probe::stationary);
     else if (scenario == "airborne")
-        test({Entry::airborne, Exit::verified, 2}, false);
+        test({Entry::airborne, Exit::verified, 2});
+    else if (scenario == "budget")
+        test({Entry::platform, Exit::verified, 1}, Probe::interrupt);
     else if (scenario == "incomplete")
-        test({Entry::platform, Exit::endpoints, 3}, false);
+        test({Entry::platform, Exit::endpoints, 3});
     else if (scenario == "airborne-incomplete")
-        test({Entry::airborne, Exit::endpoints, 4}, false);
+        test({Entry::airborne, Exit::endpoints, 4});
     else if (scenario == "disconnected")
-        test({Entry::platform, Exit::disconnected, 5}, false);
+        test({Entry::platform, Exit::disconnected, 5});
     else if (scenario == "airborne-disconnected")
-        test({Entry::airborne, Exit::disconnected, 6}, false);
+        test({Entry::airborne, Exit::disconnected, 6});
     else
         return 2;
+} catch (const std::exception& failure) {
+    std::fprintf(stderr, "%s\n", failure.what());
+    return 1;
 }

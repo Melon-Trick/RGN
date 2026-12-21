@@ -21,11 +21,12 @@ Suivre les quinze parties de `C:/mnt/data/dsl.md` du 21 décembre 2026, révisio
 La chaîne courte attend un hôte déjà configuré. Elle relie `runtime().host(...)`, `robot(...)`, `travelTo(...).start()` et `tick(frame)` au trajet existant. Une façade qui refait la recherche, la validation physique ou le règlement des reçus violerait le contrat.
 
 - [x] Consommateurs historiques vérifiés, y compris [le catalogue mixte](docs/evidence/dsl-catalogue.md) à 2 048 octets sans changer la limite.
-- [x] [Cible CMake et sept essais natifs](docs/evidence/dsl-local.md) sur installation statique indépendante sous Windows.
+- [x] [Cible CMake et neuf essais natifs](docs/evidence/dsl-local.md) sur installation statique indépendante sous Windows.
 - [x] [Migration des quatre sources Java](docs/evidence/dsl-local.md) et suppression de l’ancien dossier. JAR Windows identique après déplacement, huit essais de compatibilité et vérification des exemples dans le contrôle documentaire.
 - [x] Client court C++ puis Java relié au voyage local synchrone. Les quatre chemins concordent sur 112 effets. Fermeture en mouvement avec reprise du même voyage et règlement confirmé (T15), refus des deux départs déconnectés sur le graphe déclaré (T04).
 - [ ] Compléter le client expert avec résolution explicite et première cause. Mesurer les quatre chemins en Release et par profilage.
-- [ ] Prouver T01, T02, T05, T11–T14, T29 et T37, avec configurations effectives et cas négatifs. Le choix du domaine, de l’horizon et du pilotage reste indépendant. Une inspection ne consomme aucun ticket.
+- [x] [T01, T02 et T05](docs/evidence/dsl-local.md) sur les deux façades. Arrivée sans commande, état initial en vol conservé et reprise après épuisement du premier budget. Cinq scénarios du plan prouvés sur 48, dont T04 et T15 ci-dessus.
+- [ ] Prouver T11–T14, T29 et T37, avec configurations effectives et cas négatifs. Le choix du domaine, de l’horizon et du pilotage reste indépendant. Une inspection ne consomme aucun ticket.
 
 ## Règles à chaque lot
 

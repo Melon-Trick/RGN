@@ -21,6 +21,7 @@ import rgn.dsl.LocalHost;
 import rgn.dsl.Rgn;
 import rgn.dsl.Trip;
 import rgn.dsl.navigation.Frame;
+import rgn.geometry.Vec3;
 import rgn.mission.MissionStatus;
 import rgn.mission.RobotJourney;
 import rgn.navigation.context.NavigationContext;
@@ -28,6 +29,8 @@ import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.profile.NavigationProfile;
 
 public final class LocalJourneyContract {
+    private enum Probe { NORMAL, RECOVER, INTERRUPT, STATIONARY }
+
     private static RobotJourney.Actuation target(Pilot pilot) {
         return new RobotJourney.Actuation(pilot, WORK, BYTES,
                                           Optional.of(new RobotJourney.Sampling(WORK, BYTES)));
@@ -46,9 +49,12 @@ public final class LocalJourneyContract {
         require(check.get(), "wrong-thread close");
     }
 
-    private static void run(Case scenario, NavigationContext world, NavigationProfile profile)
+    private static void run(Case scenario, NavigationContext world, NavigationProfile profile,
+                            Probe probe)
         throws Exception {
-        var pilot = new Pilot(scenario);
+        var pilot = probe == Probe.STATIONARY ? new Pilot(scenario, scenario.start())
+                                               : new Pilot(scenario);
+        var departure = pilot.observed().state();
         var reference = pilot.fresh();
         var host = new LocalHost(51, BODY, profile, world, pilot, target(pilot), LIMITS, WORK, 0);
         require(Rgn.runtime().build().status() == MissionStatus.INVALID_INPUT &&
@@ -65,6 +71,14 @@ public final class LocalJourneyContract {
             try {
                 require(travel.start().status() == MissionStatus.REFUSED &&
                             host.recover().status() == MissionStatus.REFUSED, "exclusive access");
+                if (probe == Probe.INTERRUPT) {
+                    var expected = direct.tick(0, reference.observed(), STEP, 0);
+                    var actual = trip.tick(new Frame(0, pilot.observed(), STEP, 0, Optional.empty()));
+                    require(expected.equals(actual) && actual.status() == MissionStatus.WORK_LIMIT &&
+                                actual.phase() == RobotJourney.Phase.PLANNING &&
+                                actual.command().isEmpty() && !trip.finished() && pilot.effects.isEmpty(),
+                            "T05 exhausted grant must leave the same journey open");
+                }
                 boolean recovered = false;
                 for (int i = 0; i < 256 && !direct.finished(); ++i) {
                     var expected = direct.tick(i, reference.observed(), STEP, WORK);
@@ -75,7 +89,12 @@ public final class LocalJourneyContract {
                             "same step and first cause");
                     require(pilot.effects.equals(reference.effects) &&
                                 pilot.checks().equals(reference.checks()), "same observed delivery");
-                    if (scenario.id() == 1 && !recovered && pilot.observed().owner().isPresent()) {
+                    if (scenario.initial() == Domain.VOLUME && pilot.effects.size() == 1) {
+                        require(departure.velocity().equals(new Vec3(0, 1, 0)) &&
+                                    departure.support().isEmpty() &&
+                                    pilot.observed().state().equals(departure), "T02 observed departure");
+                    }
+                    if (probe == Probe.RECOVER && !recovered && pilot.observed().owner().isPresent()) {
                         wrongThread(trip);
                         trip.close();
                         trip.close();
@@ -86,12 +105,20 @@ public final class LocalJourneyContract {
                     }
                 }
                 var plan = direct.navigation().orElseThrow().planning().orElseThrow();
-                reference.verify(direct, plan);
+                if (probe == Probe.STATIONARY) {
+                    var report = trip.navigation().orElseThrow().execution().orElseThrow();
+                    require(trip.phase() == RobotJourney.Phase.ARRIVED && pilot.effects.isEmpty() &&
+                                report.arrival().orElseThrow().state().equals(departure),
+                            "T01 observed arrival without movement");
+                } else {
+                    reference.verify(direct, plan);
+                }
                 require(trip.finished() && trip.phase() == direct.phase() &&
                             trip.navigation().orElseThrow().planning().orElseThrow().equals(plan) &&
-                            recovered == (scenario.id() == 1), "same settlement and planning report");
-                pilot.emit();
-                System.out.println("PASS " + scenario + " effects=" + pilot.effects.size());
+                            recovered == (probe == Probe.RECOVER), "same settlement and planning report");
+                if (probe == Probe.NORMAL)
+                    pilot.emit();
+                System.out.println("PASS " + scenario + " " + probe + " effects=" + pilot.effects.size());
             } finally {
                 trip.close();
             }
@@ -107,7 +134,13 @@ public final class LocalJourneyContract {
             for (var exit : Exit.values()) {
                 for (var initial : List.of(Domain.GROUND, Domain.VOLUME)) {
                     try (var world = JniMixedJourneyContract.scene(initial, exit)) {
-                        run(new Case(++id, initial, exit), world, profile);
+                        var scenario = new Case(++id, initial, exit);
+                        run(scenario, world, profile, Probe.NORMAL);
+                        if (initial == Domain.GROUND && exit == Exit.VERIFIED) {
+                            run(scenario, world, profile, Probe.RECOVER);
+                            run(scenario, world, profile, Probe.INTERRUPT);
+                            run(scenario, world, profile, Probe.STATIONARY);
+                        }
                     }
                 }
             }

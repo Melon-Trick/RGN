@@ -11,6 +11,8 @@ A standalone Windows x64 Release consumer found the installed RGNDsl package. It
 | Disconnected | 0 | 206 | 0 | 17,041 | 395 |
 | Airborne and disconnected | 0 | 206 | 0 | 17,153 | 464 |
 | Lease recovery in motion | 69 | 350 | 69 | 17,137 | 461 |
+| First frame without work | 69 | 350 | 69 | 17,137 | 461 |
+| Already at the observed goal | 0 | 213 | 0 | 9,649 | 101 |
 
 The C++ consumer checks equality with a direct RobotBuilder call at every tick for status, phase, event, navigation issue, failure, physical effects, landing checks, both work counters and tracked allocations. These counters exclude external provider allocations and stack storage. An endpoint-only proof fails validation. A disconnected graph reports no path. Releasing the active lease leaves the same journey in the host. A second start is refused and recovery completes the original movement. Releasing a finished journey frees it and retires the identity.
 
@@ -25,3 +27,15 @@ The shared mixed journey comparator matched 112 ordered effects across languages
 ## Java source migration
 
 GroundNavigation, GroundProfile, MixedNavigation and VolumeNavigation moved to the shared DSL tree. No forwarders or split artifacts were introduced. GroundContract, GroundSessionContract, VolumeContract and MixedContract passed twice on the combined JAR, once with previously compiled clients and once with recompiled clients. The forced rebuild after the move reproduced the entire Windows x64 JAR byte for byte (SHA-256 `6af3732c5d5a85e788a53b476e0010253df09bd383845e512f169986540264f6`). The 11 historical class files matched the pre-DSL archive exactly, including all 79 public members. No duplicate class names appeared. The installed consumer and Java comparison passed again on the rebuilt JAR. This qualification covers the local build, not a new Maven publication.
+
+## Acceptance cases
+
+All nine C++ cases passed in the installed Windows Release consumer. The nine Java cases passed with the Windows Release and WSL Linux Debug JNI libraries. The Linux run used the same Java class files and the local Linux shared object. The direct and DSL clients agreed on the 112 reference effects in each Java run.
+
+| Case | Observable result |
+|---|---|
+| T01 | The observed start is also the destination. Arrival retains the initial state with no command or physical work. |
+| T02 | The airborne pilot begins at velocity (0, 1, 0) without support. Its first command preserves the measured state. The ground pilot starts with measured support. |
+| T04 | Both disconnected local variants report no path on the declared graph. The endpoint-only variants fail the coverage check separately. |
+| T05 | The first planning frame receives zero work. The native work limit is returned with no dispatch. The same open journey completes on later grants. This result is specific to a resumable planning frame. |
+| T15 | The application releases the trip while the driver still owns the body. The host retains the unfinished journey. Recovery completes the same sequence and closing it retires the identity. |
