@@ -2,6 +2,7 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/mission/robot.h>
 #include <rgn/movement/movement_builder.h>
+#include <rgn/support/quota_resource.h>
 #include "support/box_world.h"
 #include "support/robot_trace.h"
 #include "support/volume_scene.h"
@@ -10,6 +11,7 @@
 #include <array>
 #include <charconv>
 #include <chrono>
+#include <thread>
 #include <cmath>
 #include <cstdio>
 #include <ctime>
@@ -276,6 +278,47 @@ void run(NavigationSession& session,
     require(session.execution()->phase == terminal && !host.snapshot().owner,
             "observed completion/release through existing authority");
 }
+NavigationSessionReport framedFinish(NavigationSession& session, WorkBudget& work, bool repair) {
+    using namespace std::chrono_literals;
+    const auto initial = work.used();
+    for (auto limits : {NavigationFrameLimits{0, 1s},
+                        NavigationFrameLimits{1, 0ns},
+                        NavigationFrameLimits{1, -1ns}}) {
+        auto frame = session.advanceFrame(limits);
+        const auto expected = !limits.maximumSteps           ? NavigationFrameStop::stepLimit
+                              : limits.maximumElapsed == 0ns ? NavigationFrameStop::timeLimit
+                                                             : NavigationFrameStop::invalidLimits;
+        require(frame.stop == expected && !frame.steps && work.used() == initial
+                    && session.report().phase == NavigationSessionPhase::planning
+                    && !session.prepared(),
+                "zero or invalid slice never consumes a step or proves no path");
+    }
+    std::uint64_t validated = 0;
+    for (unsigned i = 0; i < 10000; ++i) {
+        const auto before = work.used();
+        auto frame = session.advanceFrame({1, 1s});
+        const auto report = session.report();
+        const auto active = repair ? frame.repair : frame.preparation;
+        const auto unused = repair ? frame.preparation : frame.repair;
+        require(frame.steps == 1 && frame.workUsed == work.used() && frame.workLimit == work.limit()
+                    && frame.elapsed == active.elapsed + frame.validation.elapsed
+                    && unused.elapsed == 0ns
+                    && active.credits + frame.validation.credits == work.used() - before
+                    && !unused.credits,
+                "one-step stage accounting");
+        validated += frame.validation.credits;
+        if (frame.stop == NavigationFrameStop::settled) {
+            require(report.phase != NavigationSessionPhase::planning && !frame.validationPending
+                        && (report.phase != NavigationSessionPhase::ready || validated),
+                    "assembled sessions validate before publication");
+            return report;
+        }
+        require(report.phase == NavigationSessionPhase::planning && !session.prepared(),
+                "resumable frame");
+    }
+    throw std::runtime_error("framed session did not settle");
+}
+
 void native(std::string_view strategy = searchAlgorithms::lpaStar) {
     for (bool detour : {false, true})
         for (bool flight : {false, true}) {
@@ -286,14 +329,17 @@ void native(std::string_view strategy = searchAlgorithms::lpaStar) {
             WorkBudget initial(credits);
             auto made = f.build(initial);
             require(bool(made.session), "high-level native session built");
-            ready(*made.session);
+            require(framedFinish(*made.session, initial, false).phase
+                        == NavigationSessionPhase::ready,
+                    "framed initial preparation");
             auto blocked = f.world(2, true);
             auto batch = f.changes({40, 1}, {40, 2});
             WorkBudget repair(credits);
             f.publish(2, true);
             require(made.session->update(blocked, batch, {41, 2}, repair).accepted(),
                     "native world update committed");
-            require(finish(*made.session).phase == NavigationSessionPhase::noPath,
+            require(framedFinish(*made.session, repair, true).phase
+                        == NavigationSessionPhase::noPath,
                     "complete wall yields noPath, not failed or fake route");
             auto opened = f.world(3, false);
             auto next = f.changes({40, 2}, {40, 3});
@@ -301,9 +347,9 @@ void native(std::string_view strategy = searchAlgorithms::lpaStar) {
             f.publish(3, false);
             require(made.session->update(opened, next, {41, 3}, reopen).accepted(),
                     "native reopening reuses same session/source");
-            ready(*made.session);
-            const auto r = made.session->report();
-            require(r.search.episode == 3 && r.source == SourceRevision{22, 1}
+            const auto r = framedFinish(*made.session, reopen, true);
+            require(r.phase == NavigationSessionPhase::ready && r.search.episode == 3
+                        && r.source == SourceRevision{22, 1}
                         && r.search.graph == SourceRevision{40, 3},
                     "stable source and explicit graph/request episodes");
             std::vector<SearchPathStep> path(r.search.search.pathSize);
@@ -722,6 +768,24 @@ void resources() {
     ready(*result.session);
     const auto used = grant.used(), allocations = reference.memory.allocations;
     const auto r = result.session->report();
+    {
+        Fixture f;
+        WorkBudget work(credits);
+        QuotaResource capped(1 << 22, f.memory);
+        auto made = f.builder().buildSession(
+            f.initial, f.terminal, {{22, 1}, {40, 1}, {41, 1}}, work, capped);
+        require(bool(made.session), "framed capped session");
+        auto frame = made.session->advanceFrame({1, std::chrono::seconds(1)});
+        require(frame.memory && frame.memory->limit == capped.limit()
+                    && frame.memory->resident == capped.resident()
+                    && frame.memory->peak == capped.peak() && capped.peak() > 0,
+                "frame exposes actual allocation ceiling and usage");
+        made.session->cancel();
+        const auto cancelled = made.session->advanceFrame({1, std::chrono::seconds(1)});
+        require(cancelled.stop == NavigationFrameStop::settled && !cancelled.steps
+                    && made.session->report().phase == NavigationSessionPhase::cancelled,
+                "cancelled frame never resumes");
+    }
     require(r.search.search.statistics.peakBytes <= reference.config.values().search.maximumBytes
                 && r.search.peakScratchBytes
                        <= reference.config.values().incremental->maximumScratchBytes
@@ -733,10 +797,13 @@ void resources() {
         auto made = f.build(work);
         if (limit == used) {
             require(bool(made.session), "exact grant builds");
-            ready(*made.session);
-            require(work.used() == limit, "exact cumulative planning grant");
+            require(framedFinish(*made.session, work, false).phase == NavigationSessionPhase::ready
+                        && work.used() == limit,
+                    "exact cumulative planning grant");
         } else {
-            require(!made.session || finish(*made.session).phase == NavigationSessionPhase::failed,
+            require(!made.session
+                        || framedFinish(*made.session, work, false).phase
+                               == NavigationSessionPhase::failed,
                     "one less credit never publishes sequence");
         }
     }
@@ -1418,7 +1485,10 @@ void mobileIdentities() {
             return inner->report();
         }
         IncrementalSearchReport advance(std::uint64_t n) override {
-            return inner->advance(n);
+            const auto result = inner->advance(n);
+            if (result.search.status == SearchStatus::found)
+                std::this_thread::sleep_for(std::chrono::milliseconds(6));
+            return result;
         }
         IncrementalSearchUpdate update(std::shared_ptr<const RevisableSearchGraph> g,
                                        const SearchChangeSet& batch,
@@ -1446,7 +1516,20 @@ void mobileIdentities() {
             }),
         "host extension registered without key-based capability policy");
     auto custom = extension.build(ext);
-    ready(*custom.session);
+    NavigationFrameReport deferred;
+    for (unsigned n = 0; n < 100 && !deferred.validationPending; ++n)
+        deferred = custom.session->advanceFrame({64, std::chrono::milliseconds(2)});
+    require(deferred.validationPending && deferred.overran() && !custom.session->prepared()
+                && custom.session->report().phase == NavigationSessionPhase::planning,
+            "late solver retains its answer without publication");
+    const auto paused = custom.session->advanceFrame({64, std::chrono::nanoseconds::zero()});
+    require(paused.validationPending && !paused.steps && paused.workUsed == deferred.workUsed,
+            "paused validation retains the prior grant");
+    const auto resumed = custom.session->advanceFrame({1, std::chrono::seconds(1)});
+    require(resumed.stop == NavigationFrameStop::settled && !resumed.validationPending
+                && !resumed.preparation.credits && resumed.validation.credits
+                && custom.session->prepared(),
+            "validation resumes without rerunning the solver");
     require(custom.session->reanchor({1}, {41, 2}, unsupported).search.status
                     == IncrementalUpdateStatus::requiresRestart
                 && custom.session->report().initial == SearchState{0},

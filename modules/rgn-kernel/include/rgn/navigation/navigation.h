@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/navigation/configuration.h>
+#include <rgn/navigation/frame.h>
 #include <rgn/navigation/profile.h>
 #include <rgn/navigation/source_composition.h>
 #include <rgn/navigation/steering_execution.h>
@@ -179,6 +180,10 @@ public:
         return {SearchSourceStatus::unsupported};
     }
     virtual NavigationReport advance(std::uint64_t maximumExpansions) = 0;
+    // Opt-in cooperative scheduling. The same owner retains query and grant.
+    [[nodiscard]] virtual NavigationFrameReport advanceFrame(NavigationFrameLimits) {
+        return {};
+    }
     virtual void cancel() noexcept = 0;
     // Borrowed until mutation/transfer. Explicit preparation before admission;
     // failed noncommitted attempts preserve the previous proposal, unless the
@@ -347,6 +352,10 @@ public:
     virtual const NavigationConfiguration& configuration() const noexcept = 0;
     virtual NavigationSessionReport report() const noexcept = 0;
     virtual NavigationSessionReport advance(std::uint64_t maximumSteps) = 0;
+    // Opt-in cooperative scheduling. The same owner retains query and grant.
+    [[nodiscard]] virtual NavigationFrameReport advanceFrame(NavigationFrameLimits) {
+        return {};
+    }
     virtual NavigationSessionUpdate update(std::shared_ptr<MovementWorld> snapshot,
                                            const SearchChangeSet&,
                                            SourceRevision request,

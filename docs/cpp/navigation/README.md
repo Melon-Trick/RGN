@@ -68,6 +68,30 @@ auto result = context.agent(body)
 
 Check the build result, then call `advance(maximumExpansions)` in slices. Read `prepared()` only when the plan is ready. Set `planning(planningSnapshot)` and call `openSession` with `NavigationSessionRevisions` for incremental repair. Keep the live world and planning snapshot separate.
 
+## Schedule a planning frame
+
+Both `NavigationPlan` and `NavigationSession` offer `advanceFrame`. The host supplies a step cap and a wall-clock duration for this call. For example, a host with 2 ms left for planning and a 64-step cap can do the following once per tick.
+
+```cpp
+using namespace std::chrono_literals;
+const auto usage = session.advanceFrame({64, 2ms});
+const auto state = session.report();
+if (usage.stop == rgn::NavigationFrameStop::settled &&
+    state.phase == rgn::NavigationSessionPhase::ready) {
+    // The prepared route is now available for the usual admission checks.
+}
+```
+
+The scheduler spends the remaining time on initial search or incremental repair. Each solver step includes any required candidate checks. Once the search resolves, the remaining time is available for final path assembly and physical validation. If time has run out, `validationPending` means the next frame can resume from that answer. Keep the owner and grant alive. A search result alone never authorizes motion.
+
+- `timeLimit` and `stepLimit` leave the owner planning. A zero allowance does no work. A negative duration returns `invalidLimits`.
+- `settled` tells you to read the owner report. Check readiness, failure, cancellation, coverage and any partial-route cause there. A work or memory refusal cannot be cured by supplying a longer frame.
+- Scheduling is cooperative. A step, synchronous host callback or final validation may cross the deadline. Check `overran()` and `elapsed`. If deadlines are strict, bound the host operations too. Never repeat a previous command just because planning took longer than expected.
+
+The three stage counters measure credits and duration in this call. `workLimit` and `workUsed` describe the cumulative grant, including opening and any earlier slices. With a direct `QuotaResource` upstream, `memory` gives its limit, resident bytes and high-water mark including other users of that resource. For other allocators the aggregate is absent. Detailed search and assembly peaks remain on the owner report. Avoid adding overlapping peaks.
+
+The existing `advance(n)` remains available for deterministic step-only scheduling. For a third-party owner the default timed operation reports `unsupported`. Rebuild native consumers against the updated plan and session interfaces.
+
 ## Plan across Ground and Volume
 
 Populate `NavigationSourceComposition` with the Ground mesh and sampler provider, the Volume and variants, and each placement. Declare `NavigationSourceTransfer` entries using port table indices, a catalogue key and an allowed duration. Capture the composition through `NavigationBuilder::composition`. Tag the endpoints through `from(NavigationSourceDomain::ground, state)` or its Volume equivalent and do the same for `goal`.

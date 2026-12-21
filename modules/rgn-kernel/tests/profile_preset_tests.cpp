@@ -215,7 +215,8 @@ enum class PresetRoute {
 PresetRun presetTrip(GroundScene& scene,
                      const NavigationConfiguration& config,
                      PresetRoute route,
-                     bool trace) {
+                     bool trace,
+                     bool framed) {
     const bool crossing = route == PresetRoute::crossing;
     using namespace rgn::studio::simulation;
     TrackingResource memory;
@@ -251,8 +252,24 @@ PresetRun presetTrip(GroundScene& scene,
                      .build(initial, goal, {20, 1}, work, memory);
     require(bool(built.plan), "preset trial");
     auto& plan = *built.plan;
-    for (unsigned i = 0; i < 10000 && plan.report().phase == NavigationPhase::planning; ++i)
-        plan.advance(64);
+    for (unsigned i = 0; i < 10000 && plan.report().phase == NavigationPhase::planning; ++i) {
+        if (!framed) {
+            plan.advance(64);
+            continue;
+        }
+        const auto before = work.used();
+        const auto frame = plan.advanceFrame({64, std::chrono::milliseconds(2)});
+        require(frame.steps <= 64 && frame.workLimit == credits && frame.workUsed == work.used()
+                    && frame.workUsed - before
+                           == frame.preparation.credits + frame.validation.credits
+                    && !frame.repair.credits
+                    && frame.elapsed == frame.preparation.elapsed + frame.validation.elapsed,
+                "frame grant, time and stage totals");
+        require((frame.stop == NavigationFrameStop::settled)
+                        == (plan.report().phase != NavigationPhase::planning)
+                    && (!frame.validationPending || !plan.prepared()),
+                "only validated routes publish");
+    }
     require(plan.prepared(), "prepared preset trial");
     result.planning = work.used();
     const auto ready = elapsed();
@@ -331,7 +348,7 @@ PresetRun presetTrip(GroundScene& scene,
 }
 }
 using namespace profiles;
-void presetTrials(std::size_t rounds, bool trace) {
+void presetTrials(std::size_t rounds, bool trace, bool framed) {
     GroundScene scene;
     scene.walkTimes[0] = 1.5;
     TrackingResource memory;
@@ -359,8 +376,9 @@ void presetTrials(std::size_t rounds, bool trace) {
             for (std::size_t r = 0; r < rounds; ++r) {
                 const auto& left = a.profile->configuration;
                 const auto& right = b.profile->configuration;
-                const auto first = presetTrip(scene, r % 2 ? right : left, route, trace);
-                const auto second = presetTrip(scene, r % 2 ? left : right, route, trace);
+                const auto first = presetTrip(scene, r % 2 ? right : left, route, trace, framed);
+                const auto second =
+                    presetTrip(scene, r % 2 ? left : right, route, trace, framed || !trace);
                 if (route == PresetRoute::shortcut && mode < 2)
                     require(first.attempts == (mode == 0 ? 1u : 0u),
                             "responsive cap prevents the shortcut trial");
@@ -414,7 +432,7 @@ void profilePresetChecks(std::string_view category) {
     else if (category == "ground")
         presetGround();
     else if (category == "execution")
-        presetTrials(1, false);
+        presetTrials(1, false, false);
     else
         require(false, "unknown preset category");
 }

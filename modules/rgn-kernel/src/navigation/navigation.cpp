@@ -2,6 +2,7 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/navigation/regional_route.h>
 #include "path_preparation.h"
+#include "detail/frame.h"
 #include "detail/source_preparation.h"
 #include "../planning/movement/detail/source_frame.h"
 #include <algorithm>
@@ -248,6 +249,20 @@ public:
         accountControl();
     }
     NavigationReport advance(std::uint64_t maximum) override {
+        return advanceImpl(maximum, nullptr);
+    }
+    NavigationFrameReport advanceFrame(NavigationFrameLimits limits) override {
+        if (busy_) {
+            fault_ = true;
+            return {};
+        }
+        navigation_detail::Frame frame(limits, &work_, false);
+        const auto pending = [this] { return report_.phase == NavigationPhase::planning; };
+        auto result = frame.run(upstream_, pending, [&] { advanceImpl(1, &frame); });
+        result.validationPending = pending() && needsValidation();
+        return result;
+    }
+    NavigationReport advanceImpl(std::uint64_t maximum, navigation_detail::Frame* frame) {
         if (busy_) {
             fault_ = true;
             return report_;
@@ -258,13 +273,22 @@ public:
             return report_;
         try {
             health();
-            report_.search = query_->advance(maximum);
-            health();
+            // A timed slice may already own a finished search. Resume the
+            // physical pass without asking the solver for another expansion.
+            if (report_.search.status == SearchStatus::inProgress && !(frame && frame->expired())) {
+                report_.search = query_->advance(maximum);
+                health();
+            }
             require(report_.search.revision == revision_, NavigationIssue::invalidInput);
-            if (report_.search.status == SearchStatus::found) {
+            // Metadata callbacks may cancel even when the slice has expired.
+            // Always reach the normal cancellation/retirement boundary below.
+            require(!fault_ && !cancelled_, NavigationIssue::invalidInput);
+            const bool defer = frame && needsValidation() && !frame->startValidation();
+            if (!defer && report_.search.status == SearchStatus::found) {
                 require(goal_.has_value(), NavigationIssue::path);
                 assemble(navigation_detail::completePath(report_.search), *goal_, request_);
-            } else if (report_.search.status != SearchStatus::inProgress && !assemblePartial()) {
+            } else if (!defer && report_.search.status != SearchStatus::inProgress
+                       && !assemblePartial()) {
                 report_.problem.issue = NavigationIssue::search;
                 report_.phase = NavigationPhase::failed;
             }
@@ -595,11 +619,16 @@ public:
         }
         return result;
     }
+    bool needsValidation() const noexcept {
+        const auto& settings = configuration_.values();
+        return report_.search.status == SearchStatus::found
+               || (settings.partialRoute
+                   && navigation_detail::allowsPartialRoute(settings.partialRoute->mode,
+                                                            report_.search.status));
+    }
     bool assemblePartial() {
         const auto& settings = configuration_.values();
-        if (!settings.partialRoute
-            || !navigation_detail::allowsPartialRoute(settings.partialRoute->mode,
-                                                      report_.search.status))
+        if (!needsValidation())
             return false;
         require(partialGoal_ && !navigation_detail::requiresFollowingPolicy(settings),
                 NavigationIssue::unsupported);

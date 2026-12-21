@@ -3,6 +3,7 @@
 #include <rgn/planning/movement_graph.h>
 #include "detail/stopped_observation.h"
 #include "path_preparation.h"
+#include "detail/frame.h"
 #include "detail/source_preparation.h"
 #include <array>
 
@@ -111,6 +112,20 @@ public:
         refresh();
     }
     NavigationSessionReport advance(std::uint64_t maximum) override {
+        return advanceImpl(maximum, nullptr);
+    }
+    NavigationFrameReport advanceFrame(NavigationFrameLimits limits) override {
+        if (busy_) {
+            fault_ = true;
+            return {};
+        }
+        navigation_detail::Frame frame(limits, work_, report_.search.episode > 1);
+        const auto pending = [this] { return report_.phase == NavigationSessionPhase::planning; };
+        auto result = frame.run(upstream_, pending, [&] { advanceImpl(1, &frame); });
+        result.validationPending = pending() && report_.search.search.status == SearchStatus::found;
+        return result;
+    }
+    NavigationSessionReport advanceImpl(std::uint64_t maximum, navigation_detail::Frame* frame) {
         if (busy_) {
             fault_ = true;
             return report_;
@@ -125,14 +140,21 @@ public:
             require(report_.search.graph == revisions_.graph
                         && report_.search.search.revision == revisions_.request,
                     NavigationIssue::invalidInput);
-            report_.search = query_->advance(maximum);
-            health();
+            if (report_.search.search.status == SearchStatus::inProgress) {
+                if (frame && frame->expired()) {
+                    settle();
+                    return report_;
+                }
+                report_.search = query_->advance(maximum);
+                health();
+            }
             require(report_.search.graph == revisions_.graph
                         && report_.search.search.revision == revisions_.request,
                     NavigationIssue::invalidInput);
-            if (report_.search.search.status == SearchStatus::found)
-                assemble();
-            else if (report_.search.search.status == SearchStatus::noPath) {
+            if (report_.search.search.status == SearchStatus::found) {
+                if (!frame || frame->startValidation())
+                    assemble();
+            } else if (report_.search.search.status == SearchStatus::noPath) {
                 report_.phase = NavigationSessionPhase::noPath;
                 retireDeparture();
             } else if (report_.search.search.status != SearchStatus::inProgress)
@@ -245,7 +267,8 @@ public:
                     false,
                     report_.problem};
         }
-        if (before.search.status == SearchStatus::inProgress)
+        if (report_.phase == NavigationSessionPhase::planning
+            || before.search.status == SearchStatus::inProgress)
             return {{Status::busy, SearchStatus::inProgress, 0}, false, {}};
         if (before.search.status != SearchStatus::found
             && before.search.status != SearchStatus::noPath)

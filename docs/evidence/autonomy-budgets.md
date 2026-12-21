@@ -128,3 +128,24 @@ At 16 × 8, median advance outside the bounds loop remained similar. Offer time 
 Linux x64 Debug on WSL, same 850-attempt capture procedure as the baseline. The [single](autonomy-budgets-jni-single.svg) and [batch](autonomy-budgets-jni-batch.svg) profiles recorded 2,854 and 2,979 process samples. Within JNI stacks, bounds dropped from 41.9% inclusive / 0.6% self to 29.9 / 0.3%. Cubic computation accounted for 9.6 / 1.2% on both. Field lookup went from 18.8 / 1.9% to 22.4 / 2.1%. Total weighted time under JNI was slightly higher in the Debug batch capture. The Release paired measurements support the speed claim for the synthetic workloads only.
 
 Windows x64 Release and Linux x64 Debug passed the five trajectory and five movement-source categories with checked JNI. Each platform also compared both modes on all eight cases with checked JNI and verified 489 exports. A separate 35-interval check compared every corner exactly, with reversed request order, overlapping time windows and zero-width intervals. Invalid input and credit exhaustion at index 17 preserved the first 17 results and hid the previous suffix across a transfer block boundary. Wrong-thread and expired borrows failed before native queries. Cancellation after one expansion produced no sequence or additional validation. A stopped producer made no third offer after a fault or credit failure.
+
+## Cooperative planning frames
+
+The [native API](../cpp/navigation/README.md#schedule-a-planning-frame) adds a time limit to step scheduling. The same solver, grant and allocator survive the frame boundary. Initial search and repair include candidate checks. Validation covers final path preparation, including assembly and any partial-route selection. The resource report uses the owner grant and, where available, its upstream quota. Nothing allocates a fixed percentage of a grant to an idle stage.
+
+Windows x64 Release and Linux x64 Debug on WSL each passed 13 targeted categories. These cover Ground and Volume, direct and detour routes, the three incremental strategies, cancellation, ownership, authority, resource limits, profiles and partial routes. One-step frames distinguish a complete wall from a paused search. Reopening the graph restores observed arrival. A host solver delayed by 6 ms against a 2 ms budget retains its answer without publishing. A zero-duration frame stays paused. The next frame validates with no further solver credits. An exact work grant succeeds and one fewer credit cannot publish. A direct quota resource matches the reported limit, live bytes and peak.
+
+The six-profile Ground benchmark compared the pre-change binary at `074c54cce` running `trips 5` with `frames 5` using 64 steps and 2 ms per frame. The test immediately starts the next frame, with no simulated idle time between frames. Windows x64 Release, 11 alternating process pairs, 528 retained attempts per route and mode after warm-up. All 1,980 attempts per mode reached observed release. Every retained row matched for allocation count, peak and live bytes, commands, smoothing attempts, velocity variation and work by stage. The profile contract separately checks the actual command kinds and velocities. Values below are median / p95 in microseconds.
+
+| Route | Mode | Planning | Command | First movement | Arrival |
+|---|---|---:|---:|---:|---:|
+| Direct | Original | 113 / 126 | 119 / 134 | 122 / 137 | 133 / 150 |
+| Direct | Timed | 114 / 157 | 121 / 164 | 123 / 168 | 134 / 184 |
+| Platform | Original | 3249 / 3853 | 3290 / 3910 | 3293 / 3915 | 3401 / 4086 |
+| Platform | Timed | 3299 / 3829 | 3341 / 3874 | 3344 / 3878 | 3456 / 4000 |
+| Shortcut | Original | 853 / 1043 | 895 / 1091 | 898 / 1101 | 968 / 1183 |
+| Shortcut | Timed | 861 / 979 | 902 / 1030 | 905 / 1033 | 977 / 1132 |
+
+Paired median first-command overhead was 1.02%, 1.33% and 1.03%. Process CPU was 281.2 / 296.9 ms for both modes. Short runs have noticeable tail noise. The purpose is to yield control between steps. A single expensive callback or final validation may overrun.
+
+Linux Debug at 399 Hz, 288 trips per capture, [before](autonomy-frame-before.svg) and [timed](autonomy-frame-after.svg), 1,118 and 1,137 process samples. Within trip stacks, advance was 92.2 / 0.0% and 93.8 / 0.0% inclusive / self. Movement expansion was 82.1 / 0.0% and 84.6 / 0.0%. Cubic bounds accounted for 50.2 / 5.4% and 52.8 / 5.6%. The scheduler adds clock reads and avoids rerunning a completed search after a yield. It saves no physical queries.

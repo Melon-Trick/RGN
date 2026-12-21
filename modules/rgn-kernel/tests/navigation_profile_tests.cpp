@@ -14,7 +14,7 @@
 namespace rgn_tests {
 void profileFluent(std::string_view);
 void profilePresets(std::size_t, bool);
-void presetTrials(std::size_t, bool);
+void presetTrials(std::size_t, bool, bool);
 void profilePresetChecks(std::string_view);
 void profileRepairLayers(std::string_view);
 void profileFollowing(std::string_view);
@@ -915,8 +915,9 @@ int main(int argc, char** argv) {
             rgn_tests::profilePresets(positive(argv[2]), std::string_view(argv[1]) == "preset");
             return 0;
         }
-        if (argc == 3 && std::string_view(argv[1]) == "trips") {
-            rgn_tests::presetTrials(positive(argv[2]), true);
+        if (argc == 3
+            && (std::string_view(argv[1]) == "trips" || std::string_view(argv[1]) == "frames")) {
+            rgn_tests::presetTrials(positive(argv[2]), true, std::string_view(argv[1]) == "frames");
             return 0;
         }
         require(argc == 2, "one native profile category");
