@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "support/mixed_scene.h"
-#include "support/robot_replay.h"
+#include "support/journey_delivery.h"
 #include <chrono>
 
 namespace {
@@ -115,11 +115,7 @@ struct Pilot final : RobotHost, MovementCommandTarget {
     }
 };
 
-enum class Delivery {
-    target,
-    recorded,
-    offline
-};
+using rgn_tests::Delivery;
 struct Outcome {
     std::vector<Effect> effects;
     std::uint64_t work;
@@ -181,56 +177,21 @@ Outcome drive(Route route,
                       .navigateTo(destination, limits, logic);
     require(opened.journey.has_value(), "open mixed journey");
     auto& journey = *opened.journey;
-    if (delivery == Delivery::offline) {
-        RobotReplay replay(storage.first(length), storage.size());
-        const auto& input = replay.scenario();
-        require(input.schema == scene.schema && input.profile == scene.profile
-                    && input.world == scene.world && input.body.value == body.value
-                    && input.metresPerUnit == 1 && input.secondsPerTimeUnit == 1
-                    && std::ranges::equal(input.configuration, scene.configuration)
-                    && std::ranges::equal(input.geometry, scene.geometry),
-                "replay mixed setup");
-        auto summary =
-            rgn_tests::verifyJourney(replay, journey, logic, [&](const RobotTraceTick& tick) {
-                require(tick.events.empty(), "unexpected terrain event");
-                observation = tick.observation;
-            });
-        require(replay.status() == RobotTraceStatus::complete && pilot->effects.empty()
-                    && summary.receipts
-                           == (route.exit == Exit::verified
-                                   ? (route.entry == Entry::platform ? 69 : 43)
-                                   : 0),
-                "isolated mixed replay");
-    } else {
-        std::optional<RobotTraceWriter> writer;
-        if (delivery == Delivery::recorded)
-            writer.emplace(storage, scene);
-        for (int i = 0; i < 256 && !journey.finished(); ++i) {
-            RobotTraceTick tick{MissionTime{i}, observation, step, budget.limit() - budget.used()};
-            if (writer) {
-                auto next = journey.tick(tick.now, observation, step, logic);
-                writer->tick(tick, next, journey.problem());
-                if (next.command) {
-                    auto receipt = pilot->submit(*next.command, actuation);
-                    auto available = budget.limit() - budget.used();
-                    auto update = journey.receiveMovement(receipt, budget);
-                    writer->receipt({receipt, available}, update);
-                    require(update.status == DecisionStatus::ready, "confirmed mixed command");
-                }
-            } else {
-                auto next = journey.tick(tick.now, observation, step, logic, *pilot, actuation);
-                require(!next.command, "automatic owns dispatch");
-            }
-            if (first == start && !pilot->effects.empty())
-                first = Clock::now();
-            if (motion == start && observation.time > 0)
-                motion = Clock::now();
-        }
-        if (writer) {
-            require(writer->finish(journey) == RobotTraceStatus::complete, "record mixed journey");
-            length = writer->bytes().size();
-        }
-    }
+    const auto receipts = rgn_tests::deliverJourney(journey,
+                                                    pilot,
+                                                    delivery,
+                                                    logic,
+                                                    actuation,
+                                                    scene,
+                                                    step,
+                                                    storage,
+                                                    length,
+                                                    start,
+                                                    first,
+                                                    motion);
+    require(receipts
+                == (route.exit == Exit::verified ? (route.entry == Entry::platform ? 69 : 43) : 0),
+            "mixed dispatch and replay length");
     auto end = Clock::now();
     const auto status = journey.navigation();
     const auto problem = journey.problem();
@@ -264,24 +225,18 @@ Outcome drive(Route route,
                     && (checks > 0) == (route.exit == Exit::endpoints),
                 "refuse unsafe exit before effect");
     }
-    if (measure && delivery != Delivery::offline) {
-        auto us = [&](auto instant) {
-            return std::chrono::duration<double, std::micro>(instant - start).count();
-        };
-        std::printf("sample %u %u %.3f %.3f %.3f %zu %zu %llu %zu %zu %zu %zu\n",
-                    route.id,
-                    unsigned(delivery),
-                    us(first),
-                    us(motion),
-                    us(end),
-                    memory.allocations,
-                    memory.peak,
-                    static_cast<unsigned long long>(plan.planningWork),
-                    plan.sourceResidentBytes,
-                    checks,
-                    pilot->effects.size(),
-                    delivery == Delivery::recorded ? length : 0);
-    }
+    if (measure && delivery != Delivery::offline)
+        rgn_tests::reportJourney(route.id,
+                                 delivery,
+                                 start,
+                                 first,
+                                 motion,
+                                 end,
+                                 memory,
+                                 plan,
+                                 checks,
+                                 pilot->effects.size(),
+                                 length);
     return {std::move(pilot->effects), plan.planningWork, checks, problem.issue};
 }
 void run(Route route, unsigned rounds, std::string_view benchmark) {
