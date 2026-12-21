@@ -180,6 +180,11 @@ public:
         return {SearchSourceStatus::unsupported};
     }
     virtual NavigationReport advance(std::uint64_t maximumExpansions) = 0;
+    // One borrowed observer per slice. Extensions without instrumentation
+    // still advance and emit no evidence. Silence is not a refusal.
+    virtual NavigationReport advanceObserved(std::uint64_t maximum, MovementSearchObserver&) {
+        return advance(maximum);
+    }
     // Opt-in cooperative scheduling. The same owner retains query and grant.
     [[nodiscard]] virtual NavigationFrameReport advanceFrame(NavigationFrameLimits) {
         return {};

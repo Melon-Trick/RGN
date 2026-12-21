@@ -96,14 +96,19 @@ struct ArcProjection final : MovementLinkSink {
     WorkContext& context;
     const std::optional<MovementRouteSelection>& route;
     SearchSourceStatus status{SearchSourceStatus::ready};
+    MovementSearchObserver* observer;
     ArcProjection(SearchArcSink& output,
                   MovementWorld& physical,
                   WorkContext& work,
-                  const std::optional<MovementRouteSelection>& mode)
-        : sink(output), world(physical), context(work), route(mode) {}
+                  const std::optional<MovementRouteSelection>& mode,
+                  MovementSearchObserver* listener)
+        : sink(output), world(physical), context(work), route(mode), observer(listener) {}
     bool offer(const MovementTransition& transition, const MovementPreparation& prepared) override {
-        if (prepared.status == MovementStatus::refused)
+        if (prepared.status == MovementStatus::refused) {
+            if (observer)
+                observer->evaluated(transition, prepared.refusal, {});
             return true;
+        }
         const auto& candidate = *prepared.candidate;
         auto cost = candidate.program().cost;
         if (route) {
@@ -114,6 +119,8 @@ struct ArcProjection final : MovementLinkSink {
                 return false;
             cost = score.value;
         }
+        if (observer)
+            observer->evaluated(transition, MovementRefusal::none, cost);
         return sink.offer({transition.from,
                            transition.target,
                            transition.action,
@@ -224,6 +231,20 @@ MovementSearchSpace::expand(SearchState state, SearchTransitionSink& sink, WorkC
     return arcs(state, SearchAdjacency::outgoing, forward, context);
 }
 
+SearchReport MovementSearchSpace::advanceObserved(SearchQuery& query,
+                                                  std::uint64_t maximum,
+                                                  MovementSearchObserver& observer) {
+    // O(1) borrowed scope. Restore even when a custom strategy throws.
+    struct Restore {
+        MovementSearchObserver*& slot;
+        MovementSearchObserver* prior;
+        ~Restore() {
+            slot = prior;
+        }
+    } restore{observer_, observer_};
+    observer_ = &observer;
+    return query.advance(maximum);
+}
 bool MovementSearchSpace::supportsShortcuts() const noexcept {
     return shortcuts_ && shortcuts_->supportsShortcuts();
 }
@@ -266,7 +287,7 @@ MovementSearchSpace::shortcut(SearchState from, SearchState target, WorkContext&
             return true;
         }
     } best;
-    ArcProjection arcs{best, world_, context, route_};
+    ArcProjection arcs{best, world_, context, route_, observer_};
     const Endpoint endpoint{target, *terminal.state};
     ValidatingSink validated(from,
                              *initial.state,
@@ -293,7 +314,7 @@ SearchSourceStatus MovementSearchSpace::arcs(SearchState state,
                                              SearchAdjacency direction,
                                              SearchArcSink& sink,
                                              WorkContext& context) {
-    ArcProjection arcs{sink, world_, context, route_};
+    ArcProjection arcs{sink, world_, context, route_, observer_};
     const auto visited = inspect(state, direction, arcs, context);
     // The downstream search sink owns its refusal.
     return visited.stopped ? (arcs.status == SearchSourceStatus::ready ? SearchSourceStatus::invalid

@@ -251,6 +251,10 @@ public:
     NavigationReport advance(std::uint64_t maximum) override {
         return advanceImpl(maximum, nullptr);
     }
+    NavigationReport advanceObserved(std::uint64_t maximum,
+                                     MovementSearchObserver& observer) override {
+        return advanceImpl(maximum, nullptr, &observer);
+    }
     NavigationFrameReport advanceFrame(NavigationFrameLimits limits) override {
         if (busy_) {
             fault_ = true;
@@ -262,7 +266,9 @@ public:
         result.validationPending = pending() && needsValidation();
         return result;
     }
-    NavigationReport advanceImpl(std::uint64_t maximum, navigation_detail::Frame* frame) {
+    NavigationReport advanceImpl(std::uint64_t maximum,
+                                 navigation_detail::Frame* frame,
+                                 MovementSearchObserver* observer = nullptr) {
         if (busy_) {
             fault_ = true;
             return report_;
@@ -276,7 +282,8 @@ public:
             // A timed slice may already own a finished search. Resume the
             // physical pass without asking the solver for another expansion.
             if (report_.search.status == SearchStatus::inProgress && !(frame && frame->expired())) {
-                report_.search = query_->advance(maximum);
+                report_.search = observer ? space_->advanceObserved(*query_, maximum, *observer)
+                                          : query_->advance(maximum);
                 health();
             }
             require(report_.search.revision == revision_, NavigationIssue::invalidInput);
@@ -291,6 +298,10 @@ public:
                        && !assemblePartial()) {
                 report_.problem.issue = NavigationIssue::search;
                 report_.phase = NavigationPhase::failed;
+            }
+            if (observer && report_.phase == NavigationPhase::ready) {
+                observer->selected(path_);
+                health();
             }
         } catch (Failure failure) {
             report_.problem = failure.problem;

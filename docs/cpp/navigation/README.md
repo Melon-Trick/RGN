@@ -68,6 +68,33 @@ auto result = context.agent(body)
 
 Check the build result, then call `advance(maximumExpansions)` in slices. Read `prepared()` only when the plan is ready. Set `planning(planningSnapshot)` and call `openSession` with `NavigationSessionRevisions` for incremental repair. Keep the live world and planning snapshot separate.
 
+## Inspect a graph decision
+
+For a single native plan, pass a bounded `MovementSearchObserver` to `advanceObserved` on each slice. Keep the same collector until planning ends. The ordinary `advance` path does not collect offers. An extension that only implements ordinary planning can return a route without diagnostic events.
+
+```cpp
+struct Counts final : rgn::MovementSearchObserver {
+    std::uint64_t scored{}, refused{};
+    std::size_t edges{};
+
+    void evaluated(const rgn::MovementTransition&, rgn::MovementRefusal,
+                   std::optional<double> score) noexcept override {
+        if (score.has_value()) ++scored;
+        else ++refused;
+    }
+    void selected(std::span<const rgn::SearchPathStep> path) noexcept override {
+        edges = path.empty() ? 0 : path.size() - 1;
+    }
+};
+
+Counts counts;
+auto report = plan->advanceObserved(maxExpansions, counts);
+```
+
+The callbacks borrow their arguments only for the call. Keep them nonthrowing, avoid reentry and bound any copies. A zero score is valid. An absent score in an evaluation denotes physical refusal. A missing event can result from incomplete coverage or interrupted planning. Repeated evaluations of the same edge count separately. Match a selected action by its source, target and incoming action ID within the attempt. The first path entry has no incoming action.
+
+A selected path reflects the global search objective. A cheaper local alternative may lead to a costlier route. Subsequent smoothing or steering can change the guide. Only a reconciled receipt can establish the actual effect. For a separate, explicitly budgeted query before advancing, use `inspectDepartureLinks`.
+
 ## Measure actuator response
 
 Use [passive calibration](calibration.md) to compare confirmed movement with its reference and check estimates on a separate run.

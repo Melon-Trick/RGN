@@ -98,6 +98,16 @@ struct MovementSearchCoverage {
     Goal goal{Goal::available};
     bool skipIncompleteExpansions{};
 };
+class MovementSearchObserver {
+public:
+    virtual ~MovementSearchObserver() = default;
+    // Borrowed for this callback. No reentry, effect or influence on admission.
+    // Includes repeated offers and shortcuts. An absent score is a physical refusal.
+    virtual void
+    evaluated(const MovementTransition&, MovementRefusal, std::optional<double> score) noexcept = 0;
+    // The chosen graph path before any optional guide transformation.
+    virtual void selected(std::span<const SearchPathStep>) noexcept = 0;
+};
 // Source/world outlive this adapter; it outlives its query. No concurrent/reentrant
 // calls, hidden retry or reuse after source/world changes. Checks configure each
 // preparation scratch quota; it is nested inside the query callback's resource.
@@ -114,6 +124,8 @@ public:
     SourceRevision revision() const noexcept override;
     SearchEvaluation evaluate(SearchState, WorkContext&) override;
     SearchSourceStatus expand(SearchState, SearchTransitionSink&, WorkContext&) override;
+    // Scope observation to one synchronous slice of this space's query.
+    SearchReport advanceObserved(SearchQuery&, std::uint64_t, MovementSearchObserver&);
     bool supportsShortcuts() const noexcept override;
     SearchShortcutLookup shortcut(SearchState from, SearchState target, WorkContext&) override;
     // Same physical validator for both directions; incoming keeps the original
@@ -148,6 +160,7 @@ private:
     std::optional<MovementRouteSelection> route_;
     MovementSearchCoverage coverage_;
     MovementSearchStatistics statistics_{};
+    MovementSearchObserver* observer_{};
     mutable bool busy_{};
     mutable SearchSourceStatus fault_{SearchSourceStatus::ready};
 };
