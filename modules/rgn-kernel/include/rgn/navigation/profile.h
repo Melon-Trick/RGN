@@ -174,6 +174,8 @@ public:
                              std::pmr::memory_resource&) noexcept;
     NavigationProfileBuilder(const NavigationProfileBuilder&) = delete;
     NavigationProfileBuilder& operator=(const NavigationProfileBuilder&) = delete;
+    // One preset per captured build. Explicit sections must be disjoint.
+    NavigationProfileBuilder& preset(NavigationPreset) noexcept;
     NavigationProfileBuilder& configuration(NavigationConfiguration) noexcept;
     NavigationProfileBuilder& externalRequestPolicy(NavigationOverridePolicy) noexcept;
     // Whole declarations: profile overrides common; absence inherits. Both are
@@ -245,6 +247,7 @@ private:
     std::optional<NavigationOverridePolicy> externalRequestPolicy_;
     std::optional<NavigationRepairSettings> repair_, commonRepair_;
     std::optional<NavigationConfigurationInput> input_;
+    std::optional<NavigationPreset> preset_;
     SourceRevision profileRevision_{}, effectiveRevision_{};
     NavigationCompositionLimits compositionLimits_{};
     WorkBudget* compositionWork_{};

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/navigation/domain.h>
+#include <rgn/navigation/preset.h>
 #include <rgn/navigation/execution.h>
 #include <rgn/motion/steering.h>
 #include <rgn/motion/steering_program.h>
@@ -402,13 +403,8 @@ public:
 private:
     friend class NavigationConfigurationBuilder;
     friend class NavigationProfileBuilder;
-    NavigationConfigurationResult resolveProfile(NavigationOverrides,
-                                                 SourceRevision profile,
-                                                 SourceRevision effective,
-                                                 NavigationResolutionLimits,
-                                                 WorkBudget&,
-                                                 std::pmr::memory_resource&) const noexcept;
     NavigationConfigurationResult resolveLayers(NavigationOverrides*,
+                                                const NavigationPreset*,
                                                 SourceRevision profile,
                                                 SourceRevision effective,
                                                 NavigationResolutionLimits,

@@ -5,6 +5,7 @@
 #include "../motion/smoothing/detail/settings.h"
 #include "detail/input_capture.h"
 #include "detail/movement_capture.h"
+#include "detail/profile_preset.h"
 #include <array>
 #include <limits>
 
@@ -309,19 +310,11 @@ NavigationConfigurationInput::resolve(SourceRevision revision,
                                       NavigationResolutionLimits limits,
                                       WorkBudget& work,
                                       std::pmr::memory_resource& memory) const noexcept {
-    return resolveLayers(nullptr, {}, revision, limits, work, memory);
-}
-NavigationConfigurationResult
-NavigationConfigurationInput::resolveProfile(NavigationOverrides profile,
-                                             SourceRevision profileRevision,
-                                             SourceRevision effective,
-                                             NavigationResolutionLimits limits,
-                                             WorkBudget& work,
-                                             std::pmr::memory_resource& memory) const noexcept {
-    return resolveLayers(&profile, profileRevision, effective, limits, work, memory);
+    return resolveLayers(nullptr, nullptr, {}, revision, limits, work, memory);
 }
 NavigationConfigurationResult
 NavigationConfigurationInput::resolveLayers(NavigationOverrides* composition,
+                                            const NavigationPreset* preset,
                                             SourceRevision profileRevision,
                                             SourceRevision revision,
                                             NavigationResolutionLimits limits,
@@ -360,6 +353,14 @@ NavigationConfigurationInput::resolveLayers(NavigationOverrides* composition,
                 completeProfile(*profile, *composition, work);
             else
                 profile = std::move(*composition);
+        }
+        if (preset && !std::holds_alternative<navigationPresets::Balanced>(*preset)) {
+            // Fixed policies cost O(1) work and space. Only Responsive copies
+            // variable keys. Expansion occurs once, outside query and tick loops.
+            requireCapture(work.consume(1), ConfigurationStatus::workLimit);
+            if (!profile)
+                profile.emplace();
+            std::visit(navigation_detail::ExpandPreset{*common, *profile, work}, *preset);
         }
         if (profile)
             builder.profile(*profile, composition ? profileRevision : *builder.profileRevision_);

@@ -14,6 +14,8 @@
 namespace rgn_tests {
 void profileFluent(std::string_view);
 void profilePresets(std::size_t, bool);
+void presetTrials(std::size_t, bool);
+void profilePresetChecks(std::string_view);
 void profileRepairLayers(std::string_view);
 void profileFollowing(std::string_view);
 }
@@ -908,13 +910,20 @@ int main(int argc, char** argv) {
             copyProfile(positive(argv[2]), positive(argv[3]));
             return 0;
         }
-        if (argc == 3 && std::string_view(argv[1]) == "explicit") {
-            rgn_tests::profilePresets(positive(argv[2]), false);
+        if (argc == 3
+            && (std::string_view(argv[1]) == "explicit" || std::string_view(argv[1]) == "preset")) {
+            rgn_tests::profilePresets(positive(argv[2]), std::string_view(argv[1]) == "preset");
+            return 0;
+        }
+        if (argc == 3 && std::string_view(argv[1]) == "trips") {
+            rgn_tests::presetTrials(positive(argv[2]), true);
             return 0;
         }
         require(argc == 2, "one native profile category");
         const std::string_view category(argv[1]);
-        if (category.starts_with("repair-layers-"))
+        if (category.starts_with("preset-"))
+            rgn_tests::profilePresetChecks(category.substr(7));
+        else if (category.starts_with("repair-layers-"))
             rgn_tests::profileRepairLayers(category.substr(14));
         else if (category.starts_with("following-"))
             rgn_tests::profileFollowing(category.substr(10));

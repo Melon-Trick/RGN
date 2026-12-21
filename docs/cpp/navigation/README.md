@@ -23,6 +23,36 @@ builder.routing()
 auto profileBuild = builder.build(RESOLUTION_LIMITS, setupWork, memory);
 ```
 
+## Choose a preset
+
+Use a fresh builder with a captured common configuration. The geometry and movement catalogue can be shared by agents with different profiles. The preset expands once into ordinary profile sections. Read the resulting values and origins before publishing the profile.
+
+```cpp
+namespace np = rgn::navigationPresets;
+rgn::NavigationProfileBuilder explorer(captured, profileRevision, effectiveRevision,
+                                       stagingLimits, work, memory);
+auto result = explorer.preset(np::Fastest{}).build(resolutionLimits, work, memory);
+if (result.profile) {
+    const auto& configuration = result.profile->configuration;
+    const auto& selection = configuration.values().routePreference;
+    const auto origin = configuration.origins().routePreference;
+    // Inspect selection and origin here, then retain the resolved profile.
+}
+```
+
+| Pass to `preset(...)` | Equivalent declaration | When to use it |
+| --- | --- | --- |
+| `np::Balanced{}` | Inherit common settings unchanged. | Use the configured costs. This does not select the balanced clearance objective. |
+| `np::Responsive{attempts}` | Copy the common smoothing selection and set `maximumAttempts`. | Bound optional trials before admission. Zero still allows validation and copying. |
+| `np::Precise{target, resolution}` | Copy common execution settings and replace the three tolerances. | Both arguments are `np::Tolerances{position, velocity, time}` in host units. Each target must lie between the nonnegative observation resolution and the common tolerance. |
+| `np::Natural{}` | Replace the smoothing selection with `adaptiveComfort`, retaining the common parameters. | Requires a positive trial allowance and configured adaptive following. A protected junction can leave the route unchanged. |
+| `np::Fastest{}` | Set the route preference to `MovementRoutePreference{MovementRouteMode::fastest}`. | Prefer shorter travel duration among available legal movements. Search time and perceived comfort are separate concerns. |
+| `np::LowMemory{search, scratch, retained, path}` | Set the search byte cap, sequence scratch and retained byte caps, and path byte cap respectively. | Bound these four pools independently. Caps may reduce capacity without changing actual usage. Zero disables a pool. |
+
+For example, the explicit equivalent of `Fastest` on a separate builder is `builder.routing().preference(rgn::MovementRoutePreference{rgn::MovementRouteMode::fastest}).end()`. Keep a single owner for each section. A duplicate preset, an overlapping explicit profile section, missing prerequisites or a raised cap fails construction. Use a new revision for each policy. Request rights stay unchanged, so an authorized request may still override a section.
+
+Call `smooth` with the host's movement and junction permissions before admission when smoothing is desired. Use `follow` to activate following. These stages remain explicit. A preset cannot grant permission to reshape a trajectory, invent sensor precision or retry an exhausted budget.
+
 ## Open a plan or session
 
 A context keeps reusable inputs. Each agent request carries its own state, goal, world and grant. This request opens a plan without applying effects.

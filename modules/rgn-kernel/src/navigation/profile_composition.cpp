@@ -79,6 +79,16 @@ NavigationProfileBuilder::NavigationProfileBuilder(NavigationConfigurationInput 
         compositionStatus_ = ConfigurationStatus::callbackFailure;
     }
 }
+NavigationProfileBuilder& NavigationProfileBuilder::preset(NavigationPreset value) noexcept {
+    if (enterComposition()) {
+        CompositionScope scope{*this};
+        if (preset_)
+            compositionStatus_ = ConfigurationStatus::invalidSettings;
+        else if (chargeComposition())
+            preset_ = value;
+    }
+    return *this;
+}
 bool NavigationProfileBuilder::enterComposition() noexcept {
     if (busy_) {
         fault_ = true;
@@ -609,7 +619,7 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
             if (following.linearSpecified)
                 changes.following->selection.strategy = copied(following.strategy);
             // Axis/weight views borrow this pinned setup block only through
-            // synchronous resolveProfile. Its native resolver copies/validates
+            // synchronous resolveLayers. Its native resolver copies/validates
             // their payload under the same terminal grant and output limits.
         }
         std::optional<NavigationRepairSettings> repair;
@@ -622,8 +632,13 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
             commonRepair = NavigationRepairSettings{copied(composition_->commonRepair),
                                                     *composition_->commonRepairLimits,
                                                     composition_->commonRepairRevision};
-        auto result = input_->resolveProfile(
-            std::move(changes), profileRevision_, effectiveRevision_, limits, work, memory);
+        auto result = input_->resolveLayers(&changes,
+                                            preset_ ? &*preset_ : nullptr,
+                                            profileRevision_,
+                                            effectiveRevision_,
+                                            limits,
+                                            work,
+                                            memory);
         return {std::move(result), std::move(repair), std::move(commonRepair)};
     } catch (ConfigurationStatus status) {
         return failed(status);

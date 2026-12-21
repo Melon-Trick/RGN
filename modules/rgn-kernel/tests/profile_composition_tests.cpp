@@ -3,8 +3,8 @@
 #include <rgn/navigation/navigation.h>
 #include "support/ground_scene.h"
 #include "support/volume_scene.h"
+#include "support/profile_composition.h"
 #include <array>
-#include <chrono>
 #include <cstdio>
 #include <functional>
 #include <limits>
@@ -15,13 +15,7 @@
 
 namespace {
 using namespace rgn;
-constexpr std::uint64_t credits = 100000000;
-constexpr NavigationCaptureLimits captureLimits{8192, 16, 32, 32, 64, 1 << 20};
-constexpr NavigationCompositionLimits composeLimits{4096, 8, 65536};
-constexpr NavigationResolutionLimits limits{512, {16, 8192, 64, 1 << 20}, 32, 1 << 20};
-constexpr NavigationOverridePolicy allowed{
-    true, true, true, true, true, true, true, true, true, true};
-constexpr SearchLimits searchLimits{10000, 20000, 4 << 20};
+using namespace rgn_tests::profiles;
 template <class Builder>
 constexpr bool temporaryRouting = requires(Builder&& value) { std::move(value).routing(); };
 template <class Builder>
@@ -47,28 +41,6 @@ static_assert(
 static_assert(!std::is_reference_v<decltype(std::declval<NavigationProfileBuilder::Smoothing>()
                                                 .then(std::string_view{}))>);
 
-void require(bool value, const char* text) {
-    if (!value)
-        throw std::runtime_error(text);
-}
-NavigationSettings settings() {
-    return {std::string(searchAlgorithms::aStar),
-            searchLimits,
-            {1 << 20, 1e-7, 1e-7},
-            {256, 4 << 20, 1 << 20},
-            {1e-6, 1e-6, 1e-6, .125, 1 << 16},
-            1 << 20};
-}
-SmoothingSettings smoothingSettings(std::size_t passes = 8) {
-    SmoothingSettings value{"", 128, 32, 8, 32, 1 << 20, 1 << 20};
-    value.maximumPasses = passes;
-    value.gradient = SmoothingGradientSettings{1, .1, 1, .001, 4};
-    value.natural = SmoothingNaturalSettings{1, .01};
-    return value;
-}
-SteeringSettings localSettings() {
-    return {10, 100, 0, 1, 4, 65536};
-}
 SteeringRecipe recipe(WorkBudget& work,
                       std::pmr::memory_resource& memory,
                       std::string_view key = steeringAlgorithms::seek) {
@@ -979,10 +951,6 @@ void consumers() {
     require(!rejected.plan, "unknown search explicitly rejected by its real registry");
 }
 constexpr NavigationCompositionLimits followingComposeLimits{4096, 8, 65536, 8};
-const std::array<double, 3> followingWeights{1, .5, 0};
-PathFollowingSettings followingParameters() {
-    return {"", 1, 1000, 8, 8, 32, 8, 512, 65536};
-}
 void configureFollowing(NavigationProfileBuilder& builder) {
     builder.steering(localSettings())
         .end()
@@ -1207,85 +1175,6 @@ void followingResources() {
 
 }
 namespace rgn_tests {
-void profilePresets(std::size_t rounds, bool compact) {
-    require(!compact, "explicit witness");
-    auto common = settings();
-    common.steering = localSettings();
-    common.smoothing = smoothingSettings();
-    common.smoothing->strategy = smoothingAlgorithms::greedyShortcut;
-    auto selection = followingParameters();
-    selection.strategy = steeringAlgorithms::seek;
-    selection.adaptive = AdaptiveFollowingSettings{.25, .6, 8};
-    common.following = NavigationFollowingSettings{selection, followingWeights, 65536};
-    const auto start = std::chrono::steady_clock::now();
-    std::size_t peak{}, live{}, allocations{}, checksum{};
-    std::uint64_t used{};
-    for (std::size_t i = 0; i < rounds; ++i) {
-        for (unsigned mode = 0; mode < 6; ++mode) {
-            TrackingResource memory;
-            WorkBudget work(credits);
-            {
-                NavigationOverrides changes;
-                switch (mode) {
-                    case 1:
-                        changes.smoothing = common.smoothing;
-                        changes.smoothing->maximumAttempts = 4;
-                        break;
-                    case 2:
-                        changes.execution = common.execution;
-                        changes.execution->positionTolerance = 5e-7;
-                        changes.execution->velocityTolerance = 4e-7;
-                        changes.execution->timeTolerance = 3e-7;
-                        break;
-                    case 3:
-                        changes.smoothing = common.smoothing;
-                        changes.smoothing->strategy = smoothingAlgorithms::adaptiveComfort;
-                        break;
-                    case 4:
-                        changes.routePreference =
-                            MovementRoutePreference{MovementRouteMode::fastest};
-                        break;
-                    case 5:
-                        changes.search = common.search;
-                        changes.search->maximumBytes = 2 << 20;
-                        changes.sequence = MovementSequenceLimits{256, 2 << 20, 1 << 19};
-                        changes.maximumPathBytes = 1 << 19;
-                        break;
-                }
-                auto captured = NavigationConfigurationBuilder()
-                                    .common(common, {1, 1})
-                                    .requestPolicy(allowed)
-                                    .profile(changes, {2, 1})
-                                    .capture(captureLimits, work, memory);
-                require(bool(captured.input), "preset capture");
-                NavigationProfileBuilder builder(
-                    std::move(*captured.input), {2, 1}, {3, 1}, composeLimits, work, memory);
-                auto result = builder.build(limits, work, memory);
-                require(bool(result.profile), "preset build");
-                const auto& values = result.profile->configuration.values();
-                checksum += values.smoothing->maximumAttempts + values.smoothing->strategy.size()
-                            + values.routePreference.has_value() + values.maximumPathBytes
-                            + (values.execution.timeTolerance < 1e-6);
-                peak = std::max(peak, memory.peak);
-                live = std::max(live, memory.live);
-                allocations += memory.allocations;
-                used += work.used();
-            }
-            require(!memory.live, "preset setup retired");
-        }
-    }
-    const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                             std::chrono::steady_clock::now() - start)
-                             .count();
-    std::printf("profiles=%zu ns=%lld peak=%zu live=%zu allocations=%zu work=%llu checksum=%zu\n",
-                rounds * 6,
-                static_cast<long long>(elapsed),
-                peak,
-                live,
-                allocations,
-                static_cast<unsigned long long>(used),
-                checksum);
-}
 void profileFluent(std::string_view category) {
     if (category == "composition")
         composition();

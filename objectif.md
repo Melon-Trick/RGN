@@ -34,7 +34,7 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
   - [x] [Raccord, reprise, transfert de milieu et libération](docs/evidence/autonomy-regional.md#native-regional-recovery). 70 contrôles natifs ciblés par plateforme après correction du dernier rapport.
   - [x] [Binding Java](docs/java/missions/regional.md), [mesures et FlameGraphs](docs/evidence/autonomy-regional.md#java-regional-journeys). Sur Windows et Linux, 17 contrôles Java/JNI, 189 effets comparés entre pilotes Java et 54 commandes et observations régionales concordantes entre C++ et Java.
 - [ ] P0.4 — Rejeu et première divergence, quatre validations sur cinq.
-- [ ] P1.1 — Découverte de transitions et profils, trois validations sur cinq.
+- [ ] P1.1 — Découverte de transitions et profils, quatre validations sur cinq.
 - [ ] P1.2 — Budgets et traitement par lots.
 - [ ] P2 — Calibration et inspection.
 
@@ -63,7 +63,7 @@ La dernière qualification P0.4 attend une trace hôte exploitable. Les contrôl
 - [x] [Isoler le filtre de génération](docs/evidence/autonomy-reach.md) sur six cas C++ et mesurer le témoin. Une limite explicite de 2 écarte le déplacement de 2,09 que la préparation physique accepte avec une portée de 2,3.
 - [x] [Déduire la portée de la déclaration effective](docs/cpp/world/README.md#derive-reach-from-the-selected-movement) en C++. [25 tests par plateforme et mesures](docs/evidence/autonomy-reach.md#model-derived-reach). Garder les restrictions explicites et les plafonds de requête. Tester les remplacements de profil, les mouvements opaques et les métriques projetées.
 - [x] [Variantes, révisions, couverture et capacité sur Ground et Volume](docs/evidence/autonomy-reach.md#dense-ground-and-sparse-volume). Sur 256 états, 186 propositions spatiales et 510 en mode projeté avec la même mémoire résidente. Les variantes sont fournies par l’hôte.
-- [ ] Développer les six profils en paramètres vérifiables. Comparer les transitions de deux profils sur la même carte, sans modifier son graphe.
+- [x] [Six profils natifs développés en paramètres vérifiables](docs/cpp/navigation/README.md#choose-a-preset). [Trois trajets et 1 548 exécutions simulées](docs/evidence/autonomy-profiles.md#six-native-presets). Sur le même graphe, le choix passe de 1,5 à 1 seconde selon l’objectif.
   - [x] [Préserver l’anticipation adaptative à la capture](docs/evidence/autonomy-profiles.md). Trois couches et 27 contrôles par plateforme, avec FlameGraphs avant et après.
 - [ ] Exposer la composition native en Java, comparer les résultats, publier les mesures et les exemples.
   - [x] [Portée automatique du catalogue Java](docs/java/world/README.md#derive-reach-from-the-selected-movement). [Mesures JNI et parité Ground](docs/evidence/autonomy-reach.md#java-selection-and-ground-parity). Quinze contrôles ciblés et 488 exports par plateforme.
