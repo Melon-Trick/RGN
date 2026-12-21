@@ -14,7 +14,8 @@ OWNERS = ("modules/rgn-kernel/include/", "modules/rgn-kernel/src/", "modules/rgn
           "modules/rgn-c-bindings/src/", "modules/rgn-c-bindings/tests/",
           "modules/rgn-java-bindings/src/main/cpp/",
           "modules/rgn-java-bindings/src/test/c/",
-          "modules/rgn-java-bindings/src/test/cpp/")
+          "modules/rgn-java-bindings/src/test/cpp/",
+          "dsl/cpp/", "dsl/examples/cpp/", "dsl/conformance/adapters/cpp/")
 UPSTREAM = "modules/rgn-kernel/src/world/ground/recast/"
 SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".c"}
 

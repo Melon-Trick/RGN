@@ -21,10 +21,13 @@ def inventory_table(groups, columns):
 def cpp_inventory():
     include = ROOT / "modules/rgn-kernel/include/rgn"
     groups = defaultdict(list)
-    for path in include.rglob("*.h"):
-        relative = path.relative_to(include)
-        group = relative.parent.as_posix()
-        groups[group + "/" if group != "." else "root"].append(path.name)
+    for root in (include, ROOT / "dsl/cpp/include/rgn"):
+        for path in root.rglob("*.h"):
+            group = path.relative_to(root).parent.as_posix()
+            headers = groups[group + "/" if group != "." else "root"]
+            if path.name in headers:
+                raise ValueError(f"Duplicate installed header: {group}/{path.name}")
+            headers.append(path.name)
     if not (include / "version.h.in").is_file():
         raise ValueError("Missing native version header template")
     groups["root"].append("version.h")

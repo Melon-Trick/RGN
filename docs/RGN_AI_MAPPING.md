@@ -151,6 +151,9 @@ Melon-Trick/RGN/
 │   ├── java/                        # Public Java guides
 │   ├── evidence/                    # Measured evidence, archives and FlameGraphs
 │   └── RGN_AI_MAPPING.md            # AI integration and repository map
+├── dsl/                             # Shared contracts, examples and conformance
+│   ├── cpp/include/rgn/dsl/         # C++ façade over RGN::Kernel
+│   └── cpp/src/                     # Native adaptation
 ├── modules/
 │   ├── LICENSE                      # Rights on new original module code
 │   ├── cmake/                        # Shared native build helpers
@@ -982,11 +985,13 @@ Regenerate the C++, Java and C inventories after API changes with `python -B too
 
 ### 19.1 C++ header inventory
 
-Base: `modules/rgn-kernel/include/rgn/`. Include paths are `#include <rgn/<domain>/<file>.h>`. The generated installed header `rgn/version.h` derives from `version.h.in`. Headers in detail directories are transitive implementation dependencies.
+The kernel installs headers from `modules/rgn-kernel/include/rgn/`. The optional `rgn::dsl` target adds `dsl/cpp/include/rgn/dsl/`. Include paths are `#include <rgn/<domain>/<file>.h>`. The generated installed header `rgn/version.h` derives from `version.h.in`. Headers in detail directories are transitive implementation dependencies.
 
 <!-- BEGIN GENERATED CPP INVENTORY -->
 | Header directory | Installed headers |
 |---|---|
+| `dsl/` | `result.h`, `runtime.h` |
+| `dsl/navigation/` | `trip.h` |
 | `mission/` | `action.h`, `condition.h`, `decision.h`, `robot.h`, `robot_regional.h`, `robot_trace.h`, `state_machine.h`, `submachine.h` |
 | `motion/` | `avoidance.h`, `coordination.h`, `flock.h`, `formation.h`, `neighbor_validation.h`, `neighborhood.h`, `passing_side.h`, `planar_drive.h`, `queue.h`, `smoothing.h`, `steering.h`, `steering_field.h`, `steering_guard.h`, `steering_program.h`, `steering_recipe.h`, `steering_section.h`, `surface_steering.h`, `traffic_steering.h`, `yield.h` |
 | `movement/` | `anchor_boundary.h`, `endpoint_trajectory.h`, `engagement.h`, `movement.h`, `movement_builder.h`, `movement_catalogue.h`, `movement_sequence.h`, `sampled_movement.h`, `trajectory_bounds.h` |

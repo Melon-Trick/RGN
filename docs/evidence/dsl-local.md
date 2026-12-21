@@ -1,0 +1,15 @@
+# Local DSL qualification
+
+A standalone Windows x64 Release consumer found the installed RGNDsl package. It linked the static rgn::dsl target with the installed RGN::Kernel. The existing mixed kernel contract also passed. Both clients used independent pilots, the same geometry, configuration and explicit grants.
+
+| Case | Confirmed effects | Logic work | Physical work | Tracked peak bytes | Tracked allocations |
+|---|---:|---:|---:|---:|---:|
+| Platform start | 69 | 350 | 69 | 17,137 | 461 |
+| Airborne start | 43 | 298 | 43 | 12,097 | 346 |
+| Endpoint coverage only | 0 | 206 | 0 | 17,137 | 358 |
+| Disconnected | 0 | 206 | 0 | 17,041 | 395 |
+| Lease recovery in motion | 69 | 350 | 69 | 17,137 | 461 |
+
+The C++ consumer checks equality with a direct RobotBuilder call at every tick for status, phase, event, navigation issue, failure, physical effects, landing checks, both work counters and tracked allocations. These counters exclude external provider allocations and stack storage. An endpoint-only proof fails validation. A disconnected graph reports no path. Releasing the active lease leaves the same journey in the host. A second start is refused and recovery completes the original movement.
+
+This first adapter covers a preconfigured local owner with synchronous delivery. It does not select a regional horizon or certify recovery from lost receipts. The test compares behavior and counters. It makes no claim about throughput.
