@@ -1,8 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import com.sun.management.ThreadMXBean;
-import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +29,6 @@ import rgn.movement.MovementWorld;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.movement.catalogue.MovementCatalogue;
-import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -40,12 +37,8 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution.Reference;
 import rgn.navigation.execution.MovementExecution.SampleResult;
-import rgn.navigation.profile.NavigationProfile;
-import rgn.navigation.profile.ProfileComposition;
-import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.search.SearchSpace.Context;
-import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.source.MovementSource;
 import rgn.support.QueryContext;
 import rgn.support.Revision;
@@ -125,25 +118,6 @@ public final class JniDiscreteJourneyContract {
             new MovementCatalogue.Declared(new Revision(51, gap ? 2 : 1), description),
             new MovementCatalogue.Generation(3, List.of(gap ? 1. : .5)));
     }
-    private static NavigationProfile profile() {
-        // The source already owns its model catalogue. Staging a second
-        // movement selection would give the same physical edge two owners.
-        try (
-            var builder = NavigationProfile.profile(new ProfileComposition.Settings(
-                new ProfileComposition.Revisions(new Revision(60, 1), PROFILE, new Revision(73, 3)),
-                new NavigationProfile.SetupLimits(WORK, BYTES, 8, 1024, BYTES, BYTES),
-                new ProfileComposition.CaptureLimits(256, 8, 8, 16, 16, BYTES),
-                new ProfileComposition.StagingLimits(4096, 8, 65536, 8), 128, BYTES, 32, 65536))) {
-            return builder.routing(SearchStrategy.A_STAR)
-                .repair(new NavigationProfile.RepairSettings(
-                    new Revision(73, 2), IncrementalStrategy.LPA_STAR, 1 << 18, 32))
-                .execution(new PreparationSettings(1e-7, 1e-7, 1e-7, STEP))
-                .limits(new NavigationProfile.Limits(512, 4096, BYTES, 65536, 4096, 16, 1 << 18,
-                                                     1 << 18, 4096))
-                .resolveForSource();
-        }
-    }
-
     private static final class Terrain implements MovementWorld {
         final int id;
         int checks, refusals;
@@ -378,6 +352,7 @@ public final class JniDiscreteJourneyContract {
                         effects.getLast().keys.equals(new Keys(0, 0, 0, false, false)),
                     "turn, jump, stop");
         }
+        @Override
         void emit() {
             for (var e : effects) {
                 var o = e.receipt.observation().orElseThrow();
@@ -395,35 +370,18 @@ public final class JniDiscreteJourneyContract {
     }
     public static void main(String[] args) throws Exception {
         var controls = PlanarControls.load(Path.of(args[0]));
-        var bean = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
         try (var catalog =
                  MovementCatalogue
                      .create(new Revision(70, 1), List.of(entry(false), entry(true)),
                              new MovementCatalogue.Limits(8, 1024, 16, BYTES, BYTES, WORK, BYTES))
                      .catalogue()
                      .orElseThrow();
-             var profile = profile();
+             var profile = JourneyPilot.sourceProfile(PROFILE, STEP);
              var context = NavigationContext.source(
                  new NavigationContext.Source(new PathSource(), catalog, 0, POSES.size() - 1,
                                               new MovementSource.Limits(BYTES)),
                  new NavigationContext.Limits(16, 16, 16, BYTES, WORK, BYTES, BYTES))) {
-            for (int id = 1; id <= 6; ++id) {
-                if (args[1].equals("journey")) {
-                    var automatic = new Pilot(id, controls);
-                    var recorded = new Pilot(id, controls);
-                    require(automatic.run(context, profile, true, bean, false) ==
-                                    recorded.run(context, profile, false, bean, false) &&
-                                automatic.effects.equals(recorded.effects) &&
-                                automatic.checks() == recorded.checks(),
-                            "same controls");
-                    recorded.emit();
-                } else {
-                    require(args[1].equals("target") || args[1].equals("recorded"), "mode");
-                    for (int i = 0; i < Integer.parseInt(args[2]); ++i)
-                        new Pilot(id, controls)
-                            .run(context, profile, args[1].equals("target"), bean, true);
-                }
-            }
+            JourneyPilot.exercise(args, context, profile, 6, id -> new Pilot(id, controls));
         }
     }
 }

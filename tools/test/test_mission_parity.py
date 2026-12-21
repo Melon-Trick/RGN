@@ -2,11 +2,13 @@
 
 import unittest
 
-from mission_parity import first_divergence, validate_reference
+from mission_parity import first_divergence, validate_reference, validate_wheels
 
 
 class FirstDivergenceTest(unittest.TestCase):
     examples = (
+        ("rgn-differential 2 2 -1 114537 147262 -32725 65438 -1071 130830 -4283 0",
+         "right_e6", 5, 2),
         ("rgn-discrete 1 21 3 0 0 0 1 0 2 2000000 2000000 0 500000 0 4000000 2000000 1 0",
          "launch", 7, 2),
         ("rgn-mixed 1 60 1 7000000 12000000 250000 4000000 0 0 0 2 3 0",
@@ -52,6 +54,27 @@ class FirstDivergenceTest(unittest.TestCase):
                     "rgn-regional 1 BEGIN 1 53 1 0 2 0.000000 10.500000 1.000000 1 0"):
             with self.subTest(record=row), self.assertRaisesRegex(ValueError, "row 2"):
                 validate_reference([row], row.split()[0])
+
+    def test_wheel_feedback(self):
+        start = "2 1 -1 0 0 0 0 0 0 0 0".split()
+        moved = "2 2 -1 114537 147262 -32725 65438 -1071 130830 -4283 0".split()
+        validate_wheels(start, None)
+        validate_wheels(moved, start)
+        for column, value, reason in ((3, 601000, "speed"), (4, 160000, "acceleration"),
+                                      (5, -32000, "turn"), (6, 65538, "position"),
+                                      (9, -1283, "velocity")):
+            faulty = moved.copy()
+            faulty[column] = str(value)
+            with self.assertRaisesRegex(ValueError, reason):
+                validate_wheels(faulty, start)
+        # Internally consistent turn, but too tight for the body.
+        with self.assertRaisesRegex(ValueError, "radius"):
+            validate_wheels("2 2 -1 100000 150000 -50000 0 0 0 0 0".split(), start)
+        last = "2 32 -1 114537 147262 32725 6862765 -1071 130830 4283 0".split()
+        stop = "2 33 -1 0 0 0 6928203 0 0 0 1".split()
+        validate_wheels(stop, last)
+        with self.assertRaisesRegex(ValueError, "stop"):
+            validate_wheels([*stop[:-1], "0"], last)
 
     def test_discrete_inputs_arc_and_braking(self):
         rows = []

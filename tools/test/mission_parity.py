@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import dataclass
 from itertools import zip_longest
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -17,6 +18,8 @@ FLIGHT_FIELDS = ("variant sequence kind time_e6 x_e6 y_e6 z_e6 "
 REGIONAL_FIELDS = ("windows kind sequence execution window permit observation time "
                    "position_x velocity_x support released").split()
 FIELDS = {
+    "rgn-differential": ("variant sequence side left_e6 right_e6 yaw_e6 x_e6 z_e6 "
+                         "vx_e6 vz_e6 released").split(),
     "rgn-discrete": [*FLIGHT_FIELDS[:3], "forward", "right", "turn", "launch", "landing",
                      "heading", *FLIGHT_FIELDS[3:-1], "support", "released"],
     "rgn-mixed": [*FLIGHT_FIELDS[:-1], "support", "model", "released"],
@@ -51,10 +54,49 @@ def first_divergence(reference, candidate):
     return None
 
 
+def validate_wheels(fields, previous):
+    """Check encoder integration independently of the two SDK hosts."""
+    variant, sequence, side, left, right, yaw, x, z, vx, vz, released = map(int, fields)
+    if sequence == 1:
+        if any((left, right, yaw, x, z, vx, vz, released)):
+            raise ValueError("nonzero initial state")
+        return
+    _, _, _, a, b, angle, old_x, old_z, *_ = map(int, previous)
+    if min(left, right) < 0 or max(left, right) > 600000:
+        raise ValueError("wheel speed")
+    if max(abs(a - left), abs(b - right)) > 150001:
+        raise ValueError("wheel acceleration")
+    # Distances and angles are in millionths. The track is half a metre.
+    # Allow for quantization of four wheel readings and two headings.
+    travel = (a + left + b + right) / 4
+    turn = yaw - angle
+    if abs(turn - (a + left - b - right)) > 3 or travel + 3 < 2 * abs(turn):
+        raise ValueError("encoder turn or minimum radius")
+    speed = (left + right) / 2
+    if math.hypot(vx - speed * math.cos(yaw / 1e6), vz - speed * math.sin(yaw / 1e6)) > 2:
+        raise ValueError("wheel velocity")
+    half = turn / 2e6
+    chord = travel * math.sin(half) / half if turn else travel
+    mid = (angle + yaw) / 2e6
+    if math.hypot(x - old_x - chord * math.cos(mid), z - old_z - chord * math.sin(mid)) > 3:
+        raise ValueError("encoder position")
+    # Check clearance independently at the reported instants. The hosts
+    # additionally certify the continuous interval with enlarged sweep boxes.
+    obstacle = 4 + .3 * (sequence - 1) if variant == 1 else -side * (.45 + .3 * (sequence - 17))
+    if math.hypot(x / 1e6 - 2 * math.sqrt(3), z / 1e6 - obstacle) <= .7:
+        raise ValueError("moving obstacle")
+    if sequence == 33 and (any((left, right, yaw, z, vx, vz)) or x != 6928203 or released != 1):
+        raise ValueError("unconfirmed stop")
+
+
 def validate_reference(rows, family):
     """Reject the same incomplete fixture on both sides of a comparison."""
     def keys():
-        if family == "rgn-discrete":
+        if family == "rgn-differential":
+            for variant, side in enumerate((0, -1, 1), 1):
+                for sequence in range(1, 34):
+                    yield (variant, sequence, side, int(sequence == 33))
+        elif family == "rgn-discrete":
             # Five four-tick walks and an eight-tick flight with six phase entries.
             for variant in range(1, 5):
                 ticks = 0
@@ -105,12 +147,20 @@ def validate_reference(rows, family):
                 yield (sequence, int(sequence == 18))
 
     commands = iter(rows)
+    previous = None
     baseline = {}
     for index, key in enumerate(keys(), 1):
         parts = next(commands, "").split()
         if len(parts) != len(FIELDS[family]) + 1 or parts[0] != family:
             raise ValueError(f"{family} row {index}: missing or malformed reference")
-        if family == "rgn-discrete":
+        if family == "rgn-differential":
+            observed = [*parts[1:4], parts[-1]]
+            try:
+                validate_wheels(parts[1:], previous)
+            except ValueError as error:
+                raise ValueError(f"{family} row {index}: {error}") from error
+            previous = parts[1:]
+        elif family == "rgn-discrete":
             variant, n = key[:2]
             observed = [*parts[1:4], *parts[7:9], parts[10], *parts[-2:]]
             if (not all(axis in ("-1", "0", "1") for axis in parts[4:7])
@@ -167,6 +217,8 @@ class Fixture:
 
 # Keep the command, binding and trace schema together for each paired fixture.
 FIXTURES = {
+    "differential": Fixture("differential-journey", "robot-differential", "rgn-differential",
+                            "JniDifferentialJourney", "journey", "wheel commands and stops"),
     "discrete": Fixture("discrete-journey", "robot-discrete", "rgn-discrete", "JniDiscreteJourney",
                         "journey", "discrete controls, contacts and stops"),
     "mixed": Fixture("mixed-journey", "robot-mixed", "rgn-mixed", "JniMixedJourney",

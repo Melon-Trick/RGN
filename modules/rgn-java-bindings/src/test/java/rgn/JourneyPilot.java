@@ -2,9 +2,11 @@
 package rgn;
 
 import com.sun.management.ThreadMXBean;
+import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.IntFunction;
 import rgn.mission.MissionCondition.Predicate;
 import rgn.mission.MissionCondition.Reading;
 import rgn.mission.MissionInstance;
@@ -16,14 +18,26 @@ import rgn.mission.RobotHost;
 import rgn.mission.RobotJourney;
 import rgn.mission.RobotTrace;
 import rgn.movement.Observation;
+import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution.SampleResult;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.navigation.search.SearchStrategy;
 import rgn.support.QueryContext;
 import rgn.support.Revision;
+import rgn.support.Status;
+import static rgn.JourneyPilot.BODY;
+import static rgn.JourneyPilot.BYTES;
+import static rgn.JourneyPilot.DESTINATION;
+import static rgn.JourneyPilot.STEP;
+import static rgn.JourneyPilot.WORK;
+import static rgn.JourneyPilot.WORLD;
+import static rgn.JourneyPilot.require;
 
 /** Shared receipt delivery and actuator-free verification for journey fixtures. */
 abstract class JourneyPilot<E> implements RobotHost, RobotJourney.Target {
@@ -41,6 +55,8 @@ abstract class JourneyPilot<E> implements RobotHost, RobotJourney.Target {
     }
 
     final List<E> effects = new ArrayList<>();
+    abstract void emit();
+    double interval() { return STEP; }
     final int id;
     JourneyPilot(int id) { this.id = id; }
     abstract Observation observed();
@@ -101,7 +117,7 @@ abstract class JourneyPilot<E> implements RobotHost, RobotJourney.Target {
                 require(journey.startRecording(scenario(), trace) == RobotTrace.Status.READY,
                         "start capture");
             for (int i = 0; i < 256 && !journey.finished(); ++i) {
-                var next = journey.tick(i, observed(), STEP, WORK);
+                var next = journey.tick(i, observed(), interval(), WORK);
                 if (next.cause().isPresent())
                     throw new AssertionError("journey callback", next.cause().orElseThrow());
                 if (next.command().isPresent()) {
@@ -142,4 +158,43 @@ abstract class JourneyPilot<E> implements RobotHost, RobotJourney.Target {
         }
     }
     static long scaled(double x) { return x < 0 ? -Math.round(-x * 1e6) : Math.round(x * 1e6); }
+    static NavigationProfile sourceProfile(Revision profile, double step) {
+        // The source already owns its model catalogue. Staging a second
+        // movement selection would give the same physical edge two owners.
+        try (
+            var builder = NavigationProfile.profile(new ProfileComposition.Settings(
+                new ProfileComposition.Revisions(new Revision(60, 1), profile, new Revision(73, 3)),
+                new NavigationProfile.SetupLimits(WORK, BYTES, 8, 1024, BYTES, BYTES),
+                new ProfileComposition.CaptureLimits(256, 8, 8, 16, 16, BYTES),
+                new ProfileComposition.StagingLimits(4096, 8, 65536, 8), 128, BYTES, 32, 65536))) {
+            return builder.routing(SearchStrategy.A_STAR)
+                .repair(new NavigationProfile.RepairSettings(
+                    new Revision(73, 2), IncrementalStrategy.LPA_STAR, 1 << 18, 32))
+                .execution(new PreparationSettings(1e-7, 1e-7, 1e-7, step))
+                .limits(new NavigationProfile.Limits(512, 4096, BYTES, 65536, 4096, 16, 1 << 18,
+                                                     1 << 18, 4096))
+                .resolveForSource();
+        }
+    }
+
+    static void exercise(String[] args, NavigationContext context, NavigationProfile profile,
+                         int cases, IntFunction<? extends JourneyPilot<?>> factory) {
+        var bean = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
+        for (int id = 1; id <= cases; ++id) {
+            if (args[1].equals("journey")) {
+                var automatic = factory.apply(id);
+                var recorded = factory.apply(id);
+                require(automatic.run(context, profile, true, bean, false) ==
+                                recorded.run(context, profile, false, bean, false) &&
+                            automatic.effects.equals(recorded.effects) &&
+                            automatic.checks() == recorded.checks(),
+                        "same controls");
+                recorded.emit();
+            } else {
+                require(args[1].equals("target") || args[1].equals("recorded"), "mode");
+                for (int i = 0; i < Integer.parseInt(args[2]); ++i)
+                    factory.apply(id).run(context, profile, args[1].equals("target"), bean, true);
+            }
+        }
+    }
 }

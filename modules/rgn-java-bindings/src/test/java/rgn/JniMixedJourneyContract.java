@@ -333,6 +333,7 @@ public final class JniMixedJourneyContract {
                         "refuse unsafe exit " + scene + " " + result + " " + checks);
             }
         }
+        @Override
         void emit() {
             for (var effect : effects) {
                 var o = effect.receipt.observation().orElseThrow();
