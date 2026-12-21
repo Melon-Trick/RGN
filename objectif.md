@@ -18,6 +18,10 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
 
 ## Avancement — 6 lots validés sur 8
 
+**7/7 scénarios SDK vérifiés en simulation.** Les deux validations restantes nécessitent des données d'intégration. Le rapport Voyager donne des agrégats. Il manque la capture brute avec son scénario et un actionneur identifiable pour qualifier la boucle réelle, ainsi que deux intégrations distinctes à comparer avant et après migration.
+
+Pour chaque intégration, relever les révisions, la destination, les contraintes et la preuve terminale à garanties égales. Compter les lignes de code non vides hors commentaires après le même formatage. Distinguer configuration, orchestration, adaptateurs, règles métier et tests. Inclure les fonctions extraites et identifier le code partagé pour éviter de présenter un déplacement comme une suppression. Publier le delta d'orchestration séparément par intégration.
+
 - [x] A0 — [Audit initial des duplications et revue des responsabilités](docs/evidence/autonomy-ownership.md). Le [périmètre et les exclusions](docs/evidence/autonomy-baseline.md) couvrent les 1 353 fichiers examinés à la révision de référence.
 - [x] P0.1 — Trajet standard, trois validations sur trois.
   - [x] [Contrat C++ et preuve terminale](docs/cpp/missions/journey.md).
@@ -67,6 +71,7 @@ Le comparateur Robot couvre les trajets standard, régionaux et le contrôle pla
   - [x] [Témoin Java/JNI sans capture](docs/evidence/autonomy-java-replay.md). Le pilote explicite réutilise la boucle du contrat standard. Compilation Gradle et quatre modes vérifiés sur les deux plateformes.
   - [x] [Capture et rejeu isolé](docs/java/missions/replay.md) sous Windows et Linux. Les 44 enregistrements et 18 reçus du vol concordent. Les divergences injectées aux rangs 1 et 7 interrompent le rejeu sans consommer de reçu.
 - [ ] Évaluer les nouvelles commandes séparément dans une boucle fermée avec actionneur identifié. Documenter les limites et la qualification sur hôte réel.
+  - [x] [Capture facultative avec cible automatique](docs/evidence/autonomy-auto-trace.md). Conserver le pilote de production en [C++](docs/cpp/missions/replay.md#keep-automatic-delivery) et en [Java](docs/java/missions/replay.md). Quinze contrôles natifs et neuf JNI par plateforme. Les quatre pannes, les six FlameGraphs et les coûts avec et sans enregistrement sont documentés.
   - [x] [Simulation C++ en boucle fermée](docs/evidence/autonomy-replay.md#closed-loop-simulation) avec trois durées de vol à 16 Hz. Aucun reçu historique utilisé.
   - [ ] Vérifier les effets sur hôte réel à partir d'une capture exploitable. Le témoin synthétique ne valide pas l'intégration Voyager.
 

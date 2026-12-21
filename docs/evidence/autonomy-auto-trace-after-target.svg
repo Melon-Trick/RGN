@@ -1,0 +1,2613 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="870" onload="init(evt)" viewBox="0 0 1200 870" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#eeeeb0" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="870.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >RGN C++ automatic trace after target - Linux Debug</text>
+<text id="details" x="10.00" y="853" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="853" > </text>
+<g id="frames">
+<g >
+<title>std::default_delete&lt;rgn::IncrementalSearchSession&gt;::operator (20,050,120 period weight, 0.73%)</title><rect x="835.2" y="437" width="8.6" height="15.0" fill="rgb(233,87,40)" rx="2" ry="2" />
+<text  x="838.25" y="447.5" ></text>
+</g>
+<g >
+<title>std::__conditional&lt;borrowed_range&lt;std::vector&lt;rgn::mission_detail::TransitionEntry, std::pmr::polymorphic_allocator&lt;rgn::mission_detail::TransitionEntry&gt; &gt; const&amp;&gt; &gt;::type&lt;std::ranges::subrange&lt;decltype  (10,025,060 period weight, 0.36%)</title><rect x="1022.8" y="565" width="4.3" height="15.0" fill="rgb(232,151,33)" rx="2" ry="2" />
+<text  x="1025.81" y="575.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (10,025,060 period weight, 0.36%)</title><rect x="454.8" y="517" width="4.3" height="15.0" fill="rgb(243,114,11)" rx="2" ry="2" />
+<text  x="457.78" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::RobotJourney::settle (27,568,915 period weight, 1.00%)</title><rect x="1021.7" y="661" width="11.8" height="15.0" fill="rgb(248,68,2)" rx="2" ry="2" />
+<text  x="1024.73" y="671.5" ></text>
+</g>
+<g >
+<title>__vfprintf_internal (15,037,590 period weight, 0.54%)</title><rect x="1183.6" y="693" width="6.4" height="15.0" fill="rgb(252,200,45)" rx="2" ry="2" />
+<text  x="1186.57" y="703.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::MovementCommand&gt;::_Optional_payload_base (7,518,795 period weight, 0.27%)</title><rect x="998.2" y="437" width="3.2" height="15.0" fill="rgb(248,225,29)" rx="2" ry="2" />
+<text  x="1001.16" y="447.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::ExecutionProposal, true, false, false&gt;::_Optional_payload_base (12,531,325 period weight, 0.45%)</title><rect x="996.0" y="581" width="5.4" height="15.0" fill="rgb(213,167,17)" rx="2" ry="2" />
+<text  x="999.01" y="591.5" ></text>
+</g>
+<g >
+<title>rgn::Robot::~Robot (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="613" width="10.7" height="15.0" fill="rgb(232,102,13)" rx="2" ry="2" />
+<text  x="101.96" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (37,593,975 period weight, 1.36%)</title><rect x="774.2" y="533" width="16.0" height="15.0" fill="rgb(239,221,30)" rx="2" ry="2" />
+<text  x="777.16" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (60,150,360 period weight, 2.18%)</title><rect x="351.9" y="501" width="25.7" height="15.0" fill="rgb(215,5,54)" rx="2" ry="2" />
+<text  x="354.89" y="511.5" >r..</text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::inspect (170,426,020 period weight, 6.18%)</title><rect x="675.6" y="469" width="72.8" height="15.0" fill="rgb(247,204,47)" rx="2" ry="2" />
+<text  x="678.56" y="479.5" >rgn::Mov..</text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::MissionInstance, false, false, false&gt;::~_Optional_payload (22,556,385 period weight, 0.82%)</title><rect x="99.0" y="405" width="9.6" height="15.0" fill="rgb(253,141,8)" rx="2" ry="2" />
+<text  x="101.96" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSequenceBuilder::prepare (7,518,795 period weight, 0.27%)</title><rect x="325.1" y="533" width="3.2" height="15.0" fill="rgb(215,107,24)" rx="2" ry="2" />
+<text  x="328.10" y="543.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::mission_detail::InstanceStorage,  (20,050,120 period weight, 0.73%)</title><rect x="99.0" y="325" width="8.5" height="15.0" fill="rgb(243,8,32)" rx="2" ry="2" />
+<text  x="101.96" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (62,656,625 period weight, 2.27%)</title><rect x="567.3" y="389" width="26.8" height="15.0" fill="rgb(231,43,19)" rx="2" ry="2" />
+<text  x="570.31" y="399.5" >r..</text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (20,050,120 period weight, 0.73%)</title><rect x="146.1" y="629" width="8.6" height="15.0" fill="rgb(233,69,22)" rx="2" ry="2" />
+<text  x="149.11" y="639.5" ></text>
+</g>
+<g >
+<title>std::unique_ptr&lt;rgn::IncrementalSearchSession, std::default_delete&lt;rgn::IncrementalSearchSession&gt; &gt;::~unique_ptr (20,050,120 period weight, 0.73%)</title><rect x="835.2" y="453" width="8.6" height="15.0" fill="rgb(205,223,16)" rx="2" ry="2" />
+<text  x="838.25" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ArcProjection::offer (15,037,590 period weight, 0.54%)</title><rect x="676.6" y="437" width="6.5" height="15.0" fill="rgb(245,194,53)" rx="2" ry="2" />
+<text  x="679.63" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (10,025,060 period weight, 0.36%)</title><rect x="1053.9" y="661" width="4.3" height="15.0" fill="rgb(213,80,50)" rx="2" ry="2" />
+<text  x="1056.89" y="671.5" ></text>
+</g>
+<g >
+<title>std::__uniq_ptr_impl&lt;rgn::MovementSequence, std::default_delete&lt;rgn::MovementSequence&gt; &gt;::_M_ptr (7,518,795 period weight, 0.27%)</title><rect x="869.5" y="549" width="3.3" height="15.0" fill="rgb(240,21,22)" rx="2" ry="2" />
+<text  x="872.55" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (7,518,795 period weight, 0.27%)</title><rect x="1050.7" y="661" width="3.2" height="15.0" fill="rgb(246,127,0)" rx="2" ry="2" />
+<text  x="1053.67" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode::~ConsistentNode (12,531,325 period weight, 0.45%)</title><rect x="838.5" y="309" width="5.3" height="15.0" fill="rgb(212,159,29)" rx="2" ry="2" />
+<text  x="841.47" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (15,037,590 period weight, 0.54%)</title><rect x="735.6" y="373" width="6.4" height="15.0" fill="rgb(243,212,23)" rx="2" ry="2" />
+<text  x="738.58" y="383.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::MovementCommand, false, false&gt;::_Optional_base (7,518,795 period weight, 0.27%)</title><rect x="984.2" y="501" width="3.2" height="15.0" fill="rgb(217,113,16)" rx="2" ry="2" />
+<text  x="987.22" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::(anonymous namespace)::LpaStar::~LpaStar (20,050,120 period weight, 0.73%)</title><rect x="835.2" y="405" width="8.6" height="15.0" fill="rgb(225,16,15)" rx="2" ry="2" />
+<text  x="838.25" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::AgentPlanRequest::openSession (57,644,095 period weight, 2.09%)</title><rect x="274.7" y="613" width="24.7" height="15.0" fill="rgb(209,174,15)" rx="2" ry="2" />
+<text  x="277.72" y="623.5" >r..</text>
+</g>
+<g >
+<title>void std::_Optional_payload_base&lt;rgn::ExecutionProposal&gt;::_M_construct&lt;rgn::ExecutionProposal&gt; (12,531,325 period weight, 0.45%)</title><rect x="996.0" y="549" width="5.4" height="15.0" fill="rgb(250,171,30)" rx="2" ry="2" />
+<text  x="999.01" y="559.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Copy_assign_base (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="453" width="3.2" height="15.0" fill="rgb(247,45,39)" rx="2" ry="2" />
+<text  x="807.17" y="463.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt;::destroy&lt;rgn::incremental_detail::ConsistentNode&gt; (12,531,325 period weight, 0.45%)</title><rect x="838.5" y="325" width="5.3" height="15.0" fill="rgb(250,84,45)" rx="2" ry="2" />
+<text  x="841.47" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode* std::__invoke_impl&lt;rgn::incremental_detail::ConsistentNode*, std::uninitialized_construct_using_allocator&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt;, rgn::incremental_detail::ConsistentNode&gt; (7,518,795 period weight, 0.27%)</title><rect x="658.4" y="357" width="3.2" height="15.0" fill="rgb(221,175,10)" rx="2" ry="2" />
+<text  x="661.41" y="367.5" ></text>
+</g>
+<g >
+<title>std::variant&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~variant (10,025,060 period weight, 0.36%)</title><rect x="531.9" y="501" width="4.3" height="15.0" fill="rgb(239,183,24)" rx="2" ry="2" />
+<text  x="534.94" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::RobotMovementProposal::RobotMovementProposal (12,531,325 period weight, 0.45%)</title><rect x="996.0" y="645" width="5.4" height="15.0" fill="rgb(237,73,49)" rx="2" ry="2" />
+<text  x="999.01" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::MovementSearchGraph::run&lt;rgn::MovementSearchGraph::arcs (57,644,095 period weight, 2.09%)</title><rect x="428.0" y="517" width="24.6" height="15.0" fill="rgb(253,203,0)" rx="2" ry="2" />
+<text  x="430.98" y="527.5" >r..</text>
+</g>
+<g >
+<title>std::vector&lt;rgn::SearchArc, std::pmr::polymorphic_allocator&lt;rgn::SearchArc&gt; &gt;::push_back (12,531,325 period weight, 0.45%)</title><rect x="544.8" y="389" width="5.4" height="15.0" fill="rgb(230,4,45)" rx="2" ry="2" />
+<text  x="547.80" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::StateMachineBuilder::build (57,644,095 period weight, 2.09%)</title><rect x="34.7" y="693" width="24.6" height="15.0" fill="rgb(235,68,53)" rx="2" ry="2" />
+<text  x="37.65" y="703.5" >r..</text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (7,518,795 period weight, 0.27%)</title><rect x="613.4" y="501" width="3.2" height="15.0" fill="rgb(249,132,35)" rx="2" ry="2" />
+<text  x="616.40" y="511.5" ></text>
+</g>
+<g >
+<title>int rgn_tests::journey::exercise&lt;void  (2,759,397,765 period weight, 100.00%)</title><rect x="10.0" y="789" width="1180.0" height="15.0" fill="rgb(253,20,43)" rx="2" ry="2" />
+<text  x="13.00" y="799.5" >int rgn_tests::journey::exercise&lt;void </text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::AgentScope::finish (7,518,795 period weight, 0.27%)</title><rect x="277.9" y="581" width="3.3" height="15.0" fill="rgb(225,160,22)" rx="2" ry="2" />
+<text  x="280.94" y="591.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::(anonymous namespace)::openSession (77,694,215 period weight, 2.82%)</title><rect x="272.6" y="629" width="33.2" height="15.0" fill="rgb(245,223,32)" rx="2" ry="2" />
+<text  x="275.58" y="639.5" >rg..</text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_storage&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Variant_storage (10,025,060 period weight, 0.36%)</title><rect x="506.2" y="357" width="4.3" height="15.0" fill="rgb(242,65,0)" rx="2" ry="2" />
+<text  x="509.22" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::MissionInstance::~MissionInstance (20,050,120 period weight, 0.73%)</title><rect x="99.0" y="357" width="8.5" height="15.0" fill="rgb(224,212,31)" rx="2" ry="2" />
+<text  x="101.96" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::velocityBound (10,025,060 period weight, 0.36%)</title><rect x="346.5" y="469" width="4.3" height="15.0" fill="rgb(252,189,7)" rx="2" ry="2" />
+<text  x="349.53" y="479.5" ></text>
+</g>
+<g >
+<title>decltype  (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="373" width="4.3" height="15.0" fill="rgb(254,172,53)" rx="2" ry="2" />
+<text  x="479.21" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::MovementSearchGraph::run&lt;rgn::MovementSearchGraph::arcs (162,907,225 period weight, 5.90%)</title><rect x="538.4" y="501" width="69.6" height="15.0" fill="rgb(235,196,42)" rx="2" ry="2" />
+<text  x="541.37" y="511.5" >rgn::Se..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predictReference (32,581,445 period weight, 1.18%)</title><rect x="552.3" y="373" width="13.9" height="15.0" fill="rgb(231,76,36)" rx="2" ry="2" />
+<text  x="555.31" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::interval_detail::translated (7,518,795 period weight, 0.27%)</title><rect x="574.8" y="341" width="3.2" height="15.0" fill="rgb(211,15,12)" rx="2" ry="2" />
+<text  x="577.81" y="351.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_base&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Variant_base (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="485" width="3.2" height="15.0" fill="rgb(229,161,29)" rx="2" ry="2" />
+<text  x="807.17" y="495.5" ></text>
+</g>
+<g >
+<title>std::pmr::polymorphic_allocator&lt;std::__detail::_Hash_node&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false&gt; &gt;::allocate (7,518,795 period weight, 0.27%)</title><rect x="649.8" y="437" width="3.3" height="15.0" fill="rgb(239,148,14)" rx="2" ry="2" />
+<text  x="652.84" y="447.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;double const*, double const*&gt; std::__minmax_element&lt;double const*, __gnu_cxx::__ops::_Iter_less_iter&gt; (10,025,060 period weight, 0.36%)</title><rect x="719.5" y="325" width="4.3" height="15.0" fill="rgb(211,39,36)" rx="2" ry="2" />
+<text  x="722.50" y="335.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;rgn::SearchArc, std::pmr::polymorphic_allocator&lt;rgn::SearchArc&gt; &gt;::_M_realloc_insert&lt;rgn::SearchArc const&amp;&gt; (7,518,795 period weight, 0.27%)</title><rect x="679.8" y="389" width="3.3" height="15.0" fill="rgb(236,38,47)" rx="2" ry="2" />
+<text  x="682.85" y="399.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt;::construct&lt;rgn::incremental_detail::ConsistentNode, rgn::incremental_detail::ConsistentNode&gt; (7,518,795 period weight, 0.27%)</title><rect x="658.4" y="453" width="3.2" height="15.0" fill="rgb(217,70,35)" rx="2" ry="2" />
+<text  x="661.41" y="463.5" ></text>
+</g>
+<g >
+<title>void std::_Construct&lt;rgn::ExecutionProposal, rgn::ExecutionProposal&gt; (10,025,060 period weight, 0.36%)</title><rect x="997.1" y="533" width="4.3" height="15.0" fill="rgb(206,107,10)" rx="2" ry="2" />
+<text  x="1000.08" y="543.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;std::__detail::_Node_iterator&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false, false&gt;, bool&gt; std::_Hashtable&lt;unsigned long, std::pair&lt;unsigned long const, unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::emplace&lt;unsigned long&amp;, unsigned long const&amp;&gt; (12,531,325 period weight, 0.45%)</title><rect x="462.3" y="533" width="5.3" height="15.0" fill="rgb(241,216,19)" rx="2" ry="2" />
+<text  x="465.28" y="543.5" ></text>
+</g>
+<g >
+<title>std::__invoke_result&lt;std::uninitialized_construct_using_allocator&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt;, rgn::incremental_detail::ConsistentNode&gt; (7,518,795 period weight, 0.27%)</title><rect x="658.4" y="373" width="3.2" height="15.0" fill="rgb(231,135,21)" rx="2" ry="2" />
+<text  x="661.41" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::propose (308,270,595 period weight, 11.17%)</title><rect x="852.4" y="629" width="131.8" height="15.0" fill="rgb(234,182,52)" rx="2" ry="2" />
+<text  x="855.40" y="639.5" >rgn::MovementExe..</text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::current (10,025,060 period weight, 0.36%)</title><rect x="782.7" y="469" width="4.3" height="15.0" fill="rgb(251,200,36)" rx="2" ry="2" />
+<text  x="785.73" y="479.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::MissionInstance, false, false&gt;::~_Optional_base (22,556,385 period weight, 0.82%)</title><rect x="99.0" y="421" width="9.6" height="15.0" fill="rgb(232,1,22)" rx="2" ry="2" />
+<text  x="101.96" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3 rgn::movement_detail::(anonymous namespace)::evaluate&lt;4ul&gt; (20,050,120 period weight, 0.73%)</title><rect x="205.1" y="549" width="8.5" height="15.0" fill="rgb(227,215,19)" rx="2" ry="2" />
+<text  x="208.06" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::BinaryCost (12,531,325 period weight, 0.45%)</title><rect x="750.6" y="533" width="5.3" height="15.0" fill="rgb(252,119,27)" rx="2" ry="2" />
+<text  x="753.58" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (162,907,225 period weight, 5.90%)</title><rect x="676.6" y="453" width="69.7" height="15.0" fill="rgb(254,9,23)" rx="2" ry="2" />
+<text  x="679.63" y="463.5" >rgn::(a..</text>
+</g>
+<g >
+<title>rgn::MovementExecution::compare (125,313,250 period weight, 4.54%)</title><rect x="872.8" y="613" width="53.5" height="15.0" fill="rgb(238,144,17)" rx="2" ry="2" />
+<text  x="875.76" y="623.5" >rgn::..</text>
+</g>
+<g >
+<title>rgn::movement_detail::accelerationBound (12,531,325 period weight, 0.45%)</title><rect x="693.8" y="373" width="5.3" height="15.0" fill="rgb(254,87,49)" rx="2" ry="2" />
+<text  x="696.78" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::compare (7,518,795 period weight, 0.27%)</title><rect x="510.5" y="453" width="3.2" height="15.0" fill="rgb(224,89,1)" rx="2" ry="2" />
+<text  x="513.51" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode* std::__uninitialized_move_if_noexcept_a&lt;rgn::incremental_detail::ConsistentNode*, rgn::incremental_detail::ConsistentNode*, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt; (7,518,795 period weight, 0.27%)</title><rect x="658.4" y="485" width="3.2" height="15.0" fill="rgb(209,222,33)" rx="2" ry="2" />
+<text  x="661.41" y="495.5" ></text>
+</g>
+<g >
+<title>auto std::uninitialized_construct_using_allocator&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt;, rgn::incremental_detail::ConsistentNode&gt; (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="389" width="4.3" height="15.0" fill="rgb(247,194,54)" rx="2" ry="2" />
+<text  x="479.21" y="399.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::MissionInstance&gt;::_M_reset (22,556,385 period weight, 0.82%)</title><rect x="99.0" y="389" width="9.6" height="15.0" fill="rgb(253,14,35)" rx="2" ry="2" />
+<text  x="101.96" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::unit (7,518,795 period weight, 0.27%)</title><rect x="1098.9" y="661" width="3.2" height="15.0" fill="rgb(211,181,6)" rx="2" ry="2" />
+<text  x="1101.90" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::extend (15,037,590 period weight, 0.54%)</title><rect x="638.0" y="533" width="6.5" height="15.0" fill="rgb(245,222,2)" rx="2" ry="2" />
+<text  x="641.05" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar&gt;::key (20,050,120 period weight, 0.73%)</title><rect x="413.0" y="533" width="8.6" height="15.0" fill="rgb(253,72,25)" rx="2" ry="2" />
+<text  x="415.98" y="543.5" ></text>
+</g>
+<g >
+<title>std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;std::__detail::_Hash_node&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false&gt; &gt; &gt;::allocate (7,518,795 period weight, 0.27%)</title><rect x="649.8" y="453" width="3.3" height="15.0" fill="rgb(239,188,5)" rx="2" ry="2" />
+<text  x="652.84" y="463.5" ></text>
+</g>
+<g >
+<title>std::ranges::subrange&lt;__gnu_cxx::__normal_iterator&lt;rgn::mission_detail::TransitionEntry const*, std::vector&lt;rgn::mission_detail::TransitionEntry, std::pmr::polymorphic_allocator&lt;rgn::mission_detail::TransitionEntry&gt; &gt; &gt;, __gnu_cxx::__normal_iterator&lt;rgn::mission_detail::TransitionEntry const*, std::vector&lt;rgn::mission_detail::TransitionEntry, std::pmr::polymorphic_allocator&lt;rgn::mission_detail::TransitionEntry&gt; &gt; &gt;,  (10,025,060 period weight, 0.36%)</title><rect x="1022.8" y="549" width="4.3" height="15.0" fill="rgb(220,170,54)" rx="2" ry="2" />
+<text  x="1025.81" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::Distance::~Distance (10,025,060 period weight, 0.36%)</title><rect x="531.9" y="533" width="4.3" height="15.0" fill="rgb(223,25,28)" rx="2" ry="2" />
+<text  x="534.94" y="543.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;double, double&gt;::pair (7,518,795 period weight, 0.27%)</title><rect x="582.3" y="293" width="3.2" height="15.0" fill="rgb(244,9,51)" rx="2" ry="2" />
+<text  x="585.32" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::operator- (7,518,795 period weight, 0.27%)</title><rect x="1153.6" y="645" width="3.2" height="15.0" fill="rgb(247,82,36)" rx="2" ry="2" />
+<text  x="1156.56" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (10,025,060 period weight, 0.36%)</title><rect x="594.1" y="357" width="4.3" height="15.0" fill="rgb(218,213,41)" rx="2" ry="2" />
+<text  x="597.11" y="367.5" ></text>
+</g>
+<g >
+<title>double const&amp; std::clamp&lt;double&gt; (7,518,795 period weight, 0.27%)</title><rect x="893.1" y="485" width="3.2" height="15.0" fill="rgb(215,182,42)" rx="2" ry="2" />
+<text  x="896.12" y="495.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::MovementCommand, false, false, false&gt;::_Optional_payload_base (7,518,795 period weight, 0.27%)</title><rect x="984.2" y="485" width="3.2" height="15.0" fill="rgb(244,18,28)" rx="2" ry="2" />
+<text  x="987.22" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3 rgn::movement_detail::(anonymous namespace)::evaluate&lt;4ul&gt; (30,075,180 period weight, 1.09%)</title><rect x="896.3" y="533" width="12.9" height="15.0" fill="rgb(218,73,32)" rx="2" ry="2" />
+<text  x="899.34" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::operator* (22,556,385 period weight, 0.82%)</title><rect x="1142.8" y="645" width="9.7" height="15.0" fill="rgb(229,140,10)" rx="2" ry="2" />
+<text  x="1145.84" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (10,025,060 period weight, 0.36%)</title><rect x="443.0" y="405" width="4.3" height="15.0" fill="rgb(251,5,36)" rx="2" ry="2" />
+<text  x="445.99" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::arcs (57,644,095 period weight, 2.09%)</title><rect x="428.0" y="501" width="24.6" height="15.0" fill="rgb(246,154,5)" rx="2" ry="2" />
+<text  x="430.98" y="511.5" >r..</text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::sum (7,518,795 period weight, 0.27%)</title><rect x="610.2" y="517" width="3.2" height="15.0" fill="rgb(219,168,44)" rx="2" ry="2" />
+<text  x="613.18" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3 rgn::movement_detail::(anonymous namespace)::evaluate&lt;3ul&gt; (12,531,325 period weight, 0.45%)</title><rect x="199.7" y="549" width="5.4" height="15.0" fill="rgb(252,135,14)" rx="2" ry="2" />
+<text  x="202.70" y="559.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Copy_assign_base (10,025,060 period weight, 0.36%)</title><rect x="506.2" y="405" width="4.3" height="15.0" fill="rgb(214,5,15)" rx="2" ry="2" />
+<text  x="509.22" y="415.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::NavigationBuilder&gt;::_M_destroy (7,518,795 period weight, 0.27%)</title><rect x="277.9" y="517" width="3.3" height="15.0" fill="rgb(212,48,12)" rx="2" ry="2" />
+<text  x="280.94" y="527.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::ExecutionProposal, false, false&gt;::_Optional_base (12,531,325 period weight, 0.45%)</title><rect x="996.0" y="613" width="5.4" height="15.0" fill="rgb(224,79,26)" rx="2" ry="2" />
+<text  x="999.01" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (7,518,795 period weight, 0.27%)</title><rect x="883.5" y="597" width="3.2" height="15.0" fill="rgb(246,211,16)" rx="2" ry="2" />
+<text  x="886.48" y="607.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::unit (20,050,120 period weight, 0.73%)</title><rect x="1111.8" y="645" width="8.5" height="15.0" fill="rgb(212,85,7)" rx="2" ry="2" />
+<text  x="1114.76" y="655.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Copy_assign_base (10,025,060 period weight, 0.36%)</title><rect x="531.9" y="453" width="4.3" height="15.0" fill="rgb(218,91,19)" rx="2" ry="2" />
+<text  x="534.94" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::RobotJourney::pendingMovement (7,518,795 period weight, 0.27%)</title><rect x="1016.4" y="661" width="3.2" height="15.0" fill="rgb(205,153,47)" rx="2" ry="2" />
+<text  x="1019.38" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (30,075,180 period weight, 1.09%)</title><rect x="958.5" y="565" width="12.9" height="15.0" fill="rgb(226,34,34)" rx="2" ry="2" />
+<text  x="961.50" y="575.5" ></text>
+</g>
+<g >
+<title>std::variant&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~variant (10,025,060 period weight, 0.36%)</title><rect x="506.2" y="453" width="4.3" height="15.0" fill="rgb(214,107,37)" rx="2" ry="2" />
+<text  x="509.22" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3 rgn::movement_detail::(anonymous namespace)::evaluate&lt;3ul&gt; (10,025,060 period weight, 0.36%)</title><rect x="892.1" y="533" width="4.2" height="15.0" fill="rgb(233,116,49)" rx="2" ry="2" />
+<text  x="895.05" y="543.5" ></text>
+</g>
+<g >
+<title>bool std::chrono::operator==&lt;std::chrono::_V2::steady_clock, std::chrono::duration&lt;long, std::ratio&lt;1l, 1000000000l&gt; &gt;, std::chrono::duration&lt;long, std::ratio&lt;1l, 1000000000l&gt; &gt; &gt; (10,025,060 period weight, 0.36%)</title><rect x="118.2" y="709" width="4.3" height="15.0" fill="rgb(220,217,19)" rx="2" ry="2" />
+<text  x="121.25" y="719.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::MovementCommand, true, false, false&gt;::_Optional_payload_base (7,518,795 period weight, 0.27%)</title><rect x="1036.7" y="613" width="3.3" height="15.0" fill="rgb(243,18,54)" rx="2" ry="2" />
+<text  x="1039.74" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (17,543,855 period weight, 0.64%)</title><rect x="735.6" y="405" width="7.5" height="15.0" fill="rgb(214,66,23)" rx="2" ry="2" />
+<text  x="738.58" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::(anonymous namespace)::LpaStar::bound (10,025,060 period weight, 0.36%)</title><rect x="613.4" y="517" width="4.3" height="15.0" fill="rgb(251,48,37)" rx="2" ry="2" />
+<text  x="616.40" y="527.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::RobotJourney, false, false, false&gt;::~_Optional_payload (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="677" width="10.7" height="15.0" fill="rgb(246,32,36)" rx="2" ry="2" />
+<text  x="101.96" y="687.5" ></text>
+</g>
+<g >
+<title>std::__detail::_Node_const_iterator&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false, false&gt;::_Node_const_iterator (7,518,795 period weight, 0.27%)</title><rect x="793.5" y="501" width="3.2" height="15.0" fill="rgb(241,216,20)" rx="2" ry="2" />
+<text  x="796.45" y="511.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_ctor_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Move_ctor_base (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="437" width="3.2" height="15.0" fill="rgb(235,224,35)" rx="2" ry="2" />
+<text  x="807.17" y="447.5" ></text>
+</g>
+<g >
+<title> (7,518,795 period weight, 0.27%)</title><rect x="1007.8" y="629" width="3.2" height="15.0" fill="rgb(247,212,5)" rx="2" ry="2" />
+<text  x="1010.80" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::checkPlan (7,518,795 period weight, 0.27%)</title><rect x="77.5" y="677" width="3.2" height="15.0" fill="rgb(244,96,23)" rx="2" ry="2" />
+<text  x="80.52" y="687.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (122,806,985 period weight, 4.45%)</title><rect x="551.2" y="405" width="52.6" height="15.0" fill="rgb(253,77,22)" rx="2" ry="2" />
+<text  x="554.24" y="415.5" >rgn::..</text>
+</g>
+<g >
+<title>rgn::movement_detail::controls (10,025,060 period weight, 0.36%)</title><rect x="215.8" y="549" width="4.3" height="15.0" fill="rgb(254,178,5)" rx="2" ry="2" />
+<text  x="218.78" y="559.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt;::_M_realloc_insert&lt;rgn::incremental_detail::ConsistentNode&gt; (20,050,120 period weight, 0.73%)</title><rect x="658.4" y="501" width="8.6" height="15.0" fill="rgb(213,194,15)" rx="2" ry="2" />
+<text  x="661.41" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::StateMachineBuilder::event (7,518,795 period weight, 0.27%)</title><rect x="59.3" y="693" width="3.2" height="15.0" fill="rgb(244,64,4)" rx="2" ry="2" />
+<text  x="62.30" y="703.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predictReference (37,593,975 period weight, 1.36%)</title><rect x="686.3" y="389" width="16.1" height="15.0" fill="rgb(249,77,48)" rx="2" ry="2" />
+<text  x="689.28" y="399.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::RobotJourney, false, false&gt;::~_Optional_base (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="693" width="10.7" height="15.0" fill="rgb(242,166,17)" rx="2" ry="2" />
+<text  x="101.96" y="703.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Session::refresh (7,518,795 period weight, 0.27%)</title><rect x="847.0" y="613" width="3.3" height="15.0" fill="rgb(232,158,35)" rx="2" ry="2" />
+<text  x="850.04" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (142,857,105 period weight, 5.18%)</title><rect x="684.1" y="437" width="61.1" height="15.0" fill="rgb(252,182,18)" rx="2" ry="2" />
+<text  x="687.13" y="447.5" >rgn::p..</text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (30,075,180 period weight, 1.09%)</title><rect x="377.6" y="501" width="12.9" height="15.0" fill="rgb(249,96,40)" rx="2" ry="2" />
+<text  x="380.61" y="511.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_storage&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_M_reset (7,518,795 period weight, 0.27%)</title><rect x="533.0" y="389" width="3.2" height="15.0" fill="rgb(254,207,41)" rx="2" ry="2" />
+<text  x="536.02" y="399.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;rgn::SharedResourceAllocator&lt;rgn::mission_detail::RobotStorage&gt; &gt;::_S_destroy&lt;rgn::SharedResourceAllocator&lt;rgn::mission_detail::RobotStorage&gt;, rgn::mission_detail::RobotStorage&gt; (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="501" width="10.7" height="15.0" fill="rgb(246,145,0)" rx="2" ry="2" />
+<text  x="101.96" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::Robot::navigation (32,581,445 period weight, 1.18%)</title><rect x="257.6" y="661" width="13.9" height="15.0" fill="rgb(242,188,50)" rx="2" ry="2" />
+<text  x="260.57" y="671.5" ></text>
+</g>
+<g >
+<title>std::__conditional&lt;borrowed_range&lt;std::vector&lt;rgn::mission_detail::StateEntry, std::pmr::polymorphic_allocator&lt;rgn::mission_detail::StateEntry&gt; &gt;&amp;&gt; &gt;::type&lt;decltype  (12,531,325 period weight, 0.45%)</title><rect x="40.0" y="613" width="5.4" height="15.0" fill="rgb(210,136,20)" rx="2" ry="2" />
+<text  x="43.01" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (20,050,120 period weight, 0.73%)</title><rect x="816.0" y="565" width="8.5" height="15.0" fill="rgb(215,92,18)" rx="2" ry="2" />
+<text  x="818.96" y="575.5" ></text>
+</g>
+<g >
+<title>std::unique_ptr&lt;rgn::MovementSequence, std::default_delete&lt;rgn::MovementSequence&gt; &gt;::operator (7,518,795 period weight, 0.27%)</title><rect x="869.5" y="597" width="3.3" height="15.0" fill="rgb(209,124,53)" rx="2" ry="2" />
+<text  x="872.55" y="607.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::accelerationBound (12,531,325 period weight, 0.45%)</title><rect x="556.6" y="357" width="5.4" height="15.0" fill="rgb(230,75,39)" rx="2" ry="2" />
+<text  x="559.59" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predict (30,075,180 period weight, 1.09%)</title><rect x="338.0" y="501" width="12.8" height="15.0" fill="rgb(228,83,34)" rx="2" ry="2" />
+<text  x="340.96" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::arcs (52,631,565 period weight, 1.91%)</title><rect x="428.0" y="485" width="22.5" height="15.0" fill="rgb(244,109,12)" rx="2" ry="2" />
+<text  x="430.98" y="495.5" >r..</text>
+</g>
+<g >
+<title>rgn::prepareMovement (122,806,985 period weight, 4.45%)</title><rect x="551.2" y="421" width="52.6" height="15.0" fill="rgb(235,1,42)" rx="2" ry="2" />
+<text  x="554.24" y="431.5" >rgn::..</text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (7,518,795 period weight, 0.27%)</title><rect x="613.4" y="485" width="3.2" height="15.0" fill="rgb(247,139,15)" rx="2" ry="2" />
+<text  x="616.40" y="495.5" ></text>
+</g>
+<g >
+<title>std::hypot (10,025,060 period weight, 0.36%)</title><rect x="1138.6" y="629" width="4.2" height="15.0" fill="rgb(206,180,46)" rx="2" ry="2" />
+<text  x="1141.56" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (62,656,625 period weight, 2.27%)</title><rect x="948.9" y="597" width="26.7" height="15.0" fill="rgb(231,189,36)" rx="2" ry="2" />
+<text  x="951.86" y="607.5" >r..</text>
+</g>
+<g >
+<title>std::_Hashtable&lt;unsigned long, std::pair&lt;unsigned long const, unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::_M_insert_unique_node (7,518,795 period weight, 0.27%)</title><rect x="462.3" y="501" width="3.2" height="15.0" fill="rgb(229,13,27)" rx="2" ry="2" />
+<text  x="465.28" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::MovementSearchGraph::run&lt;rgn::MovementSearchGraph::describe (10,025,060 period weight, 0.36%)</title><rect x="317.6" y="533" width="4.3" height="15.0" fill="rgb(209,133,4)" rx="2" ry="2" />
+<text  x="320.59" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::compile (55,137,830 period weight, 2.00%)</title><rect x="35.7" y="645" width="23.6" height="15.0" fill="rgb(212,91,6)" rx="2" ry="2" />
+<text  x="38.72" y="655.5" >r..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::validInput (7,518,795 period weight, 0.27%)</title><rect x="1073.2" y="661" width="3.2" height="15.0" fill="rgb(222,96,38)" rx="2" ry="2" />
+<text  x="1076.18" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::describe (10,025,060 period weight, 0.36%)</title><rect x="317.6" y="517" width="4.3" height="15.0" fill="rgb(243,91,44)" rx="2" ry="2" />
+<text  x="320.59" y="527.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::_M_default_append (7,518,795 period weight, 0.27%)</title><rect x="19.6" y="629" width="3.3" height="15.0" fill="rgb(221,70,10)" rx="2" ry="2" />
+<text  x="22.65" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::BoundAction::open (12,531,325 period weight, 0.45%)</title><rect x="65.7" y="661" width="5.4" height="15.0" fill="rgb(218,124,19)" rx="2" ry="2" />
+<text  x="68.73" y="671.5" ></text>
+</g>
+<g >
+<title>double std::__hypot3&lt;double&gt; (10,025,060 period weight, 0.36%)</title><rect x="1138.6" y="613" width="4.2" height="15.0" fill="rgb(233,85,23)" rx="2" ry="2" />
+<text  x="1141.56" y="623.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::mission_detail::RobotNavigationAttempt&gt; &gt;::destroy&lt;rgn::mission_detail::RobotNavigationAttempt&gt; (25,062,650 period weight, 0.91%)</title><rect x="833.1" y="549" width="10.7" height="15.0" fill="rgb(226,33,51)" rx="2" ry="2" />
+<text  x="836.11" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar&gt;::refresh (170,426,020 period weight, 6.18%)</title><rect x="407.6" y="565" width="72.9" height="15.0" fill="rgb(234,30,42)" rx="2" ry="2" />
+<text  x="410.62" y="575.5" >rgn::inc..</text>
+</g>
+<g >
+<title>std::pair&lt;std::__detail::_Node_iterator&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false, false&gt;, bool&gt; std::unordered_map&lt;unsigned long, unsigned long, std::hash&lt;unsigned long&gt;, std::equal_to&lt;unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt; &gt;::emplace&lt;unsigned long&amp;, unsigned long const&amp;&gt; (17,543,855 period weight, 0.64%)</title><rect x="648.8" y="533" width="7.5" height="15.0" fill="rgb(217,84,9)" rx="2" ry="2" />
+<text  x="651.76" y="543.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::NavigationBuilder&gt;::reset (7,518,795 period weight, 0.27%)</title><rect x="277.9" y="565" width="3.3" height="15.0" fill="rgb(207,138,17)" rx="2" ry="2" />
+<text  x="280.94" y="575.5" ></text>
+</g>
+<g >
+<title>rgn::RobotJourney::~RobotJourney (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="629" width="10.7" height="15.0" fill="rgb(214,227,14)" rx="2" ry="2" />
+<text  x="101.96" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::RobotJourney::tickTarget (2,476,189,820 period weight, 89.74%)</title><rect x="122.5" y="693" width="1058.9" height="15.0" fill="rgb(205,212,33)" rx="2" ry="2" />
+<text  x="125.53" y="703.5" >rgn::RobotJourney::tickTarget</text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_ctor_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Move_ctor_base (10,025,060 period weight, 0.36%)</title><rect x="531.9" y="437" width="4.3" height="15.0" fill="rgb(221,157,38)" rx="2" ry="2" />
+<text  x="534.94" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::finite (7,518,795 period weight, 0.27%)</title><rect x="177.2" y="629" width="3.2" height="15.0" fill="rgb(236,92,38)" rx="2" ry="2" />
+<text  x="180.19" y="639.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;rgn::SharedResourceAllocator&lt;rgn::mission_detail::InstanceStorage&gt; &gt;::destroy&lt;rgn::mission_detail::InstanceStorage&gt; (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="261" width="4.3" height="15.0" fill="rgb(244,93,21)" rx="2" ry="2" />
+<text  x="106.24" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::MissionInstance::advance (20,050,120 period weight, 0.73%)</title><rect x="65.7" y="693" width="8.6" height="15.0" fill="rgb(222,180,6)" rx="2" ry="2" />
+<text  x="68.73" y="703.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;rgn::SearchArc, std::pmr::polymorphic_allocator&lt;rgn::SearchArc&gt; &gt;::_M_realloc_insert&lt;rgn::SearchArc const&amp;&gt; (10,025,060 period weight, 0.36%)</title><rect x="545.9" y="373" width="4.3" height="15.0" fill="rgb(227,212,31)" rx="2" ry="2" />
+<text  x="548.88" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::detail::operator== (7,518,795 period weight, 0.27%)</title><rect x="807.4" y="517" width="3.2" height="15.0" fill="rgb(247,51,6)" rx="2" ry="2" />
+<text  x="810.38" y="527.5" ></text>
+</g>
+<g >
+<title>std::__detail::_Hash_node&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false&gt;* std::__detail::_Hashtable_alloc&lt;std::pmr::polymorphic_allocator&lt;std::__detail::_Hash_node&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false&gt; &gt; &gt;::_M_allocate_node&lt;unsigned long&amp;, unsigned long const&amp;&gt; (12,531,325 period weight, 0.45%)</title><rect x="649.8" y="469" width="5.4" height="15.0" fill="rgb(228,191,51)" rx="2" ry="2" />
+<text  x="652.84" y="479.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;unsigned long&gt; rgn::mission_detail::findSlot&lt;rgn::mission_detail::EventEntry, rgn::MissionEventId&gt; (10,025,060 period weight, 0.36%)</title><rect x="51.8" y="613" width="4.3" height="15.0" fill="rgb(224,181,27)" rx="2" ry="2" />
+<text  x="54.80" y="623.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::mission_detail::InstanceStorage&gt;::~shared_ptr (20,050,120 period weight, 0.73%)</title><rect x="99.0" y="341" width="8.5" height="15.0" fill="rgb(217,30,54)" rx="2" ry="2" />
+<text  x="101.96" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::describe (10,025,060 period weight, 0.36%)</title><rect x="317.6" y="501" width="4.3" height="15.0" fill="rgb(230,101,33)" rx="2" ry="2" />
+<text  x="320.59" y="511.5" ></text>
+</g>
+<g >
+<title>bool rgn::(anonymous namespace)::sortDeclarations&lt;rgn::mission_detail::EventEntry&gt; (7,518,795 period weight, 0.27%)</title><rect x="36.8" y="629" width="3.2" height="15.0" fill="rgb(241,162,48)" rx="2" ry="2" />
+<text  x="39.79" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::validAmount (7,518,795 period weight, 0.27%)</title><rect x="1091.4" y="645" width="3.2" height="15.0" fill="rgb(209,149,22)" rx="2" ry="2" />
+<text  x="1094.40" y="655.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_storage&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Variant_storage (7,518,795 period weight, 0.27%)</title><rect x="533.0" y="405" width="3.2" height="15.0" fill="rgb(251,109,17)" rx="2" ry="2" />
+<text  x="536.02" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::RobotBuilder::navigateTo (195,488,670 period weight, 7.08%)</title><rect x="14.3" y="725" width="83.6" height="15.0" fill="rgb(254,200,4)" rx="2" ry="2" />
+<text  x="17.29" y="735.5" >rgn::Robo..</text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::exponent (7,518,795 period weight, 0.27%)</title><rect x="510.5" y="421" width="3.2" height="15.0" fill="rgb(211,12,11)" rx="2" ry="2" />
+<text  x="513.51" y="431.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Move_assign_base (10,025,060 period weight, 0.36%)</title><rect x="531.9" y="469" width="4.3" height="15.0" fill="rgb(219,81,13)" rx="2" ry="2" />
+<text  x="534.94" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::sampleMovement (82,706,745 period weight, 3.00%)</title><rect x="887.8" y="597" width="35.3" height="15.0" fill="rgb(240,185,0)" rx="2" ry="2" />
+<text  x="890.77" y="607.5" >rg..</text>
+</g>
+<g >
+<title>rgn::MissionInstance::actionPhase (15,037,590 period weight, 0.54%)</title><rect x="989.6" y="645" width="6.4" height="15.0" fill="rgb(216,81,41)" rx="2" ry="2" />
+<text  x="992.58" y="655.5" ></text>
+</g>
+<g >
+<title>std::unordered_map&lt;unsigned long, unsigned long, std::hash&lt;unsigned long&gt;, std::equal_to&lt;unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt; &gt;::find (10,025,060 period weight, 0.36%)</title><rect x="633.8" y="517" width="4.2" height="15.0" fill="rgb(244,69,42)" rx="2" ry="2" />
+<text  x="636.76" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::Robot::pendingMovement (7,518,795 period weight, 0.27%)</title><rect x="1016.4" y="645" width="3.2" height="15.0" fill="rgb(215,108,17)" rx="2" ry="2" />
+<text  x="1019.38" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::acknowledge (157,894,695 period weight, 5.72%)</title><rect x="174.0" y="645" width="67.5" height="15.0" fill="rgb(246,93,49)" rx="2" ry="2" />
+<text  x="176.98" y="655.5" >rgn::Mo..</text>
+</g>
+<g >
+<title>all (2,759,397,765 period weight, 100%)</title><rect x="10.0" y="821" width="1180.0" height="15.0" fill="rgb(249,142,48)" rx="2" ry="2" />
+<text  x="13.00" y="831.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_ctor_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Copy_ctor_base (7,518,795 period weight, 0.27%)</title><rect x="533.0" y="421" width="3.2" height="15.0" fill="rgb(243,37,5)" rx="2" ry="2" />
+<text  x="536.02" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (60,150,360 period weight, 2.18%)</title><rect x="707.7" y="373" width="25.7" height="15.0" fill="rgb(213,73,14)" rx="2" ry="2" />
+<text  x="710.71" y="383.5" >r..</text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Move_assign_base (10,025,060 period weight, 0.36%)</title><rect x="506.2" y="421" width="4.3" height="15.0" fill="rgb(206,105,17)" rx="2" ry="2" />
+<text  x="509.22" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Session::advance (1,208,019,730 period weight, 43.78%)</title><rect x="309.0" y="613" width="516.6" height="15.0" fill="rgb(237,15,5)" rx="2" ry="2" />
+<text  x="312.02" y="623.5" >rgn::(anonymous namespace)::Session::advance</text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (15,037,590 period weight, 0.54%)</title><rect x="765.6" y="517" width="6.4" height="15.0" fill="rgb(222,221,14)" rx="2" ry="2" />
+<text  x="768.59" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (50,125,300 period weight, 1.82%)</title><rect x="198.6" y="565" width="21.5" height="15.0" fill="rgb(235,77,32)" rx="2" ry="2" />
+<text  x="201.63" y="575.5" >r..</text>
+</g>
+<g >
+<title>std::default_delete&lt;rgn::NavigationSession&gt;::operator (25,062,650 period weight, 0.91%)</title><rect x="833.1" y="501" width="10.7" height="15.0" fill="rgb(244,182,34)" rx="2" ry="2" />
+<text  x="836.11" y="511.5" ></text>
+</g>
+<g >
+<title>bool rgn::(anonymous namespace)::sortDeclarations&lt;rgn::mission_detail::StateEntry&gt; (12,531,325 period weight, 0.45%)</title><rect x="40.0" y="629" width="5.4" height="15.0" fill="rgb(253,7,39)" rx="2" ry="2" />
+<text  x="43.01" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (20,050,120 period weight, 0.73%)</title><rect x="835.2" y="373" width="8.6" height="15.0" fill="rgb(213,92,18)" rx="2" ry="2" />
+<text  x="838.25" y="383.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_ptr_inplace&lt;rgn::mission_detail::MachineStorage, rgn::SharedResourceAllocator&lt;rgn::mission_detail::MachineStorage&gt;,  (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="117" width="4.3" height="15.0" fill="rgb(218,116,44)" rx="2" ry="2" />
+<text  x="106.24" y="127.5" ></text>
+</g>
+<g >
+<title>std::span&lt;rgn::PlanarControlAxes const, 18446744073709551615ul&gt;::end (7,518,795 period weight, 0.27%)</title><rect x="1163.2" y="661" width="3.2" height="15.0" fill="rgb(237,154,3)" rx="2" ry="2" />
+<text  x="1166.21" y="671.5" ></text>
+</g>
+<g >
+<title>__printf_buffer (10,025,060 period weight, 0.36%)</title><rect x="1183.6" y="677" width="4.3" height="15.0" fill="rgb(231,112,21)" rx="2" ry="2" />
+<text  x="1186.57" y="687.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::controls (7,518,795 period weight, 0.27%)</title><rect x="562.0" y="357" width="3.2" height="15.0" fill="rgb(241,6,7)" rx="2" ry="2" />
+<text  x="564.95" y="367.5" ></text>
+</g>
+<g >
+<title>std::unique_ptr&lt;rgn::MovementSequence, std::default_delete&lt;rgn::MovementSequence&gt; &gt;::operator (7,518,795 period weight, 0.27%)</title><rect x="942.4" y="581" width="3.2" height="15.0" fill="rgb(225,20,45)" rx="2" ry="2" />
+<text  x="945.43" y="591.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sampleInWorld (25,062,650 period weight, 0.91%)</title><rect x="377.6" y="485" width="10.7" height="15.0" fill="rgb(231,102,36)" rx="2" ry="2" />
+<text  x="380.61" y="495.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::MovementCommand, false, false, false&gt;::_Optional_payload_base (7,518,795 period weight, 0.27%)</title><rect x="998.2" y="469" width="3.2" height="15.0" fill="rgb(250,2,4)" rx="2" ry="2" />
+<text  x="1001.16" y="479.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;std::__detail::_Node_iterator&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false, false&gt;, bool&gt; std::unordered_map&lt;unsigned long, unsigned long, std::hash&lt;unsigned long&gt;, std::equal_to&lt;unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt; &gt;::emplace&lt;unsigned long&amp;, unsigned long const&amp;&gt; (12,531,325 period weight, 0.45%)</title><rect x="462.3" y="549" width="5.3" height="15.0" fill="rgb(244,135,6)" rx="2" ry="2" />
+<text  x="465.28" y="559.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::mission_detail::MachineStorage const,  (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="165" width="4.3" height="15.0" fill="rgb(230,77,10)" rx="2" ry="2" />
+<text  x="106.24" y="175.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;rgn::SharedResourceAllocator&lt;rgn::mission_detail::RobotStorage&gt; &gt;::destroy&lt;rgn::mission_detail::RobotStorage&gt; (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="517" width="10.7" height="15.0" fill="rgb(208,68,8)" rx="2" ry="2" />
+<text  x="101.96" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar&gt;::step (784,460,945 period weight, 28.43%)</title><rect x="480.5" y="565" width="335.5" height="15.0" fill="rgb(211,67,51)" rx="2" ry="2" />
+<text  x="483.50" y="575.5" >rgn::incremental_detail::ConsistentSession&lt;rg..</text>
+</g>
+<g >
+<title>std::enable_if&lt;std::is_convertible&lt;decltype  (7,518,795 period weight, 0.27%)</title><rect x="1168.6" y="677" width="3.2" height="15.0" fill="rgb(241,168,36)" rx="2" ry="2" />
+<text  x="1171.56" y="687.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::velocities (7,518,795 period weight, 0.27%)</title><rect x="156.8" y="645" width="3.2" height="15.0" fill="rgb(243,160,32)" rx="2" ry="2" />
+<text  x="159.83" y="655.5" ></text>
+</g>
+<g >
+<title>decltype (7,518,795 period weight, 0.27%)</title><rect x="658.4" y="389" width="3.2" height="15.0" fill="rgb(214,128,9)" rx="2" ry="2" />
+<text  x="661.41" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::operator/ (10,025,060 period weight, 0.36%)</title><rect x="1156.8" y="645" width="4.3" height="15.0" fill="rgb(233,142,20)" rx="2" ry="2" />
+<text  x="1159.78" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Session::~Session (25,062,650 period weight, 0.91%)</title><rect x="833.1" y="469" width="10.7" height="15.0" fill="rgb(236,73,19)" rx="2" ry="2" />
+<text  x="836.11" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::preparePhase (62,656,625 period weight, 2.27%)</title><rect x="948.9" y="613" width="26.7" height="15.0" fill="rgb(241,152,32)" rx="2" ry="2" />
+<text  x="951.86" y="623.5" >r..</text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode::~ConsistentNode (7,518,795 period weight, 0.27%)</title><rect x="409.8" y="549" width="3.2" height="15.0" fill="rgb(228,21,14)" rx="2" ry="2" />
+<text  x="412.76" y="559.5" ></text>
+</g>
+<g >
+<title>std::__conditional&lt;borrowed_range&lt;std::vector&lt;rgn::mission_detail::EventEntry, std::pmr::polymorphic_allocator&lt;rgn::mission_detail::EventEntry&gt; &gt;&amp;&gt; &gt;::type&lt;decltype  (7,518,795 period weight, 0.27%)</title><rect x="36.8" y="613" width="3.2" height="15.0" fill="rgb(254,11,44)" rx="2" ry="2" />
+<text  x="39.79" y="623.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::RobotJourney&gt;::_M_destroy (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="645" width="10.7" height="15.0" fill="rgb(250,49,14)" rx="2" ry="2" />
+<text  x="101.96" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (12,531,325 period weight, 0.45%)</title><rect x="437.6" y="373" width="5.4" height="15.0" fill="rgb(221,23,44)" rx="2" ry="2" />
+<text  x="440.63" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::RobotJourney::tick (1,837,092,245 period weight, 66.58%)</title><rect x="256.5" y="677" width="785.6" height="15.0" fill="rgb(217,213,0)" rx="2" ry="2" />
+<text  x="259.50" y="687.5" >rgn::RobotJourney::tick</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::finite (12,531,325 period weight, 0.45%)</title><rect x="856.7" y="613" width="5.3" height="15.0" fill="rgb(234,150,25)" rx="2" ry="2" />
+<text  x="859.68" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (974,937,085 period weight, 35.33%)</title><rect x="407.6" y="581" width="416.9" height="15.0" fill="rgb(246,96,27)" rx="2" ry="2" />
+<text  x="410.62" y="591.5" >rgn::incremental_detail::RepairSession&lt;rgn::incremental_..</text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::~BinaryCost (10,025,060 period weight, 0.36%)</title><rect x="531.9" y="517" width="4.3" height="15.0" fill="rgb(208,127,7)" rx="2" ry="2" />
+<text  x="534.94" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Session::assemble (228,070,115 period weight, 8.27%)</title><rect x="310.1" y="581" width="97.5" height="15.0" fill="rgb(208,1,43)" rx="2" ry="2" />
+<text  x="313.09" y="591.5" >rgn::(anony..</text>
+</g>
+<g >
+<title> (7,518,795 period weight, 0.27%)</title><rect x="942.4" y="565" width="3.2" height="15.0" fill="rgb(239,200,49)" rx="2" ry="2" />
+<text  x="945.43" y="575.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (12,531,325 period weight, 0.45%)</title><rect x="437.6" y="405" width="5.4" height="15.0" fill="rgb(245,94,41)" rx="2" ry="2" />
+<text  x="440.63" y="415.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="133" width="4.3" height="15.0" fill="rgb(232,98,24)" rx="2" ry="2" />
+<text  x="106.24" y="143.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar&gt;::key (52,631,565 period weight, 1.91%)</title><rect x="499.8" y="517" width="22.5" height="15.0" fill="rgb(237,12,2)" rx="2" ry="2" />
+<text  x="502.79" y="527.5" >r..</text>
+</g>
+<g >
+<title>rgn::incremental_detail::Distance::Distance (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="341" width="4.3" height="15.0" fill="rgb(244,164,31)" rx="2" ry="2" />
+<text  x="479.21" y="351.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::__gen_vtable_impl&lt;std::__detail::__variant::_Multi_array&lt;std::__detail::__variant::__variant_idx_cookie  (7,518,795 period weight, 0.27%)</title><rect x="476.2" y="197" width="3.2" height="15.0" fill="rgb(213,68,52)" rx="2" ry="2" />
+<text  x="479.21" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar&gt;::~ConsistentSession (20,050,120 period weight, 0.73%)</title><rect x="835.2" y="389" width="8.6" height="15.0" fill="rgb(228,142,49)" rx="2" ry="2" />
+<text  x="838.25" y="399.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::MovementCommand&gt;::optional (7,518,795 period weight, 0.27%)</title><rect x="984.2" y="517" width="3.2" height="15.0" fill="rgb(221,34,37)" rx="2" ry="2" />
+<text  x="987.22" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (15,037,590 period weight, 0.54%)</title><rect x="543.7" y="405" width="6.5" height="15.0" fill="rgb(231,60,23)" rx="2" ry="2" />
+<text  x="546.73" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (7,518,795 period weight, 0.27%)</title><rect x="443.0" y="373" width="3.2" height="15.0" fill="rgb(208,109,29)" rx="2" ry="2" />
+<text  x="445.99" y="383.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::ExecutionProposal, false, false, false&gt;::~_Optional_payload (7,518,795 period weight, 0.27%)</title><rect x="1001.4" y="597" width="3.2" height="15.0" fill="rgb(230,149,51)" rx="2" ry="2" />
+<text  x="1004.37" y="607.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::inspect (152,882,165 period weight, 5.54%)</title><rect x="540.5" y="453" width="65.4" height="15.0" fill="rgb(213,0,25)" rx="2" ry="2" />
+<text  x="543.52" y="463.5" >rgn::Mo..</text>
+</g>
+<g >
+<title>std::vector&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt;::push_back (25,062,650 period weight, 0.91%)</title><rect x="656.3" y="533" width="10.7" height="15.0" fill="rgb(234,202,19)" rx="2" ry="2" />
+<text  x="659.27" y="543.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::MovementCommand, false, false&gt;::_Optional_base (7,518,795 period weight, 0.27%)</title><rect x="998.2" y="485" width="3.2" height="15.0" fill="rgb(247,87,27)" rx="2" ry="2" />
+<text  x="1001.16" y="495.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;double, double&gt; std::minmax&lt;double&gt; (15,037,590 period weight, 0.54%)</title><rect x="579.1" y="325" width="6.4" height="15.0" fill="rgb(209,83,49)" rx="2" ry="2" />
+<text  x="582.10" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (15,037,590 period weight, 0.54%)</title><rect x="676.6" y="421" width="6.5" height="15.0" fill="rgb(250,35,2)" rx="2" ry="2" />
+<text  x="679.63" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::finite (7,518,795 period weight, 0.27%)</title><rect x="856.7" y="597" width="3.2" height="15.0" fill="rgb(233,39,54)" rx="2" ry="2" />
+<text  x="859.68" y="607.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode* std::__invoke_impl&lt;rgn::incremental_detail::ConsistentNode*, std::uninitialized_construct_using_allocator&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt;, rgn::incremental_detail::ConsistentNode&gt; (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="405" width="4.3" height="15.0" fill="rgb(206,162,5)" rx="2" ry="2" />
+<text  x="479.21" y="415.5" ></text>
+</g>
+<g >
+<title>void rgn_tests::journey::run&lt;(anonymous namespace)::Pilot, (anonymous namespace)::Course, (anonymous namespace)::run (2,759,397,765 period weight, 100.00%)</title><rect x="10.0" y="773" width="1180.0" height="15.0" fill="rgb(227,110,18)" rx="2" ry="2" />
+<text  x="13.00" y="783.5" >void rgn_tests::journey::run&lt;(anonymous namespace)::Pilot, (anonymous namespace)::Course, (anonymous namespace)::run</text>
+</g>
+<g >
+<title>void std::sort&lt;__gnu_cxx::__normal_iterator&lt;rgn::mission_detail::StateEntry*, std::vector&lt;rgn::mission_detail::StateEntry, std::pmr::polymorphic_allocator&lt;rgn::mission_detail::StateEntry&gt; &gt; &gt;, std::ranges::__detail::__make_comp_proj&lt;std::ranges::less, rgn::MissionStateId rgn::mission_detail::StateEntry::*&gt; (7,518,795 period weight, 0.27%)</title><rect x="42.2" y="581" width="3.2" height="15.0" fill="rgb(247,65,20)" rx="2" ry="2" />
+<text  x="45.15" y="591.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::sumEquals (10,025,060 period weight, 0.36%)</title><rect x="758.1" y="533" width="4.3" height="15.0" fill="rgb(251,144,3)" rx="2" ry="2" />
+<text  x="761.08" y="543.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::MovementCommand&gt;::_Optional_payload_base (7,518,795 period weight, 0.27%)</title><rect x="1036.7" y="597" width="3.3" height="15.0" fill="rgb(221,210,12)" rx="2" ry="2" />
+<text  x="1039.74" y="607.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::ExecutionProposal&gt;::optional&lt;rgn::ExecutionProposal, true&gt; (10,025,060 period weight, 0.36%)</title><rect x="984.2" y="629" width="4.3" height="15.0" fill="rgb(241,124,40)" rx="2" ry="2" />
+<text  x="987.22" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::compare (92,731,805 period weight, 3.36%)</title><rect x="189.0" y="629" width="39.6" height="15.0" fill="rgb(213,219,28)" rx="2" ry="2" />
+<text  x="191.98" y="639.5" >rgn..</text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::BinaryCost (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="325" width="4.3" height="15.0" fill="rgb(222,123,25)" rx="2" ry="2" />
+<text  x="479.21" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::arcs (180,451,080 period weight, 6.54%)</title><rect x="673.4" y="533" width="77.2" height="15.0" fill="rgb(219,175,53)" rx="2" ry="2" />
+<text  x="676.42" y="543.5" >rgn::Mov..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predictReference (15,037,590 period weight, 0.54%)</title><rect x="951.0" y="549" width="6.4" height="15.0" fill="rgb(248,153,36)" rx="2" ry="2" />
+<text  x="954.00" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::MissionActionBuilder::build (22,556,385 period weight, 0.82%)</title><rect x="18.6" y="693" width="9.6" height="15.0" fill="rgb(250,114,11)" rx="2" ry="2" />
+<text  x="21.57" y="703.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode* std::__uninitialized_move_if_noexcept_a&lt;rgn::incremental_detail::ConsistentNode*, rgn::incremental_detail::ConsistentNode*, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt; (7,518,795 period weight, 0.27%)</title><rect x="469.8" y="501" width="3.2" height="15.0" fill="rgb(244,188,50)" rx="2" ry="2" />
+<text  x="472.78" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::(anonymous namespace)::LpaStar::bound (15,037,590 period weight, 0.54%)</title><rect x="765.6" y="533" width="6.4" height="15.0" fill="rgb(229,130,27)" rx="2" ry="2" />
+<text  x="768.59" y="543.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (30,075,180 period weight, 1.09%)</title><rect x="831.0" y="597" width="12.8" height="15.0" fill="rgb(247,58,21)" rx="2" ry="2" />
+<text  x="833.96" y="607.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt;::push_back (27,568,915 period weight, 1.00%)</title><rect x="468.7" y="549" width="11.8" height="15.0" fill="rgb(207,190,33)" rx="2" ry="2" />
+<text  x="471.71" y="559.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;std::__strip_reference_wrapper&lt;std::decay&lt;double const&amp;&gt;::type&gt;::__type, std::__strip_reference_wrapper&lt;std::decay&lt;double const&amp;&gt;::type&gt;::__type&gt; std::make_pair&lt;double const&amp;, double const&amp;&gt; (10,025,060 period weight, 0.36%)</title><rect x="581.2" y="309" width="4.3" height="15.0" fill="rgb(223,131,5)" rx="2" ry="2" />
+<text  x="584.24" y="319.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::accelerationBound (12,531,325 period weight, 0.45%)</title><rect x="340.1" y="469" width="5.4" height="15.0" fill="rgb(221,178,37)" rx="2" ry="2" />
+<text  x="343.10" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::arcs (57,644,095 period weight, 2.09%)</title><rect x="428.0" y="533" width="24.6" height="15.0" fill="rgb(236,144,28)" rx="2" ry="2" />
+<text  x="430.98" y="543.5" >r..</text>
+</g>
+<g >
+<title>rgn::selectPlanarDrive (240,601,440 period weight, 8.72%)</title><rect x="1063.5" y="677" width="102.9" height="15.0" fill="rgb(208,155,3)" rx="2" ry="2" />
+<text  x="1066.53" y="687.5" >rgn::selectP..</text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (62,656,625 period weight, 2.27%)</title><rect x="567.3" y="357" width="26.8" height="15.0" fill="rgb(211,168,43)" rx="2" ry="2" />
+<text  x="570.31" y="367.5" >r..</text>
+</g>
+<g >
+<title>std::__detail::_MakeUniq&lt;rgn::(anonymous namespace)::Session&gt;::__single_object std::make_unique&lt;rgn::(anonymous namespace)::Session, rgn::NavigationConfiguration const&amp;, std::shared_ptr&lt;rgn::MovementWorld&gt; const&amp;, rgn::MovementSequenceRequest, rgn::NavigationSessionRevisions&amp;, rgn::WorkBudget&amp;, std::pmr::memory_resource&amp;&gt; (15,037,590 period weight, 0.54%)</title><rect x="289.7" y="565" width="6.5" height="15.0" fill="rgb(253,123,0)" rx="2" ry="2" />
+<text  x="292.73" y="575.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sampleInWorld (52,631,565 period weight, 1.91%)</title><rect x="197.6" y="581" width="22.5" height="15.0" fill="rgb(240,93,6)" rx="2" ry="2" />
+<text  x="200.56" y="591.5" >r..</text>
+</g>
+<g >
+<title>rgn::incremental_detail::Distance::~Distance (7,518,795 period weight, 0.27%)</title><rect x="838.5" y="293" width="3.2" height="15.0" fill="rgb(212,172,5)" rx="2" ry="2" />
+<text  x="841.47" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ArcProjection::offer (10,025,060 period weight, 0.36%)</title><rect x="428.0" y="437" width="4.3" height="15.0" fill="rgb(215,0,24)" rx="2" ry="2" />
+<text  x="430.98" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3 rgn::movement_detail::(anonymous namespace)::evaluate&lt;4ul&gt; (25,062,650 period weight, 0.91%)</title><rect x="146.1" y="645" width="10.7" height="15.0" fill="rgb(234,41,0)" rx="2" ry="2" />
+<text  x="149.11" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (12,531,325 period weight, 0.45%)</title><rect x="454.8" y="533" width="5.3" height="15.0" fill="rgb(254,23,31)" rx="2" ry="2" />
+<text  x="457.78" y="543.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::mission_detail::RobotStorage&gt; (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="485" width="10.7" height="15.0" fill="rgb(234,191,50)" rx="2" ry="2" />
+<text  x="101.96" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3 rgn::movement_detail::(anonymous namespace)::evaluate&lt;3ul&gt; (12,531,325 period weight, 0.45%)</title><rect x="140.8" y="645" width="5.3" height="15.0" fill="rgb(251,220,8)" rx="2" ry="2" />
+<text  x="143.75" y="655.5" ></text>
+</g>
+<g >
+<title>std::enable_if&lt;is_invocable_r_v&lt;std::unique_ptr&lt;rgn::IncrementalSearchSession, std::default_delete&lt;rgn::IncrementalSearchSession&gt; &gt;, std::unique_ptr&lt;rgn::IncrementalSearchSession, std::default_delete&lt;rgn::IncrementalSearchSession&gt; &gt;  (12,531,325 period weight, 0.45%)</title><rect x="282.2" y="517" width="5.4" height="15.0" fill="rgb(216,168,43)" rx="2" ry="2" />
+<text  x="285.23" y="527.5" ></text>
+</g>
+<g >
+<title>std::_Hashtable&lt;unsigned long, std::pair&lt;unsigned long const, unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::find (7,518,795 period weight, 0.27%)</title><rect x="793.5" y="517" width="3.2" height="15.0" fill="rgb(246,4,40)" rx="2" ry="2" />
+<text  x="796.45" y="527.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::MissionInstance&gt;::_M_destroy (22,556,385 period weight, 0.82%)</title><rect x="99.0" y="373" width="9.6" height="15.0" fill="rgb(219,176,20)" rx="2" ry="2" />
+<text  x="101.96" y="383.5" ></text>
+</g>
+<g >
+<title>void rgn_tests::reportJourney&lt;rgn_tests::TrackingResource, rgn::NavigationSessionReport&gt; (15,037,590 period weight, 0.54%)</title><rect x="1183.6" y="725" width="6.4" height="15.0" fill="rgb(248,34,6)" rx="2" ry="2" />
+<text  x="1186.57" y="735.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (37,593,975 period weight, 1.36%)</title><rect x="617.7" y="517" width="16.1" height="15.0" fill="rgb(239,70,15)" rx="2" ry="2" />
+<text  x="620.68" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predict (7,518,795 period weight, 0.27%)</title><rect x="433.3" y="405" width="3.3" height="15.0" fill="rgb(212,73,32)" rx="2" ry="2" />
+<text  x="436.34" y="415.5" ></text>
+</g>
+<g >
+<title>std::__conditional&lt;borrowed_range&lt;std::vector&lt;rgn::mission_detail::ActionSchema, std::pmr::polymorphic_allocator&lt;rgn::mission_detail::ActionSchema&gt; &gt;&amp;&gt; &gt;::type&lt;decltype  (7,518,795 period weight, 0.27%)</title><rect x="22.9" y="661" width="3.2" height="15.0" fill="rgb(225,87,39)" rx="2" ry="2" />
+<text  x="25.86" y="671.5" ></text>
+</g>
+<g >
+<title>std::tuple_element&lt;0ul, std::tuple&lt;rgn::MovementSequence*, std::default_delete&lt;rgn::MovementSequence&gt; &gt; &gt;::type const&amp; std::get&lt;0ul, rgn::MovementSequence*, std::default_delete&lt;rgn::MovementSequence&gt; &gt; (7,518,795 period weight, 0.27%)</title><rect x="869.5" y="533" width="3.3" height="15.0" fill="rgb(240,208,1)" rx="2" ry="2" />
+<text  x="872.55" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSequenceBuilder::prepare (177,944,815 period weight, 6.45%)</title><rect x="323.0" y="549" width="76.0" height="15.0" fill="rgb(246,33,32)" rx="2" ry="2" />
+<text  x="325.95" y="559.5" >rgn::Mov..</text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (7,518,795 period weight, 0.27%)</title><rect x="201.8" y="533" width="3.3" height="15.0" fill="rgb(210,215,1)" rx="2" ry="2" />
+<text  x="204.84" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::StateMachine::open (17,543,855 period weight, 0.64%)</title><rect x="86.1" y="693" width="7.5" height="15.0" fill="rgb(213,67,27)" rx="2" ry="2" />
+<text  x="89.09" y="703.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_ptr_inplace&lt;rgn::mission_detail::RobotNavigationAttempt, std::pmr::polymorphic_allocator&lt;rgn::mission_detail::RobotNavigationAttempt&gt;,  (27,568,915 period weight, 1.00%)</title><rect x="832.0" y="565" width="11.8" height="15.0" fill="rgb(244,91,52)" rx="2" ry="2" />
+<text  x="835.03" y="575.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predict (42,606,505 period weight, 1.54%)</title><rect x="685.2" y="405" width="18.2" height="15.0" fill="rgb(220,118,8)" rx="2" ry="2" />
+<text  x="688.20" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::planar_detail::planarUnit (27,568,915 period weight, 1.00%)</title><rect x="1110.7" y="661" width="11.8" height="15.0" fill="rgb(232,39,22)" rx="2" ry="2" />
+<text  x="1113.69" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::MissionActionPlan::open (10,025,060 period weight, 0.36%)</title><rect x="66.8" y="645" width="4.3" height="15.0" fill="rgb(226,88,44)" rx="2" ry="2" />
+<text  x="69.80" y="655.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="149" width="4.3" height="15.0" fill="rgb(206,28,9)" rx="2" ry="2" />
+<text  x="106.24" y="159.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Move_assign_base (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="469" width="3.2" height="15.0" fill="rgb(234,185,5)" rx="2" ry="2" />
+<text  x="807.17" y="479.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;(anonymous namespace)::Effect, std::allocator&lt;(anonymous namespace)::Effect&gt; &gt;::_M_realloc_insert&lt;(anonymous namespace)::Effect&gt; (7,518,795 period weight, 0.27%)</title><rect x="1178.2" y="661" width="3.2" height="15.0" fill="rgb(209,152,26)" rx="2" ry="2" />
+<text  x="1181.21" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::buildSessionImpl (37,593,975 period weight, 1.36%)</title><rect x="281.2" y="581" width="16.0" height="15.0" fill="rgb(216,214,2)" rx="2" ry="2" />
+<text  x="284.15" y="591.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sampleInWorld (15,037,590 period weight, 0.54%)</title><rect x="735.6" y="389" width="6.4" height="15.0" fill="rgb(252,199,1)" rx="2" ry="2" />
+<text  x="738.58" y="399.5" ></text>
+</g>
+<g >
+<title>double std::__hypot3&lt;double&gt; (10,025,060 period weight, 0.36%)</title><rect x="1053.9" y="629" width="4.3" height="15.0" fill="rgb(221,64,40)" rx="2" ry="2" />
+<text  x="1056.89" y="639.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;std::__detail::_Node_iterator&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false, false&gt;, bool&gt; std::_Hashtable&lt;unsigned long, std::pair&lt;unsigned long const, unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::_M_emplace&lt;unsigned long&amp;, unsigned long const&amp;&gt; (12,531,325 period weight, 0.45%)</title><rect x="462.3" y="517" width="5.3" height="15.0" fill="rgb(239,201,30)" rx="2" ry="2" />
+<text  x="465.28" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::advanceNavigation (1,293,232,740 period weight, 46.87%)</title><rect x="272.6" y="645" width="553.0" height="15.0" fill="rgb(212,207,18)" rx="2" ry="2" />
+<text  x="275.58" y="655.5" >rgn::mission_detail::advanceNavigation</text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::mission_detail::RobotNavigationAttempt,  (30,075,180 period weight, 1.09%)</title><rect x="831.0" y="613" width="12.8" height="15.0" fill="rgb(238,60,48)" rx="2" ry="2" />
+<text  x="833.96" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::arcs (160,400,960 period weight, 5.81%)</title><rect x="539.4" y="485" width="68.6" height="15.0" fill="rgb(205,197,40)" rx="2" ry="2" />
+<text  x="542.45" y="495.5" >rgn::Mo..</text>
+</g>
+<g >
+<title>rgn::mission_detail::(anonymous namespace)::selectFromState (10,025,060 period weight, 0.36%)</title><rect x="1022.8" y="581" width="4.3" height="15.0" fill="rgb(241,16,47)" rx="2" ry="2" />
+<text  x="1025.81" y="591.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::journeyMission (120,300,720 period weight, 4.36%)</title><rect x="14.3" y="709" width="51.4" height="15.0" fill="rgb(226,101,9)" rx="2" ry="2" />
+<text  x="17.29" y="719.5" >rgn::..</text>
+</g>
+<g >
+<title>rgn::incremental_detail::(anonymous namespace)::LpaStar::bound (17,543,855 period weight, 0.64%)</title><rect x="489.1" y="533" width="7.5" height="15.0" fill="rgb(207,145,7)" rx="2" ry="2" />
+<text  x="492.07" y="543.5" ></text>
+</g>
+<g >
+<title>decltype (12,531,325 period weight, 0.45%)</title><rect x="475.1" y="453" width="5.4" height="15.0" fill="rgb(207,172,0)" rx="2" ry="2" />
+<text  x="478.14" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (82,706,745 period weight, 3.00%)</title><rect x="887.8" y="581" width="35.3" height="15.0" fill="rgb(207,186,30)" rx="2" ry="2" />
+<text  x="890.77" y="591.5" >rg..</text>
+</g>
+<g >
+<title>rgn::ExecutionProposal::ExecutionProposal (7,518,795 period weight, 0.27%)</title><rect x="984.2" y="533" width="3.2" height="15.0" fill="rgb(240,198,50)" rx="2" ry="2" />
+<text  x="987.22" y="543.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::mission_detail::RobotStorage,  (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="581" width="10.7" height="15.0" fill="rgb(252,160,41)" rx="2" ry="2" />
+<text  x="101.96" y="591.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (37,593,975 period weight, 1.36%)</title><rect x="432.3" y="437" width="16.0" height="15.0" fill="rgb(205,196,50)" rx="2" ry="2" />
+<text  x="435.27" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::openFrame (15,037,590 period weight, 0.54%)</title><rect x="86.1" y="677" width="6.4" height="15.0" fill="rgb(232,73,21)" rx="2" ry="2" />
+<text  x="89.09" y="687.5" ></text>
+</g>
+<g >
+<title>double std::__hypot3&lt;double&gt; (7,518,795 period weight, 0.27%)</title><rect x="1044.2" y="645" width="3.3" height="15.0" fill="rgb(244,12,25)" rx="2" ry="2" />
+<text  x="1047.24" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (25,062,650 period weight, 0.91%)</title><rect x="622.0" y="501" width="10.7" height="15.0" fill="rgb(235,138,15)" rx="2" ry="2" />
+<text  x="624.97" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::arcs (155,388,430 period weight, 5.63%)</title><rect x="539.4" y="469" width="66.5" height="15.0" fill="rgb(208,100,9)" rx="2" ry="2" />
+<text  x="542.45" y="479.5" >rgn::Mo..</text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (10,025,060 period weight, 0.36%)</title><rect x="892.1" y="501" width="4.2" height="15.0" fill="rgb(248,71,51)" rx="2" ry="2" />
+<text  x="895.05" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Session::acknowledge (165,413,490 period weight, 5.99%)</title><rect x="170.8" y="661" width="70.7" height="15.0" fill="rgb(226,21,54)" rx="2" ry="2" />
+<text  x="173.76" y="671.5" >rgn::(a..</text>
+</g>
+<g >
+<title>rgn::incremental_detail::(anonymous namespace)::LpaStar::RepairSession (7,518,795 period weight, 0.27%)</title><rect x="282.2" y="453" width="3.2" height="15.0" fill="rgb(218,23,27)" rx="2" ry="2" />
+<text  x="285.23" y="463.5" ></text>
+</g>
+<g >
+<title>std::_Hashtable&lt;unsigned long, std::pair&lt;unsigned long const, unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::find (10,025,060 period weight, 0.36%)</title><rect x="633.8" y="501" width="4.2" height="15.0" fill="rgb(228,221,18)" rx="2" ry="2" />
+<text  x="636.76" y="511.5" ></text>
+</g>
+<g >
+<title>std::isfinite (7,518,795 period weight, 0.27%)</title><rect x="1091.4" y="629" width="3.2" height="15.0" fill="rgb(223,92,29)" rx="2" ry="2" />
+<text  x="1094.40" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::finite (7,518,795 period weight, 0.27%)</title><rect x="510.5" y="437" width="3.2" height="15.0" fill="rgb(216,107,47)" rx="2" ry="2" />
+<text  x="513.51" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar&gt;::queue (70,175,420 period weight, 2.54%)</title><rect x="499.8" y="533" width="30.0" height="15.0" fill="rgb(250,106,45)" rx="2" ry="2" />
+<text  x="502.79" y="543.5" >rg..</text>
+</g>
+<g >
+<title>rgn::mission_detail::selectTransition (10,025,060 period weight, 0.36%)</title><rect x="1022.8" y="597" width="4.3" height="15.0" fill="rgb(219,58,24)" rx="2" ry="2" />
+<text  x="1025.81" y="607.5" ></text>
+</g>
+<g >
+<title>std::unique_ptr&lt;rgn::MovementSequence, std::default_delete&lt;rgn::MovementSequence&gt; &gt;::get (7,518,795 period weight, 0.27%)</title><rect x="869.5" y="565" width="3.3" height="15.0" fill="rgb(254,169,54)" rx="2" ry="2" />
+<text  x="872.55" y="575.5" ></text>
+</g>
+<g >
+<title>rgn::StateMachineBuilder::build (55,137,830 period weight, 2.00%)</title><rect x="35.7" y="661" width="23.6" height="15.0" fill="rgb(216,67,27)" rx="2" ry="2" />
+<text  x="38.72" y="671.5" >r..</text>
+</g>
+<g >
+<title>rgn::RobotJourney::tick (2,476,189,820 period weight, 89.74%)</title><rect x="122.5" y="709" width="1058.9" height="15.0" fill="rgb(216,30,54)" rx="2" ry="2" />
+<text  x="125.53" y="719.5" >rgn::RobotJourney::tick</text>
+</g>
+<g >
+<title>unsigned long rgn_tests::deliverJourney&lt;(anonymous namespace)::Pilot&gt; (2,493,733,675 period weight, 90.37%)</title><rect x="117.2" y="725" width="1066.4" height="15.0" fill="rgb(224,213,10)" rx="2" ry="2" />
+<text  x="120.18" y="735.5" >unsigned long rgn_tests::deliverJourney&lt;(anonymous namespace)::Pilot&gt;</text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_ctor_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Copy_ctor_base (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="421" width="3.2" height="15.0" fill="rgb(220,129,52)" rx="2" ry="2" />
+<text  x="807.17" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::MachineStorage::~MachineStorage (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="37" width="4.3" height="15.0" fill="rgb(205,62,12)" rx="2" ry="2" />
+<text  x="106.24" y="47.5" ></text>
+</g>
+<g >
+<title>std::enable_if&lt;__and_v&lt;std::__not_&lt;std::is_same&lt;std::optional&lt;rgn::MovementCommand&gt;, std::remove_cv&lt;std::remove_reference&lt;rgn::MovementCommand&gt;::type&gt;::type&gt; &gt;, std::__not_&lt;std::__and_&lt;std::is_scalar&lt;rgn::MovementCommand&gt;, std::is_same&lt;rgn::MovementCommand, std::decay&lt;rgn::MovementCommand&gt;::type&gt; &gt; &gt;, std::is_constructible&lt;rgn::MovementCommand, rgn::MovementCommand&gt;, std::is_assignable&lt;rgn::MovementCommand&amp;, rgn::MovementCommand&gt; &gt;, std::optional&lt;rgn::MovementCommand&gt;&amp;&gt;::type std::optional&lt;rgn::MovementCommand&gt;::operator=&lt;rgn::MovementCommand&gt; (7,518,795 period weight, 0.27%)</title><rect x="934.9" y="581" width="3.2" height="15.0" fill="rgb(235,151,47)" rx="2" ry="2" />
+<text  x="937.92" y="591.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::controls (10,025,060 period weight, 0.36%)</title><rect x="369.0" y="453" width="4.3" height="15.0" fill="rgb(251,144,27)" rx="2" ry="2" />
+<text  x="372.04" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::issue (40,100,240 period weight, 1.45%)</title><rect x="928.5" y="597" width="17.1" height="15.0" fill="rgb(245,69,26)" rx="2" ry="2" />
+<text  x="931.49" y="607.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sampleInWorld (10,025,060 period weight, 0.36%)</title><rect x="594.1" y="373" width="4.3" height="15.0" fill="rgb(216,194,37)" rx="2" ry="2" />
+<text  x="597.11" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::Key::~Key (7,518,795 period weight, 0.27%)</title><rect x="496.6" y="517" width="3.2" height="15.0" fill="rgb(210,81,50)" rx="2" ry="2" />
+<text  x="499.58" y="527.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_base&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Variant_base (10,025,060 period weight, 0.36%)</title><rect x="531.9" y="485" width="4.3" height="15.0" fill="rgb(213,108,46)" rx="2" ry="2" />
+<text  x="534.94" y="495.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_ctor_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_Move_ctor_base (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="245" width="4.3" height="15.0" fill="rgb(241,20,1)" rx="2" ry="2" />
+<text  x="479.21" y="255.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;std::__detail::_Node_iterator&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false, false&gt;, bool&gt; std::_Hashtable&lt;unsigned long, std::pair&lt;unsigned long const, unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::_M_emplace&lt;unsigned long&amp;, unsigned long const&amp;&gt; (17,543,855 period weight, 0.64%)</title><rect x="648.8" y="501" width="7.5" height="15.0" fill="rgb(223,127,6)" rx="2" ry="2" />
+<text  x="651.76" y="511.5" ></text>
+</g>
+<g >
+<title>decltype (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="213" width="4.3" height="15.0" fill="rgb(243,18,13)" rx="2" ry="2" />
+<text  x="479.21" y="223.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::RobotJourney&gt;::_M_reset (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="661" width="10.7" height="15.0" fill="rgb(225,105,33)" rx="2" ry="2" />
+<text  x="101.96" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (12,531,325 period weight, 0.45%)</title><rect x="437.6" y="389" width="5.4" height="15.0" fill="rgb(230,188,7)" rx="2" ry="2" />
+<text  x="440.63" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::Aabb::fromCorners (7,518,795 period weight, 0.27%)</title><rect x="570.5" y="341" width="3.2" height="15.0" fill="rgb(206,114,50)" rx="2" ry="2" />
+<text  x="573.53" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::describe (12,531,325 period weight, 0.45%)</title><rect x="317.6" y="549" width="5.4" height="15.0" fill="rgb(247,29,36)" rx="2" ry="2" />
+<text  x="320.59" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (298,245,535 period weight, 10.81%)</title><rect x="671.3" y="549" width="127.5" height="15.0" fill="rgb(243,106,25)" rx="2" ry="2" />
+<text  x="674.27" y="559.5" >rgn::incremental..</text>
+</g>
+<g >
+<title>std::__detail::_MakeUniq&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar&gt;::__single_object std::make_unique&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar, std::shared_ptr&lt;rgn::RevisableSearchGraph const&gt;, rgn::IncrementalSearchRequest&amp;, rgn::IncrementalSearchLimits&amp;, rgn::WorkBudget&amp;, std::pmr::memory_resource&amp;&gt; (10,025,060 period weight, 0.36%)</title><rect x="282.2" y="469" width="4.3" height="15.0" fill="rgb(244,217,36)" rx="2" ry="2" />
+<text  x="285.23" y="479.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::ExecutionProposal&gt;::_Optional_payload_base&lt;rgn::ExecutionProposal&gt; (7,518,795 period weight, 0.27%)</title><rect x="984.2" y="565" width="3.2" height="15.0" fill="rgb(241,225,28)" rx="2" ry="2" />
+<text  x="987.22" y="575.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::MovementSearchGraph::run&lt;rgn::MovementSearchGraph::presence (7,518,795 period weight, 0.27%)</title><rect x="775.2" y="501" width="3.2" height="15.0" fill="rgb(253,162,37)" rx="2" ry="2" />
+<text  x="778.23" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::(anonymous namespace)::planOrAdmit (1,215,538,525 period weight, 44.05%)</title><rect x="305.8" y="629" width="519.8" height="15.0" fill="rgb(252,141,34)" rx="2" ry="2" />
+<text  x="308.80" y="639.5" >rgn::mission_detail::(anonymous namespace)::planOrAdmit</text>
+</g>
+<g >
+<title>void std::destroy_at&lt;rgn::mission_detail::RobotStorage&gt; (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="469" width="10.7" height="15.0" fill="rgb(225,33,51)" rx="2" ry="2" />
+<text  x="101.96" y="479.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt;::construct&lt;rgn::incremental_detail::ConsistentNode, rgn::incremental_detail::ConsistentNode&gt; (12,531,325 period weight, 0.45%)</title><rect x="475.1" y="501" width="5.4" height="15.0" fill="rgb(250,209,28)" rx="2" ry="2" />
+<text  x="478.14" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::IncrementalSearchRegistry::create (17,543,855 period weight, 0.64%)</title><rect x="281.2" y="565" width="7.5" height="15.0" fill="rgb(235,192,15)" rx="2" ry="2" />
+<text  x="284.15" y="575.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (15,037,590 period weight, 0.54%)</title><rect x="362.6" y="453" width="6.4" height="15.0" fill="rgb(243,133,10)" rx="2" ry="2" />
+<text  x="365.61" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (17,543,855 period weight, 0.64%)</title><rect x="489.1" y="517" width="7.5" height="15.0" fill="rgb(209,54,38)" rx="2" ry="2" />
+<text  x="492.07" y="527.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_storage&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_M_reset (10,025,060 period weight, 0.36%)</title><rect x="506.2" y="341" width="4.3" height="15.0" fill="rgb(207,84,42)" rx="2" ry="2" />
+<text  x="509.22" y="351.5" ></text>
+</g>
+<g >
+<title>std::_Function_handler&lt;std::unique_ptr&lt;rgn::IncrementalSearchSession, std::default_delete&lt;rgn::IncrementalSearchSession&gt; &gt;  (12,531,325 period weight, 0.45%)</title><rect x="282.2" y="533" width="5.4" height="15.0" fill="rgb(220,142,22)" rx="2" ry="2" />
+<text  x="285.23" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::coherent (15,037,590 period weight, 0.54%)</title><rect x="189.0" y="613" width="6.4" height="15.0" fill="rgb(232,44,14)" rx="2" ry="2" />
+<text  x="191.98" y="623.5" ></text>
+</g>
+<g >
+<title>decltype (7,518,795 period weight, 0.27%)</title><rect x="507.3" y="325" width="3.2" height="15.0" fill="rgb(250,138,2)" rx="2" ry="2" />
+<text  x="510.29" y="335.5" ></text>
+</g>
+<g >
+<title>rgn::Robot::advance (22,556,385 period weight, 0.82%)</title><rect x="65.7" y="709" width="9.7" height="15.0" fill="rgb(232,52,51)" rx="2" ry="2" />
+<text  x="68.73" y="719.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (137,844,575 period weight, 5.00%)</title><rect x="335.8" y="517" width="59.0" height="15.0" fill="rgb(233,225,40)" rx="2" ry="2" />
+<text  x="338.81" y="527.5" >rgn::p..</text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::MovementCommand, true, false, false&gt;::_Optional_payload_base (7,518,795 period weight, 0.27%)</title><rect x="998.2" y="453" width="3.2" height="15.0" fill="rgb(222,28,30)" rx="2" ry="2" />
+<text  x="1001.16" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (60,150,360 period weight, 2.18%)</title><rect x="949.9" y="581" width="25.7" height="15.0" fill="rgb(237,152,12)" rx="2" ry="2" />
+<text  x="952.93" y="591.5" >r..</text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (25,062,650 period weight, 0.91%)</title><rect x="377.6" y="469" width="10.7" height="15.0" fill="rgb(246,93,29)" rx="2" ry="2" />
+<text  x="380.61" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (15,037,590 period weight, 0.54%)</title><rect x="718.4" y="357" width="6.5" height="15.0" fill="rgb(244,38,2)" rx="2" ry="2" />
+<text  x="721.43" y="367.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::resolveTransition (10,025,060 period weight, 0.36%)</title><rect x="45.4" y="629" width="4.3" height="15.0" fill="rgb(225,6,28)" rx="2" ry="2" />
+<text  x="48.37" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::~BinaryCost (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="517" width="3.2" height="15.0" fill="rgb(248,164,11)" rx="2" ry="2" />
+<text  x="807.17" y="527.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base_impl&lt;rgn::NavigationBuilder, std::_Optional_base&lt;rgn::NavigationBuilder, false, false&gt; &gt;::_M_reset (7,518,795 period weight, 0.27%)</title><rect x="277.9" y="549" width="3.3" height="15.0" fill="rgb(217,159,28)" rx="2" ry="2" />
+<text  x="280.94" y="559.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::ExecutionProposal, false, false&gt;::_Optional_base&lt;rgn::ExecutionProposal, false&gt; (10,025,060 period weight, 0.36%)</title><rect x="984.2" y="613" width="4.3" height="15.0" fill="rgb(225,44,44)" rx="2" ry="2" />
+<text  x="987.22" y="623.5" ></text>
+</g>
+<g >
+<title>std::function&lt;std::unique_ptr&lt;rgn::IncrementalSearchSession, std::default_delete&lt;rgn::IncrementalSearchSession&gt; &gt;  (12,531,325 period weight, 0.45%)</title><rect x="282.2" y="549" width="5.4" height="15.0" fill="rgb(223,118,7)" rx="2" ry="2" />
+<text  x="285.23" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::arcs (175,438,550 period weight, 6.36%)</title><rect x="674.5" y="501" width="75.0" height="15.0" fill="rgb(242,157,49)" rx="2" ry="2" />
+<text  x="677.49" y="511.5" >rgn::Mov..</text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::bounds (67,669,155 period weight, 2.45%)</title><rect x="706.6" y="405" width="29.0" height="15.0" fill="rgb(245,183,12)" rx="2" ry="2" />
+<text  x="709.64" y="415.5" >rg..</text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_base&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_Variant_base (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="293" width="4.3" height="15.0" fill="rgb(206,194,7)" rx="2" ry="2" />
+<text  x="479.21" y="303.5" ></text>
+</g>
+<g >
+<title>void std::_Optional_base_impl&lt;rgn::MovementCommand, std::_Optional_base&lt;rgn::MovementCommand, false, false&gt; &gt;::_M_construct&lt;rgn::MovementCommand&gt; (7,518,795 period weight, 0.27%)</title><rect x="934.9" y="565" width="3.2" height="15.0" fill="rgb(228,5,43)" rx="2" ry="2" />
+<text  x="937.92" y="575.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;(anonymous namespace)::Effect, std::allocator&lt;(anonymous namespace)::Effect&gt; &gt;::push_back (10,025,060 period weight, 0.36%)</title><rect x="1177.1" y="677" width="4.3" height="15.0" fill="rgb(244,58,44)" rx="2" ry="2" />
+<text  x="1180.14" y="687.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (20,050,120 period weight, 0.73%)</title><rect x="99.0" y="309" width="8.5" height="15.0" fill="rgb(223,88,44)" rx="2" ry="2" />
+<text  x="101.96" y="319.5" ></text>
+</g>
+<g >
+<title>void std::vector&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt;::_M_realloc_insert&lt;rgn::incremental_detail::ConsistentNode&gt; (25,062,650 period weight, 0.91%)</title><rect x="469.8" y="517" width="10.7" height="15.0" fill="rgb(254,229,49)" rx="2" ry="2" />
+<text  x="472.78" y="527.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_ctor_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Move_ctor_base (10,025,060 period weight, 0.36%)</title><rect x="506.2" y="389" width="4.3" height="15.0" fill="rgb(208,92,34)" rx="2" ry="2" />
+<text  x="509.22" y="399.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::incremental_detail::ConsistentNode*, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt; (7,518,795 period weight, 0.27%)</title><rect x="661.6" y="485" width="3.2" height="15.0" fill="rgb(240,144,33)" rx="2" ry="2" />
+<text  x="664.63" y="495.5" ></text>
+</g>
+<g >
+<title>void std::_Optional_payload_base&lt;rgn::MovementCommand&gt;::_M_construct&lt;rgn::MovementCommand&gt; (7,518,795 period weight, 0.27%)</title><rect x="1036.7" y="581" width="3.3" height="15.0" fill="rgb(218,135,28)" rx="2" ry="2" />
+<text  x="1039.74" y="591.5" ></text>
+</g>
+<g >
+<title>void std::destroy_at&lt;rgn::mission_detail::MachineStorage&gt; (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="53" width="4.3" height="15.0" fill="rgb(237,132,34)" rx="2" ry="2" />
+<text  x="106.24" y="63.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (7,518,795 period weight, 0.27%)</title><rect x="688.4" y="373" width="3.2" height="15.0" fill="rgb(220,111,40)" rx="2" ry="2" />
+<text  x="691.42" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (57,644,095 period weight, 2.09%)</title><rect x="351.9" y="485" width="24.6" height="15.0" fill="rgb(207,162,21)" rx="2" ry="2" />
+<text  x="354.89" y="495.5" >r..</text>
+</g>
+<g >
+<title>rgn::incremental_detail::operator&lt; (27,568,915 period weight, 1.00%)</title><rect x="798.8" y="549" width="11.8" height="15.0" fill="rgb(228,13,31)" rx="2" ry="2" />
+<text  x="801.81" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::Robot::pendingMovement (10,025,060 period weight, 0.36%)</title><rect x="250.1" y="661" width="4.3" height="15.0" fill="rgb(219,67,52)" rx="2" ry="2" />
+<text  x="253.07" y="671.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::RobotJourney&gt;::~optional (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="709" width="10.7" height="15.0" fill="rgb(253,149,9)" rx="2" ry="2" />
+<text  x="101.96" y="719.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (15,037,590 period weight, 0.54%)</title><rect x="781.7" y="501" width="6.4" height="15.0" fill="rgb(241,158,26)" rx="2" ry="2" />
+<text  x="784.66" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (35,087,710 period weight, 1.27%)</title><rect x="432.3" y="421" width="15.0" height="15.0" fill="rgb(214,42,42)" rx="2" ry="2" />
+<text  x="435.27" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::sum (12,531,325 period weight, 0.45%)</title><rect x="638.0" y="517" width="5.4" height="15.0" fill="rgb(223,123,2)" rx="2" ry="2" />
+<text  x="641.05" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::velocities (15,037,590 period weight, 0.54%)</title><rect x="909.2" y="533" width="6.4" height="15.0" fill="rgb(236,47,27)" rx="2" ry="2" />
+<text  x="912.20" y="543.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::MovementCommand&gt;::operator (7,518,795 period weight, 0.27%)</title><rect x="235.1" y="629" width="3.2" height="15.0" fill="rgb(228,63,9)" rx="2" ry="2" />
+<text  x="238.07" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (22,556,385 period weight, 0.82%)</title><rect x="959.6" y="533" width="9.6" height="15.0" fill="rgb(251,219,31)" rx="2" ry="2" />
+<text  x="962.57" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::sampleMovement (62,656,625 period weight, 2.27%)</title><rect x="196.5" y="613" width="26.8" height="15.0" fill="rgb(238,4,12)" rx="2" ry="2" />
+<text  x="199.49" y="623.5" >r..</text>
+</g>
+<g >
+<title>std::enable_if&lt;std::is_convertible&lt;decltype  (7,518,795 period weight, 0.27%)</title><rect x="391.5" y="501" width="3.3" height="15.0" fill="rgb(217,54,54)" rx="2" ry="2" />
+<text  x="394.54" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::selectPlanarDrive (90,225,540 period weight, 3.27%)</title><rect x="1122.5" y="661" width="38.6" height="15.0" fill="rgb(214,90,37)" rx="2" ry="2" />
+<text  x="1125.48" y="671.5" >rgn..</text>
+</g>
+<g >
+<title>std::unique_ptr&lt;rgn::IncrementalSearchSession, std::default_delete&lt;rgn::IncrementalSearchSession&gt; &gt; std::__invoke_impl&lt;std::unique_ptr&lt;rgn::IncrementalSearchSession, std::default_delete&lt;rgn::IncrementalSearchSession&gt; &gt;, std::unique_ptr&lt;rgn::IncrementalSearchSession, std::default_delete&lt;rgn::IncrementalSearchSession&gt; &gt;  (12,531,325 period weight, 0.45%)</title><rect x="282.2" y="501" width="5.4" height="15.0" fill="rgb(212,175,29)" rx="2" ry="2" />
+<text  x="285.23" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::arcs (162,907,225 period weight, 5.90%)</title><rect x="538.4" y="517" width="69.6" height="15.0" fill="rgb(205,98,12)" rx="2" ry="2" />
+<text  x="541.37" y="527.5" >rgn::Mo..</text>
+</g>
+<g >
+<title>rgn::RobotMovementProposal::~RobotMovementProposal (7,518,795 period weight, 0.27%)</title><rect x="1001.4" y="645" width="3.2" height="15.0" fill="rgb(247,25,14)" rx="2" ry="2" />
+<text  x="1004.37" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::controls (12,531,325 period weight, 0.45%)</title><rect x="160.0" y="645" width="5.4" height="15.0" fill="rgb(242,167,13)" rx="2" ry="2" />
+<text  x="163.05" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode* std::uninitialized_construct_using_allocator&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt;, rgn::incremental_detail::ConsistentNode&gt; (7,518,795 period weight, 0.27%)</title><rect x="658.4" y="421" width="3.2" height="15.0" fill="rgb(240,83,47)" rx="2" ry="2" />
+<text  x="661.41" y="431.5" ></text>
+</g>
+<g >
+<title>decltype (7,518,795 period weight, 0.27%)</title><rect x="658.4" y="405" width="3.2" height="15.0" fill="rgb(239,97,17)" rx="2" ry="2" />
+<text  x="661.41" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (12,531,325 period weight, 0.45%)</title><rect x="1112.8" y="629" width="5.4" height="15.0" fill="rgb(218,202,18)" rx="2" ry="2" />
+<text  x="1115.83" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::(anonymous namespace)::LpaStar::~LpaStar (20,050,120 period weight, 0.73%)</title><rect x="835.2" y="421" width="8.6" height="15.0" fill="rgb(213,15,21)" rx="2" ry="2" />
+<text  x="838.25" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::coherent (25,062,650 period weight, 0.91%)</title><rect x="862.0" y="613" width="10.8" height="15.0" fill="rgb(205,152,54)" rx="2" ry="2" />
+<text  x="865.04" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::issue (52,631,565 period weight, 1.91%)</title><rect x="926.3" y="613" width="22.6" height="15.0" fill="rgb(254,70,47)" rx="2" ry="2" />
+<text  x="929.35" y="623.5" >r..</text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_Copy_assign_base (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="261" width="4.3" height="15.0" fill="rgb(238,41,10)" rx="2" ry="2" />
+<text  x="479.21" y="271.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode* std::uninitialized_construct_using_allocator&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt;, rgn::incremental_detail::ConsistentNode&gt; (12,531,325 period weight, 0.45%)</title><rect x="475.1" y="469" width="5.4" height="15.0" fill="rgb(205,151,44)" rx="2" ry="2" />
+<text  x="478.14" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::compileActionBindings (15,037,590 period weight, 0.54%)</title><rect x="49.7" y="629" width="6.4" height="15.0" fill="rgb(214,121,52)" rx="2" ry="2" />
+<text  x="52.65" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::RobotStorage::~RobotStorage (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="453" width="10.7" height="15.0" fill="rgb(241,78,12)" rx="2" ry="2" />
+<text  x="101.96" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3 rgn::movement_detail::(anonymous namespace)::evaluate&lt;3ul&gt; (7,518,795 period weight, 0.27%)</title><rect x="377.6" y="453" width="3.2" height="15.0" fill="rgb(206,109,3)" rx="2" ry="2" />
+<text  x="380.61" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Session::advanceImpl (1,205,513,465 period weight, 43.69%)</title><rect x="310.1" y="597" width="515.5" height="15.0" fill="rgb(220,158,29)" rx="2" ry="2" />
+<text  x="313.09" y="607.5" >rgn::(anonymous namespace)::Session::advanceImpl</text>
+</g>
+<g >
+<title>rgn::incremental_detail::Distance::~Distance (10,025,060 period weight, 0.36%)</title><rect x="506.2" y="485" width="4.3" height="15.0" fill="rgb(220,79,25)" rx="2" ry="2" />
+<text  x="509.22" y="495.5" ></text>
+</g>
+<g >
+<title>__gnu_cxx::__normal_iterator&lt;rgn::mission_detail::StateEntry*, std::vector&lt;rgn::mission_detail::StateEntry, std::pmr::polymorphic_allocator&lt;rgn::mission_detail::StateEntry&gt; &gt; &gt; std::ranges::__sort_fn::operator (7,518,795 period weight, 0.27%)</title><rect x="42.2" y="597" width="3.2" height="15.0" fill="rgb(207,109,45)" rx="2" ry="2" />
+<text  x="45.15" y="607.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::Distance::~Distance (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="533" width="3.2" height="15.0" fill="rgb(246,0,40)" rx="2" ry="2" />
+<text  x="807.17" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Session::settle (7,518,795 period weight, 0.27%)</title><rect x="847.0" y="629" width="3.3" height="15.0" fill="rgb(225,6,6)" rx="2" ry="2" />
+<text  x="850.04" y="639.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_storage&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Variant_storage (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="405" width="3.2" height="15.0" fill="rgb(253,65,23)" rx="2" ry="2" />
+<text  x="807.17" y="415.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::InstanceStorage::~InstanceStorage (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="197" width="4.3" height="15.0" fill="rgb(240,145,35)" rx="2" ry="2" />
+<text  x="106.24" y="207.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode::ConsistentNode (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="357" width="4.3" height="15.0" fill="rgb(239,138,29)" rx="2" ry="2" />
+<text  x="479.21" y="367.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::ExecutionProposal, true, false, false&gt;::_Optional_payload_base&lt;rgn::ExecutionProposal&gt; (10,025,060 period weight, 0.36%)</title><rect x="984.2" y="581" width="4.3" height="15.0" fill="rgb(218,138,21)" rx="2" ry="2" />
+<text  x="987.22" y="591.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::MovementSearchGraph::run&lt;rgn::MovementSearchGraph::presence (10,025,060 period weight, 0.36%)</title><rect x="818.1" y="533" width="4.3" height="15.0" fill="rgb(231,90,52)" rx="2" ry="2" />
+<text  x="821.10" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::~NavigationBuilder (7,518,795 period weight, 0.27%)</title><rect x="277.9" y="501" width="3.3" height="15.0" fill="rgb(206,206,3)" rx="2" ry="2" />
+<text  x="280.94" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::arcs (170,426,020 period weight, 6.18%)</title><rect x="675.6" y="485" width="72.8" height="15.0" fill="rgb(229,143,21)" rx="2" ry="2" />
+<text  x="678.56" y="495.5" >rgn::Mov..</text>
+</g>
+<g >
+<title>decltype (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="437" width="4.3" height="15.0" fill="rgb(214,100,27)" rx="2" ry="2" />
+<text  x="479.21" y="447.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::SearchArc, std::pmr::polymorphic_allocator&lt;rgn::SearchArc&gt; &gt;::push_back (10,025,060 period weight, 0.36%)</title><rect x="678.8" y="405" width="4.3" height="15.0" fill="rgb(206,149,8)" rx="2" ry="2" />
+<text  x="681.77" y="415.5" ></text>
+</g>
+<g >
+<title>std::unordered_map&lt;unsigned long, unsigned long, std::hash&lt;unsigned long&gt;, std::equal_to&lt;unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt; &gt;::find (7,518,795 period weight, 0.27%)</title><rect x="793.5" y="533" width="3.2" height="15.0" fill="rgb(241,154,54)" rx="2" ry="2" />
+<text  x="796.45" y="543.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_ptr_inplace&lt;rgn::mission_detail::RobotStorage, rgn::SharedResourceAllocator&lt;rgn::mission_detail::RobotStorage&gt;,  (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="533" width="10.7" height="15.0" fill="rgb(253,8,20)" rx="2" ry="2" />
+<text  x="101.96" y="543.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::mission_detail::InstanceStorage&gt; (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="229" width="4.3" height="15.0" fill="rgb(235,125,41)" rx="2" ry="2" />
+<text  x="106.24" y="239.5" ></text>
+</g>
+<g >
+<title>rgn::MissionInstance::receiveAction (12,531,325 period weight, 0.45%)</title><rect x="825.6" y="629" width="5.4" height="15.0" fill="rgb(220,222,41)" rx="2" ry="2" />
+<text  x="828.60" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predict (32,581,445 period weight, 1.18%)</title><rect x="552.3" y="389" width="13.9" height="15.0" fill="rgb(245,138,1)" rx="2" ry="2" />
+<text  x="555.31" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::~BinaryCost (10,025,060 period weight, 0.36%)</title><rect x="506.2" y="469" width="4.3" height="15.0" fill="rgb(234,65,19)" rx="2" ry="2" />
+<text  x="509.22" y="479.5" ></text>
+</g>
+<g >
+<title>void rgn::(anonymous namespace)::changeSetup&lt;rgn::StateMachineBuilder::build (55,137,830 period weight, 2.00%)</title><rect x="35.7" y="677" width="23.6" height="15.0" fill="rgb(217,205,28)" rx="2" ry="2" />
+<text  x="38.72" y="687.5" >v..</text>
+</g>
+<g >
+<title>std::unique_ptr&lt;rgn::MovementSequence, std::default_delete&lt;rgn::MovementSequence&gt; &gt;::get (7,518,795 period weight, 0.27%)</title><rect x="942.4" y="549" width="3.2" height="15.0" fill="rgb(234,56,19)" rx="2" ry="2" />
+<text  x="945.43" y="559.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::ExecutionProposal&gt;::_Optional_payload_base (12,531,325 period weight, 0.45%)</title><rect x="996.0" y="565" width="5.4" height="15.0" fill="rgb(222,228,28)" rx="2" ry="2" />
+<text  x="999.01" y="575.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar&gt;::key (15,037,590 period weight, 0.54%)</title><rect x="480.5" y="549" width="6.4" height="15.0" fill="rgb(237,203,19)" rx="2" ry="2" />
+<text  x="483.50" y="559.5" ></text>
+</g>
+<g >
+<title>double rgn::movement_detail::(anonymous namespace)::boxNorm&lt;3ul&gt; (10,025,060 period weight, 0.36%)</title><rect x="346.5" y="453" width="4.3" height="15.0" fill="rgb(252,211,39)" rx="2" ry="2" />
+<text  x="349.53" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (75,187,950 period weight, 2.72%)</title><rect x="887.8" y="549" width="32.1" height="15.0" fill="rgb(248,197,48)" rx="2" ry="2" />
+<text  x="890.77" y="559.5" >rg..</text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::mission_detail::MachineStorage const&gt;::~shared_ptr (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="181" width="4.3" height="15.0" fill="rgb(217,51,36)" rx="2" ry="2" />
+<text  x="106.24" y="191.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::ExecutionProposal&gt;::optional (12,531,325 period weight, 0.45%)</title><rect x="996.0" y="629" width="5.4" height="15.0" fill="rgb(225,131,20)" rx="2" ry="2" />
+<text  x="999.01" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::Robot::nextAction (1,340,851,775 period weight, 48.59%)</title><rect x="271.5" y="661" width="573.4" height="15.0" fill="rgb(208,176,32)" rx="2" ry="2" />
+<text  x="274.51" y="671.5" >rgn::Robot::nextAction</text>
+</g>
+<g >
+<title>std::optional&lt;rgn::ExecutionProposal&gt;::~optional (7,518,795 period weight, 0.27%)</title><rect x="1001.4" y="629" width="3.2" height="15.0" fill="rgb(241,65,41)" rx="2" ry="2" />
+<text  x="1004.37" y="639.5" ></text>
+</g>
+<g >
+<title>std::unique_ptr&lt;rgn::NavigationSession, std::default_delete&lt;rgn::NavigationSession&gt; &gt;::~unique_ptr (25,062,650 period weight, 0.91%)</title><rect x="833.1" y="517" width="10.7" height="15.0" fill="rgb(208,212,15)" rx="2" ry="2" />
+<text  x="836.11" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode&amp; std::vector&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt;::emplace_back&lt;rgn::incremental_detail::ConsistentNode&gt; (25,062,650 period weight, 0.91%)</title><rect x="656.3" y="517" width="10.7" height="15.0" fill="rgb(223,229,20)" rx="2" ry="2" />
+<text  x="659.27" y="527.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_ptr_inplace&lt;rgn::mission_detail::InstanceStorage, rgn::SharedResourceAllocator&lt;rgn::mission_detail::InstanceStorage&gt;,  (20,050,120 period weight, 0.73%)</title><rect x="99.0" y="277" width="8.5" height="15.0" fill="rgb(250,46,38)" rx="2" ry="2" />
+<text  x="101.96" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::controls (12,531,325 period weight, 0.45%)</title><rect x="724.9" y="357" width="5.3" height="15.0" fill="rgb(248,75,4)" rx="2" ry="2" />
+<text  x="727.86" y="367.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;double, double&gt; std::minmax&lt;double&gt; (12,531,325 period weight, 0.45%)</title><rect x="719.5" y="341" width="5.4" height="15.0" fill="rgb(210,141,1)" rx="2" ry="2" />
+<text  x="722.50" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::operator* (12,531,325 period weight, 0.45%)</title><rect x="1104.3" y="661" width="5.3" height="15.0" fill="rgb(251,195,5)" rx="2" ry="2" />
+<text  x="1107.26" y="671.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr_access&lt;rgn::mission_detail::RobotNavigationAttempt,  (7,518,795 period weight, 0.27%)</title><rect x="1007.8" y="645" width="3.2" height="15.0" fill="rgb(210,6,36)" rx="2" ry="2" />
+<text  x="1010.80" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::SearchSourceStatus rgn::MovementSearchGraph::run&lt;rgn::MovementSearchGraph::arcs (177,944,815 period weight, 6.45%)</title><rect x="674.5" y="517" width="76.1" height="15.0" fill="rgb(239,86,47)" rx="2" ry="2" />
+<text  x="677.49" y="527.5" >rgn::Sea..</text>
+</g>
+<g >
+<title>rgn::ExecutionProposal::ExecutionProposal (10,025,060 period weight, 0.36%)</title><rect x="997.1" y="517" width="4.3" height="15.0" fill="rgb(222,154,52)" rx="2" ry="2" />
+<text  x="1000.08" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (12,531,325 period weight, 0.45%)</title><rect x="594.1" y="389" width="5.4" height="15.0" fill="rgb(249,126,24)" rx="2" ry="2" />
+<text  x="597.11" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::revision (15,037,590 period weight, 0.54%)</title><rect x="781.7" y="485" width="6.4" height="15.0" fill="rgb(224,22,53)" rx="2" ry="2" />
+<text  x="784.66" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::velocities (7,518,795 period weight, 0.27%)</title><rect x="342.2" y="453" width="3.3" height="15.0" fill="rgb(218,106,22)" rx="2" ry="2" />
+<text  x="345.24" y="463.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::MovementCommand&gt;::optional (7,518,795 period weight, 0.27%)</title><rect x="1036.7" y="661" width="3.3" height="15.0" fill="rgb(221,138,33)" rx="2" ry="2" />
+<text  x="1039.74" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (7,518,795 period weight, 0.27%)</title><rect x="428.0" y="421" width="3.2" height="15.0" fill="rgb(252,18,50)" rx="2" ry="2" />
+<text  x="430.98" y="431.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::incremental_detail::ConsistentNode*, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt; (12,531,325 period weight, 0.45%)</title><rect x="838.5" y="341" width="5.3" height="15.0" fill="rgb(252,226,1)" rx="2" ry="2" />
+<text  x="841.47" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (137,844,575 period weight, 5.00%)</title><rect x="335.8" y="533" width="59.0" height="15.0" fill="rgb(206,37,33)" rx="2" ry="2" />
+<text  x="338.81" y="543.5" >rgn::p..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::within (22,556,385 period weight, 0.82%)</title><rect x="1127.8" y="645" width="9.7" height="15.0" fill="rgb(245,203,23)" rx="2" ry="2" />
+<text  x="1130.84" y="655.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::MovementModel const&gt;::shared_ptr (7,518,795 period weight, 0.27%)</title><rect x="183.6" y="613" width="3.2" height="15.0" fill="rgb(243,226,42)" rx="2" ry="2" />
+<text  x="186.62" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::square (10,025,060 period weight, 0.36%)</title><rect x="1131.1" y="629" width="4.2" height="15.0" fill="rgb(238,75,0)" rx="2" ry="2" />
+<text  x="1134.05" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::presence (10,025,060 period weight, 0.36%)</title><rect x="818.1" y="549" width="4.3" height="15.0" fill="rgb(212,173,46)" rx="2" ry="2" />
+<text  x="821.10" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (12,531,325 period weight, 0.45%)</title><rect x="207.2" y="533" width="5.4" height="15.0" fill="rgb(250,151,18)" rx="2" ry="2" />
+<text  x="210.20" y="543.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;rgn::SharedResourceAllocator&lt;rgn::mission_detail::MachineStorage&gt; &gt;::destroy&lt;rgn::mission_detail::MachineStorage&gt; (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="101" width="4.3" height="15.0" fill="rgb(242,1,50)" rx="2" ry="2" />
+<text  x="106.24" y="111.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Session::~Session (25,062,650 period weight, 0.91%)</title><rect x="833.1" y="485" width="10.7" height="15.0" fill="rgb(238,99,50)" rx="2" ry="2" />
+<text  x="836.11" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::PlanarDriveSettings::valid (12,531,325 period weight, 0.45%)</title><rect x="1091.4" y="661" width="5.4" height="15.0" fill="rgb(252,97,5)" rx="2" ry="2" />
+<text  x="1094.40" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode::~ConsistentNode (7,518,795 period weight, 0.27%)</title><rect x="496.6" y="533" width="3.2" height="15.0" fill="rgb(247,10,53)" rx="2" ry="2" />
+<text  x="499.58" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (52,631,565 period weight, 1.91%)</title><rect x="351.9" y="469" width="22.5" height="15.0" fill="rgb(248,76,48)" rx="2" ry="2" />
+<text  x="354.89" y="479.5" >r..</text>
+</g>
+<g >
+<title>std::hypot (12,531,325 period weight, 0.45%)</title><rect x="1042.1" y="661" width="5.4" height="15.0" fill="rgb(209,149,33)" rx="2" ry="2" />
+<text  x="1045.10" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::search_detail::makeLpaStar (12,531,325 period weight, 0.45%)</title><rect x="282.2" y="485" width="5.4" height="15.0" fill="rgb(220,34,41)" rx="2" ry="2" />
+<text  x="285.23" y="495.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Move_assign_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_Move_assign_base (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="277" width="4.3" height="15.0" fill="rgb(240,5,8)" rx="2" ry="2" />
+<text  x="479.21" y="287.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchSpace::inspect (52,631,565 period weight, 1.91%)</title><rect x="428.0" y="469" width="22.5" height="15.0" fill="rgb(233,98,36)" rx="2" ry="2" />
+<text  x="430.98" y="479.5" >r..</text>
+</g>
+<g >
+<title>rgn::movement_detail::controls (10,025,060 period weight, 0.36%)</title><rect x="384.0" y="453" width="4.3" height="15.0" fill="rgb(251,58,3)" rx="2" ry="2" />
+<text  x="387.04" y="463.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sampleInWorld (7,518,795 period weight, 0.27%)</title><rect x="443.0" y="389" width="3.2" height="15.0" fill="rgb(231,185,6)" rx="2" ry="2" />
+<text  x="445.99" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (50,125,300 period weight, 1.82%)</title><rect x="428.0" y="453" width="21.4" height="15.0" fill="rgb(207,32,37)" rx="2" ry="2" />
+<text  x="430.98" y="463.5" >r..</text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::compare (7,518,795 period weight, 0.27%)</title><rect x="807.4" y="501" width="3.2" height="15.0" fill="rgb(228,144,17)" rx="2" ry="2" />
+<text  x="810.38" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sample (72,681,685 period weight, 2.63%)</title><rect x="134.3" y="677" width="31.1" height="15.0" fill="rgb(253,62,3)" rx="2" ry="2" />
+<text  x="137.32" y="687.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ValidatingSink::offer (145,363,370 period weight, 5.27%)</title><rect x="541.6" y="437" width="62.2" height="15.0" fill="rgb(214,172,53)" rx="2" ry="2" />
+<text  x="544.59" y="447.5" >rgn::(..</text>
+</g>
+<g >
+<title>rgn::movement_detail::Trajectory::sample (57,644,095 period weight, 2.09%)</title><rect x="197.6" y="597" width="24.6" height="15.0" fill="rgb(232,17,10)" rx="2" ry="2" />
+<text  x="200.56" y="607.5" >r..</text>
+</g>
+<g >
+<title>rgn::Robot::advance (27,568,915 period weight, 1.00%)</title><rect x="1021.7" y="645" width="11.8" height="15.0" fill="rgb(246,105,17)" rx="2" ry="2" />
+<text  x="1024.73" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::ArcProjection::offer (22,556,385 period weight, 0.82%)</title><rect x="541.6" y="421" width="9.6" height="15.0" fill="rgb(230,135,35)" rx="2" ry="2" />
+<text  x="544.59" y="431.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::MovementCommand&gt;::optional (7,518,795 period weight, 0.27%)</title><rect x="998.2" y="501" width="3.2" height="15.0" fill="rgb(208,224,29)" rx="2" ry="2" />
+<text  x="1001.16" y="511.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Copy_ctor_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Copy_ctor_base (10,025,060 period weight, 0.36%)</title><rect x="506.2" y="373" width="4.3" height="15.0" fill="rgb(233,74,25)" rx="2" ry="2" />
+<text  x="509.22" y="383.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predictReference (30,075,180 period weight, 1.09%)</title><rect x="338.0" y="485" width="12.8" height="15.0" fill="rgb(244,78,4)" rx="2" ry="2" />
+<text  x="340.96" y="495.5" ></text>
+</g>
+<g >
+<title>std::_Hashtable&lt;unsigned long, std::pair&lt;unsigned long const, unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::_Scoped_node::_Scoped_node&lt;unsigned long&amp;, unsigned long const&amp;&gt; (12,531,325 period weight, 0.45%)</title><rect x="649.8" y="485" width="5.4" height="15.0" fill="rgb(225,177,9)" rx="2" ry="2" />
+<text  x="652.84" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar&gt;::queue (32,581,445 period weight, 1.18%)</title><rect x="413.0" y="549" width="13.9" height="15.0" fill="rgb(218,168,9)" rx="2" ry="2" />
+<text  x="415.98" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (7,518,795 period weight, 0.27%)</title><rect x="209.3" y="517" width="3.3" height="15.0" fill="rgb(247,96,5)" rx="2" ry="2" />
+<text  x="212.35" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::Robot::receiveMovement (190,476,140 period weight, 6.90%)</title><rect x="168.6" y="677" width="81.5" height="15.0" fill="rgb(206,206,11)" rx="2" ry="2" />
+<text  x="171.62" y="687.5" >rgn::Robo..</text>
+</g>
+<g >
+<title>rgn_tests::journey::run&lt;(anonymous namespace)::Pilot, (anonymous namespace)::Course, (anonymous namespace)::run (2,756,891,500 period weight, 99.91%)</title><rect x="11.1" y="757" width="1178.9" height="15.0" fill="rgb(232,186,27)" rx="2" ry="2" />
+<text  x="14.07" y="767.5" >rgn_tests::journey::run&lt;(anonymous namespace)::Pilot, (anonymous namespace)::Course, (anonymous namespace)::run</text>
+</g>
+<g >
+<title>std::hypot (12,531,325 period weight, 0.45%)</title><rect x="1112.8" y="613" width="5.4" height="15.0" fill="rgb(218,105,33)" rx="2" ry="2" />
+<text  x="1115.83" y="623.5" ></text>
+</g>
+<g >
+<title>decltype (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="373" width="3.2" height="15.0" fill="rgb(253,183,25)" rx="2" ry="2" />
+<text  x="807.17" y="383.5" ></text>
+</g>
+<g >
+<title>std::shared_ptr&lt;rgn::mission_detail::RobotStorage&gt;::~shared_ptr (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="597" width="10.7" height="15.0" fill="rgb(205,219,18)" rx="2" ry="2" />
+<text  x="101.96" y="607.5" ></text>
+</g>
+<g >
+<title>void std::_Destroy&lt;rgn::mission_detail::MachineStorage&gt; (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="69" width="4.3" height="15.0" fill="rgb(247,63,16)" rx="2" ry="2" />
+<text  x="106.24" y="79.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (7,518,795 period weight, 0.27%)</title><rect x="613.4" y="469" width="3.2" height="15.0" fill="rgb(233,222,48)" rx="2" ry="2" />
+<text  x="616.40" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (12,531,325 period weight, 0.45%)</title><rect x="149.3" y="613" width="5.4" height="15.0" fill="rgb(243,206,12)" rx="2" ry="2" />
+<text  x="152.33" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::prepareActionChange (15,037,590 period weight, 0.54%)</title><rect x="65.7" y="677" width="6.5" height="15.0" fill="rgb(234,114,8)" rx="2" ry="2" />
+<text  x="68.73" y="687.5" ></text>
+</g>
+<g >
+<title>std::pair&lt;double const*, double const*&gt; std::__minmax_element&lt;double const*, __gnu_cxx::__ops::_Iter_less_iter&gt; (7,518,795 period weight, 0.27%)</title><rect x="362.6" y="421" width="3.2" height="15.0" fill="rgb(220,2,9)" rx="2" ry="2" />
+<text  x="365.61" y="431.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode&amp; std::vector&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt;::emplace_back&lt;rgn::incremental_detail::ConsistentNode&gt; (27,568,915 period weight, 1.00%)</title><rect x="468.7" y="533" width="11.8" height="15.0" fill="rgb(226,216,27)" rx="2" ry="2" />
+<text  x="471.71" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::prepareMissionStep (12,531,325 period weight, 0.45%)</title><rect x="1021.7" y="613" width="5.4" height="15.0" fill="rgb(240,74,23)" rx="2" ry="2" />
+<text  x="1024.73" y="623.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;rgn::SharedResourceAllocator&lt;rgn::mission_detail::MachineStorage&gt; &gt;::_S_destroy&lt;rgn::SharedResourceAllocator&lt;rgn::mission_detail::MachineStorage&gt;, rgn::mission_detail::MachineStorage&gt; (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="85" width="4.3" height="15.0" fill="rgb(253,96,14)" rx="2" ry="2" />
+<text  x="106.24" y="95.5" ></text>
+</g>
+<g >
+<title> (7,518,795 period weight, 0.27%)</title><rect x="235.1" y="613" width="3.2" height="15.0" fill="rgb(228,200,40)" rx="2" ry="2" />
+<text  x="238.07" y="623.5" ></text>
+</g>
+<g >
+<title>rgn::prepareMovement (140,350,840 period weight, 5.09%)</title><rect x="684.1" y="421" width="60.1" height="15.0" fill="rgb(245,40,37)" rx="2" ry="2" />
+<text  x="687.13" y="431.5" >rgn::p..</text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::ExecutionProposal, false, false, false&gt;::_Optional_payload_base (12,531,325 period weight, 0.45%)</title><rect x="996.0" y="597" width="5.4" height="15.0" fill="rgb(242,50,45)" rx="2" ry="2" />
+<text  x="999.01" y="607.5" ></text>
+</g>
+<g >
+<title>std::array&lt;rgn::Vec3, 4ul&gt;::operator[] (7,518,795 period weight, 0.27%)</title><rect x="906.0" y="517" width="3.2" height="15.0" fill="rgb(228,125,29)" rx="2" ry="2" />
+<text  x="908.99" y="527.5" ></text>
+</g>
+<g >
+<title>main (2,759,397,765 period weight, 100.00%)</title><rect x="10.0" y="805" width="1180.0" height="15.0" fill="rgb(253,200,46)" rx="2" ry="2" />
+<text  x="13.00" y="815.5" >main</text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::velocities (7,518,795 period weight, 0.27%)</title><rect x="380.8" y="453" width="3.2" height="15.0" fill="rgb(207,72,26)" rx="2" ry="2" />
+<text  x="383.83" y="463.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::ExecutionProposal, false, false, false&gt;::_Optional_payload_base&lt;rgn::ExecutionProposal&gt; (10,025,060 period weight, 0.36%)</title><rect x="984.2" y="597" width="4.3" height="15.0" fill="rgb(210,186,11)" rx="2" ry="2" />
+<text  x="987.22" y="607.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::RobotNavigationAttempt::~RobotNavigationAttempt (25,062,650 period weight, 0.91%)</title><rect x="833.1" y="533" width="10.7" height="15.0" fill="rgb(252,208,37)" rx="2" ry="2" />
+<text  x="836.11" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::MissionInstance::advance (25,062,650 period weight, 0.91%)</title><rect x="1021.7" y="629" width="10.8" height="15.0" fill="rgb(207,223,26)" rx="2" ry="2" />
+<text  x="1024.73" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (10,025,060 period weight, 0.36%)</title><rect x="1138.6" y="645" width="4.2" height="15.0" fill="rgb(218,70,13)" rx="2" ry="2" />
+<text  x="1141.56" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::Distance const&amp; std::min&lt;rgn::incremental_detail::Distance&gt; (7,518,795 period weight, 0.27%)</title><rect x="415.1" y="517" width="3.2" height="15.0" fill="rgb(240,72,47)" rx="2" ry="2" />
+<text  x="418.12" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::revision (12,531,325 period weight, 0.45%)</title><rect x="623.0" y="469" width="5.4" height="15.0" fill="rgb(205,59,44)" rx="2" ry="2" />
+<text  x="626.04" y="479.5" ></text>
+</g>
+<g >
+<title>void std::destroy_at&lt;rgn::mission_detail::InstanceStorage&gt; (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="213" width="4.3" height="15.0" fill="rgb(219,96,46)" rx="2" ry="2" />
+<text  x="106.24" y="223.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::MovementCommand, false, false, false&gt;::_Optional_payload_base (7,518,795 period weight, 0.27%)</title><rect x="1036.7" y="629" width="3.3" height="15.0" fill="rgb(205,36,42)" rx="2" ry="2" />
+<text  x="1039.74" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Session::propose (335,839,510 period weight, 12.17%)</title><rect x="846.0" y="645" width="143.6" height="15.0" fill="rgb(212,88,9)" rx="2" ry="2" />
+<text  x="848.97" y="655.5" >rgn::(anonymous na..</text>
+</g>
+<g >
+<title>void std::__detail::__variant::__raw_idx_visit&lt;std::__detail::__variant::_Move_ctor_base&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_Move_ctor_base (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="229" width="4.3" height="15.0" fill="rgb(209,50,29)" rx="2" ry="2" />
+<text  x="479.21" y="239.5" ></text>
+</g>
+<g >
+<title>void std::allocator_traits&lt;rgn::SharedResourceAllocator&lt;rgn::mission_detail::InstanceStorage&gt; &gt;::_S_destroy&lt;rgn::SharedResourceAllocator&lt;rgn::mission_detail::InstanceStorage&gt;, rgn::mission_detail::InstanceStorage&gt; (10,025,060 period weight, 0.36%)</title><rect x="103.2" y="245" width="4.3" height="15.0" fill="rgb(243,197,12)" rx="2" ry="2" />
+<text  x="106.24" y="255.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::compileClaims (10,025,060 period weight, 0.36%)</title><rect x="18.6" y="661" width="4.3" height="15.0" fill="rgb(205,7,5)" rx="2" ry="2" />
+<text  x="21.57" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::coherent (12,531,325 period weight, 0.45%)</title><rect x="878.1" y="597" width="5.4" height="15.0" fill="rgb(209,149,33)" rx="2" ry="2" />
+<text  x="881.12" y="607.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::MovementCommand, false, false&gt;::_Optional_base (7,518,795 period weight, 0.27%)</title><rect x="1036.7" y="645" width="3.3" height="15.0" fill="rgb(226,128,22)" rx="2" ry="2" />
+<text  x="1039.74" y="655.5" ></text>
+</g>
+<g >
+<title>std::variant&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~variant (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="501" width="3.2" height="15.0" fill="rgb(233,165,0)" rx="2" ry="2" />
+<text  x="807.17" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (80,200,480 period weight, 2.91%)</title><rect x="428.0" y="549" width="34.3" height="15.0" fill="rgb(232,151,22)" rx="2" ry="2" />
+<text  x="430.98" y="559.5" >rg..</text>
+</g>
+<g >
+<title>std::vector&lt;unsigned long, std::pmr::polymorphic_allocator&lt;unsigned long&gt; &gt;::resize (7,518,795 period weight, 0.27%)</title><rect x="19.6" y="645" width="3.3" height="15.0" fill="rgb(248,10,13)" rx="2" ry="2" />
+<text  x="22.65" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::MovementExecution::update (7,518,795 period weight, 0.27%)</title><rect x="931.7" y="581" width="3.2" height="15.0" fill="rgb(227,109,25)" rx="2" ry="2" />
+<text  x="934.71" y="591.5" ></text>
+</g>
+<g >
+<title>rgn::mission_detail::flushRobotReceipt (42,606,505 period weight, 1.54%)</title><rect x="825.6" y="645" width="18.2" height="15.0" fill="rgb(253,124,8)" rx="2" ry="2" />
+<text  x="828.60" y="655.5" ></text>
+</g>
+<g >
+<title>void std::_Optional_payload_base&lt;rgn::MovementCommand&gt;::_M_construct&lt;rgn::MovementCommand&gt; (7,518,795 period weight, 0.27%)</title><rect x="934.9" y="549" width="3.2" height="15.0" fill="rgb(251,32,50)" rx="2" ry="2" />
+<text  x="937.92" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::RobotBuilder::open (50,125,300 period weight, 1.82%)</title><rect x="76.4" y="709" width="21.5" height="15.0" fill="rgb(217,186,34)" rx="2" ry="2" />
+<text  x="79.45" y="719.5" >r..</text>
+</g>
+<g >
+<title>std::pair&lt;double, double&gt; std::minmax&lt;double&gt; (10,025,060 period weight, 0.36%)</title><rect x="362.6" y="437" width="4.3" height="15.0" fill="rgb(253,88,51)" rx="2" ry="2" />
+<text  x="365.61" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::compilePlan (22,556,385 period weight, 0.82%)</title><rect x="18.6" y="677" width="9.6" height="15.0" fill="rgb(225,25,14)" rx="2" ry="2" />
+<text  x="21.57" y="687.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (10,025,060 period weight, 0.36%)</title><rect x="892.1" y="517" width="4.2" height="15.0" fill="rgb(226,127,40)" rx="2" ry="2" />
+<text  x="895.05" y="527.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;unsigned long&gt; rgn::mission_detail::findSlot&lt;rgn::mission_detail::StateEntry, rgn::MissionStateId&gt; (7,518,795 period weight, 0.27%)</title><rect x="46.4" y="613" width="3.3" height="15.0" fill="rgb(212,147,3)" rx="2" ry="2" />
+<text  x="49.44" y="623.5" ></text>
+</g>
+<g >
+<title>std::__shared_ptr&lt;rgn::mission_detail::RobotNavigationAttempt,  (30,075,180 period weight, 1.09%)</title><rect x="831.0" y="629" width="12.8" height="15.0" fill="rgb(206,1,49)" rx="2" ry="2" />
+<text  x="833.96" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::RobotJourney::pendingMovement (10,025,060 period weight, 0.36%)</title><rect x="250.1" y="677" width="4.3" height="15.0" fill="rgb(216,151,42)" rx="2" ry="2" />
+<text  x="253.07" y="687.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (65,162,890 period weight, 2.36%)</title><rect x="707.7" y="389" width="27.9" height="15.0" fill="rgb(221,168,24)" rx="2" ry="2" />
+<text  x="710.71" y="399.5" >r..</text>
+</g>
+<g >
+<title>rgn::detail::operator&lt;=&gt; (7,518,795 period weight, 0.27%)</title><rect x="510.5" y="469" width="3.2" height="15.0" fill="rgb(222,146,18)" rx="2" ry="2" />
+<text  x="513.51" y="479.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt;::construct&lt;rgn::incremental_detail::ConsistentNode, rgn::incremental_detail::ConsistentNode&gt; (12,531,325 period weight, 0.45%)</title><rect x="475.1" y="485" width="5.4" height="15.0" fill="rgb(205,19,27)" rx="2" ry="2" />
+<text  x="478.14" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar&gt;::refresh (421,052,520 period weight, 15.26%)</title><rect x="486.9" y="549" width="180.1" height="15.0" fill="rgb(224,128,9)" rx="2" ry="2" />
+<text  x="489.93" y="559.5" >rgn::incremental_detail..</text>
+</g>
+<g >
+<title>rgn::MovementSearchGraph::presence (7,518,795 period weight, 0.27%)</title><rect x="775.2" y="517" width="3.2" height="15.0" fill="rgb(231,191,46)" rx="2" ry="2" />
+<text  x="778.23" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (22,556,385 period weight, 0.82%)</title><rect x="959.6" y="549" width="9.6" height="15.0" fill="rgb(209,80,37)" rx="2" ry="2" />
+<text  x="962.57" y="559.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (30,075,180 period weight, 1.09%)</title><rect x="831.0" y="581" width="12.8" height="15.0" fill="rgb(223,9,6)" rx="2" ry="2" />
+<text  x="833.96" y="591.5" ></text>
+</g>
+<g >
+<title>std::__shared_count&lt; (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="565" width="10.7" height="15.0" fill="rgb(217,84,6)" rx="2" ry="2" />
+<text  x="101.96" y="575.5" ></text>
+</g>
+<g >
+<title>printf (15,037,590 period weight, 0.54%)</title><rect x="1183.6" y="709" width="6.4" height="15.0" fill="rgb(219,197,24)" rx="2" ry="2" />
+<text  x="1186.57" y="719.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (17,543,855 period weight, 0.64%)</title><rect x="622.0" y="485" width="7.5" height="15.0" fill="rgb(246,177,7)" rx="2" ry="2" />
+<text  x="624.97" y="495.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::operator&lt; (7,518,795 period weight, 0.27%)</title><rect x="807.4" y="533" width="3.2" height="15.0" fill="rgb(235,131,27)" rx="2" ry="2" />
+<text  x="810.38" y="543.5" ></text>
+</g>
+<g >
+<title> (7,518,795 period weight, 0.27%)</title><rect x="869.5" y="581" width="3.3" height="15.0" fill="rgb(215,67,5)" rx="2" ry="2" />
+<text  x="872.55" y="591.5" ></text>
+</g>
+<g >
+<title>std::vector&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt;::~vector (12,531,325 period weight, 0.45%)</title><rect x="838.5" y="357" width="5.3" height="15.0" fill="rgb(240,61,5)" rx="2" ry="2" />
+<text  x="841.47" y="367.5" ></text>
+</g>
+<g >
+<title>std::optional&lt;rgn::MissionInstance&gt;::~optional (22,556,385 period weight, 0.82%)</title><rect x="99.0" y="437" width="9.6" height="15.0" fill="rgb(225,10,41)" rx="2" ry="2" />
+<text  x="101.96" y="447.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="549" width="10.7" height="15.0" fill="rgb(211,132,5)" rx="2" ry="2" />
+<text  x="101.96" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::ConsistentNode* std::__uninitialized_copy_a&lt;std::move_iterator&lt;rgn::incremental_detail::ConsistentNode*&gt;, rgn::incremental_detail::ConsistentNode*, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt; &gt; (7,518,795 period weight, 0.27%)</title><rect x="658.4" y="469" width="3.2" height="15.0" fill="rgb(221,214,17)" rx="2" ry="2" />
+<text  x="661.41" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (17,543,855 period weight, 0.64%)</title><rect x="898.5" y="501" width="7.5" height="15.0" fill="rgb(208,112,31)" rx="2" ry="2" />
+<text  x="901.48" y="511.5" ></text>
+</g>
+<g >
+<title>rgn::RobotJourneyOpen::~RobotJourneyOpen (25,062,650 period weight, 0.91%)</title><rect x="99.0" y="725" width="10.7" height="15.0" fill="rgb(236,50,49)" rx="2" ry="2" />
+<text  x="101.96" y="735.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_base&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::~_Variant_base (10,025,060 period weight, 0.36%)</title><rect x="506.2" y="437" width="4.3" height="15.0" fill="rgb(215,154,44)" rx="2" ry="2" />
+<text  x="509.22" y="447.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Session::Session (10,025,060 period weight, 0.36%)</title><rect x="290.8" y="549" width="4.3" height="15.0" fill="rgb(228,21,2)" rx="2" ry="2" />
+<text  x="293.80" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::navigation_detail::PathPreparation rgn::navigation_detail::preparePath&lt;rgn::MovementSearchGraph, rgn::(anonymous namespace)::Session::assemble (218,045,055 period weight, 7.90%)</title><rect x="313.3" y="565" width="93.2" height="15.0" fill="rgb(232,58,22)" rx="2" ry="2" />
+<text  x="316.31" y="575.5" >rgn::naviga..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::bounds (62,656,625 period weight, 2.27%)</title><rect x="567.3" y="373" width="26.8" height="15.0" fill="rgb(205,50,8)" rx="2" ry="2" />
+<text  x="570.31" y="383.5" >r..</text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (25,062,650 period weight, 0.91%)</title><rect x="778.4" y="517" width="10.8" height="15.0" fill="rgb(210,217,30)" rx="2" ry="2" />
+<text  x="781.45" y="527.5" ></text>
+</g>
+<g >
+<title>rgn::MovementCommand::MovementCommand (7,518,795 period weight, 0.27%)</title><rect x="183.6" y="629" width="3.2" height="15.0" fill="rgb(252,15,42)" rx="2" ry="2" />
+<text  x="186.62" y="639.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::predict (15,037,590 period weight, 0.54%)</title><rect x="951.0" y="565" width="6.4" height="15.0" fill="rgb(220,38,32)" rx="2" ry="2" />
+<text  x="954.00" y="575.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::boundCubic (17,543,855 period weight, 0.64%)</title><rect x="578.0" y="341" width="7.5" height="15.0" fill="rgb(234,185,30)" rx="2" ry="2" />
+<text  x="581.03" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::Robot::proposeMovement (398,496,135 period weight, 14.44%)</title><rect x="844.9" y="661" width="170.4" height="15.0" fill="rgb(235,165,42)" rx="2" ry="2" />
+<text  x="847.90" y="671.5" >rgn::Robot::proposeMov..</text>
+</g>
+<g >
+<title>rgn::movement_detail::velocityBound (10,025,060 period weight, 0.36%)</title><rect x="953.1" y="533" width="4.3" height="15.0" fill="rgb(210,102,18)" rx="2" ry="2" />
+<text  x="956.14" y="543.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::ExecutionProposal&gt;::_Storage&lt;rgn::ExecutionProposal, false&gt;::_Storage&lt;rgn::ExecutionProposal&gt; (7,518,795 period weight, 0.27%)</title><rect x="984.2" y="549" width="3.2" height="15.0" fill="rgb(218,127,25)" rx="2" ry="2" />
+<text  x="987.22" y="559.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::operator&lt; (12,531,325 period weight, 0.45%)</title><rect x="510.5" y="485" width="5.4" height="15.0" fill="rgb(208,202,19)" rx="2" ry="2" />
+<text  x="513.51" y="495.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload_base&lt;rgn::NavigationBuilder&gt;::_M_reset (7,518,795 period weight, 0.27%)</title><rect x="277.9" y="533" width="3.3" height="15.0" fill="rgb(206,172,41)" rx="2" ry="2" />
+<text  x="280.94" y="543.5" ></text>
+</g>
+<g >
+<title>std::__detail::__variant::_Variant_storage&lt;false, rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::_M_reset (7,518,795 period weight, 0.27%)</title><rect x="804.2" y="389" width="3.2" height="15.0" fill="rgb(231,10,42)" rx="2" ry="2" />
+<text  x="807.17" y="399.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::RepairSession&lt;rgn::incremental_detail::(anonymous namespace)::LpaStar,  (238,095,175 period weight, 8.63%)</title><rect x="536.2" y="533" width="101.8" height="15.0" fill="rgb(224,225,31)" rx="2" ry="2" />
+<text  x="539.23" y="543.5" >rgn::increme..</text>
+</g>
+<g >
+<title>std::pair&lt;std::__detail::_Node_iterator&lt;std::pair&lt;unsigned long const, unsigned long&gt;, false, false&gt;, bool&gt; std::_Hashtable&lt;unsigned long, std::pair&lt;unsigned long const, unsigned long&gt;, std::pmr::polymorphic_allocator&lt;std::pair&lt;unsigned long const, unsigned long&gt; &gt;, std::__detail::_Select1st, std::equal_to&lt;unsigned long&gt;, std::hash&lt;unsigned long&gt;, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits&lt;false, false, true&gt; &gt;::emplace&lt;unsigned long&amp;, unsigned long const&amp;&gt; (17,543,855 period weight, 0.64%)</title><rect x="648.8" y="517" width="7.5" height="15.0" fill="rgb(229,186,51)" rx="2" ry="2" />
+<text  x="651.76" y="527.5" ></text>
+</g>
+<g >
+<title>std::_Sp_counted_base&lt; (20,050,120 period weight, 0.73%)</title><rect x="99.0" y="293" width="8.5" height="15.0" fill="rgb(220,145,28)" rx="2" ry="2" />
+<text  x="101.96" y="303.5" ></text>
+</g>
+<g >
+<title>rgn::detail::BinaryCost::sum (7,518,795 period weight, 0.27%)</title><rect x="332.6" y="533" width="3.2" height="15.0" fill="rgb(247,0,47)" rx="2" ry="2" />
+<text  x="335.60" y="543.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::unit (30,075,180 period weight, 1.09%)</title><rect x="1047.5" y="677" width="12.8" height="15.0" fill="rgb(250,172,12)" rx="2" ry="2" />
+<text  x="1050.46" y="687.5" ></text>
+</g>
+<g >
+<title>rgn::movement_detail::sampleCubic (72,681,685 period weight, 2.63%)</title><rect x="134.3" y="661" width="31.1" height="15.0" fill="rgb(214,207,5)" rx="2" ry="2" />
+<text  x="137.32" y="671.5" >rg..</text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::validateActions (17,543,855 period weight, 0.64%)</title><rect x="77.5" y="693" width="7.5" height="15.0" fill="rgb(217,98,17)" rx="2" ry="2" />
+<text  x="80.52" y="703.5" ></text>
+</g>
+<g >
+<title>rgn::operator* (22,556,385 period weight, 0.82%)</title><rect x="1080.7" y="645" width="9.6" height="15.0" fill="rgb(242,49,9)" rx="2" ry="2" />
+<text  x="1083.68" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::(anonymous namespace)::Interpreter::sampleInWorld (75,187,950 period weight, 2.72%)</title><rect x="887.8" y="565" width="32.1" height="15.0" fill="rgb(224,218,10)" rx="2" ry="2" />
+<text  x="890.77" y="575.5" >rg..</text>
+</g>
+<g >
+<title>auto rgn_tests::journey::drive&lt;(anonymous namespace)::Pilot, (anonymous namespace)::Course&gt; (2,756,891,500 period weight, 99.91%)</title><rect x="11.1" y="741" width="1178.9" height="15.0" fill="rgb(244,14,45)" rx="2" ry="2" />
+<text  x="14.07" y="751.5" >auto rgn_tests::journey::drive&lt;(anonymous namespace)::Pilot, (anonymous namespace)::Course&gt;</text>
+</g>
+<g >
+<title>rgn::movement_detail::(anonymous namespace)::blend (22,556,385 period weight, 0.82%)</title><rect x="896.3" y="517" width="9.7" height="15.0" fill="rgb(221,161,30)" rx="2" ry="2" />
+<text  x="899.34" y="527.5" ></text>
+</g>
+<g >
+<title>std::_Optional_base&lt;rgn::ExecutionProposal, false, false&gt;::~_Optional_base (7,518,795 period weight, 0.27%)</title><rect x="1001.4" y="613" width="3.2" height="15.0" fill="rgb(235,3,45)" rx="2" ry="2" />
+<text  x="1004.37" y="623.5" ></text>
+</g>
+<g >
+<title>std::hypot (10,025,060 period weight, 0.36%)</title><rect x="1053.9" y="645" width="4.3" height="15.0" fill="rgb(208,125,20)" rx="2" ry="2" />
+<text  x="1056.89" y="655.5" ></text>
+</g>
+<g >
+<title>rgn::PlanarControlFrame::direction (35,087,710 period weight, 1.27%)</title><rect x="1076.4" y="661" width="15.0" height="15.0" fill="rgb(219,164,38)" rx="2" ry="2" />
+<text  x="1079.39" y="671.5" ></text>
+</g>
+<g >
+<title>rgn::Vec3::length (12,531,325 period weight, 0.45%)</title><rect x="1042.1" y="677" width="5.4" height="15.0" fill="rgb(229,80,20)" rx="2" ry="2" />
+<text  x="1045.10" y="687.5" ></text>
+</g>
+<g >
+<title>double rgn::movement_detail::(anonymous namespace)::boxNorm&lt;2ul&gt; (7,518,795 period weight, 0.27%)</title><rect x="556.6" y="341" width="3.2" height="15.0" fill="rgb(213,140,45)" rx="2" ry="2" />
+<text  x="559.59" y="351.5" ></text>
+</g>
+<g >
+<title>rgn::incremental_detail::Distance const&amp; std::min&lt;rgn::incremental_detail::Distance&gt; (25,062,650 period weight, 0.91%)</title><rect x="505.1" y="501" width="10.8" height="15.0" fill="rgb(249,12,5)" rx="2" ry="2" />
+<text  x="508.15" y="511.5" ></text>
+</g>
+<g >
+<title>std::_Optional_payload&lt;rgn::MovementCommand, true, false, false&gt;::_Optional_payload_base (7,518,795 period weight, 0.27%)</title><rect x="984.2" y="469" width="3.2" height="15.0" fill="rgb(221,179,16)" rx="2" ry="2" />
+<text  x="987.22" y="479.5" ></text>
+</g>
+<g >
+<title>rgn::NavigationBuilder::openSession (50,125,300 period weight, 1.82%)</title><rect x="275.8" y="597" width="21.4" height="15.0" fill="rgb(224,8,9)" rx="2" ry="2" />
+<text  x="278.79" y="607.5" >r..</text>
+</g>
+<g >
+<title>rgn::mission_detail::settleNavigation (7,518,795 period weight, 0.27%)</title><rect x="243.6" y="661" width="3.3" height="15.0" fill="rgb(212,162,20)" rx="2" ry="2" />
+<text  x="246.64" y="671.5" ></text>
+</g>
+<g >
+<title>std::__invoke_result&lt;std::uninitialized_construct_using_allocator&lt;rgn::incremental_detail::ConsistentNode, std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt;, rgn::incremental_detail::ConsistentNode&gt; (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="421" width="4.3" height="15.0" fill="rgb(205,227,54)" rx="2" ry="2" />
+<text  x="479.21" y="431.5" ></text>
+</g>
+<g >
+<title>std::variant&lt;rgn::detail::BinaryCost::Small, std::shared_ptr&lt;rgn::detail::BinaryCost::Wide const&gt; &gt;::variant (10,025,060 period weight, 0.36%)</title><rect x="476.2" y="309" width="4.3" height="15.0" fill="rgb(220,227,45)" rx="2" ry="2" />
+<text  x="479.21" y="319.5" ></text>
+</g>
+<g >
+<title>void std::pmr::polymorphic_allocator&lt;rgn::incremental_detail::ConsistentNode&gt;::construct&lt;rgn::incremental_detail::ConsistentNode, rgn::incremental_detail::ConsistentNode&gt; (7,518,795 period weight, 0.27%)</title><rect x="658.4" y="437" width="3.2" height="15.0" fill="rgb(231,79,8)" rx="2" ry="2" />
+<text  x="661.41" y="447.5" ></text>
+</g>
+</g>
+</svg>
