@@ -990,7 +990,7 @@ Base: `modules/rgn-kernel/include/rgn/`. Include paths are `#include <rgn/<domai
 | `mission/` | `action.h`, `condition.h`, `decision.h`, `robot.h`, `robot_regional.h`, `robot_trace.h`, `state_machine.h`, `submachine.h` |
 | `motion/` | `avoidance.h`, `coordination.h`, `flock.h`, `formation.h`, `neighbor_validation.h`, `neighborhood.h`, `passing_side.h`, `planar_drive.h`, `queue.h`, `smoothing.h`, `steering.h`, `steering_field.h`, `steering_guard.h`, `steering_program.h`, `steering_recipe.h`, `steering_section.h`, `surface_steering.h`, `traffic_steering.h`, `yield.h` |
 | `movement/` | `anchor_boundary.h`, `endpoint_trajectory.h`, `engagement.h`, `movement.h`, `movement_builder.h`, `movement_catalogue.h`, `movement_sequence.h`, `sampled_movement.h`, `trajectory_bounds.h` |
-| `navigation/` | `configuration.h`, `coordination.h`, `coordination_permit.h`, `coordination_replay.h`, `domain.h`, `execution.h`, `execution_release.h`, `frame.h`, `movement_selection.h`, `navigation.h`, `path_following.h`, `preset.h`, `profile.h`, `regional_route.h`, `source_composition.h`, `steering_configuration.h`, `steering_execution.h`, `waypoint_cursor.h` |
+| `navigation/` | `calibration.h`, `configuration.h`, `coordination.h`, `coordination_permit.h`, `coordination_replay.h`, `domain.h`, `execution.h`, `execution_release.h`, `frame.h`, `movement_selection.h`, `navigation.h`, `path_following.h`, `preset.h`, `profile.h`, `regional_route.h`, `source_composition.h`, `steering_configuration.h`, `steering_execution.h`, `waypoint_cursor.h` |
 | `navigation/detail/` | `smoothing_permissions.h` |
 | `planning/` | `coordination_schedule.h`, `cubic_movement_source.h`, `declared_movement_source.h`, `destination_field.h`, `destination_ranking.h`, `ground_movement.h`, `ground_search.h`, `incremental_search.h`, `joined_movement.h`, `movement_graph.h`, `movement_route.h`, `movement_search.h`, `regional_geometry.h`, `regional_geometry_cache.h`, `regional_geometry_provider.h`, `regional_geometry_streaming.h`, `regional_movement.h`, `regional_route.h`, `regional_route_search.h`, `search.h`, `search_change_page.h`, `search_graph.h`, `search_registry.h`, `search_shortcut.h`, `volume_movement.h`, `volume_search.h` |
 | `root` | `version.h` |
@@ -1023,7 +1023,7 @@ Base: `modules/rgn-java-bindings/src/main/java/rgn/`, with generated public type
 | `rgn.navigation` | `NavigationFrame`, `NavigationOptions`, `NavigationPlan` |
 | `rgn.navigation.configuration` | `ConfigurationIssue`, `MovementRequest`, `NavigationRequest`, `NavigationSections`, `PartialRoutePolicy` |
 | `rgn.navigation.context` | `AgentPlanRequest`, `DestinationRanking`, `NavigationContext`, `NavigationSourceComposition` |
-| `rgn.navigation.execution` | `MovementExecution`, `NavigationRecovery`, `NavigationStop`, `ProfileExecution` |
+| `rgn.navigation.execution` | `MovementCalibration`, `MovementExecution`, `NavigationRecovery`, `NavigationStop`, `ProfileExecution` |
 | `rgn.navigation.field` | `DestinationField`, `DestinationTable` |
 | `rgn.navigation.ground` | `GroundHost`, `GroundPlanner`, `GroundProfileHandle`, `GroundRequest`, `GroundSampling`, `GroundSamplingProvider`, `GroundSession` |
 | `rgn.navigation.mixed` | `MixedPlanner`, `MixedRequest`, `MixedSession` |

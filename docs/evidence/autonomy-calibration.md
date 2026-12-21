@@ -105,3 +105,53 @@ samples. [Aggregates](autonomy-calibration-aggregate.svg) recorded 393 and
 [detail](autonomy-calibration-detail.svg) 391. Within journey stacks the
 observer accounted for 2.3% inclusive / 0.5% self and 3.3% / 0.3%.
 These small samples locate work and cannot resolve sub-percent differences.
+
+## Java calibration
+
+[Java usage](../java/navigation/calibration.md). JNI revision 138 exposes
+the same estimator through a confined peer. Source and receipt conversions
+are shared with the execution binding. The owner holds the cumulative
+diagnostic work grant and at most one optional detail. Numeric decisions
+and confidence stay in C++.
+
+Windows x64 Release and Linux x64 Debug with checked JNI each passed five
+calibration categories and five Robot regressions. Tests covered both modes,
+known values, held-out errors, wrong setup, duplicate and unconfirmed effects,
+clock mismatch, missing timing, byte and work limits, wrong-thread access,
+closed owners, arrival, receipt recovery, quotas and replay. Both libraries
+exposed the expected 497 JNI methods. The parity comparison checked 12 rows
+in order across three held-out scenarios and four metrics, including fit,
+validation and exclusion counts, mean and absolute errors to six decimal
+places, and confidence. Five negative controls checked the comparator.
+The existing 18-command trace and 14,344-byte recording still matched.
+
+### Java cost
+
+Windows Release with JDK 25, fixed library path, tier 1 and synchronous
+compilation. Seven alternating groups, twenty warmup trips and sixty
+retained trips per mode per group. All 1,260 retained trips arrived with
+eight validation calls each. All modes sampled the same references before
+the 16 advances. Enabled modes submitted the measurements after receiving
+the owner's update, read the final report and closed the peer. Detail mode
+also read each detail. Times are median / nearest-rank p95 microseconds,
+CPU is mean Java thread CPU, bytes are median thread allocations.
+
+| Mode | First command | First observed motion | Completion | CPU us | Bytes |
+|---|---:|---:|---:|---:|---:|
+| Disabled | 1737 / 2903 | 1865 / 3039 | 3255 / 4799 | 3311 | 87096 |
+| Aggregates | 1694 / 2781 | 1864 / 2982 | 3678 / 4946 | 3869 | 89176 |
+| Detail | 1697 / 2798 | 1870 / 2975 | 3749 / 5012 | 3646 | 90328 |
+
+Paired median added completion time was 453 and 506 microseconds per trip.
+Calibration starts after the first command. Earlier timing differences
+reflect noise. Detailed inspection costs additional projection and allocation.
+Do not enable it for every body by default.
+
+Linux Debug with frame pointers, 399 Hz, 25 warmups and 320 measured trips
+per capture. [Before](autonomy-calibration-java-before.svg),
+[aggregate](autonomy-calibration-java-aggregate.svg) and
+[detail](autonomy-calibration-java-detail.svg) recorded 692, 775 and 812
+process samples. Within JNI stacks, field lookup took 19.0% / 1.7%,
+21.4% / 2.2% and 22.7% / 2.8% inclusive / self. Observation transfer and
+estimation together took 9.3% / 0.2% and 9.1% / 0.2% in the enabled modes.
+The comparison covers a synthetic journey and does not qualify Voyager.

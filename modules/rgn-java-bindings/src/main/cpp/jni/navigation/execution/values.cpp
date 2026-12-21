@@ -96,6 +96,21 @@ rgn::MovementPhasePermit readPhasePermitHeader(JNIEnv& env, Record& input) {
             {}};
 }
 
+rgn::ExecutionEvent readEvent(JNIEnv& env, jobject value) {
+    return readEnum<rgn::ExecutionEvent>(env,
+                                         value,
+                                         "rgn/navigation/execution/MovementExecution$Event",
+                                         "Lrgn/navigation/execution/MovementExecution$Event;",
+                                         events);
+}
+rgn::MovementCommandKind readKind(JNIEnv& env, jobject value) {
+    return readEnum<rgn::MovementCommandKind>(
+        env,
+        value,
+        "rgn/navigation/execution/MovementExecution$CommandKind",
+        "Lrgn/navigation/execution/MovementExecution$CommandKind;",
+        kinds);
+}
 rgn::ExecutionReceipt readReceipt(JNIEnv& env, jobject value) {
     Record input(env, value);
     const auto observed = optionalValue(env, input.object("observation", "Ljava/util/Optional;"));

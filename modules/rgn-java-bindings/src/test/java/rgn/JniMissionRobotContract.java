@@ -51,6 +51,7 @@ import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.NavigationContext;
+import rgn.navigation.execution.MovementCalibration.Mode;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Phase;
@@ -561,7 +562,17 @@ public final class JniMissionRobotContract {
     }
 
     private static byte[] explicitJourney(Host host, List<Evidence> trace, long[] times, boolean record) {
-        try (var journey = standardReady(host, null)) {
+        return explicitJourney(host, trace, times, record, null);
+    }
+
+    static void calibrated(Mode mode) {
+        explicitJourney(new Host(500, false), null, new long[2], false, mode);
+    }
+
+    private static byte[] explicitJourney(Host host, List<Evidence> trace, long[] times,
+                                          boolean record, Mode mode) {
+        try (var journey = standardReady(host, null);
+             var calibration = mode == null ? null : new JniCalibrationContract.Run(mode)) {
             if (record)
                 require(journey.startRecording(SCENE, TRACE_LIMITS) == RobotTrace.Status.READY, "Capture");
             for (int tick = 0; tick < MAX_POLLS + MAX_COMMANDS && !journey.finished(); ++tick) {
@@ -580,8 +591,10 @@ public final class JniMissionRobotContract {
                           .references().orElseThrow()
                     : null;
                 var receipt = host.body.apply(command, refs);
-                require(journey.receiveMovement(receipt, WORK).status() == MissionStatus.READY,
-                        "Standard receipt");
+                var update = journey.receiveMovement(receipt, WORK);
+                require(update.status() == MissionStatus.READY, "Standard receipt");
+                if (calibration != null && refs != null)
+                    calibration.observe(command, refs, receipt, update.report().orElseThrow().event());
                 if (times[1] == 0 && host.body.current.state().position().x() != 0)
                     times[1] = System.nanoTime();
                 if (trace != null)
@@ -591,6 +604,8 @@ public final class JniMissionRobotContract {
                         journey.failure() == MissionStatus.READY &&
                         journey.navigation().orElseThrow().execution().orElseThrow().arrival()
                             .orElseThrow().equals(host.body.current), "Retained real arrival");
+            if (calibration != null)
+                calibration.verify();
             if (!record)
                 return null;
             var capture = journey.capture();
@@ -921,6 +936,8 @@ public final class JniMissionRobotContract {
                 case "measure-standard" -> measureStandard(host, times);
                 case "measure-manual" -> measureManual(host, times);
                 case "measure-explicit" -> explicitJourney(host, null, times);
+                case "measure-aggregate" -> explicitJourney(host, null, times, false, Mode.AGGREGATE);
+                case "measure-detail" -> explicitJourney(host, null, times, false, Mode.DETAIL);
                 case "measure-recorded" -> explicitJourney(host, null, times, true);
                 default -> throw new IllegalArgumentException(mode);
             }

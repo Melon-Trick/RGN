@@ -174,6 +174,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/session/session.cpp
     src/main/cpp/jni/navigation/session/admission.cpp
     src/main/cpp/jni/navigation/execution/values.cpp src/main/cpp/jni/navigation/execution/stop.cpp
+    src/main/cpp/jni/navigation/execution/calibration.cpp
     src/main/cpp/jni/navigation/execution/sampling.cpp
     src/main/cpp/jni/navigation/execution/proposal.cpp
     src/main/cpp/jni/navigation/execution/commands.cpp

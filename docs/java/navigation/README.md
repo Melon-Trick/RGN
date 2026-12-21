@@ -77,6 +77,10 @@ try (var request = context.agent(body, agentLimits)) {
 
 Use `try` with the context and its native dependents. Inspect `report()` and phases after `READY`. Configure `planning(snapshot)` when opening a session with `openSession`. Keep the live world and planning snapshot separate.
 
+## Measure actuator response
+
+Use [passive calibration](calibration.md) to compare confirmed movement with its reference and check estimates on a separate run.
+
 ## Schedule a planning frame
 
 Use `advanceFrame` on a native-backed plan or incremental session to let the kernel spend a time allowance across solver steps and final physical validation. This example gives the current session up to 64 steps and 2 ms of native planning time.
