@@ -93,6 +93,7 @@ public:
 
     NavigationReport report() const noexcept;
     NavigationReport advance(std::uint64_t maximumExpansions);
+    [[nodiscard]] NavigationFrameReport advanceFrame(NavigationFrameLimits);
     // Work charged while resolving the selected step, included in the shared grant.
     std::uint64_t lookupWork() const noexcept {
         return lookupWork_;
@@ -114,6 +115,7 @@ private:
                             std::uint64_t lookupWork,
                             std::optional<SourceRevision> missingRegion = {}) noexcept;
 
+    void retireStale() noexcept;
     RegionalRouteRepair& repair_;
     SourceRevision revision_;
     std::optional<RegionalRouteEdge> edge_;

@@ -2173,8 +2173,16 @@ MovingMetrics movingRoute(Domain domain,
             if (index == 1) {
                 const auto priorBytes = memory.live;
                 auto rejected = refine({59, index + 1});
-                const auto report = rejected.advance(4096);
-                require(report.search.status == SearchStatus::noPath && memory.live == priorBytes,
+                const auto loadedWork = work.used();
+                const auto paused = rejected.advanceFrame({4096, std::chrono::nanoseconds::zero()});
+                require(paused.stop == NavigationFrameStop::timeLimit && !paused.steps
+                            && work.used() == loadedWork && !rejected.takePlan(),
+                        "a paused local plan retains its grant and cannot transfer");
+                const auto finished = rejected.advanceFrame({4096, std::chrono::seconds{30}});
+                require(finished.stop == NavigationFrameStop::settled
+                            && finished.workUsed == work.used()
+                            && rejected.report().search.status == SearchStatus::noPath
+                            && memory.live == priorBytes,
                         "preferred port exceeds its model range and releases the rejected window");
                 const auto lastRevision = repair->revision();
                 const auto consumed = work.used();
@@ -2195,6 +2203,12 @@ MovingMetrics movingRoute(Domain domain,
                 beforeLoad = atlas.loadWork;
             }
             auto refined = refine(windowRevision(index));
+            const auto first = refined.advanceFrame({1, std::chrono::seconds{30}});
+            require(
+                first.steps == 1 && first.workUsed == work.used()
+                    && (first.stop == NavigationFrameStop::settled
+                        || (first.stop == NavigationFrameStop::stepLimit && !refined.takePlan())),
+                "a slice advances the existing regional plan under the same grant");
             require(refined.advance(4096).phase == NavigationPhase::ready,
                     "refinement returns the existing physical plan for the selected leg");
             auto result = refined.takePlan();
@@ -3920,7 +3934,8 @@ void repairRevisions() {
                 && !ready.missingRegion() && repair.exclude(ready) == Status::invalid,
             "two anchors and one link are charged separately from preparation");
     ++world.version.revision;
-    require(!ready.takePlan() && ready.advance(4096).problem.source == Status::stale
+    require(!ready.takePlan() && ready.advanceFrame({0, {}}).stop == NavigationFrameStop::settled
+                && ready.report().problem.source == Status::stale
                 && repair.revision() == SourceRevision{},
             "physical revision invalidates the proof and the untransferred plan");
     require(memory.live == path.capacity() * sizeof(SearchPathStep),

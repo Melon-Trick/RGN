@@ -234,11 +234,27 @@ NavigationReport RegionalRouteRefinement::report() const noexcept {
 NavigationReport RegionalRouteRefinement::advance(std::uint64_t maximumExpansions) {
     if (report().phase == NavigationPhase::planning)
         build_.plan->advance(maximumExpansions);
+    retireStale();
+    return report();
+}
+
+NavigationFrameReport RegionalRouteRefinement::advanceFrame(NavigationFrameLimits limits) {
+    NavigationFrameReport frame{NavigationFrameStop::settled, limits};
+    if (report().phase == NavigationPhase::planning)
+        frame = build_.plan->advanceFrame(limits);
+    retireStale();
+    if (!build_.plan) {
+        frame.stop = NavigationFrameStop::settled;
+        frame.validationPending = false;
+    }
+    return frame;
+}
+
+void RegionalRouteRefinement::retireStale() noexcept {
     if (build_.plan && repair_.revision() != revision_) {
         build_.plan.reset();
         build_.problem = sourceProblem(Status::stale);
     }
-    return report();
 }
 
 std::unique_ptr<NavigationPlan> RegionalRouteRefinement::takePlan() noexcept {
