@@ -3,8 +3,10 @@
 #include <rgn/mission/action.h>
 #include <rgn/navigation/navigation.h>
 #include <chrono>
+#include <span>
 
 namespace rgn {
+class RobotTraceWriter;
 struct RobotRegionalRoute;
 struct RobotRegionalDemand;
 struct RobotRegionalHandoff;
@@ -217,6 +219,17 @@ public:
                                         MovementCommandTarget&,
                                         WorkContext& physical,
                                         const AvoidancePhaseInput* = nullptr) noexcept;
+    // Observe the same dispatch without taking ownership of the writer.
+    // The writer and host event bytes must remain valid through this call.
+    [[nodiscard]] RobotJourneyStep tick(MissionTime now,
+                                        const MovementObservation&,
+                                        double step,
+                                        WorkContext&,
+                                        MovementCommandTarget&,
+                                        WorkContext& physical,
+                                        RobotTraceWriter&,
+                                        std::span<const std::byte> events = {},
+                                        const AvoidancePhaseInput* = nullptr) noexcept;
     [[nodiscard]] RobotMovementUpdate receiveMovement(const ExecutionReceipt&,
                                                       WorkBudget&) noexcept;
     // Latches even when the next tick has no work. There is no implicit resume.
@@ -237,6 +250,15 @@ public:
 private:
     friend class RobotBuilder;
     RobotJourney(Robot&&, MissionTime) noexcept;
+    [[nodiscard]] RobotJourneyStep tickTarget(MissionTime now,
+                                              const MovementObservation&,
+                                              double step,
+                                              WorkContext&,
+                                              MovementCommandTarget&,
+                                              WorkContext& physical,
+                                              RobotTraceWriter*,
+                                              std::span<const std::byte> events,
+                                              const AvoidancePhaseInput*) noexcept;
     RobotJourneyStep settle(MissionTime, WorkContext&) noexcept;
     Robot robot_;
     MissionTime time_;

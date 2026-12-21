@@ -311,10 +311,20 @@ struct ActiveFlight : FlightLeg {
             journey.cancel();
             cancelled = true;
         }
-        const auto result =
-            trial.automatic
-                ? journey.tick(input.now, input.observation, step, logic, gate, physical)
-                : journey.tick(input.now, input.observation, step, logic);
+        const auto result = [&] {
+            if (!trial.automatic)
+                return journey.tick(input.now, input.observation, step, logic);
+            if (trial.writer)
+                return journey.tick(input.now,
+                                    input.observation,
+                                    step,
+                                    logic,
+                                    gate,
+                                    physical,
+                                    *trial.writer,
+                                    input.events);
+            return journey.tick(input.now, input.observation, step, logic, gate, physical);
+        }();
         if (!trial.automatic) {
             trial.writer->tick(input, result, journey.problem());
             if (const auto* pending = journey.pendingMovement()) {
@@ -463,9 +473,11 @@ void robotTraceContracts(int argc, char** argv, void (*run)(RobotTraceTrial&)) {
             (unsigned long long)trial.physicsSteps);
     };
     const auto exercise = [&](FlightFault fault) {
-        RobotTraceTrial explicitRun{buffer}, automaticRun{{}};
-        automaticRun.automatic = true;
-        for (auto* trial : {&explicitRun, &automaticRun}) {
+        std::array<std::byte, capacity> recorded{};
+        std::array<std::byte, 1> tiny{};
+        RobotTraceTrial explicitRun{buffer}, automaticRun{recorded}, shortRun{tiny};
+        automaticRun.automatic = shortRun.automatic = true;
+        for (auto* trial : {&explicitRun, &automaticRun, &shortRun}) {
             trial->origin = 32;
             trial->floor = -132;
             trial->fault = fault;
@@ -475,6 +487,12 @@ void robotTraceContracts(int argc, char** argv, void (*run)(RobotTraceTrial&)) {
                   && explicitRun.acknowledged == automaticRun.acknowledged,
               "identical automatic and explicit evidence");
         const auto data = Bytes(buffer).first(explicitRun.written);
+        check(automaticRun.status == Status::complete
+                  && std::ranges::equal(data, Bytes(recorded).first(automaticRun.written)),
+              "same decisions, events and receipt credits");
+        check(shortRun.status == Status::byteLimit && shortRun.settled == explicitRun.settled
+                  && shortRun.acknowledged == explicitRun.acknowledged,
+              "capture failure cannot interrupt actuation");
         const auto records = compare(data, Status::complete, explicitRun.acknowledged);
         if (fault == FlightFault::takeover) {
             RobotReplay replay(data, buffer.size());

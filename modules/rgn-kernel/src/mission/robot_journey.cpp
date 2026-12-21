@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include <rgn/mission/robot.h>
+#include <rgn/mission/robot_trace.h>
 #include "detail/setup.h"
 #include <array>
 
@@ -237,11 +237,45 @@ RobotJourneyStep RobotJourney::tick(MissionTime now,
                                     MovementCommandTarget& target,
                                     WorkContext& physical,
                                     const AvoidancePhaseInput* avoidance) noexcept {
+    return tickTarget(now, observation, step, context, target, physical, nullptr, {}, avoidance);
+}
+
+RobotJourneyStep RobotJourney::tick(MissionTime now,
+                                    const MovementObservation& observation,
+                                    double step,
+                                    WorkContext& context,
+                                    MovementCommandTarget& target,
+                                    WorkContext& physical,
+                                    RobotTraceWriter& writer,
+                                    std::span<const std::byte> events,
+                                    const AvoidancePhaseInput* avoidance) noexcept {
+    return tickTarget(
+        now, observation, step, context, target, physical, &writer, events, avoidance);
+}
+
+RobotJourneyStep RobotJourney::tickTarget(MissionTime now,
+                                          const MovementObservation& observation,
+                                          double step,
+                                          WorkContext& context,
+                                          MovementCommandTarget& target,
+                                          WorkContext& physical,
+                                          RobotTraceWriter* writer,
+                                          std::span<const std::byte> events,
+                                          const AvoidancePhaseInput* avoidance) noexcept {
     if (busy_)
         return {DecisionStatus::refused, phase_, {}};
-    if (!finished() && (physical.work.exhausted() || context.work.exhausted()))
+    if (!finished() && (physical.work.exhausted() || context.work.exhausted())) {
+        // The target gate has no equivalent input in manual replay.
+        if (writer)
+            writer->missing();
         return {DecisionStatus::workLimit, phase(), {}};
+    }
+    // O(1) extra state. Only capture copies the command and O(events.size())
+    // bytes into bounded storage. Serialize before submit can change the observation.
+    const auto available = writer ? context.work.limit() - context.work.used() : 0;
     auto action = tick(now, observation, step, context, avoidance);
+    if (writer)
+        writer->tick({now, observation, step, available, events}, action, problem());
     if (action.status != DecisionStatus::ready
         || (!action.command && action.event != ExecutionEvent::awaitingReceipt))
         return action;
@@ -257,7 +291,10 @@ RobotJourneyStep RobotJourney::tick(MissionTime now,
         const auto receipt =
             action.command ? target.submit(*action.command, physical)
                            : target.reconcile(pending->execution(), pending->sequence(), physical);
+        const auto remaining = writer ? context.work.limit() - context.work.used() : 0;
         const auto applied = robot_.receiveMovement(receipt, context.work);
+        if (writer)
+            writer->receipt({receipt, remaining}, applied);
         return {applied.status,
                 phase(),
                 {},

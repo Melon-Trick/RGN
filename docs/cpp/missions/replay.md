@@ -1,6 +1,6 @@
 # Record a Robot journey and locate the first divergence
 
-Include `<rgn/mission/robot_trace.h>`. Use this diagnostic with the [command-returning journey](journey.md). The host supplies the backing storage and decides whether to export the captured bytes. There is no background recorder or implicit file access.
+Include `<rgn/mission/robot_trace.h>`. Use this diagnostic with the [Robot journey](journey.md). The host supplies the backing storage and decides whether to export the captured bytes. There is no background recorder or implicit file access.
 
 ## Define a reproducible scenario
 
@@ -25,6 +25,19 @@ rgn::RobotTraceWriter trace(storage, scene);
 
 The writer borrows a writable `std::span<std::byte>` exclusively and copies the scenario bytes at construction. Keep storage alive and separate from the input buffers. Check the initial status. A failed recorder must leave the live journey free to settle.
 
+## Keep automatic delivery
+
+Pass the same writer on every tick, starting with the first observation. Supply the event payload for this tick and an optional avoidance input. Keep the inputs stable while the call runs.
+
+```cpp
+auto result = journey.tick(now, observation, dt, operation,
+                           target, physical, trace, eventBytes, avoidance);
+```
+
+The journey records the decision before invoking the target and the receipt after submission or reconciliation, using the remaining decision credits at each boundary. Never submit the command again. Continue polling through uncertainty and cancellation. The replay verifies decisions and receipts without driving the physical target. It cannot reproduce a device exception or verify the device's internal state. If the physical or decision grant blocks the call before a decision, the writer marks a gap.
+
+Check the live result even after the writer exceeds its capacity. Finish the writer only once the journey has settled. Use the ordinary target overload when diagnostics are disabled.
+
 ## Observe the existing command loop
 
 Capture the input before calling the journey. Record the decision immediately afterwards. The application still handles manual priority, effect deduplication and receipt reconciliation. In the example, `submitOnceOrReportUnknown` is the application's physical boundary. It checks authorization at the actual effect and returns an unknown outcome if application is uncertain.
@@ -45,7 +58,7 @@ if (result.command) {
 }
 ```
 
-Record every returned receipt, including unknown outcomes and their later reconciliation. Keep the same execution and sequence. A pending command must never be resubmitted. Record ticks without commands too, including waits and settlement. The synchronous target overload hides submissions, so the example uses the overload that returns commands.
+Record every returned receipt, including unknown outcomes and their later reconciliation. Keep the same execution and sequence. A pending command must never be resubmitted. Record ticks without commands too, including waits and settlement. This example assumes explicit delivery.
 
 If a required input is unavailable to the recorder, call `trace.missing()`. Keep driving the real body. After `journey.finished()`, call `trace.finish(journey)`. Only `complete` indicates a terminal record was written. A byte limit leaves a prefix of whole records, which cannot establish complete replay. Pass exactly `trace.bytes()` to your chosen storage adapter. Its span is valid only while the original buffer is intact.
 

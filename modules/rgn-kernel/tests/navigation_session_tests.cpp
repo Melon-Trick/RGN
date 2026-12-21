@@ -3680,7 +3680,7 @@ void robotParity(bool standard = false,
     ForceHost target(
         *fixture.current, contacts, {1}, fixture.source->states.front(), forceSettings(true));
     auto host = std::make_shared<ParityRobotHost>(fixture, target);
-    if (trace && !trace->automatic)
+    if (trace && (!trace->automatic || !trace->storage.empty()))
         trace->prepare(fixture.config, forceSettings(true));
     constexpr unsigned maximumPolls = 64;
     if (standard) {

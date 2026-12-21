@@ -48,7 +48,8 @@ public:
     RobotTraceWriter(std::span<std::byte>, const RobotTraceScenario&) noexcept;
     RobotTraceWriter(const RobotTraceWriter&) = delete;
     RobotTraceWriter& operator=(const RobotTraceWriter&) = delete;
-    // Use the tick overload returning commands, before submitting the effect.
+    // Manual delivery only. Record before submitting the effect. For automatic
+    // delivery pass this writer directly to RobotJourney::tick instead.
     RobotTraceStatus
     tick(const RobotTraceTick&, const RobotJourneyStep&, NavigationProblem) noexcept;
     RobotTraceStatus receipt(const RobotTraceReceipt&, const RobotMovementUpdate&) noexcept;

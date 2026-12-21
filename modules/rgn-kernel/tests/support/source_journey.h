@@ -121,13 +121,19 @@ void run(const auto& route,
                 route, scene, step, *capture.context, profile, d, storage, length, rounds > 1);
         };
         if (!benchmark.empty()) {
-            trial(benchmark == "target" ? Delivery::target : Delivery::recorded);
+            trial(benchmark == "target"     ? Delivery::target
+                  : benchmark == "captured" ? Delivery::captured
+                                            : Delivery::recorded);
             continue;
         }
         auto direct = trial(Delivery::target), recorded = trial(Delivery::recorded),
              replay = trial(Delivery::offline);
-        require(direct.effects == recorded.effects, "same inputs and observations");
-        for (auto* r : {&direct, &replay})
+        const std::vector<std::byte> manual(storage.begin(), storage.begin() + length);
+        auto captured = trial(Delivery::captured);
+        require(std::ranges::equal(manual, std::span(storage).first(length)), "same capture bytes");
+        require(direct.effects == recorded.effects && captured.effects == recorded.effects,
+                "same inputs and observations");
+        for (auto* r : {&direct, &replay, &captured})
             require(r->work == recorded.work && r->checks == recorded.checks
                         && r->issue == recorded.issue,
                     "same work and validation");
@@ -143,7 +149,10 @@ inline int exercise(int argc, char** argv, std::string_view name, unsigned count
         const unsigned rounds = argc >= 3 ? std::stoul(argv[2]) : 1;
         const std::string_view benchmark = argc == 4 ? argv[3] : "";
         if (!rounds || argc > 4
-            || (argc == 4 && (rounds < 2 || (benchmark != "target" && benchmark != "recorded"))))
+            || (argc == 4
+                && (rounds < 2
+                    || (benchmark != "target" && benchmark != "recorded"
+                        && benchmark != "captured"))))
             return 2;
         for (unsigned id = 1; id <= count; ++id)
             run(id, rounds, benchmark);

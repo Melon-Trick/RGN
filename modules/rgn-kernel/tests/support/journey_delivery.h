@@ -10,7 +10,8 @@ namespace rgn_tests {
 enum class Delivery {
     target,
     recorded,
-    offline
+    offline,
+    captured
 };
 
 // Compare the same gesture, receipt and proof machinery under both dispatch
@@ -54,12 +55,12 @@ std::size_t deliverJourney(rgn::RobotJourney& journey,
         return summary.receipts;
     } else {
         std::optional<RobotTraceWriter> writer;
-        if (delivery == Delivery::recorded)
+        if (delivery == Delivery::recorded || delivery == Delivery::captured)
             writer.emplace(storage, scene);
         for (int i = 0; i < 256 && !journey.finished(); ++i) {
             RobotTraceTick tick{
                 MissionTime{i}, observation, step, logic.work.limit() - logic.work.used()};
-            if (writer) {
+            if (delivery == Delivery::recorded) {
                 auto next = journey.tick(tick.now, observation, step, logic);
                 writer->tick(tick, next, journey.problem());
                 if (next.command) {
@@ -70,7 +71,10 @@ std::size_t deliverJourney(rgn::RobotJourney& journey,
                     check(update.status == DecisionStatus::ready, "confirmed command");
                 }
             } else {
-                auto next = journey.tick(tick.now, observation, step, logic, *pilot, actuation);
+                auto next =
+                    writer ? journey.tick(
+                                 tick.now, observation, step, logic, *pilot, actuation, *writer)
+                           : journey.tick(tick.now, observation, step, logic, *pilot, actuation);
                 check(!next.command, "automatic owns dispatch");
             }
             if (first == start && !pilot->effects.empty())
@@ -112,6 +116,6 @@ inline void reportJourney(unsigned id,
                 plan.sourceResidentBytes,
                 checks,
                 effects,
-                delivery == Delivery::recorded ? length : 0);
+                delivery == Delivery::target ? 0 : length);
 }
 }
