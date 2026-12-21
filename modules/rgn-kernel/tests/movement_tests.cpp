@@ -664,13 +664,32 @@ void numerics() {
         auto a = unit(random) * r.duration, b = unit(random) * r.duration;
         if (a > b)
             std::swap(a, b);
+        // The smallest positive time divided by a duration >=1 rounds to
+        // zero or one subnormal step. The outward lower endpoint is thus
+        // zero in both queries. Keep this partial interval as an independent
+        // comparison through the general de Casteljau implementation.
+        const auto before = work.used();
+        const auto whole = curve->bounds(*candidate.candidate, 0, r.duration, context);
+        require(whole.status == MovementStatus::ready && whole.bounds && work.used() == before + 1,
+                "whole cubic bound uses one model credit");
+        if (r.duration >= 1) {
+            const auto reference = curve->bounds(*candidate.candidate,
+                                                 std::numeric_limits<double>::denorm_min(),
+                                                 r.duration,
+                                                 context);
+            require(reference.status == whole.status && reference.bounds
+                        && reference.bounds->minimum() == whole.bounds->minimum()
+                        && reference.bounds->maximum() == whole.bounds->maximum(),
+                    "whole interval equals the rounded general enclosure");
+        }
         const auto bound = curve->bounds(*candidate.candidate, a, b, context);
         require(bound.status == MovementStatus::ready && bool(bound.bounds), "subinterval bound");
         for (unsigned j = 0; j <= 100; ++j) {
             const auto t = j == 100 ? b : a + (b - a) * j / 100;
             const auto sample = curve->sample(*candidate.candidate, t, context);
             require(sample.status == MovementStatus::ready
-                        && bound.bounds->classify(sample.sample.position) == PointRelation::inside,
+                        && bound.bounds->classify(sample.sample.position) == PointRelation::inside
+                        && whole.bounds->classify(sample.sample.position) == PointRelation::inside,
                     "interval encloses samples");
         }
         const auto atEnd = curve->bounds(*candidate.candidate, r.duration, r.duration, context);

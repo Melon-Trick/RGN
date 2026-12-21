@@ -149,10 +149,28 @@ boundCubic(const MovementCandidate& candidate, double begin, double end, WorkCon
         std::array<I, 4> points;
         for (std::size_t i = 0; i < points.size(); ++i)
             points[i] = {component((*c)[i], axis), component((*c)[i], axis)};
-        for (int n = 3; n > 0; --n)
-            for (int i = 0; i < n; ++i)
-                points[i] = blend(points[i], points[i + 1], t, complement);
-        const auto world = translated(points[0], component(r.initial.position, axis));
+        // With t covering [0,1], each interval blend contains both input
+        // intervals before its endpoint clamp. The clamp therefore returns
+        // their exact hull. By induction the six blends reduce to the four
+        // control extrema. Keep the general arithmetic near overflow: each
+        // product can grow by an outward step and two products are added.
+        // A quarter of the finite range leaves headroom for both operations.
+        // O(1) time and stack for four controls, no new storage or credit
+        // change. Partial queries retain their tighter interval evaluation.
+        const auto bound = [&]() -> I {
+            if (begin == 0 && end == r.duration) {
+                const auto [low, high] =
+                    std::minmax({points[0].lo, points[1].lo, points[2].lo, points[3].lo});
+                constexpr double safe = std::numeric_limits<double>::max() / 4;
+                if (low >= -safe && high <= safe)
+                    return {low, high};
+            }
+            for (int n = 3; n > 0; --n)
+                for (int i = 0; i < n; ++i)
+                    points[i] = blend(points[i], points[i + 1], t, complement);
+            return points[0];
+        }();
+        const auto world = translated(bound, component(r.initial.position, axis));
         if (!world.valid())
             return {MovementStatus::numericRange, {}};
         if (axis == 0) {
