@@ -50,6 +50,16 @@ def quickstarts(root):
     print("Both quick starts match the compiled example sources.")
 
 
+def source_ownership(root):
+    retired = root.parent / "modules/rgn-java-bindings/src/main/java/rgn/dsl"
+    if retired.exists():
+        raise ValueError(f"Retired Java DSL directory reintroduced: {retired}")
+    package = root / "java/src/main/java/rgn/dsl"
+    for name in (*LEGACY, "Rgn"):
+        if not (package / f"{name}.java").is_file():
+            raise ValueError(f"Missing Java DSL entry point: {name}")
+
+
 def binaries(path):
     if path.is_dir():
         names = [entry.relative_to(path).as_posix()
@@ -114,6 +124,7 @@ if __name__ == "__main__":
     parser.add_argument("--java-api", nargs=2, type=Path, metavar=("BEFORE", "AFTER"))
     args = parser.parse_args()
     inventory(ROOT)
+    source_ownership(ROOT.parent)
     quickstarts(ROOT.parent)
     if args.java_api:
         compatibility(*args.java_api)

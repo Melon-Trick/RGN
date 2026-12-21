@@ -22,9 +22,10 @@ La chaîne courte attend un hôte déjà configuré. Elle relie `runtime().host(
 
 - [x] Consommateurs historiques vérifiés, y compris [le catalogue mixte](docs/evidence/dsl-catalogue.md) à 2 048 octets sans changer la limite.
 - [x] [Cible CMake et sept essais natifs](docs/evidence/dsl-local.md) sur installation statique indépendante sous Windows.
-- [ ] Compiler `dsl/java` dans le même artefact. Contrôler clients anciens et recompilés, noms binaires, signatures, propriété et unicité. Déplacer les quatre sources historiques puis retirer leurs anciens chemins. Aucune copie de compatibilité superflue.
-- [ ] Raccorder le client court et le client explicite en C++ puis en Java, avec une seule autorité, des limites explicites, la conservation de la première cause et une fermeture qui ne fabrique pas d’arrêt.
-- [ ] Comparer les quatre chemins et prouver T01, T02, T04, T05, T11–T15, T29 et T37, avec configurations effectives et cas négatifs. Le choix du domaine, de l’horizon et du pilotage reste indépendant. Une inspection ne consomme aucun ticket.
+- [x] [Migration des quatre sources Java](docs/evidence/dsl-local.md) et suppression de l’ancien dossier. JAR Windows identique après déplacement, huit essais de compatibilité et vérification des exemples dans le contrôle documentaire.
+- [x] Client court C++ puis Java relié au voyage local synchrone. Les quatre chemins concordent sur 112 effets. Fermeture en mouvement avec reprise du même voyage et règlement confirmé (T15), refus des deux départs déconnectés sur le graphe déclaré (T04).
+- [ ] Compléter le client expert avec résolution explicite et première cause. Mesurer les quatre chemins en Release et par profilage.
+- [ ] Prouver T01, T02, T05, T11–T14, T29 et T37, avec configurations effectives et cas négatifs. Le choix du domaine, de l’horizon et du pilotage reste indépendant. Une inspection ne consomme aucun ticket.
 
 ## Règles à chaque lot
 

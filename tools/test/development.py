@@ -71,7 +71,8 @@ def preserved():
 def documents():
     guides = {path for language in ("cpp", "java")
               for path in (ROOT / "docs" / language).rglob("*.md")}
-    for path in [*(ROOT / name for name in DOCUMENTS), *sorted(guides)]:
+    for path in [*(ROOT / name for name in DOCUMENTS), *sorted(guides),
+                 *sorted((ROOT / "dsl").rglob("*.md"))]:
         text = path.read_text(encoding="utf-8")
         # Code spans and backtick-fenced examples can contain patterns such
         # as [.] followed by a group. Those are literal Markdown, not links.
@@ -83,6 +84,8 @@ def documents():
                 if path in guides:
                     assert target in guides, f"Website link leaves the published guides: {path}: {link}"
     subprocess.run([sys.executable, "-B", ROOT / "tools/docs/update_ai_mapping.py", "--check"],
+                   cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "-B", ROOT / "dsl/conformance/check.py"],
                    cwd=ROOT, check=True)
 
 
