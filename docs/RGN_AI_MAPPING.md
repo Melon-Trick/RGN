@@ -153,7 +153,8 @@ Melon-Trick/RGN/
 │   └── RGN_AI_MAPPING.md            # AI integration and repository map
 ├── dsl/                             # Shared contracts, examples and conformance
 │   ├── cpp/include/rgn/dsl/         # C++ façade over RGN::Kernel
-│   └── cpp/src/                     # Native adaptation
+│   ├── cpp/src/                     # Native adaptation
+│   └── java/src/main/java/rgn/dsl/  # Java façade, packaged with the bindings
 ├── modules/
 │   ├── LICENSE                      # Rights on new original module code
 │   ├── cmake/                        # Shared native build helpers
@@ -1005,13 +1006,14 @@ The kernel installs headers from `modules/rgn-kernel/include/rgn/`. The optional
 
 ### 19.2 Java public type inventory
 
-Base: `modules/rgn-java-bindings/src/main/java/rgn/`, with generated public types under `src/generated/`. Dots in the package name correspond to directory separators. This inventory covers source-declared public top-level types outside `rgn.internal`.
+The Java artifact combines `modules/rgn-java-bindings/src/main/java/rgn/`, generated public types under `src/generated/` and the façade under `dsl/java/src/main/java/rgn/dsl/`. Dots in the package name correspond to directory separators. This inventory covers source-declared public top-level types outside `rgn.internal`.
 
 <!-- BEGIN GENERATED JAVA INVENTORY -->
 | Package | Public top-level types |
 |---|---|
 | `rgn.coordination` | `CoordinationReplay`, `CoordinationSchedule`, `GroupStart`, `GroupStop`, `PermitProtection`, `PhaseCoordination` |
-| `rgn.dsl` | `GroundNavigation`, `GroundProfile`, `MixedNavigation`, `VolumeNavigation` |
+| `rgn.dsl` | `GroundNavigation`, `GroundProfile`, `LocalHost`, `MixedNavigation`, `Result`, `Rgn`, `Trip`, `VolumeNavigation` |
+| `rgn.dsl.navigation` | `Frame` |
 | `rgn.geometry` | `Bounds`, `GeometryException`, `PlacementRotation`, `Rotation`, `Triangle`, `Vec3` |
 | `rgn.geometry.ground` | `GroundFrame`, `GroundMesh` |
 | `rgn.geometry.volume` | `VolumeGeometry`, `VolumeProvider` |

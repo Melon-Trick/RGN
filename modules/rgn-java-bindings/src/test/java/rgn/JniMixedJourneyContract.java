@@ -65,7 +65,7 @@ public final class JniMixedJourneyContract {
     private static final Revision PROFILE = new Revision(73, 1);
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final double HALF = .25;
-    private enum Exit { VERIFIED, ENDPOINTS, DISCONNECTED }
+    enum Exit { VERIFIED, ENDPOINTS, DISCONNECTED }
     private static OptionalLong support(Vec3 p) {
         if (p.y() != HALF || p.z() < HALF || p.z() > 8 - HALF)
             return OptionalLong.empty();
@@ -93,7 +93,7 @@ public final class JniMixedJourneyContract {
             name, new MovementCatalogue.Declared(new Revision(51, id), model),
             new MovementCatalogue.Generation(distance, durations));
     }
-    private static NavigationProfile profile() {
+    static NavigationProfile profile() {
         var catalogueRevision = new Revision(70, 1);
         var moves = List.of(entry("surface", 1, EndpointSupport.REQUIRED, 3, List.of(1.0)),
                             entry("space", 2, EndpointSupport.FORBIDDEN, 12, List.of(2.0)),
@@ -123,7 +123,7 @@ public final class JniMixedJourneyContract {
                 .resolve(catalogueRevision);
         }
     }
-    private static NavigationContext scene(Domain initial, Exit exit) {
+    static NavigationContext scene(Domain initial, Exit exit) {
         var triangles = new ArrayList<Triangle>();
         for (double x : new double[] {0, 10}) {
             var a = new Vec3(x, 0, 0);
@@ -230,7 +230,7 @@ public final class JniMixedJourneyContract {
         }
     }
     private record Effect(CommandKind kind, Revision model, Receipt receipt) {}
-    private record Case(int id, Domain initial, Exit exit) {
+    record Case(int id, Domain initial, Exit exit) {
         State start() { return initial == Domain.GROUND ? platform(2) : air(4, 1); }
         RobotTrace.Scenario scene() {
             return new RobotTrace.Scenario(
@@ -242,7 +242,7 @@ public final class JniMixedJourneyContract {
                     .getBytes(US_ASCII));
         }
     }
-    private static final class Pilot extends JourneyPilot<Effect> {
+    static final class Pilot extends JourneyPilot<Effect> {
         final Case scene;
         final ExecutionDriver driver;
         final World live, planning;

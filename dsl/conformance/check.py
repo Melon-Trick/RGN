@@ -3,6 +3,7 @@ import argparse
 import csv
 import os
 from pathlib import Path
+import re
 import subprocess
 from zipfile import ZipFile
 
@@ -36,6 +37,17 @@ def inventory(root):
     if {row["lot"] for row in cases.values()} != {str(n) for n in range(1, 11)}:
         raise ValueError("Check delivery lot assignments")
     print(f"Mapped {len(cases)} cases to owners and assertions. No runtime results inferred.")
+
+
+def quickstarts(root):
+    guide = (root / "README.md").read_text(encoding="utf-8")
+    for language, example in (("cpp", "cpp/local.h"), ("java", "java/example/LocalJourney.java")):
+        snippets = re.findall(rf"^```{language}\n(.+?)\n```$", guide, re.MULTILINE | re.DOTALL)
+        source = (root / "examples" / example).read_text(encoding="utf-8")
+        if not snippets or any(" ".join(code.split()) not in " ".join(source.split())
+                               for code in snippets):
+            raise ValueError(f"{language} quick start differs from {example}")
+    print("Both quick starts match the compiled example sources.")
 
 
 def binaries(path):
@@ -102,5 +114,6 @@ if __name__ == "__main__":
     parser.add_argument("--java-api", nargs=2, type=Path, metavar=("BEFORE", "AFTER"))
     args = parser.parse_args()
     inventory(ROOT)
+    quickstarts(ROOT.parent)
     if args.java_api:
         compatibility(*args.java_api)

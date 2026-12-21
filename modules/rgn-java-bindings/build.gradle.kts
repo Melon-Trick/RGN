@@ -17,6 +17,7 @@ plugins {
     `maven-publish`
 }
 apply(from = rootProject.file("gradle/native.gradle.kts"))
+apply(from = rootProject.file("dsl/java/build.gradle.kts"))
 apply(from = "gradle/jni-foundation.gradle.kts")
 
 java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
@@ -349,7 +350,8 @@ val libraryName = libraryFileName("rgn_java")
 val bindingSources = rootProject.fileTree(rootProject.projectDir) {
     include("modules/rgn-kernel/CMakeLists.txt", "modules/rgn-kernel/include/**", "modules/rgn-kernel/src/**",
         "modules/rgn-java-bindings/CMakeLists.txt", "modules/rgn-java-bindings/src/main/**",
-        "modules/rgn-java-bindings/src/generated/**", "modules/cmake/**", "modules/LICENSE")
+        "modules/rgn-java-bindings/src/generated/**", "dsl/java/src/main/**",
+        "dsl/java/build.gradle.kts", "modules/cmake/**", "modules/LICENSE")
     exclude("**/README.txt", "**/License.txt")
 }
 

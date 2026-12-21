@@ -39,6 +39,7 @@ def java_inventory():
     groups = defaultdict(set)
     package_pattern = re.compile(r"^\s*package\s+(rgn(?:\.\w+)*)\s*;", re.MULTILINE)
     paths = sorted([*(src / "main/java/rgn").rglob("*.java"),
+                    *(ROOT / "dsl/java/src/main/java/rgn").rglob("*.java"),
                     *(src / "generated").rglob("*.java")])
     for path in paths:
         source = path.read_text(encoding="utf-8")
