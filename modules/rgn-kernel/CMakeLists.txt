@@ -111,6 +111,7 @@ list(APPEND kernelSources src/motion/smoothing/registry.cpp
 list(APPEND kernelSources src/world/volume/sparse_volume.cpp)
 list(APPEND kernelSources src/planning/search/volume_space.cpp)
 list(APPEND kernelSources src/mission/condition.cpp src/mission/decision.cpp
+    src/navigation/calibration.cpp
     src/mission/robot.cpp src/mission/robot_builder.cpp src/mission/robot_navigation.cpp
     src/mission/robot_journey.cpp src/mission/robot_trace.cpp
     src/mission/robot_regional.cpp src/mission/robot_regional_recovery.cpp
@@ -528,11 +529,18 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.sequence-${category}" COMMAND rgn.sequence-contracts "${category}")
         set_tests_properties("rgn.sequence-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
+    add_executable(rgn.calibration-contracts tests/calibration_tests.cpp)
+    target_link_libraries(rgn.calibration-contracts PRIVATE RGN::Kernel)
+    foreach(category estimates validation evidence clocks limits)
+        add_test(NAME "rgn.calibration-${category}" COMMAND rgn.calibration-contracts "${category}")
+    endforeach()
     add_executable(rgn.navigation-contracts tests/navigation_tests.cpp)
     set(sessionContracts tests/navigation_session_tests.cpp tests/robot_trace_tests.cpp)
     add_executable(rgn.navigation-session-contracts ${sessionContracts})
     target_link_libraries(rgn.navigation-session-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.navigation-session-contracts PRIVATE "${rgnStudioFixtures}")
+    add_test(NAME rgn.calibration-journey COMMAND rgn.navigation-session-contracts robot-calibration 3)
+    add_test(NAME rgn.calibration-detail COMMAND rgn.navigation-session-contracts robot-calibration-detail 3)
     foreach(category profile arrival stop resources isolation journey-arrival journey-receipts journey-cancel journey-refusal journey-isolation journey-parity
             trace-roundtrip trace-divergence trace-receipts trace-order trace-limits)
         add_test(NAME "rgn.robot-${category}" COMMAND rgn.navigation-session-contracts "robot-${category}")

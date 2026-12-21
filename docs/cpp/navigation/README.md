@@ -68,6 +68,10 @@ auto result = context.agent(body)
 
 Check the build result, then call `advance(maximumExpansions)` in slices. Read `prepared()` only when the plan is ready. Set `planning(planningSnapshot)` and call `openSession` with `NavigationSessionRevisions` for incremental repair. Keep the live world and planning snapshot separate.
 
+## Measure actuator response
+
+Use [passive calibration](calibration.md) to compare confirmed movement with its reference and check estimates on a separate run.
+
 ## Schedule a planning frame
 
 Both `NavigationPlan` and `NavigationSession` offer `advanceFrame`. The host supplies a step cap and a wall-clock duration for this call. For example, a host with 2 ms left for planning and a 64-step cap can do the following once per tick.

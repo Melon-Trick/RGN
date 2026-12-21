@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
+#include <rgn/navigation/calibration.h>
 #include <rgn/mission/robot.h>
 #include <rgn/movement/movement_builder.h>
 #include <rgn/support/quota_resource.h>
@@ -3580,7 +3581,8 @@ void traceReceipt(const MovementCommand& command, const MovementObservation& obs
 
 void robotParity(bool standard = false,
                  bool measure = false,
-                 rgn_tests::RobotTraceTrial* trace = nullptr) {
+                 rgn_tests::RobotTraceTrial* trace = nullptr,
+                 std::string_view calibrationMode = {}) {
     using Trial = rgn_tests::RobotTraceTrial;
     using Clock = std::chrono::steady_clock;
     const auto start = Clock::now();
@@ -3648,6 +3650,12 @@ void robotParity(bool standard = false,
             return;
         }
         auto* writer = trace && trace->writer ? &*trace->writer : nullptr;
+        constexpr SourceRevision setup{25, 1};
+        std::optional<MovementCalibration> calibration;
+        WorkBudget diagnostic(credits);
+        WorkContext samples{diagnostic, fixture.memory};
+        CalibrationDetail detail;
+        const bool detailed = calibrationMode == "robot-calibration-detail";
         bool available = false;
         for (unsigned i = 0; i < (simulate ? 2 * maximumPolls : maximumPolls) && !trip.finished();
              ++i) {
@@ -3670,6 +3678,31 @@ void robotParity(bool standard = false,
             if (next.command) {
                 if (!firstCommand)
                     firstCommand = elapsed();
+                std::optional<CalibrationCommand> pair;
+                if (!calibrationMode.empty()
+                    && next.command->kind() == MovementCommandKind::advance) {
+                    const auto& command = *next.command;
+                    const auto& candidate = command.candidate();
+                    if (!calibration)
+                        calibration.emplace(CalibrationDomain{command.before().body,
+                                                              command.before().source,
+                                                              candidate.modelRevision(),
+                                                              setup},
+                                            command.execution(),
+                                            CalibrationSettings{64, 3, 3, 1e-8, 1e-8, 1e-8, {}});
+                    const auto a = command.model()->sampleInWorld(
+                        candidate, command.begin(), *fixture.current, samples);
+                    const auto b = command.model()->sampleInWorld(
+                        candidate, command.end(), *fixture.current, samples);
+                    require(a.status == MovementStatus::ready && b.status == MovementStatus::ready,
+                            "capture already planned interval in the live world");
+                    pair = CalibrationCommand::from(command,
+                                                    setup,
+                                                    {a.sample.position,
+                                                     b.sample.position,
+                                                     a.sample.velocity,
+                                                     b.sample.velocity});
+                }
                 auto receipt = target.submit(*next.command, operation);
                 if (writer && trace->loseReceipt && next.command->sequence() == 1) {
                     const ExecutionReceipt unknown{receipt.execution,
@@ -3689,6 +3722,20 @@ void robotParity(bool standard = false,
                     writer->receipt({receipt, grant}, update);
                 require(update.status == DecisionStatus::ready && receipt.observation,
                         "standard parity receipt");
+                if (pair) {
+                    require(update.update
+                                && calibration->observe(*pair,
+                                                        receipt,
+                                                        update.update->event,
+                                                        diagnostic,
+                                                        detailed ? &detail : nullptr)
+                                       == CalibrationStatus::accepted,
+                            "calibrate confirmed advance under an independent grant");
+                    if (detailed)
+                        require(detail.reading(CalibrationMetric::drift) == 0.
+                                    && !detail.reading(CalibrationMetric::latency),
+                                "no invented application time");
+                }
                 if (!firstMotion && receipt.observation->state.position.x != origin)
                     firstMotion = elapsed();
                 if (!measure && !trace)
@@ -3722,6 +3769,11 @@ void robotParity(bool standard = false,
             trace->effects = target.appliedCommands;
             trace->physicsSteps = target.physicsSteps;
         }
+        if (!calibrationMode.empty())
+            require(calibration && calibration->report().pairs == 16
+                        && calibration->report().metric(CalibrationMetric::drift).fitted == 16
+                        && !calibration->report().metric(CalibrationMetric::response).fitted,
+                    "constant speed only qualifies drift on all advances");
         if (writer) {
             trace->status = writer->finish(trip);
             trace->written = writer->bytes().size();
@@ -3818,10 +3870,12 @@ int main(int argc, char** argv) {
             });
             return 0;
         }
-        if (category == "profile" || category == "profile-dstar" || category == "profile-original"
-            || category == "robot-latency" || category == "robot-manual"
-            || category == "robot-standard" || category == "robot-trace-off"
-            || category == "robot-trace-on") {
+        const bool calibrating =
+            category == "robot-calibration" || category == "robot-calibration-detail";
+        if (calibrating || category == "profile" || category == "profile-dstar"
+            || category == "profile-original" || category == "robot-latency"
+            || category == "robot-manual" || category == "robot-standard"
+            || category == "robot-trace-off" || category == "robot-trace-on") {
             require(argc == 3, "explicit profile repetitions");
             unsigned count{};
             const std::string_view value = argv[2];
@@ -3829,12 +3883,15 @@ int main(int argc, char** argv) {
             require(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size()
                         && count > 0,
                     "positive profile count");
-            if (category == "robot-trace-off" || category == "robot-trace-on") {
+            if (calibrating || category == "robot-trace-off" || category == "robot-trace-on") {
                 std::array<std::byte, 32768> storage;
                 for (unsigned i = 0; i < count; ++i) {
                     rgn_tests::RobotTraceTrial trial{storage};
                     const bool capture = category == "robot-trace-on";
-                    robotParity(true, true, capture ? &trial : nullptr);
+                    robotParity(true,
+                                true,
+                                capture ? &trial : nullptr,
+                                calibrating ? category : std::string_view{});
                     require(!capture || trial.status == RobotTraceStatus::complete,
                             "measured trace complete");
                 }
