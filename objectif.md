@@ -23,6 +23,7 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
 Pour chaque intégration, relever les révisions, la destination, les contraintes et la preuve terminale à garanties égales. Compter les lignes de code non vides hors commentaires après le même formatage. Distinguer configuration, orchestration, adaptateurs, règles métier et tests. Inclure les fonctions extraites et identifier le code partagé pour éviter de présenter un déplacement comme une suppression. Publier le delta d'orchestration séparément par intégration.
 
 - [x] A0 — [Audit initial des duplications et revue des responsabilités](docs/evidence/autonomy-ownership.md). Le [périmètre et les exclusions](docs/evidence/autonomy-baseline.md) couvrent les 1 353 fichiers examinés à la révision de référence.
+  - [x] [Nouvel audit après Autonomy](docs/evidence/autonomy-duplication.md). 1 424 fichiers au périmètre initial, 1 443 en ajoutant les modèles, interfaces et le workflow. Comparaison des corps de méthodes et revue des limites. Pilote de comparaison commun aux trois parcours, prédicat de fin d’action et encodage d’un octet mutualisés. Tests ciblés, mesures et six FlameGraphs.
 - [x] P0.1 — Trajet standard, trois validations sur trois.
   - [x] [Contrat C++ et preuve terminale](docs/cpp/missions/journey.md).
   - [x] [Annulation, reçus, quotas, isolation et mesures natives](docs/evidence/autonomy-journey.md).
