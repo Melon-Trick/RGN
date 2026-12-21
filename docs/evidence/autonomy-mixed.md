@@ -88,4 +88,4 @@ Linux Debug, perf user CPU at 399 Hz with frame pointers. The [native target](au
 | JNI class lookup | 3.9 / .2 | 4.2 / .2 |
 | JNI receipt entry | 0 / 0 | 1.6 / 0 |
 
-The supported automatic trip spends about 47 ms reaching its first command in this Java fixture. Native C++ needs under 1 ms at the median. Both modes show a substantial field lookup share in the Java run. These graphs do not isolate the cost of each callback, prove that all of the gap comes from JNI or establish a safe cache lifetime. The gap warrants a separate measured change. This is functional qualification, with no speedup or real-time guarantee claimed.
+The supported automatic trip spends about 47 ms reaching its first command in this Java fixture. Native C++ needs under 1 ms at the median. Both modes show a substantial field lookup share in the Java run. These graphs do not isolate the cost of each callback, prove that all of the gap comes from JNI or establish a safe cache lifetime. The [subsequent paired experiment](autonomy-metadata.md) isolates the effect of resolving field IDs once per owner, with new latency, fixed memory and regression measurements.
