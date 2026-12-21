@@ -10,6 +10,8 @@ Practice [lost receipts, refusals and manual takeover](control-loss.md) with one
 
 [Cross a streamed world under a detail budget](streaming.md) and handle a missing successor, an impasse or a confirmed stop.
 
+[Walk, turn, jump and stop with discrete input](discrete.md) from four starting views.
+
 [Land on a second platform](mixed-terrain.md) from a supported start or a body already in flight.
 
 ## Build a condition and select a branch
