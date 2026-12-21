@@ -11,9 +11,11 @@ from tempfile import TemporaryDirectory
 from native_platform import cached_path
 
 
+FLIGHT_FIELDS = ("variant sequence kind time_e6 x_e6 y_e6 z_e6 "
+                 "vx_e6 vy_e6 vz_e6 released").split()
 FIELDS = {
-    "rgn-drone": ("variant sequence kind time_e6 x_e6 y_e6 z_e6 "
-                  "vx_e6 vy_e6 vz_e6 released").split(),
+    "rgn-drone": FLIGHT_FIELDS,
+    "rgn-shared": FLIGHT_FIELDS,
     "rgn-calibration": ("scenario metric fitted checked outside mean_e6 mae_e6 "
                         "max_error_e6 confidence").split(),
     "rgn-mission": "kind sequence position_x_e6 time_e6 released".split(),
@@ -46,10 +48,14 @@ def first_divergence(reference, candidate):
 def validate_reference(rows, family):
     """Reject the same incomplete fixture on both sides of a comparison."""
     def keys():
-        if family == "rgn-drone":
-            for variant in (1, 2, 3):
-                for sequence in range(1, 120):
-                    yield (variant, sequence, int(sequence == 119))
+        if family in ("rgn-drone", "rgn-shared"):
+            # Each adjacent pair is light then cargo. The two negative cargo
+            # journeys must have no commands. Both bodies return in reverse poll order.
+            lengths = ((119, 231, 119, 0, 119, 0, 119, 231)
+                       if family == "rgn-shared" else (119, 119, 119))
+            for variant, count in enumerate(lengths, 1):
+                for sequence in range(1, count + 1):
+                    yield (variant, sequence, int(sequence == count))
         elif family == "rgn-calibration":
             for scenario in range(3):
                 for metric in range(4):
@@ -69,12 +75,20 @@ def validate_reference(rows, family):
                 yield (sequence, int(sequence == 18))
 
     commands = iter(rows)
+    baseline = {}
     for index, key in enumerate(keys(), 1):
         parts = next(commands, "").split()
         if len(parts) != len(FIELDS[family]) + 1 or parts[0] != family:
             raise ValueError(f"{family} row {index}: missing or malformed reference")
-        if family == "rgn-drone":
+        if family in ("rgn-drone", "rgn-shared"):
             observed = [parts[1], parts[2], parts[-1]]
+            if family == "rgn-shared":
+                variant, sequence, _ = key
+                body = (variant - 1) % 2
+                if variant <= 2:
+                    baseline[body, sequence] = parts[3:]
+                elif variant >= 5 and baseline[body, sequence] != parts[3:]:
+                    raise ValueError(f"{family} row {index}: unrelated body or poll order changed flight")
         elif family == "rgn-calibration":
             observed = parts[1:3]
         elif family == "rgn-planar":
@@ -102,6 +116,7 @@ def trace(family, command, environment=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--shared-flight", action="store_true", help="compare two bodies on one map")
     modes.add_argument("--drone", action="store_true", help="compare low-ceiling flight effects")
     modes.add_argument("--calibration", action="store_true", help="compare held-out measurements")
     modes.add_argument("--replay", action="store_true", help="verify the nominal flight and four fault recordings in Java")
@@ -122,7 +137,9 @@ def main():
               "rgn-regional" if args.regional else "rgn-mission")
     family = ("JniCalibration" if args.calibration else "JniRegionalRobot" if args.regional else
               "PlanarControls" if args.controls else "JniMissionRobot")
-    if args.drone:
+    if args.shared_flight:
+        case, record, family = "robot-shared-flight", "rgn-shared", "JniDrone"
+    elif args.drone:
         case, record, family = "robot-drone", "rgn-drone", "JniDrone"
     classpath = os.pathsep.join(str(path.resolve(strict=True)) for path in (args.classes, args.jar))
     binding = [args.java.resolve(strict=True), "--enable-native-access=ALL-UNNAMED", "-Xcheck:jni",
@@ -139,8 +156,9 @@ def main():
         return 0
     native = trace(record, [executable.resolve(strict=True), case], runtime)
     validate_reference(native, record)
-    if args.drone:
-        comparisons = [("Java drone", trace(record, [*binding, "ceiling"]))]
+    if args.drone or args.shared_flight:
+        mode = "shared" if args.shared_flight else "ceiling"
+        comparisons = [("Java drone", trace(record, [*binding, mode]))]
     elif args.calibration:
         comparisons = [("Java calibration", trace(record, [*binding, "validation"]))]
     elif args.regional:
@@ -156,7 +174,7 @@ def main():
         if difference is not None:
             print(f"{suite} vs {label}: {difference}", file=sys.stderr)
             return 1
-    if args.drone:
+    if args.drone or args.shared_flight:
         print(f"{len(native)} matching drone commands and observations in C++ and Java")
     elif args.calibration:
         print(f"{len(native)} matching calibration estimates and confidence levels in C++ and Java")

@@ -36,6 +36,11 @@ pour les régressions natives. `python -B tools/test/mission_parity.py`
 compare les traces C++ et JNI avec les options `--kernel-build`,
 `--java`, `--jni`, `--classes`, `--jar`. Utiliser les artefacts
 locaux du même lot et le répertoire de classes `bindingContract`.
+Pour le drone, ajouter `--drone` ou `--shared-flight`. La première option
+compare 357 effets sous plafond et la seconde 938 effets sur la carte partagée.
+Les contrôles négatifs exigent une recherche terminée sans chemin pour le
+corps bloqué. Exécuter `python -B tools/test/test_mission_parity.py` pour
+vérifier le refus des traces tronquées ou altérées.
 Pour les contrôles planaires, construire `rgn.planar-controls-contracts`,
 cibler `rgn.planar-controls-*` et ajouter `--controls` à la commande de parité.
 Elle compare 2 520 décisions sur trois repères, trois cadences et deux modes.

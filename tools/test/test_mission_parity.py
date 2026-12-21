@@ -7,6 +7,7 @@ from mission_parity import first_divergence, validate_reference
 
 class FirstDivergenceTest(unittest.TestCase):
     examples = (
+        ("rgn-shared 1 1 0 0 500000 1000000 1000000 0 0 0 0", "z_e6", 7, 2),
         ("rgn-drone 1 1 0 0 500000 1000000 1000000 0 0 0 0", "y_e6", 6, 2),
         ("rgn-calibration 0 0 3 3 0 750000 62500 62500 5", "mae_e6", 7, 2),
         ("rgn-mission ADVANCE 2 125000 125000 0", "position_x_e6", 3, 2),
@@ -45,6 +46,19 @@ class FirstDivergenceTest(unittest.TestCase):
                     "rgn-regional 1 BEGIN 1 53 1 0 2 0.000000 10.500000 1.000000 1 0"):
             with self.subTest(record=row), self.assertRaisesRegex(ValueError, "row 2"):
                 validate_reference([row], row.split()[0])
+
+    def test_shared_body_isolation(self):
+        rows = [f"rgn-shared {variant} {n} 0 0 0 0 0 0 0 0 {int(n == length)}"
+                for variant, length in enumerate((119, 231, 119, 0, 119, 0, 119, 231), 1)
+                for n in range(1, length + 1)]
+        validate_reference(rows, "rgn-shared")
+        for index in (469, 588, 707):
+            changed = list(rows)
+            fields = changed[index].split()
+            fields[5] = "1"
+            changed[index] = " ".join(fields)
+            with self.assertRaisesRegex(ValueError, "changed flight"):
+                validate_reference(changed, "rgn-shared")
 
     def test_completion_and_release_are_independent(self):
         commands = ["rgn-mission BEGIN 1 0 0 0"] + [
