@@ -3,6 +3,10 @@
 #include <jni.h>
 #include <rgn/world/geometry.h>
 namespace rgn_java::jni::geometry {
+struct VectorFields {
+    jfieldID x{}, y{}, z{};
+    rgn::Vec3 read(JNIEnv&, jobject);
+};
 rgn::Vec3 vector(JNIEnv&, jobject);
 jobject vector(JNIEnv&, rgn::Vec3);
 std::optional<rgn::Aabb> bounds(JNIEnv&, jobject);

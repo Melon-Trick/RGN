@@ -2,9 +2,21 @@
 #include "values.h"
 #include "../support/objects.h"
 namespace rgn_java::jni::geometry {
+rgn::Vec3 VectorFields::read(JNIEnv& env, jobject value) {
+    required(env, value);
+    if (!x) {
+        Record fields(env, value);
+        *this = {fields.field("x", "D"), fields.field("y", "D"), fields.field("z", "D")};
+    }
+    const auto number = [&](jfieldID field) {
+        const auto component = env.GetDoubleField(value, field);
+        pending(env);
+        return component;
+    };
+    return {number(x), number(y), number(z)};
+}
 rgn::Vec3 vector(JNIEnv& env, jobject value) {
-    Record input(env, value);
-    return {input.number("x"), input.number("y"), input.number("z")};
+    return VectorFields{}.read(env, value);
 }
 jobject vector(JNIEnv& env, rgn::Vec3 value) {
     return construct(env, "rgn/geometry/Vec3", "(DDD)V", value.x, value.y, value.z);

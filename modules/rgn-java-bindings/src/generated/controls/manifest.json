@@ -9,7 +9,7 @@
     "modules/rgn-java-bindings/src/main/cpp/jni/movement/controls.h": "fa9ff740e556df797f54ce565c830478c7128a4ffd32e65012d5655c32a24ee9",
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/context/context.h": "001a1af948dca8897c8518019e7a9fb1027357c1aa4202e693e98e89f82e0ad4",
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/context/controls.h": "31fff8efca0bbf34382ccef750634334f225da678d1a02774835cf187ea1ca41",
-    "modules/rgn-java-bindings/src/main/cpp/jni/movement/world.h": "714f81f8344da08c9b1206c25cd2460b61ca1ec374554b419e95472153f9b06d",
+    "modules/rgn-java-bindings/src/main/cpp/jni/movement/world.h": "dddfe5ce2e913e231c4c3a2b355308b2ee8821c0938c7614e6758256dd67da33",
     "modules/rgn-java-bindings/src/main/cpp/jni/movement/catalogue/controls.h": "4552ff22612981bb158953620259468abb4fec936dc6b96944e7fd145c4c8e47",
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/profile/controls.h": "699c9ebacdb33f54e07e86648228b7069c8fa4c60aa9b72065502de8cea22619",
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/profile/profile.h": "2f7c30d15c9e0fd8cf6fa345e769b86b562155045ac686c25c31e084b087a396",

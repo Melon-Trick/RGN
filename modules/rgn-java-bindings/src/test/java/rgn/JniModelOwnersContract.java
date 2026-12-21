@@ -72,6 +72,8 @@ public final class JniModelOwnersContract {
     }
     static class World implements MovementWorld {
         Revision source = SOURCE;
+        Vec3 gravity = ZERO;
+        RuntimeException metadataFailure;
         MovementCoverage coverage = MovementCoverage.WHOLE_MOVEMENT;
         MovementRefusal refusal = MovementRefusal.NONE;
         MovementTrajectory retained;
@@ -80,7 +82,9 @@ public final class JniModelOwnersContract {
         int validates;
         @Override
         public Metadata metadata() {
-            return new Metadata(source, ZERO);
+            if (metadataFailure != null)
+                throw metadataFailure;
+            return new Metadata(source, gravity);
         }
         @Override
         public Check validate(MovementModel.Candidate candidate, MovementTrajectory trajectory) {
@@ -355,6 +359,7 @@ public final class JniModelOwnersContract {
         }
         var observed = new AtomicReference<MovementWorld.View>();
         var parentTrajectory = new AtomicReference<MovementTrajectory>();
+        var expectedGravity = new AtomicReference<>(ZERO);
         var contextualHost = new Host() {
             @Override
             public HostMovementModel.Result<MovementModel.Sample> sampleInWorld(
@@ -363,7 +368,10 @@ public final class JniModelOwnersContract {
                 observed.set(world);
                 if (parentTrajectory.get() != null)
                     expect(IllegalStateException.class, () -> parentTrajectory.get().source());
-                require(world.metadata().source().equals(SOURCE), "real host world metadata");
+                var metadata = world.metadata();
+                require(metadata.source().equals(SOURCE) &&
+                            metadata.gravity().equals(expectedGravity.get()),
+                        "host model reads current world metadata");
                 long before = context.remainingWork();
                 var pose = world.samplePose(elapsed);
                 require(pose.status() == Status.READY && pose.hostState().orElseThrow() == 8,
@@ -392,6 +400,11 @@ public final class JniModelOwnersContract {
              var prepared = prepare(model, contextualWorld)) {
             require(prepared.sample(1, SAMPLE).status() == Status.READY && selections[0] == 1,
                     "pose provider captured once, used by actual model world");
+            contextualWorld.gravity = new Vec3(1.25, -9.81, -0.5);
+            expectedGravity.set(contextualWorld.gravity);
+            observed.set(null);
+            require(prepared.sample(1, SAMPLE).status() == Status.READY && observed.get() != null,
+                    "gravity refreshed after preparation");
             expect(IllegalStateException.class, () -> observed.get().metadata());
         }
     }
@@ -468,6 +481,25 @@ public final class JniModelOwnersContract {
                 "trace conversion scratch");
     }
     private static void diagnostics() {
+        var left = new World();
+        var right = new World();
+        right.source = new Revision(Long.MIN_VALUE + 7, Long.MIN_VALUE + 2);
+        try (var model = declared(); var first = prepare(model, left);
+             var second = prepare(model, right)) {
+            require(first.sample(1, SAMPLE).status() == Status.READY &&
+                        second.sample(1, SAMPLE).status() == Status.READY,
+                    "independent owners preserve all revision bits");
+            left.metadataFailure = new IllegalStateException("late host error");
+            var failed = first.sample(1, SAMPLE);
+            require(failed.status() == Status.CALLBACK_FAILURE &&
+                        failed.cause().orElseThrow() == left.metadataFailure,
+                    "metadata error after successful reads preserves cause");
+            require(second.sample(1, SAMPLE).status() == Status.READY,
+                    "metadata failure isolated to its owner");
+            right.source = new Revision(7, Long.MIN_VALUE + 2);
+            require(second.sample(1, SAMPLE).status() == Status.STALE,
+                    "identity sign bit change invalidates prior proof");
+        }
         var first = new IllegalArgumentException("first nested sample failure");
         var second = new IllegalStateException("later parent failure");
         boolean[] insideValidation = {false};

@@ -2,7 +2,6 @@
 #include "world.h"
 #include "trajectory.h"
 #include "values.h"
-#include "../geometry/values.h"
 #include <bit>
 #include <algorithm>
 
@@ -209,10 +208,23 @@ MovementStatus World::outcome(MovementStatus status) const noexcept {
 std::optional<World::Metadata> World::inspect() const noexcept {
     auto result =
         dispatch_.call(std::optional<Metadata>{}, [&](JNIEnv& env, jclass type, jobject callback) {
-            Record value(env, checked(env, env.CallStaticObjectMethod(type, metadata_, callback)));
-            return std::optional{
-                Metadata{readRevision(env, value.object("source", "Lrgn/support/Revision;")),
-                         geometry::vector(env, value.object("gravity", "Lrgn/geometry/Vec3;"))}};
+            // O(1) time and space. Resolve seven IDs once per World instead
+            // of seven symbolic lookups and three class queries per poll.
+            // Always read both live values, even on a revision-only poll.
+            const auto value = checked(env, env.CallStaticObjectMethod(type, metadata_, callback));
+            if (!fields_.source) {
+                Record fields(env, value);
+                fields_ = {fields.field("source", "Lrgn/support/Revision;"),
+                           fields.field("gravity", "Lrgn/geometry/Vec3;"),
+                           {},
+                           {}};
+            }
+            const auto source = env.GetObjectField(value, fields_.source);
+            pending(env);
+            const auto revision = fields_.revision.read(env, source);
+            const auto gravity = env.GetObjectField(value, fields_.gravity);
+            pending(env);
+            return std::optional{Metadata{revision, fields_.vector.read(env, gravity)}};
         });
     if (!result)
         latch(MovementStatus::callbackFailure);

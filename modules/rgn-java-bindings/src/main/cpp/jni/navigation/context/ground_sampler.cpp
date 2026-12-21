@@ -6,6 +6,7 @@
 #include "../../support/query_context.h"
 #include "../../geometry/ground/values.h"
 #include "../../movement/values.h"
+#include "../../movement/metadata.h"
 #include "rgn_internal_jni_navigation_context_NativeGroundCallbacks.h"
 #include <rgn/support/quota_resource.h>
 
@@ -113,7 +114,7 @@ public:
                 const auto value = env.CallStaticObjectMethod(type, revision_, callback);
                 pending(env);
                 required(env, value);
-                return movement::readRevision(env, value);
+                return revisionFields_.read(env, value);
             });
     }
     rgn::SearchSourceStatus sample(const rgn::GroundMesh& mesh,
@@ -161,6 +162,9 @@ public:
 
 private:
     CallbackDispatch dispatch_;
+    // O(1) space (two IDs included in sizeof(Sampler)). Still ask the
+    // owner for every revision, including after a nested sampling callback.
+    mutable movement::RevisionFields revisionFields_;
     jmethodID revision_{}, sample_{};
 };
 class SamplerProvider final : public rgn::GroundSamplerProvider {

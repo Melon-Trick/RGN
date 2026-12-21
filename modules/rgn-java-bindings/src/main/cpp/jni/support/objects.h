@@ -108,10 +108,14 @@ public:
         return value;
     }
 
-private:
+    // Retain IDs only for a final record returned by a typed callback.
+    // Its dispatch pins the Java bridge and its resolved record types.
+    // Resolve against the actual instance, never a process-wide class name.
     jfieldID field(const char* name, const char* signature) {
         return checked(env_, env_.GetFieldID(type_, name, signature));
     }
+
+private:
     JNIEnv& env_;
     jobject value_;
     jclass type_{};

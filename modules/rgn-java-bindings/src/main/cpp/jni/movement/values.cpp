@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "metadata.h"
 #include "../support/optional_double.h"
 #include "../support/optional_long.h"
 #include "../geometry/values.h"
@@ -209,10 +210,20 @@ reference(JNIEnv& env, jobject value, const rgn::MovementCandidate& candidate) {
         return {};
     return result;
 }
+rgn::SourceRevision RevisionFields::read(JNIEnv& env, jobject value) {
+    required(env, value);
+    if (!identity) {
+        Record fields(env, value);
+        *this = {fields.field("identity", "J"), fields.field("revision", "J")};
+    }
+    const auto id = env.GetLongField(value, identity);
+    pending(env);
+    const auto version = env.GetLongField(value, revision);
+    pending(env);
+    return {std::bit_cast<std::uint64_t>(id), std::bit_cast<std::uint64_t>(version)};
+}
 rgn::SourceRevision readRevision(JNIEnv& env, jobject value) {
-    Record input(env, value);
-    return {std::bit_cast<std::uint64_t>(input.wide("identity")),
-            std::bit_cast<std::uint64_t>(input.wide("revision"))};
+    return RevisionFields{}.read(env, value);
 }
 rgn::MovementState readState(JNIEnv& env, jobject value) {
     return state(env, value);

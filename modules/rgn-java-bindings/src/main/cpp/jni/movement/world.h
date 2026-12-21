@@ -2,6 +2,7 @@
 #pragma once
 #include "detail/dispatch.h"
 #include "world_capabilities.h"
+#include "metadata.h"
 #include <rgn/planning/movement_route.h>
 
 namespace rgn_java::jni::movement {
@@ -51,6 +52,7 @@ private:
     std::optional<Metadata> inspect() const noexcept;
     void latch(rgn::MovementStatus) const noexcept;
     detail::Dispatch dispatch_;
+    mutable MetadataFields fields_;
     std::optional<GlobalReference> pose_;
     std::optional<GlobalReference> clearance_;
     jmethodID metadata_{}, sample_{}, validate_{}, measure_{};
