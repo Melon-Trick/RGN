@@ -5,6 +5,7 @@
 #include "values.h"
 #include "../movement/values.h"
 #include "../navigation/execution/values.h"
+#include "../navigation/values.h"
 
 namespace rgn_java::jni::mission {
 namespace {
@@ -102,7 +103,7 @@ jobject robotNavigationValue(JNIEnv& env,
     return construct(
         env,
         "rgn/internal/jni/mission/NativeRobot$NavigationValue",
-        "(Lrgn/mission/MissionAction$Ticket;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;ZZLjava/util/Optional;)V",
+        "(Lrgn/mission/MissionAction$Ticket;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;ZZLjava/util/Optional;Ljava/util/Optional;)V",
         actionTicket(env, value.ticket),
         optional(env, value.planning ? planning(env, *value.planning) : nullptr),
         optional(env, report),
@@ -110,7 +111,8 @@ jobject robotNavigationValue(JNIEnv& env,
                  value.configuration ? movement::revision(env, *value.configuration) : nullptr),
         static_cast<jboolean>(value.stopping),
         static_cast<jboolean>(value.awaitingMissionReceipt),
-        optional(env, progress));
+        optional(env, progress),
+        optional(env, value.frame ? navigation::frameValue(env, *value.frame) : nullptr));
 }
 
 jobject robotMovementValue(JNIEnv& env,

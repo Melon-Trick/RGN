@@ -17,6 +17,7 @@ import rgn.mission.MissionInstance.Step;
 import rgn.mission.StateMachine.StateId;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.movement.Observation;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.navigation.execution.MovementExecution;
@@ -33,9 +34,19 @@ import rgn.support.Status;
 public interface Robot extends AutoCloseable {
     record Limits(MissionInstance.Limits mission, long maximumBytes, long maximumNavigationActions,
                   long maximumHostScratchBytes, long planningCredits, long executionCredits,
-                  long planningStepsPerPoll, long maximumInputBytes, long maximumTransportBytes) {
+                  long planningStepsPerPoll, long maximumInputBytes, long maximumTransportBytes,
+                  OptionalLong maximumPlanningNanosPerPoll) {
+        public Limits(MissionInstance.Limits mission, long maximumBytes, long maximumNavigationActions,
+                      long maximumHostScratchBytes, long planningCredits, long executionCredits,
+                      long planningStepsPerPoll, long maximumInputBytes, long maximumTransportBytes) {
+            this(mission, maximumBytes, maximumNavigationActions, maximumHostScratchBytes,
+                 planningCredits, executionCredits, planningStepsPerPoll, maximumInputBytes,
+                 maximumTransportBytes, OptionalLong.empty());
+        }
         public Limits {
             Objects.requireNonNull(mission);
+            if (maximumPlanningNanosPerPoll.isPresent() && maximumPlanningNanosPerPoll.getAsLong() <= 0)
+                throw new IllegalArgumentException("Robot planning duration must be positive");
             if (maximumBytes < 0 || maximumNavigationActions < 0 || maximumHostScratchBytes < 0 ||
                 planningCredits < 0 || executionCredits < 0 || planningStepsPerPoll < 0 ||
                 maximumInputBytes < 0 || maximumTransportBytes < 0)
@@ -58,7 +69,14 @@ public interface Robot extends AutoCloseable {
     record Navigation(Ticket ticket, Optional<Planning> planning,
                       Optional<MovementExecution.Report> execution, Optional<Revision> configuration,
                       boolean stopping, boolean awaitingMissionReceipt,
-                      Optional<RobotRegional.Progress> regional) {
+                      Optional<RobotRegional.Progress> regional, Optional<NavigationFrame> frame) {
+        public Navigation(Ticket ticket, Optional<Planning> planning,
+                          Optional<MovementExecution.Report> execution, Optional<Revision> configuration,
+                          boolean stopping, boolean awaitingMissionReceipt,
+                          Optional<RobotRegional.Progress> regional) {
+            this(ticket, planning, execution, configuration, stopping, awaitingMissionReceipt,
+                 regional, Optional.empty());
+        }
         public Navigation(Ticket ticket, Optional<Planning> planning,
                           Optional<MovementExecution.Report> execution, Optional<Revision> configuration,
                           boolean stopping, boolean awaitingMissionReceipt) {

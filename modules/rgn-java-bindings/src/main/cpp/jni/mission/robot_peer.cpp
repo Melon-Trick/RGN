@@ -2,6 +2,7 @@
 #include "robot_peer.h"
 #include "robot_values.h"
 #include "payload.h"
+#include "../support/optional_long.h"
 #include "../navigation/context/context.h"
 #include "../navigation/search/registry.h"
 #include "../navigation/execution/stop.h"
@@ -39,6 +40,8 @@ jobject openRobot(JNIEnv& env, Status status, std::unique_ptr<RobotOwner> owner,
 }
 
 rgn::RobotLimits readLimits(JNIEnv& env, Record& input) {
+    const auto duration = readOptionalLong(
+        env, input.object("maximumPlanningNanosPerPoll", "Ljava/util/OptionalLong;"));
     return {
         readInstanceLimits(env, input.object("mission", "Lrgn/mission/MissionInstance$Limits;")),
         size(input.wide("maximumBytes")),
@@ -46,7 +49,8 @@ rgn::RobotLimits readLimits(JNIEnv& env, Record& input) {
         size(input.wide("maximumHostScratchBytes")),
         static_cast<std::uint64_t>(input.wide("planningCredits")),
         static_cast<std::uint64_t>(input.wide("executionCredits")),
-        static_cast<std::uint64_t>(input.wide("planningStepsPerPoll"))};
+        static_cast<std::uint64_t>(input.wide("planningStepsPerPoll")),
+        duration ? std::optional{std::chrono::nanoseconds{*duration}} : std::nullopt};
 }
 
 std::shared_ptr<RobotHost> configureRobot(JNIEnv& env,

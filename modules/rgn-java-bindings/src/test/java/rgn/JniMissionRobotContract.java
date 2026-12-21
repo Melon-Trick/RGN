@@ -113,6 +113,7 @@ public final class JniMissionRobotContract {
     }
 
     private static final class Host implements RobotHost {
+        private boolean timed;
         private final ExecutionDriver body;
         private final JniPublicSessionContract.Facing facing = new JniPublicSessionContract.Facing();
         private final RequestWorld live;
@@ -493,7 +494,12 @@ public final class JniMissionRobotContract {
 
     private static RobotJourney.Open standardOpen(Host host, Optional<RobotJourney.Actuation> target,
                                                    long credits, long planBytes) {
-        var limits = new RobotJourney.Limits(limits(BYTES), planBytes, BYTES, BYTES);
+        var robot = host.timed
+            ? new Robot.Limits(new MissionInstance.Limits(2, BYTES, BYTES, 0, 0),
+                               16 * BYTES, 2, BYTES, WORK, WORK, 1, BYTES, BYTES,
+                               OptionalLong.of(1_000_000_000L))
+            : limits(BYTES);
+        var limits = new RobotJourney.Limits(robot, planBytes, BYTES, BYTES);
         return withBuilder(host, 800, builder -> builder.navigateTo(GOAL, limits, credits, 0, target));
     }
 
@@ -598,12 +604,17 @@ public final class JniMissionRobotContract {
         var trace = new ArrayList<Evidence>();
         explicitJourney(host, trace, new long[2]);
         var automatic = new Host(500, false);
+        automatic.timed = true;
         var actuator = new Actuator(automatic, new long[2]);
         actuator.trace = new ArrayList<>();
         try (var journey = standardReady(automatic, actuator)) {
             runStandard(journey, automatic, 0);
             require(journey.phase() == RobotJourney.Phase.ARRIVED && trace.equals(actuator.trace),
                     "Automatic and explicit journeys agree on every frame and full receipt");
+            var frame = journey.navigation().orElseThrow().frame().orElseThrow();
+            require(frame.steps() <= 1 && frame.workLimit() == WORK &&
+                        frame.limits().maximumElapsedNanos() == 1_000_000_000L,
+                    "one-step session keeps the original planning quota");
         }
         printTrace(trace);
     }

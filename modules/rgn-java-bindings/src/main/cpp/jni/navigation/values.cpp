@@ -14,7 +14,7 @@ std::size_t size(jlong value) {
 void reserveLocals(JNIEnv& env) {
     checked(env, env.EnsureLocalCapacity(256) == JNI_OK ? jboolean{true} : jboolean{false});
 }
-jobject frameResult(JNIEnv& env, jobject report, const rgn::NavigationFrameReport& value) {
+jobject frameValue(JNIEnv& env, const rgn::NavigationFrameReport& value) {
     // O(1) value projection independent of steps and source size. The owner
     // report retains any callback failure, exactly as with ordinary advance().
     constexpr std::array stops{
@@ -42,29 +42,31 @@ jobject frameResult(JNIEnv& env, jobject report, const rgn::NavigationFrameRepor
                                                  static_cast<jlong>(value.memory->resident),
                                                  static_cast<jlong>(value.memory->peak))
                                      : nullptr;
-    auto frame =
-        construct(env,
-                  "rgn/navigation/NavigationFrame",
-                  "(Lrgn/navigation/NavigationFrame$Stop;Lrgn/navigation/NavigationFrame$Limits;JJ"
-                  "Lrgn/navigation/NavigationFrame$Usage;Lrgn/navigation/NavigationFrame$Usage;"
-                  "Lrgn/navigation/NavigationFrame$Usage;JJLjava/util/Optional;ZZ)V",
-                  stop,
-                  limits,
-                  static_cast<jlong>(value.steps),
-                  static_cast<jlong>(value.elapsed.count()),
-                  stage(value.preparation),
-                  stage(value.repair),
-                  stage(value.validation),
-                  static_cast<jlong>(value.workLimit),
-                  static_cast<jlong>(value.workUsed),
-                  optional(env, memory),
-                  static_cast<jboolean>(value.validationPending),
-                  static_cast<jboolean>(value.overran()));
+    return construct(
+        env,
+        "rgn/navigation/NavigationFrame",
+        "(Lrgn/navigation/NavigationFrame$Stop;Lrgn/navigation/NavigationFrame$Limits;JJ"
+        "Lrgn/navigation/NavigationFrame$Usage;Lrgn/navigation/NavigationFrame$Usage;"
+        "Lrgn/navigation/NavigationFrame$Usage;JJLjava/util/Optional;ZZ)V",
+        stop,
+        limits,
+        static_cast<jlong>(value.steps),
+        static_cast<jlong>(value.elapsed.count()),
+        stage(value.preparation),
+        stage(value.repair),
+        stage(value.validation),
+        static_cast<jlong>(value.workLimit),
+        static_cast<jlong>(value.workUsed),
+        optional(env, memory),
+        static_cast<jboolean>(value.validationPending),
+        static_cast<jboolean>(value.overran()));
+}
+jobject frameResult(JNIEnv& env, jobject report, const rgn::NavigationFrameReport& value) {
     return construct(env,
                      "rgn/navigation/NavigationFrame$Result",
                      "(Ljava/lang/Object;Lrgn/navigation/NavigationFrame;)V",
                      report,
-                     frame);
+                     frameValue(env, value));
 }
 jobject sessionStatus(JNIEnv& env, const rgn::NavigationSessionReport& value) {
     switch (value.phase) {

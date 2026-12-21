@@ -253,3 +253,67 @@ The [original](autonomy-frame-robot-before.svg) and
 process samples. Within the route the physical refinement took 91.6% and
 92.5% inclusive, below 0.1% self. Expansion took 66.8% and 68.2% inclusive,
 and cubic bounds took 15.0% and 15.5% inclusive, 2.5% self in both.
+
+### Scheduling and transfer decisions
+
+A fixed expansion count cannot predict a host callback's duration. A timer
+around one complete solve would only reveal overruns after publication.
+The existing owners instead check a monotonic clock between indivisible units
+of work, retaining results across polls. This preserves simulation time and
+the cumulative grant. Compare [Detour's sliced query and finalization](https://recastnav.com/classdtNavMeshQuery.html),
+[OMPL termination conditions](https://ompl.kavrakilab.org/plannerTerminationConditions.html)
+and the [C++ steady clock](https://eel.is/c%2B%2Bdraft/time.clock.steady).
+
+Only group independently requested bounds. A speculative batch can perform
+work after rejection and change the observed prefix. A caller-owned span
+keeps native storage bounded. Java array regions avoid pinning during callbacks.
+See the [C++ Core Guidelines on ranges](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-range),
+[Box2D early termination](https://box2d.org/documentation/group__tree.html),
+[JNI region calls](https://developer.android.com/ndk/guides/jni-tips#region_calls)
+and [JNI exception handling](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+### Java Robot frames
+
+The [Java opt-in](../java/missions/regional.md#limit-planning-time-per-poll)
+uses the same native poll. JNI revision 137 keeps the 491 exports unchanged.
+The new record components require the matching native library. Old constructor
+signatures are available. The binding projects a frame when reading navigation.
+The timed path retains the last measurement across later movement ticks.
+
+Each platform passed 23 checked JNI categories (five regional Robot, thirteen
+mission Robot and five regional plan). All three detail kinds delayed a
+provider by 40 ms with a 20 ms slice. The timed poll reported acquisition,
+zero steps and no command. Validation counts, peak residence and every
+effect matched the explicit run. A local one-step session matched the
+explicit trace. Cross-language checks matched 18 commands and receipts,
+54 regional commands and observations, and 14,344 bytes of replay input.
+The replay check used the standard deterministic, untimed fixture. A wall
+clock cutoff can change the poll of publication between runs.
+
+Windows x64 Release, JDK 25, fixed library path, tier 1, synchronous
+compilation. Nine alternating pairs of JVMs, ten warmup trips and twenty
+retained trips per kind and mode per JVM. All 1,080 retained trips arrived.
+Reported times are median / nearest-rank p95 milliseconds, CPU is the mean
+Java thread CPU for the whole trip. Bytes are median thread allocations.
+
+| Detail | Timer | First command | First observed motion | Completion | CPU ms | Bytes |
+|---|---|---:|---:|---:|---:|---:|
+| Declared | Off | 1.668 / 4.373 | 1.768 / 4.470 | 9.444 / 12.681 | 9.64 | 255856 |
+| Declared | On | 1.704 / 4.544 | 1.806 / 4.745 | 9.487 / 12.782 | 10.50 | 258600 |
+| Ground | Off | 4.626 / 9.827 | 4.724 / 9.926 | 11.583 / 16.746 | 11.98 | 262240 |
+| Ground | On | 4.670 / 9.002 | 4.776 / 9.115 | 11.580 / 16.640 | 11.81 | 264168 |
+| Volume | Off | 1.647 / 2.124 | 1.743 / 2.229 | 6.998 / 7.937 | 6.68 | 182008 |
+| Volume | On | 1.689 / 2.264 | 1.789 / 2.368 | 7.085 / 7.974 | 5.90 | 183936 |
+
+Paired median changes to first command were +3.55%, +2.01% and +3.00%.
+The optional timer buys scheduling control. The fixture reads navigation at
+handoffs and settlement. Additional projections can increase allocation.
+Validation counts stayed at 29, 104 and 23, effects at 81, 54 and 54, and
+peak window residence at 2,368, 3,552 and 480 bytes respectively.
+
+Linux Debug, 399 Hz with frame pointers, five warmup and 45 measured trips
+per kind. The [baseline](autonomy-frame-robot-java-before.svg) recorded 943
+process samples and the [timed build](autonomy-frame-robot-java-after.svg)
+876. Within JNI stacks, the journey tick entry took 67.7% and 70.6%
+inclusive, below 0.1% self. Field lookup took 19.3% and 17.9% inclusive,
+2.1% and 1.9% self. These samples include JNI setup and reporting.

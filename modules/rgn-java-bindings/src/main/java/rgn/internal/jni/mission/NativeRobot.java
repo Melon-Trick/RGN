@@ -24,6 +24,7 @@ import rgn.mission.RobotHost;
 import rgn.mission.StateMachine;
 import rgn.mission.StateMachine.StateId;
 import rgn.movement.Observation;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.execution.MovementExecution.Proposal;
 import rgn.support.Revision;
 
@@ -33,10 +34,11 @@ public final class NativeRobot extends NativeRobotPeer implements Robot {
     record NavigationValue(Ticket ticket, Optional<Planning> planning,
                            Optional<NativeExecution.Snapshot> execution,
                            Optional<Revision> configuration, boolean stopping,
-                           boolean awaitingMissionReceipt, Optional<RobotRegional.Progress> regional) {
+                           boolean awaitingMissionReceipt, Optional<RobotRegional.Progress> regional,
+                           Optional<NavigationFrame> frame) {
         Navigation publicValue() {
             return new Navigation(ticket, planning, execution.map(ExecutionValues::report),
-                                  configuration, stopping, awaitingMissionReceipt, regional);
+                                  configuration, stopping, awaitingMissionReceipt, regional, frame);
         }
     }
     record MovementValue(MissionStatus status, NativeExecution.Result result) {

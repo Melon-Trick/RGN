@@ -17,6 +17,35 @@ var opened = Robot.builder(owner, body)
 
 Check the open result before driving. For a registered search, pass `.regional(searches)`. The profile selects a static search strategy for the guide and each detail query. Allow concurrent live queries for both. Keep the registry and providers available on the owning thread until settlement. You can also use the regional selection with a custom Robot mission.
 
+## Limit planning time per poll
+
+Use the last argument to opt into a positive duration in nanoseconds.
+The shorter constructor keeps timing disabled. This also applies to local
+sessions created by Robot.
+
+```java
+var robotLimits = new Robot.Limits(mission, robotBytes, actionCount, scratchBytes,
+    planningCredits, executionCredits, steps, inputBytes, transportBytes,
+    OptionalLong.of(planningAllowance.toNanos()));
+var limits = new RobotJourney.Limits(robotLimits, planBytes, machineBytes, actionBytes);
+```
+
+After a tick, inspect the latest planning poll on demand.
+
+```java
+journey.navigation().flatMap(Robot.Navigation::frame).ifPresent(frame ->
+    recordPlanning(frame.steps(), frame.workUsed(), frame.elapsedNanos(), frame.overran()));
+```
+
+The native owner shares the allowance between acquiring detail and planning
+inside that window. A late successful load stays live for the next poll. The
+clock cannot interrupt a provider or validation already running. A time
+limit is distinct from a missing region or a refused path. Keep supplying
+observations and handling commands through the same journey. Its last frame
+remains visible during execution and work used is cumulative. Admission and
+actuation fall outside planning time. For a manually acquired regional plan,
+`advanceFrame` measures only the work after acquisition.
+
 ## Describe the route once
 
 In `RobotHost.resolveNavigation`, resolve the order input to an abstract goal anchor and a complete physical goal state. This example uses a `RegionalRoute.Host` named `topology` and a `RegionalGeometry.Provider` named `geometry`. The application supplies the current observation, limits and a live revision supplier.

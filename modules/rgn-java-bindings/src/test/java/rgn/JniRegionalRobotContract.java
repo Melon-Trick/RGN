@@ -27,6 +27,7 @@ import rgn.mission.Robot;
 import rgn.mission.RobotHost;
 import rgn.mission.RobotJourney;
 import rgn.mission.RobotRegional;
+import rgn.navigation.NavigationFrame;
 import rgn.navigation.execution.NavigationRecovery;
 import rgn.navigation.execution.NavigationRecovery.Continuation;
 import rgn.navigation.execution.NavigationStop;
@@ -176,7 +177,7 @@ public final class JniRegionalRobotContract {
     }
 
     private enum Case {
-        READY, LATE, MISSING, REFUSED, FOREIGN, STALE, RENEW, REUSED, RESTART, NO_MAPPING,
+        READY, TIMED, SLOW, LATE, MISSING, REFUSED, FOREIGN, STALE, RENEW, REUSED, RESTART, NO_MAPPING,
         TRANSPORT, RESIDENCE, PLANNING, DISPLACED, NO_CONNECTOR
     }
 
@@ -187,6 +188,19 @@ public final class JniRegionalRobotContract {
         Revision graph = GRAPH;
         MissionAction.Ticket ticket;
         int demands, permits, renewals, restarts;
+        boolean delayed;
+
+        private void acquire() {
+            if (mode == Case.SLOW && !delayed) {
+                delayed = true;
+                try {
+                    Thread.sleep(40);
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(error);
+                }
+            }
+        }
 
         Host(Scene scene, Case mode) {
             this.scene = scene;
@@ -203,8 +217,12 @@ public final class JniRegionalRobotContract {
                     && identity == scene.driver.current.body(), "one resolution of the original goal");
             ticket = order.ticket();
             RobotRegional.Detail detail = scene.kind == DetailKind.DECLARED
-                ? new RobotRegional.Declared((id, bytes, work) -> region(id))
+                ? new RobotRegional.Declared((id, bytes, work) -> {
+                    acquire();
+                    return region(id);
+                })
                 : new RobotRegional.Geometry((id, bytes, work) -> {
+                    acquire();
                     if (mode == Case.MISSING || (mode == Case.LATE && demands == 0))
                         return new RegionalGeometry.Load(Status.MISSING_DATA, null, 1);
                     return nativeRegion(id, scene.kind);
@@ -285,7 +303,8 @@ public final class JniRegionalRobotContract {
     private static RobotJourney.Limits limits(Case mode) {
         var limits = new Robot.Limits(new MissionInstance.Limits(2, 65536, 65536, 0, 0),
             16 * BYTES, 1, 65536, mode == Case.PLANNING ? 1 : WORK, WORK, 4096, 65536,
-            mode == Case.TRANSPORT ? 1 : 65536);
+            mode == Case.TRANSPORT ? 1 : 65536,
+            mode == Case.SLOW || mode == Case.TIMED ? OptionalLong.of(20_000_000) : OptionalLong.empty());
         return new RobotJourney.Limits(limits, 16384, 32768, 8192);
     }
 
@@ -302,11 +321,22 @@ public final class JniRegionalRobotContract {
             .navigateTo(MissionValue.integer(GOAL), limits(mode), WORK, 0);
         require(opened.journey().isPresent(), "regional open " + opened.status());
         try (var journey = opened.journey().orElseThrow()) {
-            boolean disturbed = false;
+            boolean disturbed = false, verifiedDelay = false;
             for (int tick = 0; tick < 160 && !journey.finished(); ++tick) {
                 var step = journey.tick(tick, scene.driver.current, STEP, WORK);
                 if (step.cause().isPresent())
                     throw new AssertionError("regional callback", step.cause().orElseThrow());
+                if (host.delayed && !verifiedDelay) {
+                    var state = journey.navigation().orElseThrow();
+                    var frame = state.frame().orElseThrow();
+                    require(frame.stop() == NavigationFrame.Stop.TIME_LIMIT && frame.overran() &&
+                                frame.steps() == 0 && frame.preparation().credits() > 0 &&
+                                frame.validation().credits() == 0 && frame.memory().isPresent() &&
+                                frame.workUsed() == state.regional().orElseThrow().planningWork() &&
+                                step.command().isEmpty() && host.permits == 0,
+                            "late acquisition must not start a search or publish a movement");
+                    verifiedDelay = true;
+                }
                 if (mode == Case.TRANSPORT && step.status() == MissionStatus.MEMORY_LIMIT) {
                     journey.cancel();
                     continue;
@@ -345,6 +375,9 @@ public final class JniRegionalRobotContract {
                         "a refused budget cannot move the body");
                 return;
             }
+            require(verifiedDelay == (mode == Case.SLOW), "observe the slow provider once");
+            require(navigation.frame().isPresent() == (mode == Case.TIMED || mode == Case.SLOW),
+                    "only opted-in journeys retain frame measurements");
             var progress = navigation.regional().orElseThrow();
             require(progress.residentBytes() == 0 && progress.confirmedTransfers() == scene.transfers
                     && host.demands == (mode == Case.LATE ? 1 : mode == Case.MISSING ? 2 : 0)
@@ -352,7 +385,7 @@ public final class JniRegionalRobotContract {
                     && host.restarts == (mode == Case.RESTART || mode == Case.NO_MAPPING || host.displaced() ? 1 : 0),
                     "bounded callbacks, confirmed transfers and released windows for " + mode + " " + progress);
             switch (mode) {
-                case READY, LATE, RENEW, RESTART, DISPLACED -> {
+                case READY, TIMED, SLOW, LATE, RENEW, RESTART, DISPLACED -> {
                     require(journey.phase() == RobotJourney.Phase.ARRIVED
                             && progress.restarts() == host.restarts && !progress.restarting()
                             && navigation.execution().orElseThrow().arrival().isPresent(),
@@ -382,7 +415,7 @@ public final class JniRegionalRobotContract {
                 long start = System.nanoTime();
                 try (var profile = refinementProfile(2048)) {
                     if (automatic)
-                        robot(scene, Case.READY, profile);
+                        robot(scene, Boolean.getBoolean("rgn.benchmark.frame") ? Case.TIMED : Case.READY, profile);
                     else
                         scene.manual(profile);
                 }
@@ -587,6 +620,11 @@ public final class JniRegionalRobotContract {
                         manual.manual(profile);
                         manual.verify();
                         robot(automatic, Case.READY, profile);
+                        var delayed = new Scene(kind, true);
+                        robot(delayed, Case.SLOW, profile);
+                        require(delayed.trace.equals(manual.trace) && delayed.peak == manual.peak &&
+                                    delayed.validations == manual.validations,
+                                "resuming after a late load preserves effects, validation and residence");
                     }
                     require(manual.trace.equals(automatic.trace) && manual.peak == automatic.peak
                             && manual.validations == automatic.validations,

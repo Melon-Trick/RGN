@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
 #include "../support/optional_double.h"
+#include "../support/optional_long.h"
 #include "../geometry/values.h"
 #include "../support/objects.h"
 #include <algorithm>
@@ -42,28 +43,13 @@ rgn::MovementContact contact(JNIEnv& env, jobject value) {
             return kind;
     throw std::invalid_argument("Unknown Java contact");
 }
-std::optional<std::uint64_t> optionalLong(JNIEnv& env, jobject value) {
-    required(env, value);
-    const auto type = checked(env, env.FindClass("java/util/OptionalLong"));
-    const auto present = checked(env, env.GetMethodID(type, "isPresent", "()Z"));
-    const auto hasValue = env.CallBooleanMethod(value, present);
-    pending(env);
-    std::optional<std::uint64_t> result;
-    if (hasValue) {
-        const auto getter = checked(env, env.GetMethodID(type, "getAsLong", "()J"));
-        const auto number = env.CallLongMethod(value, getter);
-        pending(env);
-        result = std::bit_cast<std::uint64_t>(number);
-    }
-    env.DeleteLocalRef(type);
-    return result;
-}
 rgn::MovementState state(JNIEnv& env, jobject value) {
     Record input(env, value);
-    const auto support = optionalLong(env, input.object("support", "Ljava/util/OptionalLong;"));
+    const auto support = readOptionalLong(env, input.object("support", "Ljava/util/OptionalLong;"));
     return {geo::vector(env, input.object("position", "Lrgn/geometry/Vec3;")),
             geo::vector(env, input.object("velocity", "Lrgn/geometry/Vec3;")),
-            support ? std::optional{rgn::MovementSupport{*support}} : std::nullopt,
+            support ? std::optional{rgn::MovementSupport{std::bit_cast<std::uint64_t>(*support)}}
+                    : std::nullopt,
             std::bit_cast<std::uint64_t>(input.wide("hostState"))};
 }
 }
