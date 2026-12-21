@@ -1,4 +1,4 @@
-"""Compare bounded C++ and JNI Robot, regional handoff or planar control traces."""
+"""Compare bounded C++ and JNI Robot, calibration, regional handoff or planar control traces."""
 
 import argparse
 from itertools import zip_longest
@@ -12,6 +12,8 @@ from native_platform import cached_path
 
 
 FIELDS = {
+    "rgn-calibration": ("scenario metric fitted checked outside mean_e6 mae_e6 "
+                        "max_error_e6 confidence").split(),
     "rgn-mission": "kind sequence position_x_e6 time_e6 released".split(),
     "rgn-planar": "hz analog tick longitudinal_e9 lateral_e9 turn_rate_e9 retained".split(),
     "rgn-regional": ("windows kind sequence execution window permit observation time "
@@ -42,7 +44,11 @@ def first_divergence(reference, candidate):
 def validate_reference(rows, family):
     """Reject the same incomplete fixture on both sides of a comparison."""
     def keys():
-        if family == "rgn-planar":
+        if family == "rgn-calibration":
+            for scenario in range(3):
+                for metric in range(4):
+                    yield (scenario, metric)
+        elif family == "rgn-planar":
             for _ in range(3):
                 for hz in (20, 40, 80):
                     for analog in (0, 1):
@@ -61,7 +67,9 @@ def validate_reference(rows, family):
         parts = next(commands, "").split()
         if len(parts) != len(FIELDS[family]) + 1 or parts[0] != family:
             raise ValueError(f"{family} row {index}: missing or malformed reference")
-        if family == "rgn-planar":
+        if family == "rgn-calibration":
+            observed = parts[1:3]
+        elif family == "rgn-planar":
             observed = parts[1:4]
         elif family == "rgn-regional":
             observed = [parts[1], parts[3], parts[-1]]
@@ -86,6 +94,7 @@ def trace(family, command, environment=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--calibration", action="store_true", help="compare held-out measurements")
     modes.add_argument("--replay", action="store_true", help="verify a native recording in Java")
     modes.add_argument("--regional", action="store_true", help="compare physical regional handoffs")
     modes.add_argument("--controls", action="store_true", help="compare planar drive decisions")
@@ -93,15 +102,16 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
     kernel = args.kernel_build.resolve(strict=True)
-    suite = ("regional-movement" if args.regional else
+    suite = ("calibration" if args.calibration else "regional-movement" if args.regional else
              "planar-controls" if args.controls else "navigation-session")
     executable = kernel / (f"rgn.{suite}-contracts" + (".exe" if os.name == "nt" else ""))
     compiler = cached_path(kernel, "CMAKE_CXX_COMPILER")
     runtime = {**os.environ,
                "PATH": os.pathsep.join((str(compiler.parent), os.environ.get("PATH", "")))}
-    case = "parity" if args.controls else "robot-parity"
-    record = "rgn-planar" if args.controls else "rgn-regional" if args.regional else "rgn-mission"
-    family = ("JniRegionalRobot" if args.regional else
+    case = "validation" if args.calibration else "parity" if args.controls else "robot-parity"
+    record = ("rgn-calibration" if args.calibration else "rgn-planar" if args.controls else
+              "rgn-regional" if args.regional else "rgn-mission")
+    family = ("JniCalibration" if args.calibration else "JniRegionalRobot" if args.regional else
               "PlanarControls" if args.controls else "JniMissionRobot")
     classpath = os.pathsep.join(str(path.resolve(strict=True)) for path in (args.classes, args.jar))
     binding = [args.java.resolve(strict=True), "--enable-native-access=ALL-UNNAMED", "-Xcheck:jni",
@@ -116,7 +126,9 @@ def main():
         return 0
     native = trace(record, [executable.resolve(strict=True), case], runtime)
     validate_reference(native, record)
-    if args.regional:
+    if args.calibration:
+        comparisons = [("Java calibration", trace(record, [*binding, "validation"]))]
+    elif args.regional:
         comparisons = [("Java regional", trace(record, [*binding, "parity"]))]
     elif args.controls:
         comparisons = [("Java planar", trace(record, [*binding, "tracking"]))]
@@ -129,7 +141,9 @@ def main():
         if difference is not None:
             print(f"{suite} vs {label}: {difference}", file=sys.stderr)
             return 1
-    if args.regional:
+    if args.calibration:
+        print(f"{len(native)} matching calibration estimates and confidence levels in C++ and Java")
+    elif args.regional:
         print(f"{len(native)} matching regional commands and observations in C++ and Java")
     elif args.controls:
         print(f"{len(native)} matching planar control decisions in C++ and Java")

@@ -48,7 +48,7 @@ Ces décisions s'appuient sur les contrats existants de [mission](docs/cpp/missi
   - [x] [Tranches C++ et Java](docs/evidence/autonomy-budgets.md#cooperative-planning-frames) pour les plans, les sessions et les raffinements. [Robot et acquisition régionale](docs/evidence/autonomy-budgets.md#robot-planning-polls), 21 catégories C++ et 23 JNI par plateforme. Les chargements tardifs reprennent sous les plafonds initiaux.
   - [x] [Lots de bornes indépendantes](docs/evidence/autonomy-budgets.md#native-interval-batches). Ordre, préfixes et crédits conservés. Appel unitaire disponible.
   - [x] [Parité et mesures Java](docs/evidence/autonomy-budgets.md#java-batch-comparison). Gain médian apparié de 23 à 39 % sur trois charges à intervalles multiples. Les [décisions et références](docs/evidence/autonomy-budgets.md#scheduling-and-transfer-decisions) sont dans la documentation.
-- [ ] P2 — Calibration et inspection.
+- [ ] P2 — Calibration et inspection, trois validations sur cinq.
 
 ## Qualification hôte en attente — P0.4, rejeu et première divergence
 
@@ -75,8 +75,8 @@ Un intégrateur doit pouvoir distinguer trajectoire prévue, commande proposée,
 **Décision de mesure.** Commencer par une calibration passive, facultative, sans écriture sur disque. Réutiliser les identités d'exécution et de séquence, les observations et les reçus réconciliés. Isoler les changements de corps, de repère, de modèle, d'horloge ou de révision. Conserver des agrégats bornés et rendre visibles les données absentes. Une estimation de latence physique exige des horodatages comparables ou une expérience identifiée. Une manœuvre active exige une autorisation explicite, limitée et révocable. Comparer les erreurs sur des parcours distincts, sans traiter des ticks voisins comme des essais indépendants. Voir les [essais instrumentés WPILib](https://docs.wpilib.org/en/latest/docs/software/advanced-controls/system-identification/creating-routine.html), les [risques des séries corrélées selon le NIST](https://www.itl.nist.gov/div898/handbook/eda/section2/eda251.htm) et l'[estimation du retard d'entrée chez MathWorks](https://www.mathworks.com/help/ident/ug/preliminary-step-estimating-model-orders-and-input-delays.html).
 
 - [x] [Inventorier les preuves déjà disponibles et les limites](docs/evidence/autonomy-calibration.md). Le rejeu ordonné et le panneau Inspection existent. Une prédiction seule ne prouve aucun effet.
-- [ ] Qualifier la calibration C++ de réponse, freinage, dérive et délai sur données connues puis sur parcours indépendants. Publier couverture, confiance, plage, incertitude et motifs de refus. Tester absence, doublons, ordre, changements de révision et budgets.
-- [ ] Exposer les mêmes résultats et refus en Java. Mesurer les coûts en mode désactivé, agrégé et détaillé avec les mêmes commandes et observations.
+- [x] [Calibration passive C++](docs/cpp/navigation/calibration.md). [Onze contrôles par plateforme et 4 400 trajets mesurés](docs/evidence/autonomy-calibration.md#native-calibration). Réponse, freinage, dérive et délai sur trois axes, puis évaluation sur un autre trajet. Écart excessif et extrapolation bloquent la validation.
+- [x] [Binding Java](docs/java/navigation/calibration.md). [Dix catégories JNI par plateforme](docs/evidence/autonomy-calibration.md#java-calibration), douze estimations et niveaux de confiance identiques au C++. Sur 1 260 trajets, surcoût médian apparié de 453 µs en agrégé et 506 µs avec détail. Collecte facultative.
 - [ ] Permettre l'inspection d'un segment dans Studio. Afficher les options, motifs de sélection ou de refus, effet confirmé et premier écart de rejeu. Distinguer une information absente d'une décision négative.
 - [ ] Vérifier les scénarios SDK et la qualification croisée décrits ci-dessous. Séparer résultats de simulation et intégrations réelles.
 
