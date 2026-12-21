@@ -8,6 +8,8 @@ A mission selects what to do. Navigation opens and follows a physical plan. The 
 
 Practice [lost receipts, refusals and manual takeover](control-loss.md) with one short flight. Then [fly under a ceiling and climb](drone.md) with a full body check. For per-body capabilities, [share a map between two pilots](shared-flight.md).
 
+[Cross a streamed world under a detail budget](streaming.md) and handle a missing successor, an impasse or a confirmed stop.
+
 ## Build a condition and select a branch
 
 `MissionCondition.builder(limits, work)` accepts predicates and bounded logic trees. A result can be true, false or unknown. A callback can separately refuse when it cannot complete an operation.
