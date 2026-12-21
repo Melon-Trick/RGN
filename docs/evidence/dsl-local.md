@@ -7,9 +7,11 @@ A standalone Windows x64 Release consumer found the installed RGNDsl package. It
 | Platform start | 69 | 350 | 69 | 17,137 | 461 |
 | Airborne start | 43 | 298 | 43 | 12,097 | 346 |
 | Endpoint coverage only | 0 | 206 | 0 | 17,137 | 358 |
+| Airborne with endpoint coverage only | 0 | 206 | 0 | 9,585 | 174 |
 | Disconnected | 0 | 206 | 0 | 17,041 | 395 |
+| Airborne and disconnected | 0 | 206 | 0 | 17,153 | 464 |
 | Lease recovery in motion | 69 | 350 | 69 | 17,137 | 461 |
 
-The C++ consumer checks equality with a direct RobotBuilder call at every tick for status, phase, event, navigation issue, failure, physical effects, landing checks, both work counters and tracked allocations. These counters exclude external provider allocations and stack storage. An endpoint-only proof fails validation. A disconnected graph reports no path. Releasing the active lease leaves the same journey in the host. A second start is refused and recovery completes the original movement.
+The C++ consumer checks equality with a direct RobotBuilder call at every tick for status, phase, event, navigation issue, failure, physical effects, landing checks, both work counters and tracked allocations. These counters exclude external provider allocations and stack storage. An endpoint-only proof fails validation. A disconnected graph reports no path. Releasing the active lease leaves the same journey in the host. A second start is refused and recovery completes the original movement. Releasing a finished journey frees it and retires the identity.
 
 This first adapter covers a preconfigured local owner with synchronous delivery. It does not select a regional horizon or certify recovery from lost receipts. The test compares behavior and counters. It makes no claim about throughput.

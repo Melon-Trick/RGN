@@ -7,6 +7,6 @@ target_link_libraries(local_journey PRIVATE rgn::dsl)
 target_include_directories(local_journey PRIVATE
     ../../../examples/cpp
     ../../../../modules/rgn-kernel/tests/support)
-foreach(scenario IN ITEMS ground airborne incomplete disconnected ownership)
+foreach(scenario IN ITEMS ground airborne incomplete airborne-incomplete disconnected airborne-disconnected ownership)
     add_test(NAME "dsl.local.${scenario}" COMMAND local_journey "${scenario}")
 endforeach()

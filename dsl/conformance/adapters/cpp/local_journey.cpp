@@ -79,6 +79,8 @@ void test(Route route, bool recover) {
                 && !journey.pendingMovement() && status && status->planning,
             "settled");
     pilot->verify(journey, *status->planning, Delivery::target, pilot->effects.size());
+    trip.reset();
+    require(!travel.start() && !host.recover(), "settled identity");
     std::printf("effects=%zu work=%llu physical=%llu peak=%zu allocations=%zu\n",
                 pilot->effects.size(),
                 static_cast<unsigned long long>(adapted.budget.used()),
@@ -98,8 +100,12 @@ int main(int argc, char** argv) {
         test({Entry::airborne, Exit::verified, 2}, false);
     else if (scenario == "incomplete")
         test({Entry::platform, Exit::endpoints, 3}, false);
+    else if (scenario == "airborne-incomplete")
+        test({Entry::airborne, Exit::endpoints, 4}, false);
     else if (scenario == "disconnected")
         test({Entry::platform, Exit::disconnected, 5}, false);
+    else if (scenario == "airborne-disconnected")
+        test({Entry::airborne, Exit::disconnected, 6}, false);
     else
         return 2;
 }

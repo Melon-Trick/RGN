@@ -38,6 +38,7 @@ private:
     MissionTime start_;
     std::optional<RobotJourney> journey_;
     bool leased_{};
+    bool settled_{};
 };
 
 class Robot {

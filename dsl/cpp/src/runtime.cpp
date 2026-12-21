@@ -29,7 +29,7 @@ Result<Robot> RobotBuilder::build() const noexcept {
 }
 
 Result<Trip> Travel::start() const noexcept {
-    if (host_.leased_ || host_.journey_)
+    if (host_.leased_ || host_.journey_ || host_.settled_)
         return DecisionStatus::refused;
     // Reserve before host callbacks. No second open can consume the same
     // mission identity, even if a callback re-enters through another builder.
@@ -55,8 +55,13 @@ Result<Trip> LocalHost::recover() noexcept {
 }
 
 Trip::~Trip() {
-    if (host_)
-        host_->leased_ = false;
+    if (!host_)
+        return;
+    if (host_->journey_->finished()) {
+        host_->settled_ = true;
+        host_->journey_.reset();
+    }
+    host_->leased_ = false;
 }
 
 RobotJourneyStep Trip::tick(const Frame& frame) noexcept {

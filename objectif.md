@@ -21,7 +21,7 @@ Suivre les quinze parties de `C:/mnt/data/dsl.md` du 21 décembre 2026, révisio
 La chaîne courte attend un hôte déjà configuré. Elle relie `runtime().host(...)`, `robot(...)`, `travelTo(...).start()` et `tick(frame)` au trajet existant. Une façade qui refait la recherche, la validation physique ou le règlement des reçus violerait le contrat.
 
 - [x] Consommateurs historiques vérifiés, y compris [le catalogue mixte](docs/evidence/dsl-catalogue.md) à 2 048 octets sans changer la limite.
-- [x] [Cible CMake et cinq essais natifs](docs/evidence/dsl-local.md) sur installation statique indépendante sous Windows.
+- [x] [Cible CMake et sept essais natifs](docs/evidence/dsl-local.md) sur installation statique indépendante sous Windows.
 - [ ] Compiler `dsl/java` dans le même artefact. Contrôler clients anciens et recompilés, noms binaires, signatures, propriété et unicité. Déplacer les quatre sources historiques puis retirer leurs anciens chemins. Aucune copie de compatibilité superflue.
 - [ ] Raccorder le client court et le client explicite en C++ puis en Java, avec une seule autorité, des limites explicites, la conservation de la première cause et une fermeture qui ne fabrique pas d’arrêt.
 - [ ] Comparer les quatre chemins et prouver T01, T02, T04, T05, T11–T15, T29 et T37, avec configurations effectives et cas négatifs. Le choix du domaine, de l’horizon et du pilotage reste indépendant. Une inspection ne consomme aucun ticket.
