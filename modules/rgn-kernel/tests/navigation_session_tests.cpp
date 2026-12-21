@@ -3002,7 +3002,13 @@ void standardJourney(bool flight, bool measure = false) {
     WorkContext actuator{physical, env.fixture.memory};
     const auto cpu = std::clock();
     timing.start = JourneyTiming::Clock::now();
-    auto journey = startJourney(env);
+    auto limits = journeyLimits;
+    if (!measure) {
+        limits.robot.maximumPlanningTimePerPoll = std::chrono::seconds{1};
+        limits.robot.planningStepsPerPoll = 1;
+    }
+    auto journey =
+        journeyBuilder(env).navigateTo(robotGoalKey, limits, env.operation).journey.value();
     std::optional<MissionActionTicket> ticket;
     bool denied = false;
     for (unsigned i = 0; i < 10000 && !journey.finished(); ++i) {
@@ -3019,6 +3025,13 @@ void standardJourney(bool flight, bool measure = false) {
             journey.tick({}, env.target.snapshot(), robotStep, env.operation, target, actuator);
         require(step.status == DecisionStatus::ready && !step.command,
                 "the actuator is the only recipient");
+        if (!measure && step.phase == RobotJourneyPhase::moving) {
+            const auto state = journey.navigation();
+            require(state && state->frame && state->frame->steps <= 1
+                        && state->frame->workLimit == limits.robot.planningCredits
+                        && state->frame->stop == NavigationFrameStop::settled,
+                    "the last session slice remains inspectable while moving");
+        }
         if (!ticket && journey.navigation())
             ticket = journey.navigation()->ticket;
         if (timing.firstMotion == JourneyTiming::Clock::time_point{}
@@ -3162,6 +3175,12 @@ void journeyLimitsAndRefusal() {
                     && denied.navigation() && denied.navigation()->ticket.scope.owner == 800
                     && denied.phase() == RobotJourneyPhase::failed && env.host->requests == 0,
                 "late cancellation cannot erase an issued ticket or its refusal");
+    }
+    for (int duration : {0, -1}) {
+        auto invalid = journeyLimits;
+        invalid.robot.maximumPlanningTimePerPoll = std::chrono::nanoseconds{duration};
+        require(!journeyBuilder(env).navigateTo(robotGoalKey, invalid, env.operation).journey,
+                "immutable poll duration must allow progress");
     }
     for (auto field : {&RobotJourneyLimits::planBytes,
                        &RobotJourneyLimits::machineBytes,

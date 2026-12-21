@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "detail/robot_regional.h"
 #include "detail/robot_host.h"
+#include "../navigation/detail/frame.h"
 #include <cmath>
 #include <limits>
 
@@ -79,7 +80,17 @@ DecisionStatus RobotRegionalAttempt::fail(NavigationProblem cause) noexcept {
 
 DecisionStatus RobotRegionalAttempt::select(RobotStorage& robot) {
     auto& search = selection->search;
-    search.advance(robot.limits.planningStepsPerPoll);
+    std::optional<navigation_detail::Frame> frame;
+    if (robot.limits.maximumPlanningTimePerPoll) {
+        frame.emplace(
+            robot.limits.planningFrame(), &robot.attempt->planning, departure.has_value());
+        const auto pending = [&] {
+            const auto state = search.report();
+            return state && state->status == SearchStatus::inProgress;
+        };
+        robot.attempt->frame = frame->run(*robot.memory, pending, [&] { search.advance(1); });
+    } else
+        search.advance(robot.limits.planningStepsPerPoll);
     const auto report = search.report();
     if (!report || report->status == SearchStatus::stale)
         return fail({NavigationIssue::stale});
@@ -97,7 +108,13 @@ DecisionStatus RobotRegionalAttempt::select(RobotStorage& robot) {
         default:
             return fail({NavigationIssue::search});
     }
+    if (frame && frame->expired()) {
+        robot.attempt->frame->stop = NavigationFrameStop::timeLimit;
+        return DecisionStatus::ready;
+    }
     const auto copied = search.cachePath();
+    if (frame)
+        robot.attempt->frame = frame->finish(*robot.memory, NavigationFrameStop::settled);
     if (copied == SearchCopyStatus::bufferTooSmall)
         return fail({NavigationIssue::memoryLimit});
     if (copied == SearchCopyStatus::workLimit)
@@ -210,6 +227,10 @@ DecisionStatus RobotRegionalAttempt::prepare(RobotStorage& robot,
     if (edge > std::numeric_limits<std::uint64_t>::max() - revisions.source.revision)
         return fail({NavigationIssue::invalidInput});
     const SourceRevision revision{revisions.source.identity, revisions.source.revision + edge};
+    std::optional<navigation_detail::Frame> frame;
+    if (robot.limits.maximumPlanningTimePerPoll)
+        frame.emplace(
+            robot.limits.planningFrame(), &robot.attempt->planning, departure.has_value());
     if (!refinement) {
         auto limits = route.limits;
         const auto resident = authority ? authority->regionalResidentBytes() : 0;
@@ -228,10 +249,30 @@ DecisionStatus RobotRegionalAttempt::prepare(RobotStorage& robot,
                                                   limits,
                                                   *robot.memory,
                                                   departure ? &*departure : nullptr));
-        if (const auto key = refinement->missingRegion())
-            return missing(robot, *key, observed);
     }
-    const auto result = refinement->advance(robot.limits.planningStepsPerPoll);
+    // A synchronous provider may consume the slice. Keep the same refinement
+    // and its leases until the next poll. No repeated lookup or extra grant.
+    if (const auto key = refinement->missingRegion()) {
+        if (frame && frame->expired()) {
+            robot.attempt->frame = frame->finish(*robot.memory, NavigationFrameStop::timeLimit);
+            return DecisionStatus::ready;
+        }
+        const auto status = missing(robot, *key, observed);
+        if (frame)
+            robot.attempt->frame = frame->finish(*robot.memory, NavigationFrameStop::settled);
+        return status;
+    }
+    NavigationReport result{};
+    if (frame) {
+        const auto local = refinement->advanceFrame(frame->remaining());
+        result = refinement->report();
+        const bool defer = result.phase == NavigationPhase::ready && frame->expired();
+        robot.attempt->frame = frame->finish(
+            *robot.memory, defer ? NavigationFrameStop::timeLimit : local.stop, &local);
+        if (defer)
+            return DecisionStatus::ready;
+    } else
+        result = refinement->advance(robot.limits.planningStepsPerPoll);
     if (result.phase == NavigationPhase::planning)
         return DecisionStatus::ready;
     if (result.phase != NavigationPhase::ready)

@@ -206,3 +206,50 @@ Forty-five repetitions of the five Java repair checks yielded 513 samples
 [after](autonomy-frame-repair-java-after.svg). World revision checks remained
 near 25% of JNI weight. These are diagnostic runs with additional checks in
 the second variant. They do not measure a speedup.
+
+## Robot planning polls
+
+The [native opt-in](../cpp/missions/regional.md#limit-planning-time-per-poll)
+shares one allowance across lookup, provider, local plan and final validation.
+Each elapsed interval and credit delta enters the report once. Time remains
+cooperative. The grant and quota stay hard limits. The clock excludes actuator
+calls and receipt handling. The original constructor runs without a timer.
+
+Twenty-one native categories passed on Windows x64 Release and Linux x64 Debug.
+Ground and Volume each delayed load 1 and load 3 by 40 ms with a 20 ms allowance.
+The delayed poll retained the detail, used zero solver steps and issued no
+command or permit. All four traces matched the manual three-window traversal,
+with five loads each. The tests also exercise timed stopped restart after an
+edit, a one-step local session, invalid fixed durations, refusal, cancellation,
+lost receipts, isolation and replay.
+
+Windows Release, three warmups and 21 alternating triples, three windows.
+Each cell gives median / nearest-rank p95 in milliseconds. Before is the
+pre-refinement build. Off and on use the same new binary, with the latter
+requesting 20 ms per planning poll. The measured trials add no forced sleeps.
+
+| Domain | Mode | First command | First observed motion | Completion |
+|---|---|---:|---:|---:|
+| Ground | Before | 19.073 / 19.318 | 19.080 / 19.324 | 24.447 / 24.843 |
+| Ground | Off | 18.794 / 19.275 | 18.802 / 19.283 | 24.111 / 24.597 |
+| Ground | On | 18.896 / 19.208 | 18.904 / 19.216 | 24.264 / 24.699 |
+| Volume | Before | 1.645 / 1.732 | 1.647 / 1.734 | 2.424 / 2.535 |
+| Volume | Off | 1.620 / 1.703 | 1.621 / 1.704 | 2.390 / 2.471 |
+| Volume | On | 1.640 / 1.747 | 1.642 / 1.749 | 2.406 / 2.525 |
+
+All 126 retained trips arrived. Paired median first-command changes with
+timing enabled versus before were -0.6% and +0.4%, within run variation.
+Combined process CPU median was 31.25 ms for each mode, including startup
+and both routes. Windows process accounting is too coarse here for a speed claim.
+The retained frame adds 168 bytes per attempt even when disabled. Peak bytes
+rose from 101,441 to 101,609 on Ground and from 19,505 to 19,673 in Volume.
+Allocation counts stayed at 772 and 1,834, peak window residence at 48,800
+and 2,272 bytes, planning work at 1,692,602 and 92,055, execution work at
+238 and 427, commands at 24 and 51, and confirmed transfers at two each.
+
+Linux Debug, 32 repetitions of each route at 399 Hz, frame pointers.
+The [original](autonomy-frame-robot-before.svg) and
+[timed](autonomy-frame-robot-after.svg) captures contained 1,833 and 1,853
+process samples. Within the route the physical refinement took 91.6% and
+92.5% inclusive, below 0.1% self. Expansion took 66.8% and 68.2% inclusive,
+and cubic bounds took 15.0% and 15.5% inclusive, 2.5% self in both.

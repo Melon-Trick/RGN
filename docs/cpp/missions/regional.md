@@ -24,6 +24,44 @@ auto journey = std::move(*opened.journey);
 
 Choose exactly one of `.regional(searches)` and `.in(context)`. Use the usual [tick, cancellation and receipt protocol](journey.md). A successful open establishes the mission. Route selection, geometry acquisition and physical admission take place on later ticks.
 
+## Limit planning time per poll
+
+Before opening a journey, set a positive cooperative allowance if your host
+needs to spread planning across ticks. The same field applies to local sessions.
+
+```cpp
+limits.robot.maximumPlanningTimePerPoll = planningAllowance;
+```
+
+Keep calling the normal tick loop with current observations. Inspect the most
+recent planning poll separately from the outcome of the journey.
+
+```cpp
+if (auto state = journey.navigation(); state && state->frame) {
+    const auto& slice = *state->frame;
+    recordPlanning(slice.steps, slice.workUsed, slice.elapsed, slice.overran());
+}
+```
+
+The optional duration defaults to disabled. A fixed zero or negative duration
+would prevent progress and is rejected at open. The step cap still applies.
+Opening, guide selection and local planning use separate polls. A stopped
+restart obtains its new anchor before starting a new timed guide search.
+The local slice includes acquiring detail. Only the time left after acquisition
+is available for physical search. A late successful load stays resident and
+resumes on the next poll. Missing detail still follows the retry and braking
+policy. The last report remains readable while moving, so do not sum it on
+every movement tick. Work used is cumulative. Memory is a snapshot of the
+shared quota at measurement time.
+
+A callback, solver step or final validation may run past its allowance.
+Time limits apply to planning, excluding admission, movement, acknowledgement
+and the host's own tick loop. A running body retains its safety obligations
+while a successor is pending. A planning timeout alone does not clear a stop
+request or authorize an intermediate release. When managing a refinement
+directly, call `advanceFrame` after acquisition. A zero duration on this
+individual call pauses the search. Check `report()` for the actual outcome.
+
 ## Resolve the global endpoints
 
 In `RobotHost::resolveNavigation`, sample the unowned body and map the destination key to a goal-specific topology and its full terminal state. The following fragment assumes the host has resolved these values for the same body, movement selection and revision.

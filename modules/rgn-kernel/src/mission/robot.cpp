@@ -125,7 +125,8 @@ std::optional<RobotNavigationStatus> Robot::navigation() const noexcept {
                            : std::nullopt,
         attempt.stopping,
         data_->receipt && data_->receipt->receipt.ticket == attempt.order.ticket,
-        attempt.regional ? std::optional{attempt.regional->progress(*data_)} : std::nullopt};
+        attempt.regional ? std::optional{attempt.regional->progress(*data_)} : std::nullopt,
+        attempt.frame};
 }
 
 const MovementCommand* Robot::pendingMovement() const noexcept {

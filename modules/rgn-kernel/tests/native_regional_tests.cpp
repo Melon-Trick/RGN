@@ -169,6 +169,7 @@ struct Atlas final : RegionalMovementProvider, RegionalGeometryBuilder {
     std::optional<std::uint64_t> absent;
     std::optional<std::pair<SourceRevision, MovementState>> revisedEntry;
     std::size_t loads{};
+    std::size_t delayLoad{};
     std::uint64_t loadWork{}, retainedBuildWork{};
     MovementBody actor = body;
     SharedDetails* shared{};
@@ -331,6 +332,8 @@ struct Atlas final : RegionalMovementProvider, RegionalGeometryBuilder {
     RegionalMovementLoad loadedRegion(std::shared_ptr<MovementSource> source,
                                       SourceRevision revision) {
         ++loads;
+        if (loads == delayLoad)
+            std::this_thread::sleep_for(std::chrono::milliseconds{40});
         const auto offset = origin(revision.identity - firstRegion, translation);
         return {Status::ready,
                 LoadedMovementRegion{std::move(source),
@@ -3301,7 +3304,9 @@ struct RegionalRobotHost final : RobotHost {
 void robotRoute(Domain domain,
                 RouteCase scenario,
                 std::uint64_t count = 3,
-                rgn_tests::RegionalTrace* trace = nullptr) {
+                rgn_tests::RegionalTrace* trace = nullptr,
+                std::size_t delayLoad = 0,
+                bool timed = false) {
     RegionalProbe probe;
     probe.trace = trace;
     TrackingResource memory;
@@ -3318,6 +3323,11 @@ void robotRoute(Domain domain,
         16384,
         32768,
         8192};
+    if (delayLoad || timed) {
+        host->atlas->delayLoad = delayLoad;
+        limits.robot.maximumPlanningTimePerPoll = std::chrono::milliseconds{20};
+    }
+    bool delayed = false;
     if (scenario == RouteCase::planningLimit)
         limits.robot.planningCredits = 1;
     if (scenario == RouteCase::executionLimit)
@@ -3343,6 +3353,17 @@ void robotRoute(Domain domain,
         std::size_t peakResident{};
         for (std::size_t tick = 0; tick < 256 && !journey.finished(); ++tick) {
             const auto update = journey.tick({}, target.observed, step, context);
+            if (delayLoad && !delayed && host->atlas->loads >= delayLoad) {
+                delayed = true;
+                const auto state = journey.navigation();
+                require(state && state->frame && state->frame->overran()
+                            && state->frame->stop == NavigationFrameStop::timeLimit
+                            && state->frame->steps == 0 && !update.command && !host->permits
+                            && state->frame->preparation.credits
+                            && !state->frame->validation.credits
+                            && state->frame->workUsed == state->regional->planningWork,
+                        "late acquisition consumes the poll before local search or transfer");
+            }
             if (host->demandToPublish) {
                 const auto& demand = *host->demandToPublish;
                 const std::array corridor{host->atlas->detailKey(demand.region)};
@@ -3554,6 +3575,9 @@ void robotRoute(Domain domain,
         }
         if (scenario == RouteCase::ready) {
             const auto progress = journey.navigation()->regional;
+            if (delayLoad)
+                require(delayed && host->atlas->loads == 2 * count - 1,
+                        "resume the delayed lease without an additional load");
             std::printf("robot-region %s %llu %lld %lld %lld %zu %zu %zu %zu %llu %llu %llu %zu\n",
                         domain == Domain::ground ? "ground" : "volume",
                         static_cast<unsigned long long>(count),
@@ -4188,6 +4212,12 @@ int main(int argc, char** argv) {
             require(
                 !manual.empty() && manual == automatic,
                 "Robot preserves each observed state, command, permit and release of the manual route");
+            for (std::size_t load : {1, 3}) {
+                rgn_tests::RegionalTrace resumed;
+                robotRoute(domain, RouteCase::ready, 3, &resumed, load);
+                require(resumed == manual,
+                        "a late acquisition retains the complete physical trace");
+            }
             robotRoute(domain, RouteCase::late);
             robotRoute(domain, RouteCase::movingDemand, 4);
         } else if (category == "robot-refusals") {
@@ -4220,7 +4250,7 @@ int main(int argc, char** argv) {
                                       RouteCase::edited,
                                       RouteCase::staleSuffix,
                                       RouteCase::unknownStop})
-                        robotRoute(domain, mode);
+                        robotRoute(domain, mode, 3, nullptr, 0, mode == RouteCase::edited);
                 else
                     for (auto mode : {RouteCase::refuseRestart,
                                       RouteCase::wrongOwner,
@@ -4234,9 +4264,10 @@ int main(int argc, char** argv) {
             for (auto domain : {Domain::ground, Domain::volume})
                 for (auto mode : {RouteCase::drift, RouteCase::displaced})
                     robotRoute(domain, mode);
-        } else if (category == "robot-profile") {
+        } else if (category == "robot-profile" || category == "robot-frame-profile") {
             for (auto domain : {Domain::ground, Domain::volume})
-                robotRoute(domain, RouteCase::ready);
+                robotRoute(
+                    domain, RouteCase::ready, 3, nullptr, 0, category == "robot-frame-profile");
         } else if (category == "probe-local") {
             localWindowCompletion(Domain::ground);
             localWindowCompletion(Domain::volume);

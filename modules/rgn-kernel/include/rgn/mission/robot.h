@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/mission/action.h>
 #include <rgn/navigation/navigation.h>
+#include <chrono>
 
 namespace rgn {
 struct RobotRegionalRoute;
@@ -81,6 +82,12 @@ struct RobotLimits {
     MissionInstanceLimits mission;
     std::size_t maximumBytes, maximumNavigationActions, maximumHostScratchBytes;
     std::uint64_t planningCredits, executionCredits, planningStepsPerPoll;
+    // Positive when enabled. A callback already in progress cannot be preempted.
+    std::optional<std::chrono::nanoseconds> maximumPlanningTimePerPoll{};
+    [[nodiscard]] NavigationFrameLimits planningFrame() const noexcept {
+        return {planningStepsPerPoll,
+                maximumPlanningTimePerPoll.value_or(std::chrono::nanoseconds::max())};
+    }
 };
 
 struct RobotActionPoll {
@@ -107,6 +114,8 @@ struct RobotNavigationStatus {
     std::optional<SourceRevision> configuration;
     bool stopping, awaitingMissionReceipt;
     std::optional<RobotRegionalProgress> regional{};
+    // Most recent metered planning poll, retained during execution.
+    std::optional<NavigationFrameReport> frame{};
 };
 
 struct RobotMovementProposal {

@@ -118,6 +118,7 @@ RobotBuilder& RobotBuilder::navigationActions(std::span<const MissionActionId> a
 RobotOpen
 RobotBuilder::open(RobotLimits limits, WorkContext& context, MissionTime start) const noexcept {
     if (!mission_ || !mission_->data_ || !host_
+        || (limits.maximumPlanningTimePerPoll && limits.maximumPlanningTimePerPoll->count() <= 0)
         || (!navigationActions_.empty()
             && (!profile_ || bool(context_) == bool(regional_) || !limits.planningStepsPerPoll)))
         return {DecisionStatus::invalidInput, {}};

@@ -20,6 +20,7 @@ struct RobotNavigationAttempt {
     MissionActionOrder order;
     SourceRevision revision;
     WorkBudget planning, execution;
+    std::optional<NavigationFrameReport> frame;
     // Destroy the session before its grants. Its authority borrows execution.
     std::unique_ptr<NavigationSession> session;
     std::shared_ptr<RobotRegionalAttempt> regional;

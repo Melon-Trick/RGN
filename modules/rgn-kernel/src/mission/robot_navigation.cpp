@@ -2,6 +2,7 @@
 #include "detail/robot_host.h"
 #include "detail/robot_regional.h"
 #include "detail/setup.h"
+#include "../navigation/detail/frame.h"
 #include <limits>
 
 namespace rgn::mission_detail {
@@ -115,7 +116,12 @@ void planOrAdmit(RobotStorage& robot, WorkContext& context, RobotActionPoll& pol
     const auto report = session.report();
     poll.navigation = report.problem;
     if (report.phase == NavigationSessionPhase::planning) {
-        const auto next = session.advance(robot.limits.planningStepsPerPoll);
+        NavigationSessionReport next{};
+        if (robot.limits.maximumPlanningTimePerPoll) {
+            attempt.frame = session.advanceFrame(robot.limits.planningFrame());
+            next = session.report();
+        } else
+            next = session.advance(robot.limits.planningStepsPerPoll);
         poll.navigation = next.problem;
         if (next.phase != NavigationSessionPhase::planning
             && next.phase != NavigationSessionPhase::ready)
@@ -264,9 +270,15 @@ DecisionStatus flushRobotReceipt(RobotStorage& robot, WorkBudget& work) noexcept
 void advanceNavigation(RobotStorage& robot, WorkContext& context, RobotActionPoll& poll) noexcept {
     auto& attempt = *robot.attempt;
     try {
-        if (!attempt.opened())
-            openSession(robot, context, poll);
-        else if (attempt.regional && !attempt.authority()) {
+        if (!attempt.opened()) {
+            if (robot.limits.maximumPlanningTimePerPoll) {
+                navigation_detail::Frame frame(
+                    robot.limits.planningFrame(), &attempt.planning, false);
+                openSession(robot, context, poll);
+                attempt.frame = frame.finish(*robot.memory, NavigationFrameStop::settled);
+            } else
+                openSession(robot, context, poll);
+        } else if (attempt.regional && !attempt.authority()) {
             poll.status = attempt.regional->prepare(robot, attempt.regional->initial);
             poll.navigation = attempt.regional->problem;
             if (poll.navigation.issue != NavigationIssue::none)

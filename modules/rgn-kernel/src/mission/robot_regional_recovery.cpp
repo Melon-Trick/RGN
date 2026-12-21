@@ -2,6 +2,7 @@
 #include "detail/robot_regional.h"
 #include "detail/robot_host.h"
 #include "../navigation/detail/stopped_observation.h"
+#include "../navigation/detail/frame.h"
 #include <cmath>
 #include <limits>
 
@@ -86,6 +87,9 @@ DecisionStatus RobotRegionalAttempt::restart(RobotStorage& robot,
         || !navigation_detail::confirmsStoppedDeparture(*proof, observed, true))
         return fail({NavigationIssue::stale});
     if (!departure) {
+        std::optional<navigation_detail::Frame> frame;
+        if (robot.limits.maximumPlanningTimePerPoll)
+            frame.emplace(robot.limits.planningFrame(), &robot.attempt->planning, true);
         constexpr auto max = std::numeric_limits<std::uint64_t>::max();
         if (robot.executionSequence == max || revisions.request.revision == max
             || current.revision.revision > max - 2)
@@ -131,8 +135,15 @@ DecisionStatus RobotRegionalAttempt::restart(RobotStorage& robot,
             *authority, observed, route.initial, route.destination, std::move(reply.connector)});
         robot.attempt->revision = {reply.executionIdentity, ++robot.executionSequence};
         start(robot);
+        if (frame)
+            robot.attempt->frame = frame->finish(*robot.memory, NavigationFrameStop::settled);
         if (problem.issue != NavigationIssue::none)
             return DecisionStatus::refused;
+        if (frame) {
+            // As for the initial open, start searching on the next poll.
+            restarting = true;
+            return DecisionStatus::ready;
+        }
     } else if (!navigation_detail::confirmsStoppedState(initial, observed)) {
         return fail({NavigationIssue::stale});
     }
