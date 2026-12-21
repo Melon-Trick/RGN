@@ -17,6 +17,8 @@ FLIGHT_FIELDS = ("variant sequence kind time_e6 x_e6 y_e6 z_e6 "
 REGIONAL_FIELDS = ("windows kind sequence execution window permit observation time "
                    "position_x velocity_x support released").split()
 FIELDS = {
+    "rgn-discrete": [*FLIGHT_FIELDS[:3], "forward", "right", "turn", "launch", "landing",
+                     "heading", *FLIGHT_FIELDS[3:-1], "support", "released"],
     "rgn-mixed": [*FLIGHT_FIELDS[:-1], "support", "model", "released"],
     "rgn-drone": FLIGHT_FIELDS,
     "rgn-shared": FLIGHT_FIELDS,
@@ -52,7 +54,17 @@ def first_divergence(reference, candidate):
 def validate_reference(rows, family):
     """Reject the same incomplete fixture on both sides of a comparison."""
     def keys():
-        if family == "rgn-mixed":
+        if family == "rgn-discrete":
+            # Five four-tick walks and an eight-tick flight with six phase entries.
+            for variant in range(1, 5):
+                ticks = 0
+                for n in range(1, 35):
+                    kind = 0 if n == 1 else 3 if n in (6, 11, 16, 21, 30) else 1
+                    ticks += kind == 1
+                    support = 1 if n <= 21 else 0 if n < 29 else 2
+                    yield (variant, n, kind, int(n == 21), int(n == 29), ticks * 125000,
+                           support, int(n == 34))
+        elif family == "rgn-mixed":
             # 8 advances per second and one entry command per phase.
             # Both starts must acquire right support on the last descent sample.
             for variant, offset in ((1, 0), (2, 26)):
@@ -98,7 +110,17 @@ def validate_reference(rows, family):
         parts = next(commands, "").split()
         if len(parts) != len(FIELDS[family]) + 1 or parts[0] != family:
             raise ValueError(f"{family} row {index}: missing or malformed reference")
-        if family == "rgn-mixed":
+        if family == "rgn-discrete":
+            variant, n = key[:2]
+            observed = [*parts[1:4], *parts[7:9], parts[10], *parts[-2:]]
+            if (not all(axis in ("-1", "0", "1") for axis in parts[4:7])
+                    or (n == 1 and int(parts[9]) != 2 * (variant - 1))
+                    or (n >= 15 and parts[9] != "2")
+                    or (n == 25 and parts[12] != "1000000")
+                    or (n == 34 and (parts[4:7] != ["0"] * 3 or parts[11:17] !=
+                                     ["2000000", "0", "3000000", "0", "0", "0"]))):
+                raise ValueError(f"{family} row {index}: invalid controls, arc or stop")
+        elif family == "rgn-mixed":
             observed = [*parts[1:4], *parts[-3:]]
         elif family in ("rgn-drone", "rgn-shared"):
             observed = [parts[1], parts[2], parts[-1]]
@@ -145,6 +167,8 @@ class Fixture:
 
 # Keep the command, binding and trace schema together for each paired fixture.
 FIXTURES = {
+    "discrete": Fixture("discrete-journey", "robot-discrete", "rgn-discrete", "JniDiscreteJourney",
+                        "journey", "discrete controls, contacts and stops"),
     "mixed": Fixture("mixed-journey", "robot-mixed", "rgn-mixed", "JniMixedJourney",
                      "journey", "mixed terrain commands and contacts"),
     "shared-flight": Fixture("navigation-session", "robot-shared-flight", "rgn-shared", "JniDrone",

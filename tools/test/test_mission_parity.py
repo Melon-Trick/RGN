@@ -7,6 +7,8 @@ from mission_parity import first_divergence, validate_reference
 
 class FirstDivergenceTest(unittest.TestCase):
     examples = (
+        ("rgn-discrete 1 21 3 0 0 0 1 0 2 2000000 2000000 0 500000 0 4000000 2000000 1 0",
+         "launch", 7, 2),
         ("rgn-mixed 1 60 1 7000000 12000000 250000 4000000 0 0 0 2 3 0",
          "support", 11, 2),
         ("rgn-stream 4 INTERRUPT 11 53 0 0 12 2.166667 12.583333 0.000000 2 1",
@@ -50,6 +52,32 @@ class FirstDivergenceTest(unittest.TestCase):
                     "rgn-regional 1 BEGIN 1 53 1 0 2 0.000000 10.500000 1.000000 1 0"):
             with self.subTest(record=row), self.assertRaisesRegex(ValueError, "row 2"):
                 validate_reference([row], row.split()[0])
+
+    def test_discrete_inputs_arc_and_braking(self):
+        rows = []
+        for variant in range(1, 5):
+            n = ticks = 0
+            for phase, duration in enumerate((4, 4, 4, 4, 8, 4)):
+                for step in range(duration + 1):
+                    n += 1
+                    ticks += step > 0
+                    kind = 1 if step else 3 if phase else 0
+                    view = (variant - 1) * 2 if not ticks else 2
+                    height = 1000000 if ticks == 20 else 0
+                    support = 1 if ticks <= 16 else 0 if ticks < 24 else 2
+                    launch = int(phase == 4 and not step)
+                    landing = int(phase == 4 and step == duration)
+                    rows.append(f"rgn-discrete {variant} {n} {kind} 0 0 0 {launch} {landing} "
+                                f"{view} {ticks*125000} 2000000 {height} 3000000 0 0 0 "
+                                f"{support} {int(ticks == 28)}")
+        validate_reference(rows, "rgn-discrete")
+        for index, field in ((0, 9), (3, 4), (20, 7), (24, 12), (28, 8), (33, 16)):
+            changed = rows.copy()
+            parts = changed[index].split()
+            parts[field] = "42"
+            changed[index] = " ".join(parts)
+            with self.assertRaisesRegex(ValueError, f"row {index+1}"):
+                validate_reference(changed, "rgn-discrete")
 
     def test_mixed_contact_requires_observed_landing(self):
         rows = []

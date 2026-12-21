@@ -2,6 +2,13 @@
 package rgn;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
+import static rgn.JourneyPilot.WORLD;
+import static rgn.JourneyPilot.BODY;
+import static rgn.JourneyPilot.WORK;
+import static rgn.JourneyPilot.BYTES;
+import static rgn.JourneyPilot.STEP;
+import static rgn.JourneyPilot.DESTINATION;
+import static rgn.JourneyPilot.require;
 
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
@@ -15,14 +22,7 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.mission.MissionAction;
-import rgn.mission.MissionCondition.Predicate;
-import rgn.mission.MissionCondition.Reading;
-import rgn.mission.MissionInstance.ObservationView;
-import rgn.mission.MissionInstance;
-import rgn.mission.MissionStatus;
-import rgn.mission.MissionValue;
 import rgn.mission.Robot;
-import rgn.mission.RobotHost;
 import rgn.mission.RobotJourney;
 import rgn.mission.RobotTrace;
 import rgn.movement.Contact;
@@ -35,12 +35,13 @@ import rgn.movement.MovementRefusal;
 import rgn.movement.MovementStatus;
 import rgn.movement.MovementTrajectory;
 import rgn.movement.MovementWorld;
+import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.context.NavigationContext;
-import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.context.NavigationSourceComposition;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
@@ -53,29 +54,20 @@ import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
-import rgn.navigation.volume.VolumeHost.Region;
 import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumeHost.Region;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.support.QueryContext;
 import rgn.support.Revision;
 import rgn.support.Status;
+import static java.nio.charset.StandardCharsets.US_ASCII;
 
 /** One body crosses a gap from a supported or already airborne observation. */
 public final class JniMixedJourneyContract {
-    private static final long WORK = 1000000, BYTES = 1 << 20, BODY = 41;
-    private static final Revision WORLD = new Revision(53, 1), PROFILE = new Revision(73, 1);
-    private static final MissionValue DESTINATION = MissionValue.integer(2);
+    private static final Revision PROFILE = new Revision(73, 1);
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
-    private static final double STEP = .125, HALF = .25;
-    private static final RobotJourney.Limits LIMITS = new RobotJourney.Limits(
-        new Robot.Limits(new MissionInstance.Limits(2, BYTES, BYTES, 0, 0), 16 * BYTES, 2, BYTES,
-                         WORK, WORK, 64, BYTES, BYTES),
-        BYTES, BYTES, BYTES);
+    private static final double HALF = .25;
     private enum Exit { VERIFIED, ENDPOINTS, DISCONNECTED }
-    private static void require(boolean valid, String message) {
-        if (!valid)
-            throw new AssertionError(message);
-    }
     private static OptionalLong support(Vec3 p) {
         if (p.y() != HALF || p.z() < HALF || p.z() > 8 - HALF)
             return OptionalLong.empty();
@@ -252,20 +244,36 @@ public final class JniMixedJourneyContract {
                     .getBytes(US_ASCII));
         }
     }
-    private static final class Pilot implements RobotHost, RobotJourney.Target {
+    private static final class Pilot extends JourneyPilot<Effect> {
         final Case scene;
         final ExecutionDriver driver;
         final World live, planning;
-        final List<Effect> effects = new ArrayList<>();
         Pilot(Case scene) {
+            super(scene.id);
             this.scene = scene;
             driver = new ExecutionDriver(BODY, WORLD, scene.start());
             live = new World(scene.exit);
             planning = new World(scene.exit);
         }
         @Override
-        public Reading read(Predicate predicate, ObservationView view, QueryContext context) {
-            throw new AssertionError("Unexpected predicate");
+        Observation observed() {
+            return driver.current;
+        }
+        @Override
+        void restore(Observation value) {
+            driver.current = value;
+        }
+        @Override
+        Pilot fresh() {
+            return new Pilot(scene);
+        }
+        @Override
+        int checks() {
+            return live.landings + planning.landings;
+        }
+        @Override
+        RobotTrace.Scenario scenario() {
+            return scene.scene();
         }
         @Override
         public NavigationInput resolveNavigation(MissionAction.Order order, long identity,
@@ -280,11 +288,6 @@ public final class JniMixedJourneyContract {
                 Optional.empty()));
         }
         @Override
-        public Receipt submit(Command command, Optional<SampleResult> samples,
-                              QueryContext context) {
-            require(context.consume(1), "physical credit");
-            return apply(command, samples);
-        }
         Receipt apply(Command command, Optional<SampleResult> samples) {
             require(command.execution().identity() == 800 &&
                         command.sequence() == effects.size() + 1 &&
@@ -303,13 +306,7 @@ public final class JniMixedJourneyContract {
             return receipt;
         }
         @Override
-        public Receipt reconcile(Revision execution, long sequence, QueryContext context) {
-            throw new AssertionError("Unexpected lost receipt");
-        }
-        Robot.Builder builder(NavigationContext context, NavigationProfile profile) {
-            return Robot.builder(51, BODY).usingProfile(profile).in(context).host(this);
-        }
-        private void verify(RobotJourney journey, Robot.Planning result) {
+        void verify(RobotJourney journey, Robot.Planning result) {
             require(journey.finished() && driver.current.owner().isEmpty() &&
                         journey.pendingMovement().isEmpty(),
                     "release");
@@ -335,83 +332,6 @@ public final class JniMixedJourneyContract {
                                  : result.status() == Status.UNSUPPORTED && checks > 0),
                         "refuse unsafe exit " + scene + " " + result + " " + checks);
             }
-        }
-        private int replay(NavigationContext context, NavigationProfile profile,
-                           RobotJourney journey, RobotTrace.Limits limits) {
-            var capture = journey.capture();
-            require(capture.status() == RobotTrace.Status.COMPLETE, "capture mixed journey");
-            var offline = new Pilot(scene);
-            var input = new RobotTrace.Replay(
-                capture.bytes(), scene.scene(), limits, 512 * WORK, (now, o, step, events) -> {
-                    require(events.length == 0, "unexpected terrain event");
-                    offline.driver.current = o;
-                    return Optional.of(new RobotTrace.Restored());
-                });
-            var report =
-                offline.builder(context, profile).replayTo(DESTINATION, LIMITS, WORK, 0, input);
-            require(report.status() == RobotTrace.Status.COMPLETE &&
-                        report.receipts() == effects.size() && offline.effects.isEmpty() &&
-                        offline.live.landings == live.landings &&
-                        offline.planning.landings == planning.landings,
-                    "isolated replay " + report);
-            return capture.bytes().length;
-        }
-        long run(NavigationContext context, NavigationProfile profile, boolean automatic,
-                 ThreadMXBean bean, boolean measure) {
-            var trace = new RobotTrace.Limits(1 << 18, 1);
-            long thread = Thread.currentThread().threadId();
-            long allocated = bean.getThreadAllocatedBytes(thread),
-                 cpu = bean.getCurrentThreadCpuTime();
-            long start = System.nanoTime(), first = start, motion = start;
-            var target =
-                automatic
-                    ? Optional.of(new RobotJourney.Actuation(
-                          this, WORK, BYTES, Optional.of(new RobotJourney.Sampling(WORK, BYTES))))
-                    : Optional.<RobotJourney.Actuation>empty();
-            var opened = builder(context, profile).navigateTo(DESTINATION, LIMITS, WORK, 0, target);
-            try (var journey = opened.journey().orElseThrow()) {
-                if (!automatic)
-                    require(journey.startRecording(scene.scene(), trace) == RobotTrace.Status.READY,
-                            "start capture");
-                for (int i = 0; i < 256 && !journey.finished(); ++i) {
-                    var next = journey.tick(i, driver.current, STEP, WORK);
-                    if (next.cause().isPresent())
-                        throw new AssertionError("terrain callback", next.cause().orElseThrow());
-                    if (next.command().isPresent()) {
-                        require(!automatic, "single dispatch");
-                        var cmd = next.command().orElseThrow();
-                        var samples = cmd.kind() == CommandKind.ADVANCE
-                                          ? Optional.of(journey.samplePending(cmd.sequence(), WORLD,
-                                                                              WORK, BYTES))
-                                          : Optional.<SampleResult>empty();
-                        require(journey.receiveMovement(apply(cmd, samples), WORK).status() ==
-                                    MissionStatus.READY,
-                                "receipt");
-                    }
-                    if (first == start && !effects.isEmpty())
-                        first = System.nanoTime();
-                    if (motion == start && driver.current.time() > 0)
-                        motion = System.nanoTime();
-                }
-                long elapsed = System.nanoTime() - start;
-                cpu = bean.getCurrentThreadCpuTime() - cpu;
-                allocated = bean.getThreadAllocatedBytes(thread) - allocated;
-                var result = journey.navigation().orElseThrow().planning().orElseThrow();
-                verify(journey, result);
-                int written = !automatic && !measure ? replay(context, profile, journey, trace) : 0;
-                if (measure)
-                    System.out.printf("sample %d %d %d %d %d %d %d %d %d %d %d%n", scene.id,
-                                      automatic ? 0 : 1, first - start, motion - start, elapsed,
-                                      cpu, allocated, result.planningWork(),
-                                      result.memory().sourceResidentBytes(),
-                                      planning.landings + live.landings, effects.size());
-                else if (!automatic)
-                    System.out.println("mixed trace " + scene.id + " " + written);
-                return result.planningWork();
-            }
-        }
-        private static long scaled(double x) {
-            return x < 0 ? -Math.round(-x * 1e6) : Math.round(x * 1e6);
         }
         void emit() {
             for (var effect : effects) {

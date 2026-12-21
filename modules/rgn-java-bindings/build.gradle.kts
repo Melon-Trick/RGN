@@ -237,6 +237,7 @@ val jniContractFamilies = mapOf(
     "JniMissionAction" to listOf("schemas", "receipts", "composition", "bindings", "mounts"),
     "JniCalibration" to listOf("estimates", "validation", "evidence", "limits", "journey"),
     "JniRegionalRobot" to listOf("windows", "permissions", "recovery", "resources", "registry", "source", "stream"),
+    "JniDiscreteJourney" to listOf("journey"),
     "JniMixedJourney" to listOf("journey"),
     "JniDrone" to listOf("ceiling", "shared"),
     "JniMissionRobot" to listOf("journey", "interruption", "following", "resources", "isolation",
@@ -277,7 +278,7 @@ val jniContractFamilies = mapOf(
 ) + worldContractFamilies
 val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/ExternalVolumeFixture.java", "rgn/DelegatingSearchFixture.java",
-    "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java",
+    "rgn/JourneyPilot.java", "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java",
     "rgn/MovementSourceContract.java", "rgn/MovementBoundaryBenchmark.java", "rgn/PlanarDriveCases.java",
     "rgn/SourceProfileContract.java",
     "rgn/MovementCatalogueContract.java",
