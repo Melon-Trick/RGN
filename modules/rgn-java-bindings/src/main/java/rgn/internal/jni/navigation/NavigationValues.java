@@ -22,7 +22,8 @@ public final class NavigationValues {
         MEMORY_LIMIT,
         ALLOCATION_FAILURE,
         CALLBACK_FAILURE,
-        UNSUPPORTED
+        UNSUPPORTED,
+        NO_PATH
     }
     public enum Creation {
         READY,

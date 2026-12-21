@@ -7,14 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Locale;
 import java.util.OptionalLong;
-import rgn.geometry.Bounds;
-import rgn.geometry.Vec3;
-import rgn.movement.Contact;
-import rgn.movement.CubicMovement;
-import rgn.movement.MovementMetric;
-import rgn.movement.EndpointSupport;
 import rgn.mission.MissionAction;
 import rgn.mission.MissionCondition.Predicate;
 import rgn.mission.MissionCondition.Reading;
@@ -300,6 +293,10 @@ public final class JniRegionalRobotContract {
             .references().orElseThrow();
     }
 
+    static RobotJourney.Limits standardLimits() {
+        return limits(Case.READY);
+    }
+
     private static RobotJourney.Limits limits(Case mode) {
         var limits = new Robot.Limits(new MissionInstance.Limits(2, 65536, 65536, 0, 0),
             16 * BYTES, 1, 65536, mode == Case.PLANNING ? 1 : WORK, WORK, 4096, 65536,
@@ -431,116 +428,6 @@ public final class JniRegionalRobotContract {
         }
     }
 
-    // Same supported linear motion as the C++ translated single-anchor fixture.
-    private static final class Relay implements RobotHost, RegionalRoute.Host {
-        private static final Revision LIVE = new Revision(9, 1);
-        private static final Revision WINDOW = new Revision(4, 1);
-        private static final Vec3 VELOCITY = new Vec3(1, 0, 0);
-        private final int count;
-        private final ExecutionDriver driver = new ExecutionDriver(1, LIVE, endpoint(0));
-
-        Relay(int count) { this.count = count; }
-
-        private static State endpoint(long index) {
-            return new State(new Vec3(10.5 + 2 * index, .5, .5), VELOCITY,
-                             OptionalLong.of(1 + index), 7);
-        }
-
-        @Override public Reading read(Predicate predicate, ObservationView view, QueryContext context) {
-            return Reading.observed(Truth.TRUE);
-        }
-
-        @Override public RegionalRoute.Evaluation evaluate(long state, long work) {
-            return new RegionalRoute.Evaluation(Status.READY, 0, 0);
-        }
-        @Override public RegionalRoute.Expansion expand(long state, long capacity, long work) {
-            return new RegionalRoute.Expansion(Status.READY, state == count ? List.of()
-                : List.of(new RegionalRoute.Edge(state + 1, 1, 1, 0)), 0);
-        }
-        @Override public RegionalRoute.AnchorLookup anchor(long state, long work) {
-            return new RegionalRoute.AnchorLookup(Status.READY,
-                new RegionalRoute.Anchor(new Revision(2 + state, 1), 0), 0);
-        }
-        @Override public RegionalRoute.PortLookup port(long from, long to, long action, long work) {
-            require(from < count && to == from + 1 && action == 1, "linear crossing");
-            var model = new CubicMovement(new Revision(5, 1), 4, 4, 4, 2, 0, 2, 1, 0, 0,
-                                          MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT,
-                                          EndpointSupport.ANY);
-            return new RegionalRoute.PortLookup(Status.READY,
-                Optional.of(new RegionalRoute.Port(0, 0, model)), 0);
-        }
-
-        @Override public NavigationInput resolveNavigation(MissionAction.Order order, long identity,
-                                                            QueryContext context) {
-            var world = RequestWorld.create(new AgentPlanRequest.World(LIVE, REST,
-                (body, phase, bounds, work) -> {
-                    require(body == 1 && phase.initial().hostState() == 7
-                            && phase.terminal().hostState() == 7 && phase.initial().velocity().equals(VELOCITY)
-                            && phase.terminal().velocity().equals(VELOCITY), "supported crossing");
-                    return new MovementValidator.Validation(Status.READY, 1);
-                }));
-            var detail = new RobotRegional.Declared((id, bytes, work) -> {
-                long index = id.identity() - 2;
-                double x = 10 + 2 * index;
-                var bounds = new Bounds(new Vec3(x, 0, 0), new Vec3(x + 1, 1, 1));
-                var nodes = List.of(new RegionalRefinement.Node(endpoint(index), 0, 0));
-                return new RegionalRefinement.Load(Status.READY,
-                    new RegionalRefinement.Region(id, bounds, nodes, List.of(), true), 1);
-            });
-            var route = new RobotRegional.Route(this, () -> GRAPH, true, detail, 0, count,
-                new RobotRegional.Limits(2, 4096, 4096, 4096, 1 << 17, 0, 0), 1, STEP, STEP);
-            return NavigationInput.ready(Route.regional(world, driver.current, endpoint(count),
-                new Revisions(WINDOW, GRAPH, new Revision(64, 1)), OWNER.identity(), route));
-        }
-
-        @Override public Optional<RobotRegional.Permit> permitRegional(RobotRegional.Handoff handoff,
-                                                                      QueryContext context) {
-            return Optional.of(new RobotRegional.Permit(handoff, new Revision(60, handoff.successor().revision())));
-        }
-
-        void trace(NavigationProfile profile) {
-            var opened = Robot.builder(51, 1).usingProfile(profile).regional().host(this)
-                .navigateTo(MissionValue.integer(count), limits(Case.READY), WORK, 0);
-            try (var journey = opened.journey().orElseThrow()) {
-                for (int tick = 0; tick < 96 && !journey.finished(); ++tick) {
-                    var next = journey.tick(tick, driver.current, STEP, WORK);
-                    if (next.cause().isPresent())
-                        throw new AssertionError("regional parity callback", next.cause().orElseThrow());
-                    if (next.command().isEmpty())
-                        continue;
-                    var command = next.command().orElseThrow();
-                    var refs = sample(journey, command);
-                    var receipt = driver.apply(command, refs, state -> {
-                        // The unit-speed fixture uses a 1e-12 resolution velocity sensor.
-                        // Assert the raw integration error before publishing its reading.
-                        var v = state.velocity();
-                        require(Math.abs(v.x() - 1) <= 1e-12 && v.y() == 0 && v.z() == 0,
-                                "constant-speed integration error");
-                        var measured = new Vec3(Math.rint(v.x() * 1e12) / 1e12, v.y(), v.z());
-                        return new State(state.position(), measured,
-                            command.phaseFinal() ? command.phase().terminal().support()
-                                                 : OptionalLong.empty(), state.hostState());
-                    });
-                    require(journey.receiveMovement(receipt, WORK).status() == MissionStatus.READY,
-                            "regional parity receipt");
-                    var sample = driver.current;
-                    System.out.printf(Locale.ROOT,
-                        "rgn-regional %d %s %d %d %d %d %d %.6f %.6f %.6f %d %d%n",
-                        count, command.kind(), command.sequence(), command.execution().identity(),
-                        command.regionalRevision().orElseThrow().revision(),
-                        command.regionalContinuation().map(Revision::revision).orElse(0L),
-                        sample.version(), sample.time(), sample.state().position().x(),
-                        sample.state().velocity().x(), sample.state().support().orElse(0),
-                        sample.owner().isEmpty() ? 1 : 0);
-                }
-                var progress = journey.navigation().orElseThrow().regional().orElseThrow();
-                require(journey.phase() == RobotJourney.Phase.ARRIVED && driver.current.state().equals(endpoint(count))
-                        && progress.confirmedTransfers() == count - 1 && progress.residentBytes() == 0,
-                        "physical parity arrival " + journey.phase() + " " + driver.current + " " + progress);
-            }
-        }
-    }
-
     private static void source(Case mode) {
         try (var fixture = new JniRegionalPlanContract.Fixture();
              var profile = fixture.selectedProfile()) {
@@ -604,10 +491,9 @@ public final class JniRegionalRobotContract {
                 source(mode);
             return;
         }
-        if (category.equals("parity")) {
+        if (category.equals("parity") || category.equals("stream")) {
             try (var profile = refinementProfile(2048)) {
-                for (int n = 1; n <= 3; ++n)
-                    new Relay(n).trace(profile);
+                RegionalStreamContract.verify(profile, category.equals("parity"));
             }
             return;
         }

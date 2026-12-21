@@ -7,6 +7,8 @@ from mission_parity import first_divergence, validate_reference
 
 class FirstDivergenceTest(unittest.TestCase):
     examples = (
+        ("rgn-stream 4 INTERRUPT 11 53 0 0 12 2.166667 12.583333 0.000000 2 1",
+         "velocity_x", 10, 3),
         ("rgn-shared 1 1 0 0 500000 1000000 1000000 0 0 0 0", "z_e6", 7, 2),
         ("rgn-drone 1 1 0 0 500000 1000000 1000000 0 0 0 0", "y_e6", 6, 2),
         ("rgn-calibration 0 0 3 3 0 750000 62500 62500 5", "mae_e6", 7, 2),
@@ -46,6 +48,17 @@ class FirstDivergenceTest(unittest.TestCase):
                     "rgn-regional 1 BEGIN 1 53 1 0 2 0.000000 10.500000 1.000000 1 0"):
             with self.subTest(record=row), self.assertRaisesRegex(ValueError, "row 2"):
                 validate_reference([row], row.split()[0])
+
+    def test_interrupted_stream_cannot_report_normal_completion(self):
+        rows = []
+        for windows, length in ((3, 27), (8, 72), (24, 216), (4, 11)):
+            for n in range(1, length + 1):
+                kind = "BEGIN" if n == 1 else "TRANSITION" if n % 9 == 1 else "ADVANCE"
+                rows.append(f"rgn-stream {windows} {kind} {n} 53 0 0 0 0 0 0 0 {int(n == length)}")
+        with self.assertRaisesRegex(ValueError, "row 326"):
+            validate_reference(rows, "rgn-stream")
+        rows[-1] = rows[-1].replace("ADVANCE", "INTERRUPT")
+        validate_reference(rows, "rgn-stream")
 
     def test_shared_body_isolation(self):
         rows = [f"rgn-shared {variant} {n} 0 0 0 0 0 0 0 0 {int(n == length)}"

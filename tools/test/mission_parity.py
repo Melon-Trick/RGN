@@ -13,6 +13,8 @@ from native_platform import cached_path
 
 FLIGHT_FIELDS = ("variant sequence kind time_e6 x_e6 y_e6 z_e6 "
                  "vx_e6 vy_e6 vz_e6 released").split()
+REGIONAL_FIELDS = ("windows kind sequence execution window permit observation time "
+                   "position_x velocity_x support released").split()
 FIELDS = {
     "rgn-drone": FLIGHT_FIELDS,
     "rgn-shared": FLIGHT_FIELDS,
@@ -20,8 +22,8 @@ FIELDS = {
                         "max_error_e6 confidence").split(),
     "rgn-mission": "kind sequence position_x_e6 time_e6 released".split(),
     "rgn-planar": "hz analog tick longitudinal_e9 lateral_e9 turn_rate_e9 retained".split(),
-    "rgn-regional": ("windows kind sequence execution window permit observation time "
-                     "position_x velocity_x support released").split(),
+    "rgn-regional": REGIONAL_FIELDS,
+    "rgn-stream": REGIONAL_FIELDS,
 }
 
 
@@ -66,10 +68,15 @@ def validate_reference(rows, family):
                     for analog in (0, 1):
                         for tick in range(3 * hz):
                             yield (hz, analog, tick)
-        elif family == "rgn-regional":
-            for windows in (1, 2, 3):
-                for sequence in range(1, 9 * windows + 1):
-                    yield (windows, sequence, int(sequence == 9 * windows))
+        elif family in ("rgn-regional", "rgn-stream"):
+            routes = (((3, 27), (8, 72), (24, 216), (4, 11)) if family == "rgn-stream"
+                      else ((1, 9), (2, 18), (3, 27)))
+            for windows, length in routes:
+                for sequence in range(1, length + 1):
+                    kind = ("BEGIN" if sequence == 1 else
+                            "INTERRUPT" if windows == 4 and sequence == length else
+                            "TRANSITION" if sequence % 9 == 1 else "ADVANCE")
+                    yield (windows, kind, sequence, int(sequence == length))
         else:
             for sequence in range(1, 19):
                 yield (sequence, int(sequence == 18))
@@ -93,8 +100,8 @@ def validate_reference(rows, family):
             observed = parts[1:3]
         elif family == "rgn-planar":
             observed = parts[1:4]
-        elif family == "rgn-regional":
-            observed = [parts[1], parts[3], parts[-1]]
+        elif family in ("rgn-regional", "rgn-stream"):
+            observed = [*parts[1:4], parts[-1]]
         else:
             observed = [parts[2], parts[-1]]
         if observed != list(map(str, key)):
@@ -120,13 +127,15 @@ def main():
     modes.add_argument("--drone", action="store_true", help="compare low-ceiling flight effects")
     modes.add_argument("--calibration", action="store_true", help="compare held-out measurements")
     modes.add_argument("--replay", action="store_true", help="verify the nominal flight and four fault recordings in Java")
+    modes.add_argument("--stream", action="store_true", help="compare streamed routes and braking")
     modes.add_argument("--regional", action="store_true", help="compare physical regional handoffs")
     modes.add_argument("--controls", action="store_true", help="compare planar drive decisions")
     for name in ("kernel-build", "java", "jni", "classes", "jar"):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
     kernel = args.kernel_build.resolve(strict=True)
-    suite = ("calibration" if args.calibration else "regional-movement" if args.regional else
+    regional = args.regional or args.stream
+    suite = ("calibration" if args.calibration else "regional-movement" if regional else
              "planar-controls" if args.controls else "navigation-session")
     executable = kernel / (f"rgn.{suite}-contracts" + (".exe" if os.name == "nt" else ""))
     compiler = cached_path(kernel, "CMAKE_CXX_COMPILER")
@@ -134,10 +143,12 @@ def main():
                "PATH": os.pathsep.join((str(compiler.parent), os.environ.get("PATH", "")))}
     case = "validation" if args.calibration else "parity" if args.controls else "robot-parity"
     record = ("rgn-calibration" if args.calibration else "rgn-planar" if args.controls else
-              "rgn-regional" if args.regional else "rgn-mission")
-    family = ("JniCalibration" if args.calibration else "JniRegionalRobot" if args.regional else
+              "rgn-regional" if regional else "rgn-mission")
+    family = ("JniCalibration" if args.calibration else "JniRegionalRobot" if regional else
               "PlanarControls" if args.controls else "JniMissionRobot")
-    if args.shared_flight:
+    if args.stream:
+        case, record = "robot-stream", "rgn-stream"
+    elif args.shared_flight:
         case, record, family = "robot-shared-flight", "rgn-shared", "JniDrone"
     elif args.drone:
         case, record, family = "robot-drone", "rgn-drone", "JniDrone"
@@ -161,8 +172,8 @@ def main():
         comparisons = [("Java drone", trace(record, [*binding, mode]))]
     elif args.calibration:
         comparisons = [("Java calibration", trace(record, [*binding, "validation"]))]
-    elif args.regional:
-        comparisons = [("Java regional", trace(record, [*binding, "parity"]))]
+    elif regional:
+        comparisons = [("Java regional", trace(record, [*binding, "stream" if args.stream else "parity"]))]
     elif args.controls:
         comparisons = [("Java planar", trace(record, [*binding, "tracking"]))]
     else:
@@ -178,7 +189,7 @@ def main():
         print(f"{len(native)} matching drone commands and observations in C++ and Java")
     elif args.calibration:
         print(f"{len(native)} matching calibration estimates and confidence levels in C++ and Java")
-    elif args.regional:
+    elif regional:
         print(f"{len(native)} matching regional commands and observations in C++ and Java")
     elif args.controls:
         print(f"{len(native)} matching planar control decisions in C++ and Java")

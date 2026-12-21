@@ -120,7 +120,8 @@ jobject problem(JNIEnv& env, const rgn::NavigationProblem& value) {
                                 "MEMORY_LIMIT",
                                 "ALLOCATION_FAILURE",
                                 "CALLBACK_FAILURE",
-                                "UNSUPPORTED"};
+                                "UNSUPPORTED",
+                                "NO_PATH"};
     constexpr std::array sources{"READY",
                                  "MISSING_DATA",
                                  "UNSUPPORTED",
@@ -199,6 +200,8 @@ jobject statusValue(JNIEnv& env, const rgn::NavigationProblem& value) {
             return status(env, "CALLBACK_FAILURE");
         case unsupported:
             return status(env, "UNSUPPORTED");
+        case noPath:
+            return status(env, "NO_PATH");
         case search:
         case path:
             return status(env, "NATIVE_FAILURE");
