@@ -95,7 +95,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--calibration", action="store_true", help="compare held-out measurements")
-    modes.add_argument("--replay", action="store_true", help="verify a native recording in Java")
+    modes.add_argument("--replay", action="store_true", help="verify the nominal flight and four fault recordings in Java")
     modes.add_argument("--regional", action="store_true", help="compare physical regional handoffs")
     modes.add_argument("--controls", action="store_true", help="compare planar drive decisions")
     for name in ("kernel-build", "java", "jni", "classes", "jar"):
@@ -119,10 +119,12 @@ def main():
     if args.replay:
         with TemporaryDirectory() as directory:
             flight = Path(directory) / "flight.rgn"
-            trace(record, [executable, "robot-trace-export", flight], runtime)
-            trace(record, [executable, "robot-trace-replay", flight], runtime)
-            trace(record, [*binding, "replay-native", flight])
-            print(f"Native and Java verified the same {flight.stat().st_size} bytes")
+            for fault in ("", "lost", "stale", "refused", "takeover"):
+                scenario = [fault] if fault else []
+                trace(record, [executable, "robot-trace-export", flight, *scenario], runtime)
+                trace(record, [executable, "robot-trace-replay", flight], runtime)
+                trace(record, [*binding, "replay-native", flight, *scenario])
+                print(f"{fault or 'nominal'} verified {flight.stat().st_size} bytes in C++ and Java")
         return 0
     native = trace(record, [executable.resolve(strict=True), case], runtime)
     validate_reference(native, record)

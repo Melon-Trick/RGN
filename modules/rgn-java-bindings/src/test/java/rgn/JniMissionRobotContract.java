@@ -54,6 +54,8 @@ import rgn.navigation.context.NavigationContext;
 import rgn.navigation.execution.MovementCalibration.Mode;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution.SampleResult;
@@ -512,7 +514,10 @@ public final class JniMissionRobotContract {
         return opened.journey().orElseThrow();
     }
 
+    private enum Fault { LOST, STALE, REFUSED, TAKEOVER }
+
     private static final class Actuator implements RobotJourney.Target {
+        Fault fault;
         final Host host;
         final long[] times;
         final RuntimeException lost = new IllegalStateException("lost after application");
@@ -527,22 +532,40 @@ public final class JniMissionRobotContract {
         }
         @Override public Receipt submit(Command command, Optional<SampleResult> samples,
                                         QueryContext context) {
+            require(context.consume(1), "Physical grant");
+            return dispatch(command, samples);
+        }
+        Receipt dispatch(Command command, Optional<SampleResult> samples) {
             if (++submitted == 1)
                 times[0] = System.nanoTime();
-            require(context.consume(1) && (samples.isPresent() == (command.kind() == CommandKind.ADVANCE)),
-                    "Physical grant and advance samples");
-            last = host.body.apply(command, samples.map(s -> s.references().orElseThrow()).orElse(null));
+            require(command.sequence() == submitted &&
+                        samples.isPresent() == (command.kind() == CommandKind.ADVANCE),
+                    "One submission per identity with samples only for advances");
+            if (fault == Fault.STALE)
+                host.body.revise();
+            last = fault == Fault.REFUSED
+                       ? new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
+                                     Issue.DECLINED, Status.READY, Optional.of(host.body.current))
+                       : host.body.apply(
+                             command, samples.map(s -> s.references().orElseThrow()).orElse(null));
             if (times[1] == 0 && host.body.current.state().position().x() != 0)
                 times[1] = System.nanoTime();
             if (trace != null)
                 trace.add(evidence(host, command, last));
             if (loseFirst && submitted == 1)
                 throw lost;
+            if (fault == Fault.LOST && submitted == 1)
+                return new Receipt(command.execution(), command.sequence(), Disposition.UNKNOWN,
+                                   Issue.NONE, Status.READY, Optional.empty());
             return last;
         }
         @Override public Receipt reconcile(Revision execution, long sequence, QueryContext context) {
-            require(context.consume(1) && last.execution().equals(execution) &&
-                        last.sequence() == sequence, "Reconcile the exact pending effect");
+            require(context.consume(1), "Reconciliation grant");
+            return resolve(execution, sequence);
+        }
+        Receipt resolve(Revision execution, long sequence) {
+            require(last.execution().equals(execution) && last.sequence() == sequence,
+                    "Reconcile the exact pending effect");
             ++reconciled;
             return last;
         }
@@ -804,8 +827,10 @@ public final class JniMissionRobotContract {
     private static RobotTrace.Restore restore(Host host) {
         return (now, observation, step, events) -> {
             host.body.current = observation;
+            if (events.length == 1 && events[0] == MANUAL && !host.waiting)
+                return Optional.of(new RobotTrace.Restored(true, Optional.empty()));
             if (events.length != 0) {
-                require(events.length == 1 && events[0] == 1, "Unknown event");
+                require(events.length == 1 && events[0] == 1 && host.waiting, "Unknown event");
                 host.waiting = false;
             }
             return Optional.of(new RobotTrace.Restored());
@@ -814,6 +839,99 @@ public final class JniMissionRobotContract {
 
     private static byte[] record() {
         return explicitJourney(new Host(500, false), null, new long[2], true);
+    }
+
+    private static final byte MANUAL = 2;
+
+    private static List<Evidence> controlLoss(Fault fault, boolean automatic) {
+        var host = new Host(500, false);
+        var target = new Actuator(host, new long[2]);
+        target.fault = fault;
+        target.trace = new ArrayList<>();
+        try (var journey = standardReady(host, automatic ? target : null)) {
+            if (!automatic)
+                require(journey.startRecording(SCENE, TRACE_LIMITS) == RobotTrace.Status.READY,
+                        "Capture explicit control loss");
+            boolean cancelled = false;
+            for (int tick = 0; tick < MAX_POLLS && !journey.finished(); ++tick) {
+                boolean manual = fault == Fault.TAKEOVER && target.submitted == 2 && !cancelled;
+                if (manual) {
+                    require(host.body.current.owner().isPresent() && host.body.current.time() > 0,
+                            "Transfer during observed motion");
+                    journey.cancel();
+                    cancelled = true;
+                }
+                var result = !automatic && manual
+                                 ? journey.tickRecorded(tick, host.body.current, STEP, WORK,
+                                                        Optional.empty(), new byte[] {MANUAL})
+                                 : journey.tick(tick, host.body.current, STEP, WORK);
+                require(result.cause().isEmpty() &&
+                            (result.status() == MissionStatus.READY || journey.finished()),
+                        "Fault poll " + result);
+                if (automatic || journey.pendingMovement().isEmpty())
+                    continue;
+                var pending = journey.pendingMovement().orElseThrow();
+                Receipt receipt;
+                if (result.command().isPresent()) {
+                    require(result.command().orElseThrow().equals(pending), "Pending proposal");
+                    var samples =
+                        pending.kind() == CommandKind.ADVANCE
+                            ? Optional.of(journey.samplePending(
+                                  pending.sequence(), host.body.current.source(), WORK, BYTES))
+                            : Optional.<SampleResult>empty();
+                    receipt = target.dispatch(pending, samples);
+                } else {
+                    receipt = target.resolve(pending.execution(), pending.sequence());
+                }
+                require(journey.receiveMovement(receipt, WORK).status() == MissionStatus.READY,
+                        "Settle the same identity");
+            }
+            require(journey.finished() && journey.pendingMovement().isEmpty() &&
+                        host.body.current.owner().isEmpty(),
+                    "Terminal journey without authority");
+            var proof = journey.navigation().orElseThrow().execution().orElseThrow().arrival();
+            require(proof.isPresent() == (fault == Fault.LOST), "Only a recovered trip may arrive");
+            switch (fault) {
+            case LOST ->
+                require(journey.phase() == RobotJourney.Phase.ARRIVED && target.reconciled == 1 &&
+                            host.body.effects == 18 && target.submitted == 18 &&
+                            proof.orElseThrow().equals(host.body.current),
+                        "Lost after one physical effect");
+            case REFUSED, STALE ->
+                require(journey.phase() == RobotJourney.Phase.FAILED && target.submitted == 1 &&
+                            target.reconciled == 0 && host.body.effects == 0 &&
+                            target.last.disposition() == Disposition.DECLINED &&
+                            (fault == Fault.STALE ? target.last.movement() == Status.STALE
+                                                  : target.last.issue() == Issue.DECLINED),
+                        "A refused begin cannot produce motion");
+            case TAKEOVER -> {
+                require(journey.phase() == RobotJourney.Phase.CANCELLED && target.submitted == 3 &&
+                            target.trace.getLast().frame().kind() == CommandKind.INTERRUPT &&
+                            host.body.current.state().velocity().equals(ZERO),
+                        "Physical brake");
+                try (var stop =
+                         journey.stopped(new NavigationStop.Limits(BYTES, BYTES)).orElseThrow()) {
+                    require(stop.info().observation().equals(host.body.current), "Confirmed stop");
+                }
+            }
+            }
+            if (!automatic) {
+                var capture = journey.capture();
+                require(capture.status() == RobotTrace.Status.COMPLETE, "Complete fault capture");
+                var isolated = new Host(500, false);
+                var report = replay(isolated, capture.bytes(), SCENE, 64 * WORK, restore(isolated));
+                require(report.status() == RobotTrace.Status.COMPLETE &&
+                            report.receipts() == target.submitted + target.reconciled,
+                        "Fault replay " + fault + " " + report);
+            }
+            return target.trace;
+        }
+    }
+
+    private static void controlLoss() {
+        for (var fault : Fault.values())
+            require(controlLoss(fault, false).equals(controlLoss(fault, true)),
+                    "Same commands and receipts through both drivers " + fault);
     }
 
     private static void traceRoundTrip() {
@@ -890,7 +1008,7 @@ public final class JniMissionRobotContract {
         }
     }
 
-    private static void replayNative(Path path) throws Exception {
+    private static void replayNative(Path path, String fault) throws Exception {
         byte[] bytes = Files.readAllBytes(path);
         var expected = new RobotTrace.Scenario(new Revision(1, 1), new Revision(61, 1), WORLD, 1, 1, 1,
             ("rgn.lpastar 128 128 8388608 1048576 1e-07 1e-07 128 4194304 1048576 " +
@@ -901,8 +1019,30 @@ public final class JniMissionRobotContract {
              "graph 900 1 request 17 1 goal 17 ").getBytes(US_ASCII));
         var host = flight(500);
         var result = replay(host, bytes, expected, 5_000_000_000L, restore(host));
+        int receipts = switch (fault) {
+            case "lost" -> 19;
+            case "stale", "refused" -> 1;
+            case "takeover" -> 4;
+            case "" -> 18;
+            default -> throw new IllegalArgumentException(fault);
+        };
         require(!host.waiting && result.status() == RobotTrace.Status.COMPLETE &&
-                    result.record() == 44 && result.receipts() == 18, "Native flight " + result);
+                    (fault.isEmpty() ? result.record() == 44 : result.record() > 0) &&
+                    result.receipts() == receipts,
+                "Native flight " + fault + " " + result);
+        if (fault.equals("takeover")) {
+            var missed = flight(500);
+            var events = restore(missed);
+            var omitted =
+                replay(missed, bytes, expected, 5_000_000_000L,
+                       (now, observation, step, input)
+                           -> events.beforeTick(
+                               now, observation, step,
+                               input.length == 1 && input[0] == MANUAL ? new byte[0] : input));
+            require(omitted.status() == RobotTrace.Status.DECISION_MISMATCH &&
+                        omitted.receipts() == 2,
+                    "Unobserved manual takeover " + omitted);
+        }
         System.out.println("Native flight " + result);
         var changed = flight(501);
         var mismatch = replay(changed, bytes, expected, 5_000_000_000L, restore(changed));
@@ -957,8 +1097,8 @@ public final class JniMissionRobotContract {
         if (args.length == 3 && !args[1].equals("replay-native"))
             BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        if (args.length == 3 && args[1].equals("replay-native")) {
-            replayNative(Path.of(args[2]));
+        if ((args.length == 3 || args.length == 4) && args[1].equals("replay-native")) {
+            replayNative(Path.of(args[2]), args.length == 4 ? args[3] : "");
             return;
         }
         if (args.length == 4 && args[1].startsWith("measure-")) {
@@ -969,6 +1109,7 @@ public final class JniMissionRobotContract {
         switch (category) {
             case "standard" -> standard();
             case "traceRoundTrip" -> traceRoundTrip();
+            case "controlLoss" -> controlLoss();
             case "traceLimits" -> traceLimits();
             case "traceFaults" -> traceFaults();
             case "traceLifecycle" -> traceLifecycle();

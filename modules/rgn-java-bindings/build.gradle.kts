@@ -239,7 +239,7 @@ val jniContractFamilies = mapOf(
     "JniRegionalRobot" to listOf("windows", "permissions", "recovery", "resources", "registry", "source"),
     "JniMissionRobot" to listOf("journey", "interruption", "following", "resources", "isolation",
                                "standard", "standardStop", "standardReceipts", "standardResources",
-                               "standardIsolation", "traceRoundTrip", "traceLimits",
+                               "standardIsolation", "controlLoss", "traceRoundTrip", "traceLimits",
                                "traceFaults", "traceLifecycle"),
     "JniPublicPlan" to jniBehaviorCategories,
     "JniPublicPhase" to jniBehaviorCategories,
