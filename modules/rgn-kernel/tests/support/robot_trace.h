@@ -3,6 +3,7 @@
 #include <rgn/mission/robot_trace.h>
 #include <rgn/movement/movement_builder.h>
 #include "simulation/force_host.h"
+#include <chrono>
 #include <vector>
 
 namespace rgn_tests {
@@ -58,5 +59,31 @@ struct RobotTraceTrial {
                 bool& waiting,
                 std::optional<rgn::MovementObservation>&);
 };
+struct FlightTiming {
+    std::chrono::nanoseconds throughFirst{}, afterFirst{};
+};
+struct FlightLeg {
+    RobotTraceTrial& trial;
+    rgn::RobotJourney& journey;
+    rgn::studio::simulation::ForceHost& target;
+    rgn::SourceRevision& revision;
+    bool& waiting;
+    rgn::WorkContext& logic;
+    FlightTiming* timing{};
+};
+void exerciseFlights(FlightLeg, std::optional<FlightLeg>, double step, unsigned maximumPolls);
+struct FlightSetup {
+    const rgn::NavigationContext& navigation;
+    const rgn::studio::simulation::GroundContacts& contacts;
+    rgn::studio::simulation::ForceBodySettings actuator;
+    rgn::RobotJourneyLimits limits;
+    std::pmr::memory_resource& memory;
+    double step;
+};
+void droneContracts(const FlightSetup&, const rgn::NavigationProfile&);
+void sharedFlightContracts(const FlightSetup&,
+                           const rgn::NavigationProfile& light,
+                           const rgn::NavigationProfile& cargo,
+                           const rgn::NavigationProfile& limited);
 void robotTraceContracts(int argc, char** argv, void (*run)(RobotTraceTrial&));
 }

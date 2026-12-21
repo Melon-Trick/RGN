@@ -291,6 +291,128 @@ private:
     SourceRevision execution_{};
     MovementCommandKind kind_{};
 };
+
+struct ActiveFlight : FlightLeg {
+    WorkBudget grant{logic.work.limit()};
+    WorkContext physical{grant, logic.memory};
+    FlightGate gate{trial, target, revision};
+    bool resumed{}, cancelled{};
+    explicit ActiveFlight(FlightLeg leg) : FlightLeg(leg) {}
+    void tick(unsigned i, double step) {
+        if (journey.finished())
+            return;
+        using Clock = std::chrono::steady_clock;
+        const auto start = timing ? Clock::now() : Clock::time_point{};
+        const bool preparing = trial.settled.empty();
+        if (target.stopping())
+            target.safetyTick(step, physical);
+        RobotTraceTick input{
+            MissionTime{i}, target.snapshot(), step, logic.work.limit() - logic.work.used()};
+        if (resumed) {
+            input.events = {&RobotTraceTrial::available, 1};
+            resumed = false;
+        }
+        if (trial.fault == FlightFault::takeover && gate.submitted == 2 && !cancelled) {
+            check(input.observation.owner && input.observation.time > 0,
+                  "take over only during observed motion");
+            input.events = {&RobotTraceTrial::manual, 1};
+            journey.cancel();
+            cancelled = true;
+        }
+        const auto result =
+            trial.automatic
+                ? journey.tick(input.now, input.observation, step, logic, gate, physical)
+                : journey.tick(input.now, input.observation, step, logic);
+        if (!trial.automatic) {
+            trial.writer->tick(input, result, journey.problem());
+            if (const auto* pending = journey.pendingMovement()) {
+                const auto receipt =
+                    result.command
+                        ? gate.submit(*result.command, physical)
+                        : gate.reconcile(pending->execution(), pending->sequence(), physical);
+                const auto remaining = logic.work.limit() - logic.work.used();
+                const auto update = journey.receiveMovement(receipt, logic.work);
+                trial.writer->receipt({receipt, remaining}, update);
+                check(update.status == DecisionStatus::ready, "deliver each observation once");
+            }
+        }
+        if (timing)
+            (preparing ? timing->throughFirst : timing->afterFirst) +=
+                std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start);
+        if (result.status == DecisionStatus::waitingForObservation) {
+            check(waiting, "one delayed route input");
+            waiting = false;
+            resumed = true;
+        } else
+            check(result.status == DecisionStatus::ready || journey.finished(),
+                  "bounded fault handling");
+    }
+    void finish() {
+        check(journey.finished() && !journey.pendingMovement() && !target.snapshot().owner
+                  && trial.settled.size() == gate.submitted,
+              "terminal fault handling releases ownership");
+        trial.acknowledged = gate.submitted + gate.reconciled;
+        if (trial.writer) {
+            trial.status = trial.writer->finish(journey);
+            trial.written = trial.writer->bytes().size();
+        }
+        if (!trial.fault)
+            return;
+        check(!trial.settled.empty(), "fault delivered");
+        const auto& last = trial.settled.back();
+        if (trial.fault == FlightFault::lost) {
+            check(journey.phase() == RobotJourneyPhase::arrived && journey.arrival()
+                      && journey.arrival()->state == target.snapshot().state && gate.reconciled == 1
+                      && gate.submitted == 18 && target.appliedCommands == gate.submitted,
+                  "recover once after lost receipt");
+        } else if (trial.fault == FlightFault::takeover) {
+            check(journey.phase() == RobotJourneyPhase::cancelled && !journey.arrival()
+                      && journey.stopped() && last.kind == MovementCommandKind::interrupt
+                      && last.state.velocity == Vec3{} && gate.submitted == 3 && gate.reconciled > 0
+                      && target.appliedCommands == 2,
+                  "takeover requires observed braking and no further drive");
+        } else {
+            check(journey.phase() == RobotJourneyPhase::failed && !journey.arrival()
+                      && last.disposition == ExecutionReceiptStatus::declined && gate.submitted == 1
+                      && !target.appliedCommands && !target.physicsSteps && !gate.reconciled,
+                  "declined begin must not move or arrive");
+            check(trial.fault == FlightFault::stale
+                      ? last.movement == MovementStatus::stale && last.world == revision
+                      : last.issue == ExecutionIssue::declined,
+                  "preserve the actual failure");
+        }
+    }
+};
+}
+
+void exerciseFlights(FlightLeg primary,
+                     std::optional<FlightLeg> secondary,
+                     double step,
+                     unsigned maximumPolls) {
+    ActiveFlight first(primary);
+    std::optional<ActiveFlight> second;
+    if (secondary)
+        second.emplace(*secondary);
+    bool simultaneous = false;
+    for (unsigned i = 0; i < maximumPolls; ++i) {
+        first.tick(i, step);
+        if (second) {
+            second->tick(i, step);
+            auto a = first.target.snapshot().owner, b = second->target.snapshot().owner;
+            if (a && b) {
+                check(*a != *b, "distinct active flight authorities");
+                simultaneous = true;
+            }
+        }
+        if (first.journey.finished() && (!second || second->journey.finished()))
+            break;
+    }
+    first.finish();
+    if (second) {
+        second->finish();
+        if (first.journey.arrival() && second->journey.arrival())
+            check(simultaneous, "both bodies held authority during the same poll");
+    }
 }
 
 void RobotTraceTrial::exercise(RobotJourney& journey,
@@ -300,83 +422,7 @@ void RobotTraceTrial::exercise(RobotJourney& journey,
                                WorkContext& logic,
                                double step,
                                unsigned maximumPolls) {
-    WorkBudget grant(logic.work.limit());
-    WorkContext physical{grant, logic.memory};
-    FlightGate gate(*this, target, revision);
-    bool resumed = false, cancelled = false;
-    for (unsigned i = 0; i < maximumPolls && !journey.finished(); ++i) {
-        if (target.stopping())
-            target.safetyTick(step, physical);
-        RobotTraceTick input{
-            MissionTime{i}, target.snapshot(), step, logic.work.limit() - logic.work.used()};
-        if (resumed) {
-            input.events = {&available, 1};
-            resumed = false;
-        }
-        if (fault == FlightFault::takeover && gate.submitted == 2 && !cancelled) {
-            check(input.observation.owner && input.observation.time > 0,
-                  "take over only during observed motion");
-            input.events = {&manual, 1};
-            journey.cancel();
-            cancelled = true;
-        }
-        const auto result =
-            automatic ? journey.tick(input.now, input.observation, step, logic, gate, physical)
-                      : journey.tick(input.now, input.observation, step, logic);
-        if (!automatic) {
-            writer->tick(input, result, journey.problem());
-            if (const auto* pending = journey.pendingMovement()) {
-                const auto receipt =
-                    result.command
-                        ? gate.submit(*result.command, physical)
-                        : gate.reconcile(pending->execution(), pending->sequence(), physical);
-                const auto remaining = logic.work.limit() - logic.work.used();
-                const auto update = journey.receiveMovement(receipt, logic.work);
-                writer->receipt({receipt, remaining}, update);
-                check(update.status == DecisionStatus::ready, "deliver each observation once");
-            }
-        }
-        if (result.status == DecisionStatus::waitingForObservation) {
-            check(waiting, "one delayed route input");
-            waiting = false;
-            resumed = true;
-        } else
-            check(result.status == DecisionStatus::ready || journey.finished(),
-                  "bounded fault handling");
-    }
-    check(journey.finished() && !journey.pendingMovement() && !target.snapshot().owner
-              && settled.size() == gate.submitted,
-          "terminal fault handling releases ownership");
-    acknowledged = gate.submitted + gate.reconciled;
-    if (writer) {
-        status = writer->finish(journey);
-        written = writer->bytes().size();
-    }
-    if (!fault)
-        return;
-    check(!settled.empty(), "fault delivered");
-    const auto& last = settled.back();
-    if (fault == FlightFault::lost) {
-        check(journey.phase() == RobotJourneyPhase::arrived && journey.arrival()
-                  && journey.arrival()->state == target.snapshot().state && gate.reconciled == 1
-                  && gate.submitted == 18 && target.appliedCommands == gate.submitted,
-              "recover once after lost receipt");
-    } else if (fault == FlightFault::takeover) {
-        check(journey.phase() == RobotJourneyPhase::cancelled && !journey.arrival()
-                  && journey.stopped() && last.kind == MovementCommandKind::interrupt
-                  && last.state.velocity == Vec3{} && gate.submitted == 3 && gate.reconciled > 0
-                  && target.appliedCommands == 2,
-              "takeover requires observed braking and no further drive");
-    } else {
-        check(journey.phase() == RobotJourneyPhase::failed && !journey.arrival()
-                  && last.disposition == ExecutionReceiptStatus::declined && gate.submitted == 1
-                  && !target.appliedCommands && !target.physicsSteps && !gate.reconciled,
-              "declined begin must not move or arrive");
-        check(fault == FlightFault::stale
-                  ? last.movement == MovementStatus::stale && last.world == revision
-                  : last.issue == ExecutionIssue::declined,
-              "preserve the actual failure");
-    }
+    exerciseFlights({*this, journey, target, revision, waiting, logic}, {}, step, maximumPolls);
 }
 
 void robotTraceContracts(int argc, char** argv, void (*run)(RobotTraceTrial&)) {

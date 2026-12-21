@@ -1766,16 +1766,14 @@ void mobileComposition() {
                 && session.session->report().phase == NavigationSessionPhase::cancelled,
             "post-commit owner retirement adopts canonical start before cancellation");
 }
-NavigationProfile agentProfile(Fixture& fixture, bool repair = true, bool following = false) {
+NavigationProfile selectedProfile(Fixture& fixture,
+                                  const MovementCatalogue& catalogue,
+                                  std::string_view key,
+                                  std::uint64_t revision,
+                                  bool repair = true,
+                                  bool following = false) {
     WorkBudget setup(credits);
-    const std::array<MovementCatalogueInput, 1> entries{{{"host.custom",
-                                                          fixture.choices[0].model->revision(),
-                                                          fixture.choices[0].model,
-                                                          {100, fixture.durations}}}};
-    auto catalogue = MovementCatalogueBuilder().entries(entries).build(
-        {70, 1}, {4, 128, 16, 1 << 20}, setup, fixture.memory);
-    require(bool(catalogue.catalogue), "agent catalogue");
-    const std::array<std::string_view, 1> selected{"host.custom"};
+    const std::array<std::string_view, 1> selected{key};
     auto values = settings();
     values.strategy = searchAlgorithms::aStar;
     values.incremental.reset();
@@ -1791,17 +1789,28 @@ NavigationProfile agentProfile(Fixture& fixture, bool repair = true, bool follow
         NavigationConfigurationBuilder()
             .common(values, {60, 1})
             .requestPolicy({.strategy = true, .incremental = true})
-            .movements(*catalogue.catalogue, selected, {71, 1})
+            .movements(catalogue, selected, {71, revision})
             .movementRequestPolicy({})
-            .resolve({61, 1}, {256, {4, 128, 16, 1 << 20}, 8, 65536}, setup, fixture.memory);
+            .resolve({61, revision}, {256, {4, 128, 16, 1 << 20}, 8, 65536}, setup, fixture.memory);
     require(bool(config.configuration), "agent primary profile");
     NavigationProfileBuilder builder;
     builder.configuration(*config.configuration);
     if (repair)
-        builder.repair({std::string(searchAlgorithms::lpaStar), {1 << 20, 128}, {62, 1}});
+        builder.repair({std::string(searchAlgorithms::lpaStar), {1 << 20, 128}, {62, revision}});
     auto result = builder.build({256, {4, 128, 16, 1 << 20}, 8, 65536}, setup, fixture.memory);
     require(bool(result.profile), "agent main/repair snapshots");
     return std::move(*result.profile);
+}
+NavigationProfile agentProfile(Fixture& fixture, bool repair = true, bool following = false) {
+    WorkBudget setup(credits);
+    const std::array<MovementCatalogueInput, 1> entries{{{"host.custom",
+                                                          fixture.choices[0].model->revision(),
+                                                          fixture.choices[0].model,
+                                                          {100, fixture.durations}}}};
+    auto catalogue = MovementCatalogueBuilder().entries(entries).build(
+        {70, 1}, {4, 128, 16, 1 << 20}, setup, fixture.memory);
+    require(bool(catalogue.catalogue), "agent catalogue");
+    return selectedProfile(fixture, *catalogue.catalogue, "host.custom", 1, repair, following);
 }
 NavigationBuilder agentBuilder(Fixture& fixture) {
     NavigationBuilder builder;
@@ -2700,7 +2709,6 @@ struct RobotProbe final : RobotHost {
     std::optional<std::uint64_t> executionIdentity;
     std::size_t requests{};
     bool waiting{};
-    std::optional<MovementObservation> recorded;
     RobotProbe(Fixture& fixture, ForceHost& body)
         : fixture(fixture), body(body), current(fixture.current), snapshot(fixture.snapshot) {}
 
@@ -2718,7 +2726,7 @@ struct RobotProbe final : RobotHost {
             return {DecisionStatus::waitingForObservation, {}};
         if (order.input != robotGoalKey || order.action != robotMove)
             return {DecisionStatus::invalidInput, {}};
-        const auto observation = recorded ? *recorded : body.observe(moving, work);
+        const auto observation = body.observe(moving, work);
         return {DecisionStatus::ready,
                 RobotNavigationRequest{current,
                                        snapshot,
@@ -2949,127 +2957,40 @@ RobotJourney startJourney(RobotFixture& env) {
     return std::move(*opened.journey);
 }
 
-void droneContracts() {
+void volumeFlights(bool paired) {
     using namespace rgn_tests;
-    // The SVO contains the structural roof. A lower hanging panel is visible
-    // only to the whole-body validator, including on the planning snapshot.
+    // Share one immutable SVO. The finer panels belong to the physical worlds.
     Fixture fixture(true, false, 1, box({2.5, 2.1, 0}, {5.2, 8, 8}));
-    fixture.initial.position = {.5, 1, 1};
-    fixture.terminal.position = {7, 5.5, 1};
     const auto navigation = context(fixture);
-    const auto profile = agentProfile(fixture);
-    std::vector<std::byte> bytes(1 << 17);
-    constexpr std::string_view config =
-        "drone-v1 lpa* 128 128 8388608 spatial 20 1 100 100 100 10 control 100 "
-        "cost 1 0 0 durations 2 3 free mass 2 force 1000 step .125 owner 800 goal 17";
-    constexpr std::string_view geometry =
-        "cube 0 8 voxel 2 roof 2.5 5.2 2.1 panel 1.35 full-z zero-gravity "
-        "start .5 1 1 end 7 5.5 1 half .2 variant/10 .2";
-    for (unsigned variant = 1; variant <= 4; ++variant) {
-        const double half = variant / 10.;
-        const bool fits = variant < 4;
-        for (auto& world : {fixture.current, fixture.snapshot}) {
-            world->version = {7, variant};
-            world->shape = BodyBoxes({.2, half, .2});
-            world->obstacles = {box({2.5, 1.35, 0}, {5.2, 8, 8})};
-        }
-        const RobotTraceScenario scene{{3, 1},
-                                       {61, 1},
-                                       fixture.current->version,
-                                       {1},
-                                       1,
-                                       1,
-                                       std::as_bytes(std::span(config)),
-                                       std::as_bytes(std::span(geometry))};
-        const auto run = [&](RobotTraceTrial& trial) {
-            unsigned collisions = 0;
-            auto& planning = *fixture.snapshot;
-            planning.hook = [&](const MovementCandidate& candidate,
-                                MovementTrajectory& path,
-                                WorkContext& work) {
-                const auto check = planning.validateBody(candidate, path, work);
-                collisions += check.refusal == MovementRefusal::collision;
-                return check;
-            };
-            Contacts contacts(true);
-            ForceHost target(*fixture.current, contacts, {1}, fixture.initial, forceSettings(true));
-            auto host = std::make_shared<RobotProbe>(fixture, target);
-            WorkBudget budget(credits);
-            WorkContext work{budget, fixture.memory};
-            auto opened = RobotBuilder(800, {1})
-                              .usingProfile(profile)
-                              .in(navigation)
-                              .host(host)
-                              .navigateTo(robotGoalKey, journeyLimits, work);
-            require(bool(opened.journey), "open drone");
-            auto& journey = *opened.journey;
-            if (trial.replay) {
-                const auto& input = trial.replay->scenario();
-                require(input.schema == scene.schema && input.world == scene.world
-                            && input.profile == scene.profile && input.body.value == 1
-                            && input.metresPerUnit == 1 && input.secondsPerTimeUnit == 1
-                            && std::ranges::equal(input.configuration, scene.configuration)
-                            && std::ranges::equal(input.geometry, scene.geometry),
-                        "replay the exact drone variant");
-                trial.verify(journey, work, host->waiting, host->recorded);
-                require(trial.status == RobotTraceStatus::complete && !target.appliedCommands,
-                        "isolated drone replay");
-            } else {
-                trial.exercise(
-                    journey, target, fixture.current->version, host->waiting, work, robotStep, 512);
-            }
-            planning.hook = {};
-            if (fits) {
-                require(journey.arrival() && journey.arrival()->state == fixture.terminal,
-                        "arrive after the ceiling");
-            } else {
-                require(collisions && journey.phase() == RobotJourneyPhase::failed
-                            && !journey.arrival() && trial.settled.empty()
-                            && target.snapshot().state == fixture.initial,
-                        "block oversized drone");
-            }
-        };
-        RobotTraceTrial automatic{};
-        automatic.automatic = true;
-        run(automatic);
-        RobotTraceTrial manual{bytes};
-        manual.writer.emplace(bytes, scene);
-        run(manual);
-        require(manual.status == RobotTraceStatus::complete && manual.settled == automatic.settled,
-                "equivalent pilots");
-        RobotReplay replay(manual.writer->bytes(), bytes.size());
-        RobotTraceTrial offline{{}, &replay};
-        run(offline);
-        bool crossed = false, climbed = false;
-        for (const auto& effect : manual.settled) {
-            const auto p = effect.state.position, v = effect.state.velocity;
-            require(effect.disposition == ExecutionReceiptStatus::applied && p.x >= .2
-                        && p.y >= half && p.z >= .2 && p.x <= 7.8 && p.y <= 8 - half && p.z <= 7.8,
-                    "observed body inside volume");
-            if (p.x + .2 >= 2.5 && p.x - .2 <= 5.2) {
-                require(p.y + half < 1.35, "observed clearance");
-                crossed = true;
-            }
-            if (p.y + half >= 1.35) {
-                require(crossed && p.x - .2 > 5.2, "rise beyond the panel");
-                climbed = true;
-            }
-            auto scaled = [](double x) { return std::llround(x * 1e6); };
-            std::printf("rgn-drone %u %llu %d %lld %lld %lld %lld %lld %lld %lld %d\n",
-                        variant,
-                        static_cast<unsigned long long>(effect.sequence),
-                        int(effect.kind),
-                        scaled(effect.time),
-                        scaled(p.x),
-                        scaled(p.y),
-                        scaled(p.z),
-                        scaled(v.x),
-                        scaled(v.y),
-                        scaled(v.z),
-                        int(!effect.owner));
-        }
-        require(!fits || (crossed && climbed), "observed passage then climb");
+    Contacts contacts(true);
+    const FlightSetup setup{
+        navigation, contacts, forceSettings(true), journeyLimits, fixture.memory, robotStep};
+    if (!paired) {
+        droneContracts(setup, agentProfile(fixture));
+        return;
     }
+    const auto flight = [](double acceleration) {
+        return MovementDescription{{100, acceleration, 100, 10},
+                                   MovementMetric::spatial,
+                                   {1, 0, 0},
+                                   MovementContact::endpointSupport,
+                                   EndpointSupport::forbidden,
+                                   {},
+                                   acceleration};
+    };
+    constexpr std::array<double, 1> quick{2}, slow{4};
+    const std::array<MovementCatalogueInput, 3> entries{
+        {{"light", {30, 1}, flight(8), {100, quick}},
+         {"cargo", {31, 1}, flight(1), {100, slow}},
+         {"limited", {32, 1}, flight(1), {100, quick}}}};
+    WorkBudget work(credits);
+    const auto catalog = MovementCatalogueBuilder().entries(entries).build(
+        {72, 1}, {4, 128, 16, 1 << 20}, work, fixture.memory);
+    require(bool(catalog.catalogue), "shared flight catalogue");
+    sharedFlightContracts(setup,
+                          selectedProfile(fixture, *catalog.catalogue, "light", 2),
+                          selectedProfile(fixture, *catalog.catalogue, "cargo", 3),
+                          selectedProfile(fixture, *catalog.catalogue, "limited", 4));
 }
 
 RobotJourneyStep driveJourney(RobotJourney& journey, ForceHost& target, WorkContext& context) {
@@ -4002,8 +3923,8 @@ int main(int argc, char** argv) {
     try {
         require(argc >= 2, "one session category");
         const std::string_view category = argv[1];
-        if (category == "robot-drone") {
-            droneContracts();
+        if (category == "robot-drone" || category == "robot-shared-flight") {
+            volumeFlights(category == "robot-shared-flight");
             return 0;
         }
         if (category.starts_with("robot-trace-") && category != "robot-trace-off"
