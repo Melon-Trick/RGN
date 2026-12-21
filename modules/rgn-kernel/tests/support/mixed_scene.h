@@ -47,7 +47,8 @@ inline void require(bool valid, const char* message) {
 
 struct Host final : GroundStateSampler, MovementWorld {
     Vec3 origin;
-    SourceRevision version{53, 1};
+    static constexpr SourceRevision initialRevision{53, 1};
+    SourceRevision version{initialRevision};
     bool blocked;
     std::size_t blockedLinks{};
     std::size_t landingChecks{};

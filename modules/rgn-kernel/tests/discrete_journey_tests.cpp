@@ -319,6 +319,9 @@ struct Pilot final : RobotHost, MovementCommandTarget {
     ExecutionReceipt reconcile(SourceRevision, std::uint64_t, WorkContext&) override {
         throw std::runtime_error("unexpected reconciliation");
     }
+    rgn_tests::journey::Checks checks() const {
+        return {live->checks, planning->checks};
+    }
     void verify(RobotJourney& journey,
                 const NavigationSessionReport& plan,
                 Delivery delivery,

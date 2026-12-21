@@ -17,18 +17,23 @@ inline void require(bool ok, const char* why) {
         throw std::runtime_error(why);
 }
 
+struct Checks {
+    std::size_t live, planning;
+    friend bool operator==(const Checks&, const Checks&) = default;
+};
+
 template <class Effect>
 struct Result {
     std::vector<Effect> effects;
     std::uint64_t work;
-    unsigned checks;
+    Checks checks;
     NavigationIssue issue;
 };
 template <class Pilot>
-auto drive(const auto& route,
+auto drive(unsigned id,
+           const std::shared_ptr<Pilot>& pilot,
            const RobotTraceScenario& scene,
            double step,
-
            const NavigationContext& navigation,
            const NavigationProfile& profile,
            Delivery delivery,
@@ -38,7 +43,6 @@ auto drive(const auto& route,
     rgn_tests::TrackingResource memory;
     WorkBudget budget(credits), physical(credits);
     WorkContext logic{budget, memory}, actuation{physical, memory};
-    auto pilot = std::make_shared<Pilot>(route);
     auto start = Clock::now(), first = start, motion = start;
     auto opened = RobotBuilder(51, scene.body)
                       .usingProfile(profile)
@@ -64,10 +68,10 @@ auto drive(const auto& route,
     require(journey.finished() && !journey.pendingMovement() && status && status->planning,
             "settled journey");
     const auto& plan = *status->planning;
-    auto checks = pilot->live->checks + pilot->planning->checks;
+    const auto checks = pilot->checks();
     pilot->verify(journey, plan, delivery, receipts);
     if (measure && delivery != Delivery::offline)
-        rgn_tests::reportJourney(route.id,
+        rgn_tests::reportJourney(id,
                                  delivery,
                                  start,
                                  first,
@@ -75,11 +79,53 @@ auto drive(const auto& route,
                                  end,
                                  memory,
                                  plan,
-                                 checks,
+                                 checks.live + checks.planning,
                                  pilot->effects.size(),
                                  length);
     return Result<typename decltype(pilot->effects)::value_type>{
         std::move(pilot->effects), plan.planningWork, checks, journey.problem().issue};
+}
+
+// Keep the event and receipt oracle common to single-source and mixed worlds.
+// Each fixture supplies a fresh physical owner and verifies its own observations.
+void compareDelivery(unsigned id,
+                     const RobotTraceScenario& scene,
+                     double step,
+                     const NavigationContext& navigation,
+                     const NavigationProfile& profile,
+                     auto&& makePilot,
+                     auto&& emit,
+                     std::size_t traceBytes,
+                     unsigned rounds,
+                     std::string_view benchmark) {
+    std::vector<std::byte> storage(traceBytes);
+    for (unsigned i = 0; i < rounds; ++i) {
+        std::size_t length{};
+        auto trial = [&](Delivery d) {
+            return drive(
+                id, makePilot(), scene, step, navigation, profile, d, storage, length, rounds > 1);
+        };
+        if (!benchmark.empty()) {
+            trial(benchmark == "target"     ? Delivery::target
+                  : benchmark == "captured" ? Delivery::captured
+                                            : Delivery::recorded);
+            continue;
+        }
+        auto direct = trial(Delivery::target), recorded = trial(Delivery::recorded),
+             replay = trial(Delivery::offline);
+        const std::vector<std::byte> manual(storage.begin(), storage.begin() + length);
+        auto captured = trial(Delivery::captured);
+        require(std::ranges::equal(manual, std::span(storage).first(length)), "same capture bytes");
+        require(direct.effects == recorded.effects && captured.effects == recorded.effects,
+                "same inputs and observations");
+        for (auto* r : {&direct, &replay, &captured})
+            require(r->work == recorded.work && r->checks == recorded.checks
+                        && r->issue == recorded.issue,
+                    "same work and validation");
+        if (rounds == 1)
+            for (auto& effect : recorded.effects)
+                emit(id, effect);
+    }
 }
 
 template <class Pilot>
@@ -113,34 +159,17 @@ void run(const auto& route,
                        .capture({16, 16, 16, bytes}, work, memory);
     require(capture.context.has_value(), "route capture");
     NavigationProfile profile{*config.configuration, *config.configuration};
-    std::vector<std::byte> storage(1 << 17);
-    for (unsigned i = 0; i < rounds; ++i) {
-        std::size_t length{};
-        auto trial = [&](Delivery d) {
-            return drive<Pilot>(
-                route, scene, step, *capture.context, profile, d, storage, length, rounds > 1);
-        };
-        if (!benchmark.empty()) {
-            trial(benchmark == "target"     ? Delivery::target
-                  : benchmark == "captured" ? Delivery::captured
-                                            : Delivery::recorded);
-            continue;
-        }
-        auto direct = trial(Delivery::target), recorded = trial(Delivery::recorded),
-             replay = trial(Delivery::offline);
-        const std::vector<std::byte> manual(storage.begin(), storage.begin() + length);
-        auto captured = trial(Delivery::captured);
-        require(std::ranges::equal(manual, std::span(storage).first(length)), "same capture bytes");
-        require(direct.effects == recorded.effects && captured.effects == recorded.effects,
-                "same inputs and observations");
-        for (auto* r : {&direct, &replay, &captured})
-            require(r->work == recorded.work && r->checks == recorded.checks
-                        && r->issue == recorded.issue,
-                    "same work and validation");
-        if (rounds == 1)
-            for (auto& effect : recorded.effects)
-                emit(route.id, effect);
-    }
+    compareDelivery(
+        route.id,
+        scene,
+        step,
+        *capture.context,
+        profile,
+        [&] { return std::make_shared<Pilot>(route); },
+        emit,
+        1 << 17,
+        rounds,
+        benchmark);
 }
 inline int exercise(int argc, char** argv, std::string_view name, unsigned count, auto&& run) {
     try {
