@@ -5,7 +5,10 @@
 #include "../support/objects.h"
 #include "rgn_internal_jni_movement_NativeTrajectory.h"
 #include <rgn/movement/anchor_boundary.h>
+#include <rgn/movement/trajectory_bounds.h>
 #include <rgn/support/quota_resource.h>
+#include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace rgn_java::jni::movement {
@@ -57,11 +60,18 @@ Result guarded(TrajectoryScope& scope, Result failure, Operation&& operation) {
         return failure;
     });
 }
-jobject result(JNIEnv& env, MovementStatus status, jobject value) {
+bool validInterval(double begin, double end, double duration) {
+    return std::isfinite(begin) && std::isfinite(end) && begin >= 0 && end >= begin
+           && end <= duration;
+}
+void propagateFailure() {
     if (Call::current()->failed()) {
         Call::current()->rethrow();
         throw JavaException{};
     }
+}
+jobject result(JNIEnv& env, MovementStatus status, jobject value) {
+    propagateFailure();
     return construct(env,
                      "rgn/movement/MovementTrajectory$Query",
                      "(Lrgn/support/Status;Lrgn/movement/MovementStatus;Ljava/util/Optional;)V",
@@ -106,8 +116,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeTrajectory_bounds
             scope,
             rgn::MovementBoundsResult{MovementStatus::callbackFailure, {}},
             [&](auto& trajectory, auto&) {
-                if (!std::isfinite(begin) || !std::isfinite(end) || begin < 0 || end < begin
-                    || end > trajectory.duration())
+                if (!movement::validInterval(begin, end, trajectory.duration()))
                     return rgn::MovementBoundsResult{MovementStatus::invalidInput, {}};
                 auto value = trajectory.bounds(begin, end);
                 if (value.status == MovementStatus::ready && !value.bounds)
@@ -119,6 +128,74 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeTrajectory_bounds
                                 result.status == MovementStatus::ready
                                     ? rgn_java::jni::geometry::bounds(*env, *result.bounds)
                                     : nullptr);
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeTrajectory_queryBoundsValue(
+    JNIEnv* env, jclass, jlong token, jint count, jdoubleArray times, jdoubleArray corners) {
+    return invokeValue<jobject>(*env, [&] {
+        auto& scope = movement::TrajectoryScope::find(*env, token);
+        if (!times || !corners || count < 0 || count > env->GetArrayLength(times) / 2
+            || count > env->GetArrayLength(corners) / 6 || env->IsSameObject(times, corners))
+            throw std::invalid_argument("Invalid trajectory buffers");
+
+        // One JNI entry for k independent queries. O(k) conversion, O(1) stack,
+        // two region copies per block. Never pin Java storage across model calls.
+        // The block size only bounds stack storage; it imposes no query limit.
+        constexpr jint block = 16;
+        std::array<jdouble, 6 * block> buffer;
+        std::array<rgn::TrajectoryInterval, block> rows;
+        jint completed = 0;
+        auto status = scope.outcome(MovementStatus::ready);
+        while (completed < count && status == MovementStatus::ready) {
+            const jint length = std::min(block, count - completed);
+            env->GetDoubleArrayRegion(times, 2 * completed, 2 * length, buffer.data());
+            pending(*env);
+            auto input = std::span(rows).first(static_cast<std::size_t>(length));
+            for (std::size_t i = 0; i < input.size(); ++i)
+                input[i] = {buffer[2 * i], buffer[2 * i + 1]};
+            const auto report = movement::guarded(
+                scope,
+                rgn::TrajectoryBoundsReport{MovementStatus::callbackFailure, 0},
+                [&](auto& trajectory, auto&) {
+                    // Some host trajectories delegate interval checks to the
+                    // caller. Keep the scalar JNI guard and give any earlier
+                    // model failure precedence over malformed input.
+                    const auto duration = trajectory.duration();
+                    std::size_t valid = 0;
+                    for (const auto& row : input) {
+                        if (!movement::validInterval(row.begin, row.end, duration))
+                            break;
+                        ++valid;
+                    }
+                    auto prefix = rgn::queryTrajectoryBounds(trajectory, input.first(valid));
+                    if (prefix.status == MovementStatus::ready && valid < input.size())
+                        prefix.status = MovementStatus::invalidInput;
+                    return prefix;
+                });
+            movement::propagateFailure();
+            status = report.status;
+            std::size_t used = 0;
+            for (const auto& row : input.first(report.completed)) {
+                for (auto v : {row.bounds->minimum(), row.bounds->maximum()}) {
+                    buffer[used++] = v.x;
+                    buffer[used++] = v.y;
+                    buffer[used++] = v.z;
+                }
+            }
+            if (used) {
+                env->SetDoubleArrayRegion(
+                    corners, 6 * completed, static_cast<jsize>(used), buffer.data());
+                pending(*env);
+                completed += static_cast<jint>(report.completed);
+            }
+        }
+        movement::propagateFailure();
+        return construct(*env,
+                         "rgn/movement/TrajectoryBounds$Report",
+                         "(Lrgn/support/Status;Lrgn/movement/MovementStatus;I)V",
+                         movement::publicStatus(*env, status),
+                         movement::movementStatus(*env, status),
+                         completed);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeTrajectory_boundaryValue(

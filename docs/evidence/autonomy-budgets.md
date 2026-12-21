@@ -92,3 +92,39 @@ The [C++ contract](../cpp/world/README.md#query-independent-trajectory-bounds) b
 `rgn.movement-contracts scalar` and `grouped` exercise 160 preparations × 256 repeats × 8 fixed intervals. Both versions returned the same width checksum `0x1.3380000000001p+18` and used 655,360 query credits. Linux Debug at 399 Hz recorded 261 and 266 samples. Cubic bounds accounted for 87.4% inclusive / 9.6% self in the [scalar loop](autonomy-budget-bounds-scalar.svg) and 87.2 / 10.5% in the [batch](autonomy-budget-bounds-grouped.svg).
 
 Windows Release wall time including startup, 11 alternating pairs after a warm-up pair, median / nearest-rank p95 was 130.3 / 139.8 ms scalar and 133.4 / 145.8 ms grouped. Median paired ratio was 1.035. There is no native speedup. The grouped case writes all eight results before use. No native validator switches to this path automatically. The intended saving is fewer language crossings for a host that already needs all eight results.
+
+## Java batch comparison
+
+The [reusable Java buffer](../java/world/README.md#query-independent-trajectory-bounds) calls the C++ prefix operation on up to 16 intervals at a time. One call accepts any number up to the configured capacity. Region copies avoid holding pinned Java storage across a model callback. The host chooses each batch and still owns adaptive subdivision. The underlying model performs the same queries. Returned Java boxes are copied on access.
+
+Repeat the scalar benchmark above with 90 attempts per JVM and `-Drgn.benchmark.batch=false` or `true`. The two sides use the same JNI revision 135 and absolute library path. Windows x64 Release, JDK 25 with the same compiler flags. Seven alternating pairs per case, discarding the first 20 attempts per process. Each cell shows scalar → batch, median/p95 in µs across 490 attempts per mode. Paired gains compare per-process medians for the first command, or advance where there is no command. Negative controls use 16 × 8. Cancel advances one expansion and then cancels. Its timing excludes the cancellation call.
+
+| F × B | Bounds | Advance | Command | Movement | Arrival | Paired gain (wins) |
+|---|---:|---:|---:|---:|---:|---:|
+| 16 × 1 | 293/473 → 215/333 | 2200/3487 → 2177/3267 | 2470/3853 → 2463/3641 | 2679/4190 → 2692/4007 | 3964/7340 → 4008/6795 | 3.0% (4/7) |
+| 4 × 8 | 675/1110 → 342/570 | 1493/2496 → 1144/1895 | 1780/2853 → 1392/2233 | 1991/3275 → 1610/2577 | 3343/6753 → 2927/5825 | 23.0% (7/7) |
+| 16 × 8 | 2268/3036 → 1150/1729 | 4267/5762 → 3119/4692 | 4539/6031 → 3409/5093 | 4765/6353 → 3650/5410 | 6146/9917 → 4946/8711 | 27.0% (7/7) |
+| 16 × 24 | 6929/9485 → 3278/4396 | 9093/12502 → 5428/7090 | 9402/12842 → 5710/7470 | 9633/13069 → 5949/7801 | 11243/19814 → 7461/10851 | 39.0% (7/7) |
+| Block | 1043/1444 → 536/822 | 1948/2759 → 1451/2250 | — | — | — | 26.5% (7/7) |
+| Fault | 73/203 → 42/167 | 284/719 → 248/599 | — | — | — | 11.5% (6/7) |
+| Exhaust | 77/186 → 44/141 | 277/718 → 231/748 | — | — | — | 15.6% (7/7) |
+| Cancel | 1039/1558 → 507/793 | 1962/2935 → 1413/2118 | — | — | — | 28.3% (7/7) |
+
+| Case | Credits | Plan peak / live bytes | Mean thread CPU µs | Median allocated Java bytes | Offers / validations / bounds in advance |
+|---|---:|---:|---:|---:|---:|
+| 16 × 1 | 601 | 1024 / 592 | 4305 → 3795 | 265256 → 264696 | 32 / 34 / 34 |
+| 4 × 8 | 357 | 960 / 592 | 3316 → 2902 | 250664 → 247408 | 8 / 10 / 80 |
+| 16 × 8 | 1077 | 1024 / 592 | 6186 → 4974 | 312416 → 302056 | 32 / 34 / 272 |
+| 16 × 24 | 2165 | 1024 / 592 | 11065 → 7398 | 419936 → 387176 | 32 / 34 / 816 |
+| Block | 467 | 256 / 0 | 1945 → 1499 | 43400 → 38664 | 16 / 16 / 128 |
+| Fault | 59 | 288 / 0 | 383 → 446 | 7048 → 6752 | 2 / 2 / 8 |
+| Exhaust | 59 | 288 / 0 | 383 → 319 | 7088 → 6792 | 2 / 2 / 9 |
+| Cancel | 504 | 1024 / 848 | 1849 → 1499 | 46160 → 41424 | 16 / 16 / 128 |
+
+The peak and live values describe the advance report, before admission or cancellation. The allocation counter excludes the reusable buffer, which has 64 bytes of array payload at one interval, 512 at eight and 1,536 at 24. Across both modes, 3,920 retained journeys reached the observed goal. The other 3,920 attempts ended in the four requested controls. Invariant checks covered work, reported memory, counts, stops and the accumulated width checksum. Each success checked the begin command against the observation, the first advance to x = 0.25, the sequence cost and duration, and observed release. Eight and 24 intervals improved every paired first-command median. One interval won only four pairs and the median first movement was slightly slower. Prefer scalar queries for a single box. Failure timing has noisy tails, including a higher work-limit p95 for the batch.
+
+At 16 × 8, median advance outside the bounds loop remained similar. Offer time went from 1,483 to 1,463 µs, remaining host validation from 3 to 3 µs and residual from 474 to 477 µs. Open was 141 → 139 µs and admission with driver setup 52 → 52 µs. Planning used 34 JNI bounds calls in place of 272, with 272 physical queries in both cases.
+
+Linux x64 Debug on WSL, same 850-attempt capture procedure as the baseline. The [single](autonomy-budgets-jni-single.svg) and [batch](autonomy-budgets-jni-batch.svg) profiles recorded 2,854 and 2,979 process samples. Within JNI stacks, bounds dropped from 41.9% inclusive / 0.6% self to 29.9 / 0.3%. Cubic computation accounted for 9.6 / 1.2% on both. Field lookup went from 18.8 / 1.9% to 22.4 / 2.1%. Total weighted time under JNI was slightly higher in the Debug batch capture. The Release paired measurements support the speed claim for the synthetic workloads only.
+
+Windows x64 Release and Linux x64 Debug passed the five trajectory and five movement-source categories with checked JNI. Each platform also compared both modes on all eight cases with checked JNI and verified 489 exports. A separate 35-interval check compared every corner exactly, with reversed request order, overlapping time windows and zero-width intervals. Invalid input and credit exhaustion at index 17 preserved the first 17 results and hid the previous suffix across a transfer block boundary. Wrong-thread and expired borrows failed before native queries. Cancellation after one expansion produced no sequence or additional validation. A stopped producer made no third offer after a fault or credit failure.

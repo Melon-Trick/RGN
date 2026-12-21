@@ -7,10 +7,11 @@ import rgn.internal.jni.support.NativeQueryContext;
 import rgn.movement.MovementModel.Candidate;
 import rgn.movement.MovementModel.Sample;
 import rgn.movement.MovementTrajectory;
+import rgn.movement.TrajectoryBounds.Report;
 import rgn.support.Revision;
 
 /** Borrowed physical query view. The arena ends before native scratch is reclaimed. */
-final class NativeTrajectory implements MovementTrajectory, AutoCloseable {
+public final class NativeTrajectory implements MovementTrajectory, AutoCloseable {
     private final NativeQueryContext context;
     private final Candidate candidate;
     NativeTrajectory(long token, Candidate candidate) {
@@ -65,6 +66,11 @@ final class NativeTrajectory implements MovementTrajectory, AutoCloseable {
     public void close() {
         context.close();
     }
+    public Report queryBounds(int count, double[] times, double[] corners) {
+        return queryBoundsValue(context.token(), count, times, corners);
+    }
+    private static native Report queryBoundsValue(long token, int count, double[] times,
+                                                  double[] corners);
     private static native Query<Sample> sampleValue(long token, double elapsed);
     private static native Query<Bounds> boundsValue(long token, double begin, double end);
     private static native Query<Check> boundaryValue(long token, AnchorBoundary boundary);

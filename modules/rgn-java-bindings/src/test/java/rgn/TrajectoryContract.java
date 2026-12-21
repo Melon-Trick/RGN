@@ -25,6 +25,7 @@ import rgn.movement.HostMovementModel;
 import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.MovementTrajectory;
+import rgn.movement.TrajectoryBounds;
 import rgn.movement.MovementTrajectory.AnchorBoundary;
 import rgn.movement.MovementStatus;
 import rgn.movement.MovementRefusal;
@@ -89,7 +90,61 @@ public final class TrajectoryContract {
                     trajectory.duration() == phase.duration(),
                 "native coherent metadata");
     }
+    private static void batches() {
+        var rows = new TrajectoryBounds(35);
+        prepared((MovementValidator.WithTrajectory)(body, phase, bounds, trajectory, available) -> {
+            long before = trajectory.remainingWork();
+            require(rows.query(trajectory).completed() == 0 && trajectory.remainingWork() == before,
+                    "empty batch");
+            var expected = new Bounds[35];
+            for (int i = 0; i < expected.length; ++i) {
+                double begin = (34 - i) / 35.0;
+                double end = i % 2 == 0 ? begin : 1;
+                expected[i] = trajectory.bounds(begin, end).value().orElseThrow();
+                rows.add(begin, end);
+            }
+            long scalar = before - trajectory.remainingWork();
+            var report = rows.query(trajectory);
+            require(report.status() == Status.READY && report.completed() == expected.length &&
+                        before - trajectory.remainingWork() == 2 * scalar,
+                    "bounded batch work");
+            for (int i = 0; i < expected.length; ++i)
+                require(expected[i].equals(rows.get(i)), "ordered exact corners");
+            ended(() -> rows.add(0, 1));
+            return new Validation(Status.READY, 0);
+        });
+        for (var status : List.of(Status.INVALID, Status.WORK_LIMIT)) {
+            refused(
+                status,
+                (MovementValidator.WithTrajectory)(body, phase, bounds, trajectory, available) -> {
+                    rows.clear();
+                    var reference = trajectory.bounds(0, 1).value().orElseThrow();
+                    for (int i = 0; i < 20; ++i)
+                        rows.add(0, 1);
+                    require(rows.query(trajectory).completed() == 20, "prior data");
+                    rows.clear();
+                    for (int i = 0; i < 20; ++i)
+                        rows.add(0, i == 17 && status == Status.INVALID ? Double.NaN : 1);
+                    if (status == Status.WORK_LIMIT)
+                        require(trajectory.consume(trajectory.remainingWork() - 34),
+                                "grant seventeen");
+                    var report = rows.query(trajectory);
+                    require(report.status() == status && report.completed() == 17 &&
+                                reference.equals(rows.get(16)),
+                            "first failure in second block " + report);
+                    try {
+                        rows.get(17);
+                        throw new AssertionError("Previous batch leaked");
+                    } catch (IndexOutOfBoundsException expected) {
+                        // The suffix from the last successful query stays inaccessible.
+                    }
+                    return new Validation(Status.READY, 0);
+                });
+        }
+    }
+
     private static void values() {
+        batches();
         prepared(
             (MovementValidator.WithTrajectory)(body, phase, enclosure, trajectory, available) -> {
                 metadata(body, phase, trajectory);
@@ -162,6 +217,15 @@ public final class TrajectoryContract {
             var failure = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {
                 try {
+                    new TrajectoryBounds(1).add(0, 1).query(trajectory);
+                    throw new AssertionError("Cross-thread batch accepted");
+                } catch (WrongThreadException expected) {
+                    // The same scope protects scalar and grouped queries.
+                } catch (Throwable error) {
+                    failure.set(error);
+                    return;
+                }
+                try {
                     trajectory.sample(.5);
                 } catch (Throwable error) {
                     failure.set(error);
@@ -181,6 +245,7 @@ public final class TrajectoryContract {
         ended(() -> saved.get().source());
         ended(() -> saved.get().sample(.5));
         ended(() -> saved.get().bounds(.25, .75));
+        ended(() -> new TrajectoryBounds(1).add(0, 1).query(saved.get()));
         ended(() -> saved.get().checkAnchorBoundary(new AnchorBoundary(ZERO, 2, 4, WORLD)));
         ended(() -> saved.get().remainingWork());
         ended(() -> scratch.get().get(ValueLayout.JAVA_LONG, 0));

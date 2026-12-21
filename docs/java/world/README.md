@@ -6,6 +6,28 @@ Use consistent units for positions, velocities, acceleration, time and gravity. 
 
 A `Revision` pairs identity with revision. Publish a new revision when inputs to planning or validation change. Keep snapshots coherent throughout a call. A rebuilt mesh can assign different IDs to the same locations. Open a new canonical source when you cannot map its states reliably.
 
+## Query independent trajectory bounds
+
+When your validator already needs several time windows, allocate a `TrajectoryBounds` buffer per callback owner and reuse it between validations. The capacity is a hard limit. Times are phase-local seconds. For a validator that checks two scheduled windows, the setup and callback body look like this.
+
+```java
+// Field on a thread-confined validator
+private final TrajectoryBounds windows = new TrajectoryBounds(2);
+
+// Inside the callback, while the trajectory is borrowed
+double end = trajectory.duration();
+var report = windows.clear().add(0, end / 2).add(end / 2, end).query(trajectory);
+if (report.status() == Status.READY) {
+    Bounds first = windows.get(0);
+    Bounds second = windows.get(1);
+    // Check both windows against the body's extent, pose and contact requirements.
+}
+```
+
+Propagate failures through the validator. On failure, `report.completed()` counts the successful prefix and identifies the first unsuccessful index when one exists. Reads outside the prefix throw. Each edit or new query invalidates previous buffer results. A copied `Bounds` stays valid. Do not retain the borrowed trajectory, reenter the buffer during a query or share the buffer across threads.
+
+The buffer stores eight doubles per interval. A query uses one JNI entry and bounded native scratch. RGN still charges each interval in order. A trajectory outside the native binding returns `UNSUPPORTED`. Keep using `trajectory.bounds(begin, end)` when the next check depends on the current result. The host remains responsible for collision and actuation checks.
+
 ## Choose a spatial representation
 
 | Source | Inputs | Example |

@@ -15,6 +15,8 @@ import rgn.movement.MovementModel;
 import rgn.movement.MovementRefusal;
 import rgn.movement.MovementStatus;
 import rgn.movement.MovementTrajectory;
+import rgn.movement.TrajectoryBounds;
+import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.search.SearchSpace.Context;
 import rgn.support.Revision;
@@ -24,7 +26,7 @@ import rgn.support.Status;
 final class MovementBoundaryBenchmark {
     private static final long BYTES = 1 << 20;
     private static final Revision EXECUTION = new Revision(501, 1);
-    private enum Outcome { ARRIVE, BLOCK, FAULT, EXHAUST }
+    private enum Outcome { ARRIVE, BLOCK, FAULT, EXHAUST, CANCEL }
     private static void check(boolean value, String message) {
         if (!value)
             throw new AssertionError(message);
@@ -86,11 +88,13 @@ final class MovementBoundaryBenchmark {
         final int parts;
         final Outcome outcome;
         final Source source;
+        final TrajectoryBounds batch;
         long queries, validationNs, boundsNs, nestedNs;
         double checksum;
         Validator(Source source, int parts, Outcome outcome) {
             this.source = source;
             this.parts = parts;
+            batch = Boolean.getBoolean("rgn.benchmark.batch") ? new TrajectoryBounds(parts) : null;
             this.outcome = outcome;
             error = new IllegalArgumentException("injected validator failure");
         }
@@ -107,13 +111,26 @@ final class MovementBoundaryBenchmark {
                 double duration = phase.duration();
                 double min = phase.initial().position().x(), max = phase.terminal().position().x();
                 long first = System.nanoTime();
+                boolean depleted = outcome == Outcome.EXHAUST && validates == 2;
+                if (batch != null) {
+                    batch.clear();
+                    for (int i = 0; i < parts; ++i)
+                        batch.add(duration * i / parts, duration * (i + 1) / parts);
+                    var report = batch.query(path);
+                    check(depleted ? report.status() == Status.WORK_LIMIT && report.completed() == 0
+                                   : report.status() == Status.READY && report.completed() == parts,
+                          "batch prefix");
+                }
                 for (int i = 0; i < parts; ++i) {
-                    var query = path.bounds(duration * i / parts, duration * (i + 1) / parts);
+                    var query = batch == null
+                                    ? path.bounds(duration * i / parts, duration * (i + 1) / parts)
+                                    : null;
                     queries++;
-                    if (outcome == Outcome.EXHAUST && validates == 2)
+                    if (depleted) {
+                        check(query == null || query.status() == Status.WORK_LIMIT, "latched work");
                         break;
-                    check(query.status() == Status.READY, "bounds");
-                    var box = query.value().orElseThrow();
+                    }
+                    var box = batch == null ? query.value().orElseThrow() : batch.get(i);
                     check(box.minimum().x() >= min - 1e-6 && box.maximum().x() <= max + 1e-6 &&
                               box.minimum().y() == 0 && box.maximum().y() == 0,
                           "trajectory outside flat free corridor");
@@ -146,7 +163,7 @@ final class MovementBoundaryBenchmark {
                                                    new NativePlan.Limits(1000000, BYTES, BYTES));
         long opened = System.nanoTime();
         try (var plan = built.plan().orElseThrow()) {
-            var report = plan.advance(1000);
+            var report = plan.advance(world.outcome == Outcome.CANCEL ? 1 : 1000);
             long ready = System.nanoTime();
             long offer = source.offerNs - world.nestedNs;
             long validate = world.validationNs - world.boundsNs, bounds = world.boundsNs;
@@ -154,6 +171,13 @@ final class MovementBoundaryBenchmark {
             long count = world.queries;
             long admitted = 0, command = 0, moved = 0, arrived = 0;
             switch (world.outcome) {
+            case CANCEL -> {
+                check(report.status() == Status.PLANNING && source.offers == source.edges[0].length,
+                      "bounded expansion before cancellation");
+                check(plan.cancel().status() == Status.CANCELLED && plan.sequence().isEmpty() &&
+                          world.validates == calls && world.queries == count,
+                      "cancel without further queries or publication");
+            }
             case ARRIVE -> {
                 check(report.status() == Status.READY, "planning");
                 var sequence = plan.sequence().orElseThrow();
@@ -165,10 +189,14 @@ final class MovementBoundaryBenchmark {
                 admitted = System.nanoTime() - ready;
                 var begin = JniExecutionContract.command(plan.propose(host.current, .25));
                 command = System.nanoTime() - start;
+                check(begin.kind() == CommandKind.BEGIN && begin.before().equals(host.current),
+                      "first command");
                 plan.acknowledge(JniExecutionContract.apply(plan, host, begin));
                 var step = JniExecutionContract.command(plan.propose(host.current, .25));
                 plan.acknowledge(JniExecutionContract.apply(plan, host, step));
-                check(host.current.state().position().x() > 0, "observed movement");
+                check(step.kind() == CommandKind.ADVANCE &&
+                          Math.abs(host.current.state().position().x() - .25) <= 1e-12,
+                      "first observed movement");
                 moved = System.nanoTime() - start;
                 JniExecutionContract.finish(plan, host);
                 arrived = System.nanoTime() - start;

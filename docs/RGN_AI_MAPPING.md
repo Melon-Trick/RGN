@@ -1017,7 +1017,7 @@ Base: `modules/rgn-java-bindings/src/main/java/rgn/`, with generated public type
 | `rgn.motion.smoothing` | `PlanSmoothing`, `ProfileSmoothing`, `SmoothingMode`, `SmoothingPass`, `SmoothingRegistry` |
 | `rgn.motion.steering` | `ProfileSteering`, `Steering`, `SteeringAlgorithm`, `SteeringChoice`, `SteeringGuard`, `SteeringPhase`, `SteeringProgram`, `SteeringRecipe`, `SteeringRegistry`, `SteeringTargets` |
 | `rgn.motion.steering.modes` | `FieldSteering`, `Flock`, `QueueSteering`, `SectionSteering`, `SideSteering`, `TrafficSteering`, `YieldSteering` |
-| `rgn.movement` | `AnchorValidator`, `Contact`, `CorridorClearance`, `CubicMovement`, `EndpointSupport`, `GravityTransfer`, `HostMovementModel`, `MovementCoverage`, `MovementDescription`, `MovementEngagement`, `MovementMetric`, `MovementModel`, `MovementPhase`, `MovementPoseSampler`, `MovementRefusal`, `MovementStatus`, `MovementTrajectory`, `MovementValidator`, `MovementWorld`, `Observation`, `SampledMovement`, `SampledMovementStep`, `State` |
+| `rgn.movement` | `AnchorValidator`, `Contact`, `CorridorClearance`, `CubicMovement`, `EndpointSupport`, `GravityTransfer`, `HostMovementModel`, `MovementCoverage`, `MovementDescription`, `MovementEngagement`, `MovementMetric`, `MovementModel`, `MovementPhase`, `MovementPoseSampler`, `MovementRefusal`, `MovementStatus`, `MovementTrajectory`, `MovementValidator`, `MovementWorld`, `Observation`, `SampledMovement`, `SampledMovementStep`, `State`, `TrajectoryBounds` |
 | `rgn.movement.catalogue` | `MovementCatalogue` |
 | `rgn.movement.preparation` | `MovementEndpointQueries`, `MovementPreparation`, `MovementSequenceRequest`, `PreparationLimits`, `PreparationSettings`, `PreparedMovement` |
 | `rgn.navigation` | `NavigationOptions`, `NavigationPlan` |
