@@ -78,13 +78,13 @@ Un intégrateur doit pouvoir distinguer trajectoire prévue, commande proposée,
 - [x] [Calibration passive C++](docs/cpp/navigation/calibration.md). [Onze contrôles par plateforme et 4 400 trajets mesurés](docs/evidence/autonomy-calibration.md#native-calibration). Réponse, freinage, dérive et délai sur trois axes, puis évaluation sur un autre trajet. Écart excessif et extrapolation bloquent la validation.
 - [x] [Binding Java](docs/java/navigation/calibration.md). [Dix catégories JNI par plateforme](docs/evidence/autonomy-calibration.md#java-calibration), douze estimations et niveaux de confiance identiques au C++. Sur 1 260 trajets, surcoût médian apparié de 453 µs en agrégé et 506 µs avec détail. Collecte facultative.
 - [x] [Inspection par segment dans Studio](docs/evidence/autonomy-studio.md). Offres et refus observés, coût du chemin retenu, guide après lissage, reçus et première divergence. Six contrôles noyau et dix Studio par plateforme. [Mesures et FlameGraphs](docs/evidence/autonomy-studio.md#runtime-cost) avec et sans collecte.
-- [ ] Qualifier les sept scénarios SDK et comparer deux intégrations distinctes. **2/7 scénarios validés** avec version courte, configuration explicite, rejeu et contrôle négatif en C++ puis en Java.
+- [ ] Qualifier les sept scénarios SDK et comparer deux intégrations distinctes. **3/7 scénarios validés** avec version courte, configuration explicite, rejeu et contrôle négatif en C++ puis en Java.
   - [ ] Personnage à commandes discrètes — marche, virage, saut et réception depuis plusieurs orientations.
   - [ ] Robot différentiel — rayon de braquage, obstacle mobile et arrêt confirmé.
   - [x] Drone — [C++](docs/cpp/missions/drone.md) et [Java](docs/java/missions/drone.md). [357 commandes et observations concordantes par plateforme et FlameGraphs](docs/evidence/autonomy-drone.md). Trois hauteurs franchissent le plafond avant la montée. La quatrième est refusée avant toute commande. Rejeu isolé des quatre cas.
   - [ ] Terrain mixte — transfert volume vers surface avec et sans appui initial, refus sans preuve de sortie.
   - [ ] Monde diffusé — traversée sous plafond mémoire, région absente et impasse distinctes.
-  - [ ] Deux corps sur une carte — géométrie partagée, dimensions et capacités distinctes.
+  - [x] Deux corps sur une carte — [C++](docs/cpp/missions/shared-flight.md) et [Java](docs/java/missions/shared-flight.md). [938 effets identiques par plateforme, coûts et FlameGraphs](docs/evidence/autonomy-shared.md). Deux autorités simultanées dans des couloirs séparés, refus de hauteur et d’accélération sans effet sur l’autre trajet, ordre inversé et rejeu isolé.
   - [x] Panne ou perte de contrôle — [C++](docs/cpp/missions/control-loss.md) et [Java](docs/java/missions/control-loss.md). [Rejeu commun et FlameGraphs](docs/evidence/autonomy-faults.md). Reçu perdu, révision périmée, commande refusée et reprise manuelle. Dix contrôles natifs et neuf Java par plateforme, sans double application.
   - [ ] Comparer les lignes d'orchestration retirées sur deux intégrations réelles distinctes. Les simulations ne suffisent pas.
 

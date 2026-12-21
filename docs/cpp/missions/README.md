@@ -4,7 +4,7 @@ A mission selects what to do. Navigation opens and follows a physical plan. The 
 
 For a single destination, start with [RobotJourney](journey.md). To diagnose a run offline, see [recording and replay](replay.md).
 
-Practice [lost receipts, refusals and manual takeover](control-loss.md) with one short flight. Then [fly under a ceiling and climb](drone.md) with a full body check.
+Practice [lost receipts, refusals and manual takeover](control-loss.md) with one short flight. Then [fly under a ceiling and climb](drone.md) with a full body check. For per-body capabilities, [share a map between two pilots](shared-flight.md).
 
 ## Build a condition and select a branch
 

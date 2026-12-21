@@ -6,7 +6,7 @@ For long trips with a compact graph and streamed detail, use [one regional journ
 
 A mission selects what to do. Navigation opens and follows a physical plan. The host resolves predicates, applies effects and returns receipts. Use the mission system alone for general tasks or connect it to navigation with `Robot`.
 
-Practice [lost receipts, refusals and manual takeover](control-loss.md) with one short flight. Then [fly under a ceiling and climb](drone.md) with a full body check.
+Practice [lost receipts, refusals and manual takeover](control-loss.md) with one short flight. Then [fly under a ceiling and climb](drone.md) with a full body check. For per-body capabilities, [share a map between two pilots](shared-flight.md).
 
 ## Build a condition and select a branch
 
